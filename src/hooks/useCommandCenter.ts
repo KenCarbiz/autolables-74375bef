@@ -84,6 +84,7 @@ import { openPacketPrintSheet, type PacketPrintHandle } from "@/lib/commandCente
 import { fetchFiledDocumentAssets } from "@/hooks/useWindowSticker";
 import { freshFiledDocumentUrl } from "@/lib/filedDocumentUrl";
 import type { Tone } from "@/components/command/CommandPrimitives";
+import { canonicalStockNumber } from "@/lib/lifecycle/canonicalStock";
 
 // Data layer for the three command surfaces (VIN Command Center, Get Ready
 // Command, Documents & Print Center). Every read is tenant-scoped through
@@ -261,6 +262,8 @@ export interface DocRow {
   passportVisibility: { label: string; tone: Tone };
   printStatus: { label: string; tone: Tone };
   href?: string;
+  approvedAt?: string | null;
+  updatedAt?: string | null;
   /** The number the next copy wears — present exactly when Reprint is offered. */
   reprintCopy?: number;
   /** The service that can rebuild this row's missing file: generate-vehicle-forms
@@ -474,7 +477,16 @@ async function fetchVehicleRow(tenantId: string, vehicleId: string): Promise<Row
     .maybeSingle();
   if (error) throw new Error(error.message || "Could not read the vehicle");
   if (!data) throw new Error("Vehicle not found in this dealership.");
-  return data as Row;
+  const row = data as Row;
+  if (row.vin) {
+    const { data: file } = await sb().from("vehicle_files")
+      .select("stock_number")
+      .eq("tenant_id", tenantId)
+      .eq("vin", String(row.vin).toUpperCase())
+      .maybeSingle();
+    row.__file_stock = (file as Row | null)?.stock_number ?? null;
+  }
+  return row;
 }
 
 function toCommandVehicle(v: Row): CommandVehicle {
@@ -484,7 +496,11 @@ function toCommandVehicle(v: Row): CommandVehicle {
     vin: String(v.vin || ""),
     ymm: String(v.ymm || v.vin || "Vehicle"),
     trim: v.trim ?? null,
-    stockNumber: (mc.stock_no as string) || null,
+    stockNumber: canonicalStockNumber({
+      fileStock: v.__file_stock as string | null,
+      listingStock: v.stock_number as string | null,
+      marketStock: mc.stock_no as string | null,
+    }),
     condition: v.condition ?? null,
     heroImageUrl: v.hero_image_url ?? null,
     mileage: typeof v.mileage === "number" ? v.mileage : null,
@@ -497,6 +513,7 @@ const isUsed = (condition: string | null) => (condition || "used") !== "new";
 // Human titles for the audit actions that land on a vehicle.
 const AUDIT_TITLES: Record<string, string> = {
   getready_dispatched: "Get Ready dispatched to the shop",
+  getready_dispatch_failed: "Get Ready work order not reached",
   document_status_change: "Document status changed",
   addendum_accepted: "Addendum accepted",
   addendum_signed: "Addendum signed by customer",
@@ -1269,6 +1286,33 @@ export interface AuthorizationOutcome {
   targets: { name: string; ok: boolean }[];
   documents: { released: number; blocked: number };
   failures: string[];
+  /**
+   * The stored vehicle_lifecycle row, moved by authorize_vehicle_for_get_ready
+   * (the same server path Manager Intake and the Vehicle File use). "unchanged"
+   * means it was already authorized or past the gate, or the vehicle has no
+   * lifecycle row yet.
+   */
+  lifecycle: "moved" | "unchanged" | "failed";
+}
+
+const LIFECYCLE_BENIGN = new Set(["already_authorized", "not_awaiting"]);
+
+async function moveLifecycleToAuthorized(vehicleId: string): Promise<{ state: AuthorizationOutcome["lifecycle"]; error?: string }> {
+  try {
+    const { data, error } = await sb().rpc("authorize_vehicle_for_get_ready", { p_vehicle_id: vehicleId, p_note: null });
+    if (error) {
+      const msg = String((error as { message?: string }).message || error);
+      if (msg.includes("lifecycle row not found")) return { state: "unchanged" };
+      return { state: "failed", error: msg.includes("not_authorized") ? "your role cannot authorize Get Ready" : msg };
+    }
+    const res = (data || {}) as Row;
+    if (res.ok === false) {
+      return LIFECYCLE_BENIGN.has(String(res.reason)) ? { state: "unchanged" } : { state: "failed", error: String(res.reason || "refused") };
+    }
+    return { state: res.ok === true ? "moved" : "unchanged" };
+  } catch (e) {
+    return { state: "failed", error: (e as Error)?.message || "request failed" };
+  }
 }
 
 export type AuthorizeResult = MutationResult & { outcome?: AuthorizationOutcome };
@@ -1579,6 +1623,12 @@ export function useGetReadyCommand(vehicleId?: string): Result<GetReadyCommandDa
         authorized_by_email: actorEmailRef.current, snapshot, snapshot_error: snapshotError,
       });
 
+      // One authorization path: the stored lifecycle moves through the same
+      // server RPC as Manager Intake and the Vehicle File, which re-checks the
+      // manager role server-side. It runs after the confirmed dispatch because
+      // the dispatch is the authorization; a refusal is reported, never retried.
+      const lifecycle = await moveLifecycleToAuthorized(vehicleId);
+
       // S6.8/9 — release the eligible documents to the Print Center and file
       // the print bundle. The work orders are already out, so this runs whether
       // or not the marker write above succeeded; each blocked document keeps
@@ -1629,6 +1679,7 @@ export function useGetReadyCommand(vehicleId?: string): Result<GetReadyCommandDa
         targets: namedTargets,
         documents: { released: release.released.length, blocked: release.blocked },
         failures,
+        lifecycle: lifecycle.state,
       };
       if (!recorded.ok) {
         return {
@@ -1664,6 +1715,12 @@ export function useGetReadyCommand(vehicleId?: string): Result<GetReadyCommandDa
       if (stampError) {
         notes.push(
           "The Ready Board and Vehicle File could not be marked as dispatched. Do NOT use Accept & Dispatch there — it would send everything a second time.",
+        );
+      }
+      if (lifecycle.state === "failed") {
+        notes.push(
+          `The work orders are out, but the vehicle's lifecycle could not be moved to authorized (${lifecycle.error}). ` +
+          "Do not authorize again; ask a manager to authorize it from Manager Intake.",
         );
       }
       if (release.error) {
@@ -1703,7 +1760,7 @@ async function loadPrintCenter(r: SourceReader, tenantId: string, vehicleId: str
 
   const [allDocs, qrCodes, qrTokens, signedInspections, latestInspections] = await Promise.all([
     r.rows(sb().from("generated_documents")
-      .select("id, tenant_id, vehicle_id, template_id, document_type, document_status, version, pdf_url, png_url, online_url, print_count, printed_at, published_at, created_at")
+      .select("id, tenant_id, vehicle_id, template_id, document_type, document_status, version, pdf_url, png_url, online_url, print_count, printed_at, published_at, created_at, approved_at, updated_at")
       .eq("tenant_id", tenantId).eq("vehicle_id", vehicleId)
       .order("version", { ascending: false }), "generated_documents"),
     r.rows(sb().from("qr_codes").select("*").eq("tenant_id", tenantId).eq("vehicle_id", vehicleId), "qr_codes"),
@@ -1793,6 +1850,8 @@ async function loadPrintCenter(r: SourceReader, tenantId: string, vehicleId: str
         passportVisibility: PASSPORT_VISIBILITY_PILL[visibility],
         printStatus: PRINT_STATE_PILL[printState],
         href: openHrefs.get(String(d.id)) || d.online_url || undefined,
+        approvedAt: (d.approved_at as string | null) ?? null,
+        updatedAt: ((d.updated_at || d.created_at) as string | null) ?? null,
         reprintCopy: reprintable(d) ? reprintCopyNumber(d) : undefined,
         generateKind: canGenerate ? (docType as "buyers_guide" | "k208" | "factory_sticker") : undefined,
         generateBlockedReason: printState === "no_file" && !canGenerate
@@ -1883,7 +1942,7 @@ async function loadPrintCenter(r: SourceReader, tenantId: string, vehicleId: str
 }
 
 export function usePrintCenter(vehicleId?: string): Result<PrintCenterData> & {
-  printCompletePacket(): Promise<MutationResult>;
+  printCompletePacket(only?: string[]): Promise<MutationResult>;
   printByStock(): Promise<MutationResult>;
   /** Put an already-released document back on paper as copy N — no status transition. */
   reprintDocument(docId: string): Promise<MutationResult>;
@@ -1912,7 +1971,7 @@ export function usePrintCenter(vehicleId?: string): Result<PrintCenterData> & {
   // poll interval and the message listener alive for the rest of the session.
   const activeSheet = useRef<PacketPrintHandle | null>(null);
   useEffect(() => () => { activeSheet.current?.cancel(); }, []);
-  const printCompletePacket = useCallback(async (): Promise<MutationResult> => {
+  const printCompletePacket = useCallback(async (only?: string[]): Promise<MutationResult> => {
     if (!tenantId || !vehicleId) return { ok: false, error: "No dealership or vehicle in context." };
     if (printing.current) return { ok: false, error: "A packet release is already in progress." };
     // Opened before the first await so the browser still counts the click as
@@ -1933,7 +1992,7 @@ export function usePrintCenter(vehicleId?: string): Result<PrintCenterData> & {
         return abandon({ ok: false, error: "Could not read this vehicle's documents, so nothing was printed. Retry in a moment.", errorDetail: detail });
       }
       const docs = liveDocuments((docRows as Row[]) || []);
-      const onSheet = docs.filter(printSheetIncludes);
+      const onSheet = docs.filter(printSheetIncludes).filter((d) => !only || only.includes(String(d.id)));
       if (onSheet.length === 0) return abandon({ ok: false, error: printBlockedReason(docs) });
 
       const current = dataRef.current;

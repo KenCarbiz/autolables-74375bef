@@ -1,0 +1,325 @@
+{
+ "schema": "mp-sport-steering-comparison-v1",
+ "shown_default": 15,
+ "emphasis": [
+  15,
+  20
+ ],
+ "layout": "15 and 20 deg large for frontal (RI-02) and off-angle (RI-04); 12 and 22 deg small below",
+ "candidates": [
+  {
+   "id": "RI-02-steer12",
+   "emphasis": false,
+   "steering_deg": {
+    "outer": 12.0,
+    "inner": 13.65
+   },
+   "validation": {
+    "steering_outer_deg": 12.0,
+    "steering_inner_deg": 13.654,
+    "rear_wheel_heading_deg": 0.0,
+    "turn_centre_m": [
+     -1.378,
+     -12.1555
+    ],
+    "turn_centre_offset_from_rear_axle_line_m": 0.0,
+    "turning_radius_outer_front_m": 13.256,
+    "front_axes_meet_on_rear_axle_line": true,
+    "rendered_wheel_angles_deg": {
+     "front_driver": 12.0,
+     "front_passenger": 13.654,
+     "rear_driver": 0.0,
+     "rear_passenger": 0.0
+    },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
+    "rear_render_angles_equal_straight": true,
+    "front_outline_max_change_px": [
+     16.4,
+     16.6
+    ],
+    "body_yaw_unchanged": true
+   }
+  },
+  {
+   "id": "RI-02-steer15",
+   "emphasis": true,
+   "steering_deg": {
+    "outer": 15.0,
+    "inner": 17.64
+   },
+   "validation": {
+    "steering_outer_deg": 15.0,
+    "steering_inner_deg": 17.645,
+    "rear_wheel_heading_deg": 0.0,
+    "turn_centre_m": [
+     -1.378,
+     -9.475
+    ],
+    "turn_centre_offset_from_rear_axle_line_m": 0.0,
+    "turning_radius_outer_front_m": 10.648,
+    "front_axes_meet_on_rear_axle_line": true,
+    "rendered_wheel_angles_deg": {
+     "front_driver": 15.0,
+     "front_passenger": 17.645,
+     "rear_driver": 0.0,
+     "rear_passenger": 0.0
+    },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
+    "rear_render_angles_equal_straight": true,
+    "front_outline_max_change_px": [
+     20.1,
+     20.8
+    ],
+    "body_yaw_unchanged": true
+   }
+  },
+  {
+   "id": "RI-02-steer20",
+   "emphasis": true,
+   "steering_deg": {
+    "outer": 20.0,
+    "inner": 24.85
+   },
+   "validation": {
+    "steering_outer_deg": 20.0,
+    "steering_inner_deg": 24.849,
+    "rear_wheel_heading_deg": 0.0,
+    "turn_centre_m": [
+     -1.378,
+     -6.7615
+    ],
+    "turn_centre_offset_from_rear_axle_line_m": 0.0,
+    "turning_radius_outer_front_m": 8.058,
+    "front_axes_meet_on_rear_axle_line": true,
+    "rendered_wheel_angles_deg": {
+     "front_driver": 20.0,
+     "front_passenger": 24.849,
+     "rear_driver": 0.0,
+     "rear_passenger": 0.0
+    },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
+    "rear_render_angles_equal_straight": true,
+    "front_outline_max_change_px": [
+     25.9,
+     27.5
+    ],
+    "body_yaw_unchanged": true
+   }
+  },
+  {
+   "id": "RI-02-steer22",
+   "emphasis": false,
+   "steering_deg": {
+    "outer": 22.0,
+    "inner": 27.92
+   },
+   "validation": {
+    "steering_outer_deg": 22.0,
+    "steering_inner_deg": 27.922,
+    "rear_wheel_heading_deg": 0.0,
+    "turn_centre_m": [
+     -1.378,
+     -6.0108
+    ],
+    "turn_centre_offset_from_rear_axle_line_m": 0.0,
+    "turning_radius_outer_front_m": 7.357,
+    "front_axes_meet_on_rear_axle_line": true,
+    "rendered_wheel_angles_deg": {
+     "front_driver": 22.0,
+     "front_passenger": 27.922,
+     "rear_driver": 0.0,
+     "rear_passenger": 0.0
+    },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
+    "rear_render_angles_equal_straight": true,
+    "front_outline_max_change_px": [
+     28.1,
+     30.1
+    ],
+    "body_yaw_unchanged": true
+   }
+  },
+  {
+   "id": "RI-04-steer12",
+   "emphasis": false,
+   "steering_deg": {
+    "outer": 12.0,
+    "inner": 13.65
+   },
+   "validation": {
+    "steering_outer_deg": 12.0,
+    "steering_inner_deg": 13.654,
+    "rear_wheel_heading_deg": 0.0,
+    "turn_centre_m": [
+     -1.378,
+     -12.1555
+    ],
+    "turn_centre_offset_from_rear_axle_line_m": 0.0,
+    "turning_radius_outer_front_m": 13.256,
+    "front_axes_meet_on_rear_axle_line": true,
+    "rendered_wheel_angles_deg": {
+     "front_driver": 12.0,
+     "front_passenger": 13.654,
+     "rear_driver": 0.0,
+     "rear_passenger": 0.0
+    },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
+    "rear_render_angles_equal_straight": true,
+    "front_outline_max_change_px": [
+     16.8,
+     17.0
+    ],
+    "body_yaw_unchanged": true
+   }
+  },
+  {
+   "id": "RI-04-steer15",
+   "emphasis": true,
+   "steering_deg": {
+    "outer": 15.0,
+    "inner": 17.64
+   },
+   "validation": {
+    "steering_outer_deg": 15.0,
+    "steering_inner_deg": 17.645,
+    "rear_wheel_heading_deg": 0.0,
+    "turn_centre_m": [
+     -1.378,
+     -9.475
+    ],
+    "turn_centre_offset_from_rear_axle_line_m": 0.0,
+    "turning_radius_outer_front_m": 10.648,
+    "front_axes_meet_on_rear_axle_line": true,
+    "rendered_wheel_angles_deg": {
+     "front_driver": 15.0,
+     "front_passenger": 17.645,
+     "rear_driver": 0.0,
+     "rear_passenger": 0.0
+    },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
+    "rear_render_angles_equal_straight": true,
+    "front_outline_max_change_px": [
+     20.6,
+     21.3
+    ],
+    "body_yaw_unchanged": true
+   }
+  },
+  {
+   "id": "RI-04-steer20",
+   "emphasis": true,
+   "steering_deg": {
+    "outer": 20.0,
+    "inner": 24.85
+   },
+   "validation": {
+    "steering_outer_deg": 20.0,
+    "steering_inner_deg": 24.849,
+    "rear_wheel_heading_deg": 0.0,
+    "turn_centre_m": [
+     -1.378,
+     -6.7615
+    ],
+    "turn_centre_offset_from_rear_axle_line_m": 0.0,
+    "turning_radius_outer_front_m": 8.058,
+    "front_axes_meet_on_rear_axle_line": true,
+    "rendered_wheel_angles_deg": {
+     "front_driver": 20.0,
+     "front_passenger": 24.849,
+     "rear_driver": 0.0,
+     "rear_passenger": 0.0
+    },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
+    "rear_render_angles_equal_straight": true,
+    "front_outline_max_change_px": [
+     26.6,
+     28.2
+    ],
+    "body_yaw_unchanged": true
+   }
+  },
+  {
+   "id": "RI-04-steer22",
+   "emphasis": false,
+   "steering_deg": {
+    "outer": 22.0,
+    "inner": 27.92
+   },
+   "validation": {
+    "steering_outer_deg": 22.0,
+    "steering_inner_deg": 27.922,
+    "rear_wheel_heading_deg": 0.0,
+    "turn_centre_m": [
+     -1.378,
+     -6.0108
+    ],
+    "turn_centre_offset_from_rear_axle_line_m": 0.0,
+    "turning_radius_outer_front_m": 7.357,
+    "front_axes_meet_on_rear_axle_line": true,
+    "rendered_wheel_angles_deg": {
+     "front_driver": 22.0,
+     "front_passenger": 27.922,
+     "rear_driver": 0.0,
+     "rear_passenger": 0.0
+    },
+    "front_contact_shift_px": [
+     0.0,
+     0.0
+    ],
+    "tyre_radius_m": 0.37,
+    "wheelbase_m": 2.756,
+    "track_m": 1.621,
+    "rear_render_angles_equal_straight": true,
+    "front_outline_max_change_px": [
+     28.9,
+     30.8
+    ],
+    "body_yaw_unchanged": true
+   }
+  }
+ ],
+ "geometry": "Ackermann: both front wheels steer about vertical axes through the wheel centres, outer wheel at the candidate angle, inner wheel steeper; rear wheels aligned with the body; body yaw unchanged",
+ "status": "comparison only; no candidate selected or approved"
+}

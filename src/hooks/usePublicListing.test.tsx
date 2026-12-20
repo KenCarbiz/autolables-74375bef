@@ -64,3 +64,31 @@ describe("usePublicListing", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 });
+
+import { buildMarketPassAssessment } from "@/lib/intelligence/marketPass/assessment";
+import { toPublicContract } from "@/lib/intelligence/marketPass/publicContract";
+import { NOW, settings, usedRow } from "@/lib/intelligence/marketPass/__fixtures__/rows";
+it("shares the server public assessment with the listing without another fetch", async () => {
+  const row = usedRow();
+  const contract = toPublicContract(buildMarketPassAssessment({ row, settings: settings(), nowMs: NOW }));
+  invoke.mockResolvedValue({ data: { listing: row, marketpass: contract }, error: null });
+  const { result } = renderHook(() => usePublicListing(row.slug!), { wrapper });
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.marketpass).toEqual(contract);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+
+it("trusts the pilot layout only alongside the matching public VIN and slug", async () => {
+  const row = usedRow();
+  const page = { vin: row.vin, slug: row.slug, audience: "public", contractVersion: "marketpass-page-1.0.0" };
+  const pilot = { layout: "04-scenic", theme: "auto" };
+  invoke.mockResolvedValue({ data: { listing: row, marketPassPage: page, marketPassPilot: pilot }, error: null });
+  const valid = renderHook(() => usePublicListing(row.slug!), { wrapper });
+  await waitFor(() => expect(valid.result.current.loading).toBe(false));
+  expect(valid.result.current.marketPassPilot).toEqual(pilot);
+  expect(invoke).toHaveBeenCalledTimes(1);
+  invoke.mockResolvedValue({ data: { listing: row, marketPassPage: { ...page, vin: "different" }, marketPassPilot: pilot }, error: null });
+  const wrong = renderHook(() => usePublicListing(row.slug!), { wrapper });
+  await waitFor(() => expect(wrong.result.current.loading).toBe(false));
+  expect(wrong.result.current.marketPassPilot).toBeNull();
+});

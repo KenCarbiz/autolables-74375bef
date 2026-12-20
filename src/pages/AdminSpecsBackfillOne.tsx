@@ -13,6 +13,29 @@ export default function AdminSpecsBackfillOne() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<unknown>(null);
 
+  const [refreshLimit, setRefreshLimit] = useState(10);
+
+  const refreshPublished = async (dryRun: boolean) => {
+    const t = (tenantOverride.trim() || tenantId || "").trim();
+    if (!t) { toast.error("tenant_id required"); return; }
+    setBusy(true); setResult(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("factory-sticker-orchestrate", {
+        body: { action: "refresh_published", tenant_id: t, dry_run: dryRun, limit: refreshLimit },
+      });
+      if (error) throw error;
+      setResult(data);
+      const d = data as { total?: number; processed?: number; remaining?: number };
+      toast.success(dryRun
+        ? `${d?.total ?? 0} published stickers are on an older renderer`
+        : `Refreshed ${d?.processed ?? 0}, ${d?.remaining ?? 0} remaining`);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setResult({ error: msg });
+      toast.error(msg);
+    } finally { setBusy(false); }
+  };
+
   const run = async () => {
     const v = vin.trim().toUpperCase();
     const t = (tenantOverride.trim() || tenantId || "").trim();
@@ -137,6 +160,48 @@ export default function AdminSpecsBackfillOne() {
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Run truth sweep
         </button>
+      </div>
+
+      <div className="space-y-3 rounded-2xl border p-4 shadow-sm">
+        <div>
+          <h2 className="text-lg font-semibold">Refresh published window stickers (this tenant)</h2>
+          <p className="text-sm text-muted-foreground">
+            Re-renders published stickers built by an older renderer, from data
+            already saved, so it calls no paid provider. A sticker that now
+            needs review is filed for review and the published one stays live
+            until a manager approves it. Preview first, then refresh one batch
+            at a time until <code>total</code> is 0.
+          </p>
+        </div>
+        <label className="block text-sm">
+          <span className="text-muted-foreground">Batch size (1-50)</span>
+          <input
+            type="number"
+            min={1}
+            max={50}
+            value={refreshLimit}
+            onChange={(e) => setRefreshLimit(Number(e.target.value) || 10)}
+            className="mt-1 w-32 rounded-md border px-3 py-2 bg-background"
+          />
+        </label>
+        <div className="flex gap-2">
+          <button
+            onClick={() => refreshPublished(true)}
+            disabled={busy}
+            className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            Preview
+          </button>
+          <button
+            onClick={() => refreshPublished(false)}
+            disabled={busy}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            Refresh next batch
+          </button>
+        </div>
       </div>
 
       <div className="space-y-3 rounded-2xl border p-4 shadow-sm">

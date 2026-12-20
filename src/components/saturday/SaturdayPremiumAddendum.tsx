@@ -8,7 +8,7 @@
 //
 // V2 dropped the standalone benefits panel; see v2Sections below.
 
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import type { SaturdaySticker } from "./types";
 import {
   AutoLabelsAddendumIcon, resolveAddendumProductIcon, getAddendumIconColor,
@@ -87,7 +87,7 @@ export const SaturdayPremiumAddendum: React.FC<Props> = ({ data }) => {
   const accent = dealer.theme?.accentColor || "#0B6FEA";
   const accentSoft = `${accent}14`;
   const accentBorder = `${accent}40`;
-  const safeUrl = qrUrl && qrUrl.startsWith("http") ? qrUrl : qrUrl ? `https://${qrUrl}` : "https://autolabels.io";
+  const safeUrl = qrUrl && qrUrl.startsWith("http") ? qrUrl : qrUrl ? `https://${qrUrl}` : "";
   const num = (v: string | number) => Number(String(v).replace(/[^\d.]/g, "") || 0);
   const installedTotal = installed.reduce((s, l) => s + num(l.price), 0);
   const upgradesTotal = upgrades.reduce((s, l) => s + num(l.price), 0);
@@ -217,7 +217,7 @@ export const SaturdayPremiumAddendum: React.FC<Props> = ({ data }) => {
               through glass from arm's length, so it takes the extra width the
               wider sheet freed up rather than the copy beside it. */}
           <div className="rounded-[7px] bg-white p-1.5 border" style={{ borderColor: T.border }}>
-            <QRCodeSVG value={safeUrl} size={density.compact ? 78 : 100} bgColor="#ffffff" fgColor={T.navy} level="M" style={{ width: "100%", height: "auto" }} />
+            <PrintQr value={safeUrl} size={density.compact ? 78 : 100} bgColor="#ffffff" fgColor={T.navy} level="M" style={{ width: "100%", height: "auto" }} />
           </div>
           <div className="min-w-0">
             <div className={`font-black uppercase leading-[1.1] tracking-[0.01em] ${density.compact ? "text-[11px]" : "text-[14px]"}`} style={{ color: accent }}>Scan to View<br />Your Vehicle Passport</div>

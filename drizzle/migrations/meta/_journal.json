@@ -22,6 +22,636 @@
       "when": 1793186225814,
       "tag": "0002_admin_v2_settings_authority",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793224026521,
+      "tag": "0003_tighten_tenant_insert_and_budget_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793382488986,
+      "tag": "0004_filescom_inventory_connector",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793430364871,
+      "tag": "0005_v2_approved_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793430424871,
+      "tag": "0006_multistore_inventory_network",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793430484871,
+      "tag": "0007_marketcheck_pilot_coordinator",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793430544871,
+      "tag": "0008_marketcheck_bulk_feeds",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793466616978,
+      "tag": "0009_passport_payment_estimator",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793470000000,
+      "tag": "0010_store_mapping_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793470000001,
+      "tag": "0011_store_mapping_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793476000000,
+      "tag": "0012_snapshot_shrink_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793479495926,
+      "tag": "0013_apply_snapshot_shrink_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793480000001,
+      "tag": "0014_inventory_duplicate_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793480135797,
+      "tag": "0015_apply_inventory_duplicate_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793484000000,
+      "tag": "0016_feed_completeness_hold",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793484000001,
+      "tag": "0017_apply_feed_completeness_hold",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793981513260,
+      "tag": "0018_store_scope_primary_precedence",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793999490911,
+      "tag": "0019_group_inventory_view",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795280987549,
+      "tag": "0020_restrict_platform_configuration_readers",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795299331806,
+      "tag": "0021_held_feed_recovery_agreement",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795385592447,
+      "tag": "0022_held_feed_unchanged_confirms",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795466696759,
+      "tag": "0023_held_feed_present_only_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795629217444,
+      "tag": "0024_security_fixes_access_control_and_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796083200000,
+      "tag": "0025_marketcheck_catalog_2026_12",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796164286450,
+      "tag": "0026_marketcheck_catalog_2026_12",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796409157443,
+      "tag": "0027_site_link_previews",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796522036429,
+      "tag": "0028_security_fixes_2026_12_06",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796666743072,
+      "tag": "0029_marketpass_branding_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796679460502,
+      "tag": "0030_vehicle_listings_nhtsa_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796680634870,
+      "tag": "0031_protect_addendum_execution_and_price_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796680757391,
+      "tag": "0032_fix_addendum_execution_guard_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796680786635,
+      "tag": "0033_default_deny_addendum_execution_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796681362881,
+      "tag": "0034_security_invite_proof_prep_approval_vendor_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796685358507,
+      "tag": "0035_security_tenant_checks_owner_proof_signing_attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796760979287,
+      "tag": "0036_autofilm_delivery_ownership",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796761029331,
+      "tag": "0037_autofilm_ownership_append_only_revoke",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796773013033,
+      "tag": "0038_handoff_v2_pre_apply_backup",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796773227226,
+      "tag": "0039_install_proof_fail_closed",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796773903374,
+      "tag": "0040_vehicle_instance_evidence_isolation",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796780002275,
+      "tag": "0041_deal_versions_item_consent",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796780117883,
+      "tag": "0042_evidence_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796780171354,
+      "tag": "0043_fi_price_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796780219149,
+      "tag": "0044_command_center",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796780268787,
+      "tag": "0045_fi_price_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796837682035,
+      "tag": "0046_restrict_evidence_maintenance_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796870297608,
+      "tag": "0047_autofilm_ownership_multi_rooftop",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797075980973,
+      "tag": "0048_autospy_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797076111519,
+      "tag": "0049_autospy_engine",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797076201965,
+      "tag": "0050_autospy_territory",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797076468407,
+      "tag": "0051_autospy_access_appearance",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797076608157,
+      "tag": "0052_autospy_studio",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797115200266,
+      "tag": "0053_autospy_engine",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797115259516,
+      "tag": "0054_autospy_territory",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797115321651,
+      "tag": "0055_autospy_access_appearance",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797115382429,
+      "tag": "0056_autospy_studio",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797115446534,
+      "tag": "0057_autospy_v2_factory_cache",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797115533170,
+      "tag": "0058_autospy_v2_budget",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797115607469,
+      "tag": "0059_autospy_v2_shared_reservations",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797115673552,
+      "tag": "0060_autospy_v2_transactional_persistence",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797115742631,
+      "tag": "0061_autospy_v2_financial_snapshot",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797115804094,
+      "tag": "0062_autospy_v2_collection_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797115866307,
+      "tag": "0063_autospy_v2_daily_claim",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797115929536,
+      "tag": "0064_autospy_v2_current_pricing_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797117188737,
+      "tag": "0065_autospy_staff_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797117188738,
+      "tag": "0066_autospy_competitor_radius",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797189212886,
+      "tag": "0067_autospy_competitor_radius",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797191289379,
+      "tag": "0068_autospy_watchlist_competitor_selection",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797200445929,
+      "tag": "0069_marketpass_branding_rooftop",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1797211646332,
+      "tag": "0070_autospy_operator_pilot_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797213057316,
+      "tag": "0071_autospy_v2_competitor_entitlements",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797214336415,
+      "tag": "0072_autospy_accountability_authority",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797214401462,
+      "tag": "0073_autospy_oem_runtime_certification",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797214413989,
+      "tag": "0074_autospy_live_inventory_bridge",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797214426321,
+      "tag": "0075_autospy_live_dashboard_lease",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797214438182,
+      "tag": "0076_autospy_v2_baseline_advance",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797214452254,
+      "tag": "0077_autospy_own_price_receipt_admission",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797214501928,
+      "tag": "0078_autospy_management_grant_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797214588723,
+      "tag": "0079_autospy_morning_reports_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797214601431,
+      "tag": "0080_autospy_morning_inbox_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797214614272,
+      "tag": "0081_autospy_existing_dealer_readiness_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797216817452,
+      "tag": "0082_autospy_management_auth_uid",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797216844330,
+      "tag": "0083_autospy_runtime_permission_boundary",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797225192400,
+      "tag": "0084_provider_refused_call_cost",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797477288075,
+      "tag": "0085_lot_label_replacement_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797477289075,
+      "tag": "0086_marketcheck_launch_control",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797477290075,
+      "tag": "0087_scheduler_invocation_secret",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797482261005,
+      "tag": "0088_marketcheck_baseline_no_syndication",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797772491973,
+      "tag": "0089_install_proof_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797772501679,
+      "tag": "0090_install_proof_review_readers",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797772858432,
+      "tag": "0091_lot_label_replacement_interim_containment",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797782690567,
+      "tag": "0092_getready_notification_deliveries",
+      "breakpoints": true
     }
   ]
 }

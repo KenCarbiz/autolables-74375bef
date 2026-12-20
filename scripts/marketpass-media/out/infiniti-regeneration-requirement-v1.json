@@ -1,0 +1,1472 @@
+{
+ "background_masters": [
+  {
+   "destination": "customer-room",
+   "family": "customer-room-premium-daylight",
+   "held": [
+    "camera-calibration-pending",
+    "customer-room-design-pending",
+    "generation-not-authorized",
+    "native-profile-revision-mismatch",
+    "oem-evidence-pending",
+    "renderer-acceptance-pending",
+    "system-certification-pending"
+   ],
+   "native_cells": 4
+  },
+  {
+   "destination": "customer-room",
+   "family": "customer-room-premium-dusk",
+   "held": [
+    "camera-calibration-pending",
+    "customer-room-design-pending",
+    "generation-not-authorized",
+    "native-profile-revision-mismatch",
+    "oem-evidence-pending",
+    "renderer-acceptance-pending",
+    "system-certification-pending"
+   ],
+   "native_cells": 4
+  },
+  {
+   "destination": "inventory",
+   "family": "inventory-angled-daylight",
+   "held": [
+    "camera-calibration-pending",
+    "customer-room-design-pending",
+    "generation-not-authorized",
+    "native-profile-revision-mismatch",
+    "oem-evidence-pending",
+    "renderer-acceptance-pending",
+    "system-certification-pending"
+   ],
+   "native_cells": 2
+  },
+  {
+   "destination": "inventory",
+   "family": "inventory-straight-on-daylight",
+   "held": [
+    "camera-calibration-pending",
+    "customer-room-design-pending",
+    "generation-not-authorized",
+    "native-profile-revision-mismatch",
+    "oem-evidence-pending",
+    "renderer-acceptance-pending",
+    "system-certification-pending"
+   ],
+   "native_cells": 2
+  },
+  {
+   "destination": "marketpass",
+   "family": "marketpass-angled-daylight",
+   "held": [
+    "camera-calibration-pending",
+    "customer-room-design-pending",
+    "generation-not-authorized",
+    "native-profile-revision-mismatch",
+    "oem-evidence-pending",
+    "renderer-acceptance-pending",
+    "system-certification-pending"
+   ],
+   "native_cells": 5
+  },
+  {
+   "destination": "marketpass",
+   "family": "marketpass-angled-dusk",
+   "held": [
+    "camera-calibration-pending",
+    "customer-room-design-pending",
+    "generation-not-authorized",
+    "native-profile-revision-mismatch",
+    "oem-evidence-pending",
+    "renderer-acceptance-pending",
+    "system-certification-pending"
+   ],
+   "native_cells": 5
+  }
+ ],
+ "calculator": {
+  "generation_attempts_and_projected_cost": {
+   "backgrounds": {
+    "attempts": {
+     "max": 66,
+     "min": 22
+    },
+    "cents": {
+     "max": 4950,
+     "min": 1650
+    },
+    "items": 22
+   },
+   "if_all_defined_variations_were_approved": {
+    "attempts": {
+     "max": 360,
+     "min": 120
+    },
+    "cents": {
+     "max": 27000,
+     "min": 9000
+    },
+    "items": 120
+   },
+   "per_verified_configuration": {
+    "attempts": {
+     "max": 33,
+     "min": 5
+    },
+    "cents": {
+     "max": 2640,
+     "min": 400
+    }
+   },
+   "price": {
+    "basis": "estimate-unconfirmed",
+    "evidence": {
+     "file": "scripts/marketpass-media/provider-price-evidence-v1.json",
+     "retrieved": [
+      "2026-12-18"
+     ],
+     "status": "web-retrieved, owner confirmation required",
+     "urls": [
+      "https://developers.openai.com/api/docs/pricing",
+      "https://developers.openai.com/api/docs/guides/image-generation"
+     ]
+    },
+    "formula": "attempt_usd = output_tokens * image_output_rate / 1e6 + reference_image_tokens * image_input_rate / 1e6 + prompt_text_tokens * text_input_rate / 1e6; projected_usd = sum over items of attempts(item) * attempt_usd(item)",
+    "plate_cents_per_attempt": 75,
+    "vehicle_cents_per_attempt": 80
+   },
+   "standing": "planning projection at an unconfirmed price; not authorized spend, not a quote, nothing dispatched",
+   "verified_catalog_today": {
+    "attempts": {
+     "max": 66,
+     "min": 22
+    },
+    "cents": {
+     "max": 4950,
+     "min": 1650
+    },
+    "configurations": 0,
+    "usd": {
+     "max": 49.5,
+     "min": 16.5
+    }
+   }
+  },
+  "generation_authorized": false,
+  "historical_assets": {
+   "bytes_available": 506,
+   "bytes_never_received": 210,
+   "eligible_as_input_or_coverage": false,
+   "fail_closed": true,
+   "fingerprinted": 0,
+   "fingerprints_required": 716,
+   "preserved": true,
+   "records": 716,
+   "rule": "every record is preserved for audit and is secondary measurement-only evidence; while any identity or provenance is incomplete coverage fails closed",
+   "split_consistent": true
+  },
+  "independent_approval_requirements": {
+   "background_native_compositions": 22,
+   "catalog_transcription_reviews": 4,
+   "destination_compositions_per_configuration": 10,
+   "layout_certifications": [
+    "CR-G01",
+    "CR-G02",
+    "MP-G01",
+    "MP-G02",
+    "RI-G01",
+    "RI-G02"
+   ],
+   "per_item": "an engineering certification by a registered independent reviewer and an owner approval, by three distinct registered account ids (generator, reviewer, owner); a lapsed reviewer grant voids the certification",
+   "per_vin_transcription_reviews": 1,
+   "transparent_layers_per_configuration": {
+    "max": 11,
+    "min": 5,
+    "rule": "one per vehicle master, derived from it; no provider call is assumed"
+   },
+   "vehicle_masters_per_configuration": {
+    "customer_room": {
+     "basis": "one per Customer Room camera profile (cr-g01-dusk, cr-g02-daylight); up to one per native profile because the owner handoff calibrates framing and distance independently for each native profile",
+     "max": 8,
+     "min": 2
+    },
+    "marketpass_and_inventory": 3,
+    "max": 11,
+    "min": 5
+   }
+  },
+  "missing_evidence": [
+   "emblem-licence",
+   "historical-fingerprint-coverage",
+   "infiniti-inventory-geometry",
+   "infiniti-visual-reference",
+   "model-catalog-for-configuration",
+   "oem-order-guide-or-dealer-data-feed",
+   "original-photograph-or-measured-scene",
+   "per-vin-registration",
+   "photographic-certification",
+   "provider-price-confirmation",
+   "window-sticker-or-build-record"
+  ],
+  "paid_dispatch": false,
+  "per_verified_configuration": {
+   "destination_compositions": {
+    "customer-room": 2,
+    "inventory": 4,
+    "marketpass": 4
+   },
+   "native_screen_renditions": {
+    "customer-room": 8,
+    "inventory": 8,
+    "marketpass": 20
+   },
+   "transparent_vehicle_layers": {
+    "max": 11,
+    "min": 5,
+    "rule": "one per vehicle master, derived from it; no provider call is assumed"
+   },
+   "vehicle_masters": {
+    "customer_room": {
+     "basis": "one per Customer Room camera profile (cr-g01-dusk, cr-g02-daylight); up to one per native profile because the owner handoff calibrates framing and distance independently for each native profile",
+     "max": 8,
+     "min": 2
+    },
+    "marketpass_and_inventory": 3,
+    "max": 11,
+    "min": 5
+   }
+  },
+  "pilot_ceiling": {
+   "background_projection_exceeds_ceiling_at_max": false,
+   "ceiling_cents": 6000,
+   "standing": "a spending cap for the pilot only; not dispatch authorization and not an authorization of this projection"
+  },
+  "primary_background_masters": {
+   "count": 6,
+   "layouts": [
+    {
+     "destination": "customer-room",
+     "family": "customer-room-premium-daylight",
+     "layout": "CR-G02",
+     "native_background_compositions": [
+      {
+       "canvas": [
+        1536,
+        382
+       ],
+       "profile": "cr-desktop"
+      },
+      {
+       "canvas": [
+        1920,
+        382
+       ],
+       "profile": "cr-desktop-wide"
+      },
+      {
+       "canvas": [
+        780,
+        576
+       ],
+       "profile": "cr-mobile"
+      },
+      {
+       "canvas": [
+        1536,
+        486
+       ],
+       "profile": "cr-tablet"
+      }
+     ],
+     "state": "held"
+    },
+    {
+     "destination": "customer-room",
+     "family": "customer-room-premium-dusk",
+     "layout": "CR-G01",
+     "native_background_compositions": [
+      {
+       "canvas": [
+        1536,
+        382
+       ],
+       "profile": "cr-desktop"
+      },
+      {
+       "canvas": [
+        1920,
+        382
+       ],
+       "profile": "cr-desktop-wide"
+      },
+      {
+       "canvas": [
+        780,
+        576
+       ],
+       "profile": "cr-mobile"
+      },
+      {
+       "canvas": [
+        1536,
+        486
+       ],
+       "profile": "cr-tablet"
+      }
+     ],
+     "state": "held"
+    },
+    {
+     "destination": "inventory",
+     "family": "inventory-angled-daylight",
+     "layout": "RI-G02",
+     "native_background_compositions": [
+      {
+       "canvas": [
+        1920,
+        1280
+       ],
+       "profile": "inventory-oem-classic-3x2"
+      },
+      {
+       "canvas": [
+        1920,
+        1440
+       ],
+       "profile": "inventory-oem-classic-4x3"
+      }
+     ],
+     "state": "held"
+    },
+    {
+     "destination": "inventory",
+     "family": "inventory-straight-on-daylight",
+     "layout": "RI-G01",
+     "native_background_compositions": [
+      {
+       "canvas": [
+        1920,
+        1280
+       ],
+       "profile": "inventory-oem-classic-3x2"
+      },
+      {
+       "canvas": [
+        1920,
+        1440
+       ],
+       "profile": "inventory-oem-classic-4x3"
+      }
+     ],
+     "state": "held"
+    },
+    {
+     "destination": "marketpass",
+     "family": "marketpass-angled-daylight",
+     "layout": "MP-G02",
+     "native_background_compositions": [
+      {
+       "canvas": [
+        1920,
+        1080
+       ],
+       "profile": "mp-ref02-desktop"
+      },
+      {
+       "canvas": [
+        2560,
+        1440
+       ],
+       "profile": "mp-ref02-desktop-hidpi"
+      },
+      {
+       "canvas": [
+        1280,
+        960
+       ],
+       "profile": "mp-ref02-mobile"
+      },
+      {
+       "canvas": [
+        1600,
+        1200
+       ],
+       "profile": "mp-ref02-tablet"
+      },
+      {
+       "canvas": [
+        3440,
+        1440
+       ],
+       "profile": "mp-ref02-ultrawide"
+      }
+     ],
+     "state": "held"
+    },
+    {
+     "destination": "marketpass",
+     "family": "marketpass-angled-dusk",
+     "layout": "MP-G01",
+     "native_background_compositions": [
+      {
+       "canvas": [
+        1920,
+        1080
+       ],
+       "profile": "mp-ref02-desktop"
+      },
+      {
+       "canvas": [
+        2560,
+        1440
+       ],
+       "profile": "mp-ref02-desktop-hidpi"
+      },
+      {
+       "canvas": [
+        1280,
+        960
+       ],
+       "profile": "mp-ref02-mobile"
+      },
+      {
+       "canvas": [
+        1600,
+        1200
+       ],
+       "profile": "mp-ref02-tablet"
+      },
+      {
+       "canvas": [
+        3440,
+        1440
+       ],
+       "profile": "mp-ref02-ultrawide"
+      }
+     ],
+     "state": "held"
+    }
+   ],
+   "native_background_compositions": 22,
+   "rule": "six new primary background masters, one per layout; every native profile is its own composition"
+  },
+  "retry_assumptions": {
+   "max_attempts_per_item": 3,
+   "min_attempts_per_item": 1,
+   "rules": [
+    "every attempt is a new billed provider request (no seed, idempotency key or lookup)",
+    "a refused, moderated or failed-QC answer counts against the item's attempts",
+    "an uncertain attempt waits for the daily cost reconciliation and is never retried blind",
+    "the canary (first attempt of a batch) must bill at most half its planning price or the batch stops",
+    "an item that uses all its attempts is not generated again without a new owner authorization"
+   ]
+  },
+  "schema": "mp-infiniti-regeneration-calculator-v1",
+  "scope": {
+   "by_production_revision": [
+    {
+     "catalog_sha256": null,
+     "combinations": {
+      "count": null,
+      "rule": "not computed: orderable trim, paint, wheel and package combinations come only from the pinned order guide"
+     },
+     "missing_evidence": [
+      "oem-order-guide-or-dealer-data-feed for 2027 QX60 revision 2027",
+      "window-sticker-or-build-record with an independently reviewed transcription"
+     ],
+     "model": "QX60",
+     "model_year": 2027,
+     "pending_vins": [
+      {
+       "holds": [
+        "model-catalog-missing: 2027 QX60 order guide needed to map 84217, E09, C03, L11, S55 and the wheel and powertrain codes",
+        "independent-review: the technical reviewer checks this transcription against the document before registration"
+       ],
+       "vin": "5N1AL1F83VC332112"
+      }
+     ],
+     "production_revision": "2027",
+     "unverifiable_candidates": {
+      "model_codes": [
+       {
+        "code": "84017",
+        "drivetrain": "AWD",
+        "status": "researched-candidate",
+        "trim": "PURE"
+       },
+       {
+        "code": "84117",
+        "drivetrain": "FWD",
+        "status": "researched-candidate",
+        "trim": "PURE"
+       },
+       {
+        "code": "84217",
+        "drivetrain": "AWD",
+        "status": "oem-evidence-received",
+        "trim": "LUXE"
+       },
+       {
+        "code": "84317",
+        "drivetrain": "FWD",
+        "status": "researched-candidate",
+        "trim": "LUXE"
+       },
+       {
+        "code": "84417",
+        "drivetrain": "AWD",
+        "status": "researched-candidate",
+        "trim": "SPORT"
+       },
+       {
+        "code": "84617",
+        "drivetrain": "AWD",
+        "status": "researched-candidate",
+        "trim": "AUTOGRAPH"
+       }
+      ],
+      "public_paint_names": [
+       "Deep Emerald",
+       "Mineral Black",
+       "Graphite Shadow",
+       "Warm Titanium",
+       "Moonbow Blue",
+       "Radiant White",
+       "Grand Blue",
+       "Harbor Gray"
+      ],
+      "status": "researched candidates and public names only; never a catalog entry, configuration or generation identity",
+      "trim_names": [
+       "AUTOGRAPH",
+       "LUXE",
+       "PURE",
+       "SPORT"
+      ]
+     },
+     "verified": {
+      "catalog_pinned": false,
+      "configuration_vins": [],
+      "configurations": 0,
+      "exterior_packages": 0,
+      "paints": 0,
+      "trims": 0,
+      "wheels": 0
+     }
+    },
+    {
+     "catalog_sha256": null,
+     "combinations": {
+      "count": null,
+      "rule": "not computed: orderable trim, paint, wheel and package combinations come only from the pinned order guide"
+     },
+     "missing_evidence": [
+      "oem-order-guide-or-dealer-data-feed for 2027 QX65 revision 2027",
+      "window-sticker-or-build-record with an independently reviewed transcription"
+     ],
+     "model": "QX65",
+     "model_year": 2027,
+     "pending_vins": [],
+     "production_revision": "2027",
+     "unverifiable_candidates": {
+      "model_codes": [
+       {
+        "code": "85017",
+        "drivetrain": "AWD",
+        "status": "researched-candidate",
+        "trim": "LUXE"
+       },
+       {
+        "code": "85117",
+        "drivetrain": "AWD",
+        "status": "researched-candidate",
+        "trim": "SPORT"
+       },
+       {
+        "code": "85217",
+        "drivetrain": "AWD",
+        "status": "researched-candidate",
+        "trim": "AUTOGRAPH"
+       }
+      ],
+      "public_paint_names": [
+       "Sunfire Red"
+      ],
+      "status": "researched candidates and public names only; never a catalog entry, configuration or generation identity",
+      "trim_names": [
+       "AUTOGRAPH",
+       "LUXE",
+       "SPORT"
+      ]
+     },
+     "verified": {
+      "catalog_pinned": false,
+      "configuration_vins": [],
+      "configurations": 0,
+      "exterior_packages": 0,
+      "paints": 0,
+      "trims": 0,
+      "wheels": 0
+     }
+    },
+    {
+     "catalog_sha256": null,
+     "combinations": {
+      "count": null,
+      "rule": "not computed: orderable trim, paint, wheel and package combinations come only from the pinned order guide"
+     },
+     "missing_evidence": [
+      "oem-order-guide-or-dealer-data-feed for 2027 QX80 revision 2027",
+      "window-sticker-or-build-record with an independently reviewed transcription"
+     ],
+     "model": "QX80",
+     "model_year": 2027,
+     "pending_vins": [],
+     "production_revision": "2027",
+     "unverifiable_candidates": {
+      "model_codes": [
+       {
+        "code": "83017",
+        "drivetrain": "4WD",
+        "status": "researched-candidate",
+        "trim": "PURE"
+       },
+       {
+        "code": "83117",
+        "drivetrain": "2WD",
+        "status": "researched-candidate",
+        "trim": "PURE"
+       },
+       {
+        "code": "83217",
+        "drivetrain": "4WD",
+        "status": "researched-candidate",
+        "trim": "LUXE"
+       },
+       {
+        "code": "83317",
+        "drivetrain": "2WD",
+        "status": "researched-candidate",
+        "trim": "LUXE"
+       },
+       {
+        "code": "83417",
+        "drivetrain": "4WD",
+        "status": "researched-candidate",
+        "trim": "SPORT"
+       },
+       {
+        "code": "83617",
+        "drivetrain": "4WD",
+        "status": "researched-candidate",
+        "trim": "AUTOGRAPH"
+       }
+      ],
+      "public_paint_names": [],
+      "status": "researched candidates and public names only; never a catalog entry, configuration or generation identity",
+      "trim_names": [
+       "AUTOGRAPH",
+       "LUXE",
+       "PURE",
+       "SPORT"
+      ]
+     },
+     "verified": {
+      "catalog_pinned": false,
+      "configuration_vins": [],
+      "configurations": 0,
+      "exterior_packages": 0,
+      "paints": 0,
+      "trims": 0,
+      "wheels": 0
+     }
+    },
+    {
+     "catalog_sha256": null,
+     "combinations": {
+      "count": null,
+      "rule": "not computed: orderable trim, paint, wheel and package combinations come only from the pinned order guide"
+     },
+     "missing_evidence": [
+      "oem-order-guide-or-dealer-data-feed for 2027 QX80 revision 2027.5",
+      "window-sticker-or-build-record with an independently reviewed transcription"
+     ],
+     "model": "QX80",
+     "model_year": 2027,
+     "pending_vins": [],
+     "production_revision": "2027.5",
+     "unverifiable_candidates": {
+      "model_codes": [
+       {
+        "code": "86017",
+        "drivetrain": "4WD",
+        "status": "researched-candidate",
+        "trim": "PURE"
+       },
+       {
+        "code": "86117",
+        "drivetrain": "2WD",
+        "status": "researched-candidate",
+        "trim": "PURE"
+       },
+       {
+        "code": "86217",
+        "drivetrain": "4WD",
+        "status": "researched-candidate",
+        "trim": "LUXE"
+       },
+       {
+        "code": "86317",
+        "drivetrain": "2WD",
+        "status": "researched-candidate",
+        "trim": "LUXE"
+       },
+       {
+        "code": "86417",
+        "drivetrain": "4WD",
+        "status": "researched-candidate",
+        "trim": "SPORT"
+       },
+       {
+        "code": "86617",
+        "drivetrain": "4WD",
+        "status": "researched-candidate",
+        "trim": "AUTOGRAPH"
+       }
+      ],
+      "public_paint_names": [],
+      "status": "researched candidates and public names only; never a catalog entry, configuration or generation identity",
+      "trim_names": [
+       "AUTOGRAPH",
+       "LUXE",
+       "PURE",
+       "SPORT"
+      ]
+     },
+     "verified": {
+      "catalog_pinned": false,
+      "configuration_vins": [],
+      "configurations": 0,
+      "exterior_packages": 0,
+      "paints": 0,
+      "trims": 0,
+      "wheels": 0
+     }
+    }
+   ],
+   "oem": "infiniti",
+   "order": [
+    "2027 QX60",
+    "2027 QX65",
+    "2027 QX80",
+    "2027.5 QX80"
+   ],
+   "shared_candidates": {
+    "option_candidates": 18,
+    "paint_candidates": 21,
+    "status": "researched candidates shared across models; model, trim and revision eligibility not established"
+   },
+   "totals": {
+    "catalogs_pinned": 0,
+    "pending_vins": 1,
+    "production_revisions": 4,
+    "unverifiable_model_code_candidates": 21,
+    "verified_configurations": 0
+   }
+  },
+  "seasonal_and_placement_variations": {
+   "approved": 0,
+   "defined": {
+    "customer-room/device-profile": 2,
+    "customer-room/season": 32,
+    "inventory/device-profile": 2,
+    "inventory/placement": 8,
+    "inventory/season": 16,
+    "marketpass/placement": 20,
+    "marketpass/season": 40
+   },
+   "rule": "seasonal, placement and device-profile variations are held expansions; none is approved, so none enters the projection. Each one, once approved, is its own native background generation (no crop or rescale)."
+  },
+  "variations_defined_total": 120
+ },
+ "completed_coverage": {
+  "accepted_outputs_by_vin": {},
+  "configurations": [],
+  "count": 0,
+  "ledger_refusals": [],
+  "ledger_verified": true,
+  "refused_claims": [],
+  "rule": "historical artwork, derivatives, backgrounds, cutouts, provider decodes and unapproved configurations never count; a configuration is complete only with an independently approved generated output on every deliverable layout"
+ },
+ "demand_ceiling": {
+  "basis": "hosted provider-decoded QX60 VINs (not OEM evidence; upper bound only, never configurations)",
+  "exceeds_pilot_ceiling": true,
+  "if_each_vin_were_a_distinct_verified_configuration": {
+   "attempts": {
+    "max": 273,
+    "min": 91
+   },
+   "background_masters": 4,
+   "cents": {
+    "max": 21780,
+    "min": 7260
+   },
+   "vehicle_masters": 87
+  },
+  "vins": 29
+ },
+ "estimate_for_verified": {
+  "attempts": {
+   "max": 12,
+   "min": 4
+  },
+  "background_masters": 4,
+  "cents": {
+   "max": 900,
+   "min": 300
+  },
+  "vehicle_masters": 0
+ },
+ "generation_authorized": false,
+ "held_expansions": {
+  "customer-room/device-profile": 2,
+  "customer-room/season": 32,
+  "inventory/device-profile": 2,
+  "inventory/placement": 8,
+  "inventory/season": 16,
+  "marketpass/placement": 20,
+  "marketpass/season": 40
+ },
+ "historical_artwork_eligible": false,
+ "historical_assets": {
+  "approved": 0,
+  "commit": "48be5ade1ee711666b77e89a953b2ec308f1454a",
+  "eligible_for_coverage": false,
+  "fingerprint_coverage": {
+   "complete": false,
+   "computed": 0,
+   "required": 716,
+   "rule": "fingerprints are computed from stored bytes and decoded pixels for every pinned historical digest; while any is missing, coverage fails closed"
+  },
+  "held_bytes_not_received": 210,
+  "manifest_sha256": "d834862b5547f037cbfa046bd56b12c74397b93de985de7770dfe70f8b57cea0",
+  "preserved": true,
+  "production_eligible": 0,
+  "records": 716,
+  "repository": "KenCarbiz/marketpass-artwork",
+  "uploaded_remote_verified": 506
+ },
+ "layouts": [
+  {
+   "background_family": "marketpass-angled-dusk",
+   "destination": "marketpass",
+   "held_at": "generation_eligible",
+   "id": "MP-G01",
+   "name": "MarketPASS cinematic dusk",
+   "native_cells": 5,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-grid-a#MP-G01",
+     "ref-grid-b#MP-G01"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-mp-dusk",
+     "lighting": "dusk",
+     "sha256": "4109e2ca24fccd76b038d5c45ddef2139c86b975c8dc650c96a2df4fa104db9e",
+     "tile": "whole",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
+   }
+  },
+  {
+   "background_family": "marketpass-angled-daylight",
+   "destination": "marketpass",
+   "held_at": "generation_eligible",
+   "id": "MP-G02",
+   "name": "MarketPASS daylight",
+   "native_cells": 5,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-grid-b#MP-G02"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-mp-daylight",
+     "lighting": "daylight",
+     "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+     "tile": "whole",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
+   }
+  },
+  {
+   "background_family": "inventory-straight-on-daylight",
+   "destination": "inventory",
+   "held_at": "generation_eligible",
+   "id": "RI-G01",
+   "name": "Inventory frontal dealership",
+   "native_cells": 2,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+    "bound": false,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": null,
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
+   }
+  },
+  {
+   "background_family": "inventory-angled-daylight",
+   "destination": "inventory",
+   "held_at": "generation_eligible",
+   "id": "RI-G02",
+   "name": "Inventory off-angle dealership",
+   "native_cells": 2,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+    "bound": false,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": null,
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
+   }
+  },
+  {
+   "background_family": "customer-room-premium-dusk",
+   "destination": "customer-room",
+   "held_at": "generation_eligible",
+   "id": "CR-G01",
+   "name": "Customer Room first independent composition",
+   "native_cells": 4,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G10-distinct-measurement-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-cr-calibration-4#whole",
+     "ref-grid-b#CR-G01"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-grid-a",
+     "lighting": "dusk",
+     "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca",
+     "tile": "CR-G01",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": [
+     {
+      "image": "ref-cr-calibration-3",
+      "reason": "owner decision 2026-12-17 20:01: it composes like MarketPASS (0.65 m, 70 mm, yaw 38 deg, building right), which conflicts with Customer Room independence; CR-G01 follows the independent grid-a CR-G01 tile",
+      "tile": "whole"
+     }
+    ]
+   }
+  },
+  {
+   "background_family": "customer-room-premium-daylight",
+   "destination": "customer-room",
+   "held_at": "generation_eligible",
+   "id": "CR-G02",
+   "name": "Customer Room second independent composition",
+   "native_cells": 4,
+   "state": "held",
+   "unmet_requirements": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G10-distinct-measurement-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-grid-a",
+     "lighting": "daylight",
+     "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca",
+     "tile": "CR-G02",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
+   }
+  }
+ ],
+ "manifest_sha256": "a4d7fd672cf76775b1030ff6b1e2568fbdcc989aa0e69a1aad8808e0f6bbdea0",
+ "missing_evidence": [
+  {
+   "kind": "oem-order-guide-or-dealer-data-feed",
+   "model": "2027 QX60",
+   "production_revision": "2027"
+  },
+  {
+   "kind": "oem-order-guide-or-dealer-data-feed",
+   "model": "2027 QX65",
+   "production_revision": "2027"
+  },
+  {
+   "kind": "oem-order-guide-or-dealer-data-feed",
+   "model": "2027 QX80",
+   "production_revision": "2027"
+  },
+  {
+   "kind": "oem-order-guide-or-dealer-data-feed",
+   "model": "2027 QX80",
+   "production_revision": "2027.5"
+  },
+  {
+   "holds": [
+    "model-catalog-missing: 2027 QX60 order guide needed to map 84217, E09, C03, L11, S55 and the wheel and powertrain codes",
+    "independent-review: the technical reviewer checks this transcription against the document before registration"
+   ],
+   "kind": "per-vin-registration",
+   "vin": "5N1AL1F83VC332112"
+  },
+  {
+   "detail": "no INFINITI VIN has a registered configuration",
+   "kind": "window-sticker-or-build-record"
+  },
+  {
+   "kind": "photographic-certification",
+   "layout": "MP-G01"
+  },
+  {
+   "kind": "photographic-certification",
+   "layout": "MP-G02"
+  },
+  {
+   "kind": "photographic-certification",
+   "layout": "RI-G01"
+  },
+  {
+   "kind": "photographic-certification",
+   "layout": "RI-G02"
+  },
+  {
+   "kind": "photographic-certification",
+   "layout": "CR-G01"
+  },
+  {
+   "kind": "photographic-certification",
+   "layout": "CR-G02"
+  },
+  {
+   "kind": "model-catalog-for-configuration",
+   "model": "QX60",
+   "vin": "5N1AL1F83VC332112"
+  },
+  {
+   "detail": "Inventory specifications are measured for the Hyundai pilot; INFINITI uses the classic native family",
+   "kind": "infiniti-inventory-geometry"
+  },
+  {
+   "detail": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+   "kind": "infiniti-visual-reference",
+   "layout": "RI-G01"
+  },
+  {
+   "detail": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+   "kind": "infiniti-visual-reference",
+   "layout": "RI-G02"
+  },
+  {
+   "detail": "the bound references are annotated design illustrations; an original photograph or measured scene is needed for measurement and surface certification",
+   "kind": "original-photograph-or-measured-scene",
+   "layouts": [
+    "MP-G01",
+    "MP-G02",
+    "RI-G01",
+    "RI-G02"
+   ]
+  },
+  {
+   "detail": "authorized INFINITI emblem and model-lettering artwork for the approved compositing mechanism",
+   "kind": "emblem-licence"
+  },
+  {
+   "detail": "estimate-unconfirmed",
+   "kind": "provider-price-confirmation"
+  },
+  {
+   "detail": "0 of 716 historical assets fingerprinted from stored bytes; the private artwork repository is needed and some bytes were never received; coverage fails closed",
+   "kind": "historical-fingerprint-coverage"
+  }
+ ],
+ "models": [
+  "QX60",
+  "QX65",
+  "QX80"
+ ],
+ "native_cells_by_destination": {
+  "customer-room": 8,
+  "inventory": 4,
+  "marketpass": 10
+ },
+ "native_profiles_by_destination": {
+  "customer-room": [
+   "cr-desktop",
+   "cr-desktop-wide",
+   "cr-mobile",
+   "cr-tablet"
+  ],
+  "inventory": [
+   "inventory-oem-classic-3x2",
+   "inventory-oem-classic-4x3"
+  ],
+  "marketpass": [
+   "mp-ref02-desktop",
+   "mp-ref02-desktop-hidpi",
+   "mp-ref02-mobile",
+   "mp-ref02-tablet",
+   "mp-ref02-ultrawide"
+  ]
+ },
+ "oem": "infiniti",
+ "paid_dispatch": false,
+ "pending_configurations": [
+  {
+   "catalog_pinned": false,
+   "document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "holds": [
+    "model-catalog-missing: 2027 QX60 order guide needed to map 84217, E09, C03, L11, S55 and the wheel and powertrain codes",
+    "independent-review: the technical reviewer checks this transcription against the document before registration"
+   ],
+   "model": "QX60",
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "detail": "completed coverage is computed from approved outputs",
+       "id": "C5-approved-outputs-on-every-layout",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "C5-approved-outputs-on-every-layout",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "C2-registered-without-open-holds",
+       "met": false
+      },
+      {
+       "id": "C3-model-catalog-pinned",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "C2-registered-without-open-holds",
+      "C3-model-catalog-pinned"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "C4-independent-review-of-transcription",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "C4-independent-review-of-transcription",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "C1-oem-document-recorded",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
+   "title": "2027 INFINITI QX60 LUXE AWD",
+   "vin": "5N1AL1F83VC332112"
+  }
+ ],
+ "per_verified_configuration": {
+  "compositions": {
+   "inventory": 4,
+   "marketpass": 4
+  },
+  "held_customer_room": {
+   "compositions": 2,
+   "native_renditions": 8,
+   "transparent_layers": 2,
+   "vehicle_masters": 2
+  },
+  "native_renditions": {
+   "inventory": 8,
+   "marketpass": 20
+  },
+  "transparent_layers": [
+   "marketpass-signature-straight:alpha",
+   "inventory-signature-straight:alpha",
+   "inventory-sport-turned:alpha"
+  ],
+  "vehicle_masters": [
+   "marketpass-signature-straight",
+   "inventory-signature-straight",
+   "inventory-sport-turned"
+  ]
+ },
+ "permanent_requirements": {
+  "artwork": "completely new INFINITI vehicle and dealership artwork; every pixel generated new",
+  "background_layouts": {
+   "customer-room": 2,
+   "inventory": 2,
+   "marketpass": 2
+  },
+  "coverage": "computed from approved outputs only; never asserted",
+  "historical_artwork_reuse": 0,
+  "historical_assets_preserved": 716,
+  "historical_use": "secondary measurement-only evidence; never a generation input, master, cutout, background, derivative source or coverage; lineage is checked transitively",
+  "independent_approval": "photographic and quality approval by three distinct registered account ids: generator, independent reviewer, owner",
+  "native_device_specifications": "exact native profile per destination from the pinned native screen-profile matrix; no cropping or rescaling substitutes",
+  "oem_configuration_intelligence": "a configuration counts only when verified against an OEM document with an independently reviewed transcription and a pinned model catalog"
+ },
+ "pilot_ceiling_cents": 6000,
+ "price_basis": {
+  "basis": "estimate-unconfirmed",
+  "cents_per_attempt": {
+   "plate": 75,
+   "vehicle": 80
+  },
+  "max_attempts_per_item": 3
+ },
+ "schema": "mp-infiniti-regeneration-requirement-v1",
+ "six_layouts": {
+  "CR-G01": "held",
+  "CR-G02": "held",
+  "MP-G01": "held",
+  "MP-G02": "held",
+  "RI-G01": "held",
+  "RI-G02": "held"
+ },
+ "sources": {
+  "background_manifest_sha256": "92123a0c19a001afb840b3289e73010475abfa2f5a336744145507a8674b253f",
+  "ledger_sha256": "dfe9a1474ab31f839159f507d2a766e6304ff0208ce4493d68369c3f41a465da"
+ },
+ "standing": "requirement calculation only; nothing generated, dispatched or spent",
+ "vehicle_master_kinds": [
+  {
+   "camera": "mp-locked-straight",
+   "compositions": [
+    "MP-01",
+    "MP-02",
+    "MP-03",
+    "MP-04"
+   ],
+   "destination": "marketpass",
+   "id": "marketpass-signature-straight",
+   "steering": "straight"
+  },
+  {
+   "camera": "ri-signature-straight",
+   "compositions": [
+    "RI-01",
+    "RI-03"
+   ],
+   "destination": "inventory",
+   "id": "inventory-signature-straight",
+   "steering": "straight"
+  },
+  {
+   "camera": "ri-sport-turned",
+   "compositions": [
+    "RI-02",
+    "RI-04"
+   ],
+   "destination": "inventory",
+   "id": "inventory-sport-turned",
+   "steering": "turned"
+  },
+  {
+   "camera": "cr-g01-dusk",
+   "compositions": [
+    "CR-01"
+   ],
+   "destination": "customer-room",
+   "held": "customer-room-camera-profile-not-in-sql",
+   "id": "customer-room-cr-g01-dusk",
+   "steering": "straight"
+  },
+  {
+   "camera": "cr-g02-daylight",
+   "compositions": [
+    "CR-02"
+   ],
+   "destination": "customer-room",
+   "held": "customer-room-camera-profile-not-in-sql",
+   "id": "customer-room-cr-g02-daylight",
+   "steering": "straight"
+  }
+ ],
+ "verified_configurations": []
+}

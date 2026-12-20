@@ -31,8 +31,13 @@ export interface PayloadShape {
 }
 
 export interface DriftFinding {
-  kind: "parse_failure" | "dependency_missing" | "dependency_retyped" | "shape_changed";
+  kind: "parse_failure" | "dependency_missing" | "dependency_retyped" | "shape_changed" | "partial_extraction_loss";
   detail: string;
+  /** Machine-readable reason, for partial_extraction_loss. */
+  reason?: string;
+  /** JSON path in the provider response the finding is about. */
+  path?: string;
+  count?: number;
 }
 
 /**
@@ -41,14 +46,19 @@ export interface DriftFinding {
  * both here documents the contract rather than re-asserting one shape.
  */
 export const NEOVIN_DEPENDENCIES: Record<string, JsonType[]> = {
-  options_packages: ["array", "absent"],
+  // A comma-separated code list in every saved response; the array form is
+  // an older shape the parser still reads.
+  options_packages: ["string", "array", "absent"],
   installed_options_details: ["array", "absent"],
   installed_options: ["array", "absent"],
+  available_options_details: ["array", "absent"],
   high_value_features: ["array", "object", "absent"],
   features: ["array", "object", "absent"],
+  warranty: ["object", "array", "string", "absent"],
   msrp: ["number", "string", "absent"],
   delivery_charges: ["number", "string", "absent"],
   combined_msrp: ["number", "string", "absent"],
+  installed_options_msrp: ["number", "string", "absent"],
 };
 
 const jsonType = (v: unknown): JsonType =>
@@ -138,5 +148,69 @@ export function detectDrift(
     }
   }
 
+  return out;
+}
+
+/**
+ * Partial extraction loss: the parser produced a sheet, but something the
+ * provider supplied did not reach it. "Returned null" was the only failure
+ * the monitor could see, so a sheet that kept two of three installed options
+ * passed as healthy. Reports reason codes, JSON paths and counts only; codes
+ * are factory option codes, never credentials or payload values beyond them.
+ */
+export function detectExtractionLoss(payload: unknown, sheet: Record<string, unknown> | null): DriftFinding[] {
+  const out: DriftFinding[] = [];
+  const src = (payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {}) as Record<string, unknown>;
+  const body = (src.build && typeof src.build === "object" ? src.build : src) as Record<string, unknown>;
+  if (!sheet) return out;
+
+  const supplied = new Set<string>();
+  if (typeof body.options_packages === "string") {
+    for (const c of body.options_packages.split(",")) if (c.trim()) supplied.add(c.trim());
+  }
+  const rows = Array.isArray(body.installed_options_details) ? body.installed_options_details as Array<Record<string, unknown>> : [];
+  for (const r of rows) {
+    const code = typeof r?.code === "string" ? r.code.trim() : "";
+    if (code) supplied.add(code);
+  }
+  const sheetCodes = new Set<string>();
+  for (const k of ["packages", "options"] as const) {
+    for (const it of (Array.isArray(sheet[k]) ? sheet[k] : []) as Array<Record<string, unknown>>) {
+      if (typeof it?.code === "string" && it.code) sheetCodes.add(it.code);
+    }
+  }
+  const detailCodes = new Set(rows.map((r) => (typeof r?.code === "string" ? r.code.trim() : "")).filter(Boolean));
+  const lost = [...supplied].filter((c) => detailCodes.has(c) && !sheetCodes.has(c));
+  if (lost.length) {
+    out.push({
+      kind: "partial_extraction_loss", reason: "installed_code_lost", path: "installed_options_details", count: lost.length,
+      detail: `${lost.length} installed option code(s) supplied with detail are missing from the build sheet: ${lost.slice(0, 12).join(", ")}`,
+    });
+  }
+  const undetailed = [...supplied].filter((c) => !detailCodes.has(c) && !sheetCodes.has(c));
+  if (undetailed.length) {
+    out.push({
+      kind: "partial_extraction_loss", reason: "installed_code_without_detail", path: "options_packages", count: undetailed.length,
+      detail: `${undetailed.length} installed code(s) listed in options_packages have no detail row: ${undetailed.slice(0, 12).join(", ")}`,
+    });
+  }
+  const packageCodes = new Set(((Array.isArray(sheet.packages) ? sheet.packages : []) as Array<Record<string, unknown>>)
+    .map((p) => (typeof p?.code === "string" ? p.code : "")).filter(Boolean));
+  const misrouted = rows.filter((r) => r?.type === "P" && typeof r.code === "string" && !packageCodes.has(r.code));
+  if (misrouted.length) {
+    out.push({
+      kind: "partial_extraction_loss", reason: "package_not_routed", path: "installed_options_details[].type", count: misrouted.length,
+      detail: `${misrouted.length} type "P" row(s) are not listed as packages`,
+    });
+  }
+  const warrantySent = body.warranty && typeof body.warranty === "object" && Object.keys(body.warranty as object).length > 0;
+  if (warrantySent && !sheet.warranty) {
+    out.push({ kind: "partial_extraction_loss", reason: "warranty_lost", path: "warranty", count: 1, detail: "warranty was supplied but is not on the build sheet" });
+  }
+  const msrpSent = body.msrp !== undefined && body.msrp !== null && String(body.msrp).trim() !== "" && Number(String(body.msrp).replace(/[,$\s]/g, "")) > 0;
+  const sheetPricing = (sheet.pricing ?? {}) as Record<string, unknown>;
+  if (msrpSent && sheetPricing.base_msrp == null) {
+    out.push({ kind: "partial_extraction_loss", reason: "base_msrp_lost", path: "msrp", count: 1, detail: "base MSRP was supplied but is not on the build sheet" });
+  }
   return out;
 }

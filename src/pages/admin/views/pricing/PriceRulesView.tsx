@@ -1,4 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { customerPrice, defaultFeeBasis, type StoredListingPrice } from "@/lib/admin/pricing/previewPricing";
+import { describeFeeBasis, isDecidedBasis, resolveFeeBasis, type FeeBasis } from "@/lib/admin/pricing/feeBasis";
 import vehiclePlaceholder from "@/assets/admin-v2/artwork/vehicle-placeholder.svg";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AlertTriangle, Check, FileText, Globe, Info, Pencil, Tag } from "lucide-react";
@@ -42,12 +44,13 @@ export interface PreviewVehicle {
   trim: string | null;
   stock: string | null;
   imageUrl: string | null;
-  sellingPrice: number;
+  /** The stored listing prices; the preview derives the customer price from them. */
+  stored: StoredListingPrice;
   vehicleType: PricingVehicleType;
 }
 
 export interface PriceRulesFixture {
-  policy: { stateCode: string; feeEnabled: boolean; feeAmount: number; mode: PriceDisplayMode };
+  policy: { stateCode: string; feeEnabled: boolean; feeAmount: number; mode: PriceDisplayMode; feeBasis?: FeeBasis };
   counts: { eligible: CountValue | null; archived: CountValue | null };
   preview: PreviewVehicle | null;
   /** Null means the read failed: the table reports Unknown. */
@@ -87,14 +90,14 @@ const WebsiteValue = ({ row }: { row: ConsistencyAssessment }) =>
   );
 
 const previewFromRows = (rows: ConsistencyAssessment[]): PreviewVehicle | null => {
-  const row = rows.find((r) => r.sellingPrice != null && r.sellingPrice > 0) ?? null;
-  if (!row || row.sellingPrice == null) return null;
+  const row = rows.find((r) => (r.listing.price ?? r.listing.advertisedBeforeDoc ?? 0) > 0) ?? null;
+  if (!row) return null;
   return {
     title: row.vehicle,
     trim: row.listing.trim,
     stock: row.listing.stock,
     imageUrl: row.listing.heroImageUrl,
-    sellingPrice: row.sellingPrice,
+    stored: { price: row.listing.price, advertisedBeforeDoc: row.listing.advertisedBeforeDoc, websiteSalePrice: row.listing.websiteSalePrice, docFee: row.listing.docFee },
     vehicleType: conditionOfListing(row.listing.condition),
   };
 };
@@ -222,12 +225,21 @@ export default function PriceRulesView() {
 
   const preview = fixture ? fixture.preview : consistencyRows ? previewFromRows(consistencyRows) : null;
   const previewFee = effectiveFee(editing ? draft : stored);
-  const previewCard = preview
+  const feeBasis = fixture ? fixture.policy.feeBasis ?? "unconfigured" : resolveFeeBasis(settings).basis;
+  // Without a stated basis no fee change can be computed, so the preview keeps
+  // what customers see today: the saved fee, read the way the Passport reads it.
+  const basisDecided = isDecidedBasis(feeBasis);
+  const previewPrice = preview
+    ? basisDecided
+      ? customerPrice(preview.stored, previewFee, policy.mode, feeBasis)
+      : customerPrice(preview.stored, effectiveFee(stored), policy.mode, defaultFeeBasis(policy.mode))
+    : null;
+  const previewCard = preview && previewPrice
     ? buildSalePriceCard({
         vehicleType: preview.vehicleType,
-        vehicleSellingPrice: preview.sellingPrice,
-        totalAdvertisedPrice: preview.sellingPrice + previewFee,
-        docFee: previewFee,
+        vehicleSellingPrice: previewPrice.sellingPrice,
+        totalAdvertisedPrice: previewPrice.total,
+        docFee: previewPrice.docFee,
         docFeeLabel: feeReference((editing ? draft : stored).stateCode)?.terminology ?? null,
       })
     : null;
@@ -304,7 +316,7 @@ export default function PriceRulesView() {
                     ),
                   },
                 ].map((row) => (
-                  <div key={row.label} className="grid grid-cols-[209px_minmax(0,1fr)] text-[14px] leading-[24px]">
+                  <div key={row.label} className="grid grid-cols-[minmax(0,136px)_minmax(0,1fr)] gap-x-3 sm:gap-x-0 sm:grid-cols-[209px_minmax(0,1fr)] text-[14px] leading-[24px]">
                     <dt className="text-adm-ink">{row.label}</dt>
                     <dd className="text-adm-ink min-w-0">{row.value}</dd>
                   </div>
@@ -317,9 +329,9 @@ export default function PriceRulesView() {
             <div className="mt-4 border-t border-adm-border pt-[10px]">
               <h4 className="text-[16px] leading-[22px] font-semibold text-adm-ink">Change impact</h4>
               <p className="mt-[3px] text-[13px] leading-[18px] text-adm-muted">Shows how many vehicles will be affected by a change to these settings.</p>
-              <label className="mt-[9px] flex items-center">
+              <label className="mt-[9px] flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-0">
                 <span className="w-[89px] flex-shrink-0 text-[14px] leading-[20px] font-medium text-adm-ink">Scope</span>
-                <AdminSelect value={scope} onChange={(e) => setScope(e.target.value as FeeScope)} className="h-8 w-full max-w-[252px] text-[14px]" aria-label="Change scope">
+                <AdminSelect value={scope} onChange={(e) => setScope(e.target.value as FeeScope)} className="h-8 w-full sm:max-w-[252px] text-[14px]" aria-label="Change scope">
                   <option value="active">Active inventory (default)</option>
                   <option value="all">Include archived records</option>
                 </AdminSelect>
@@ -367,6 +379,7 @@ export default function PriceRulesView() {
                   </div>
                 </dl>
                 <p className="mt-[9px] text-[12px] leading-[18px] text-adm-muted">Taxes and registration are separate.</p>
+                {!basisDecided && editing && <p className="text-[12px] leading-[18px] text-adm-warning">{describeFeeBasis(feeBasis)} The preview shows today's price.</p>}
                 {previewCard.feeLabel && previewCard.feeLabel.toLowerCase() !== "document fee" && (
                   <p className="text-[12px] leading-[18px] text-adm-muted">{previewCard.feeLabel} is what {jurisdictionLabel((editing ? draft : stored).stateCode)} calls the document fee; customers see that term.</p>
                 )}
@@ -382,7 +395,7 @@ export default function PriceRulesView() {
         title="Price consistency"
         description="Compares advertised total across different consumer touchpoints."
         headerBorder={false}
-        headerClassName="pt-[14px] pb-0"
+        headerClassName="pt-[14px] pb-0 max-sm:flex-col max-sm:gap-2"
         action={
           <>
             <StatusChip tone={headline.tone} icon>{headline.label}</StatusChip>
@@ -403,7 +416,7 @@ export default function PriceRulesView() {
           <>
           <ul className="md:hidden mx-3 mt-[11px] space-y-2" aria-label="Price consistency by vehicle">
             {consistencyRows.map((row) => (
-              <li key={row.listing.id} className="rounded-[8px] border border-adm-border px-3 py-3">
+              <li key={row.listing.id} className="rounded-[6px] border border-adm-border px-3 py-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <Thumb url={row.listing.heroImageUrl} />
                   <div className="min-w-0">
@@ -445,7 +458,7 @@ export default function PriceRulesView() {
           <AdminTable
             caption="Price consistency by vehicle"
             inset
-            className="max-md:hidden mx-3 mt-[11px] mb-0 rounded-[8px] [&_th]:py-[9.5px] [&_td]:py-[6px] [&_th]:px-[13px] [&_td]:px-[13px] [&_td]:text-[13px] [&_th]:border-r [&_td]:border-r [&_th:last-child]:border-r-0 [&_td:last-child]:border-r-0 [&_tbody_tr:last-child>td]:border-b-0"
+            className="max-md:hidden mx-3 mt-[11px] mb-0 rounded-[6px] [&_th]:py-[9.5px] [&_td]:py-[6px] [&_th]:px-[13px] [&_td]:px-[13px] [&_td]:text-[13px] [&_th]:border-r [&_td]:border-r [&_th:last-child]:border-r-0 [&_td:last-child]:border-r-0 [&_tbody_tr:last-child>td]:border-b-0"
           >
             <thead>
               <tr>
@@ -512,6 +525,12 @@ export default function PriceRulesView() {
               {PRICE_DISPLAY_MODES.map((m) => (
                 <option key={m.value} value={m.value}>{m.label}</option>
               ))}
+            </AdminSelect>
+          </Field>
+          <Field label="When the website price disagrees" htmlFor="price-mismatch-policy" hint={settings.price_mismatch_policy === "withhold" ? "Customers see Contact Dealer for Price on a vehicle whose last website check disagreed, until the price is reconciled." : "Customers keep seeing the price on a vehicle whose last website check disagreed, without a checked date."}>
+            <AdminSelect id="price-mismatch-policy" value={settings.price_mismatch_policy === "withhold" ? "withhold" : "show"} onChange={(e) => updateSettings({ price_mismatch_policy: e.target.value === "withhold" ? "withhold" : "show" })}>
+              <option value="show">Keep showing the price</option>
+              <option value="withhold">Withhold the price until reconciled</option>
             </AdminSelect>
           </Field>
           {(() => {
@@ -588,16 +607,14 @@ export default function PriceRulesView() {
               </div>
             );
           })()}
-          <Field label="Passport experience version" htmlFor="passport-version" hint="Store-wide default. A vehicle can override this per VIN.">
-            <AdminSelect id="passport-version" value={settings.passport_version === "v3" ? "v3" : "current"} onChange={(e) => updateSettings({ passport_version: e.target.value as "current" | "v3" })}>
-              <option value="current">Current Passport</option>
-              <option value="v3">Passport V3</option>
-            </AdminSelect>
-          </Field>
+          <div className="rounded-md border border-adm-border px-3 py-2.5">
+            <p className="text-[14px] leading-[20px] font-semibold text-adm-ink">Passport experience</p>
+            <p className="text-[12px] leading-[18px] text-adm-muted">Every vehicle serves the current Vehicle Passport. Earlier versions are retired, so there is no store or per-vehicle version to choose.</p>
+          </div>
           <div className="flex items-start justify-between gap-4 rounded-md border border-adm-border px-3 py-2.5">
             <div className="min-w-0">
               <p className="text-[14px] leading-[20px] font-semibold text-adm-ink">We do not retail branded-title vehicles</p>
-              <p className="text-[12px] leading-[18px] text-adm-muted">Shown on the Passport as your own attestation, never as a verified title check, and never over a brand a source reports.</p>
+              <p className="text-[12px] leading-[18px] text-adm-muted">Shown on the Passport as your dealership's policy. It does not count as a title check for any vehicle; record a title review on the vehicle for that.</p>
             </div>
             <Switch checked={!!settings.title_policy_no_branded} onCheckedChange={(v) => updateSettings({ title_policy_no_branded: v })} aria-label="We do not retail branded-title vehicles" />
           </div>

@@ -1,0 +1,6 @@
+import {render,screen,fireEvent} from "@testing-library/react";
+import {describe,it,expect} from "vitest";
+import {MorningDealerFixture} from "./MorningDealerFixture";
+describe("MorningDealerFixture",()=>{it("filters illustrative inventory from KPI",()=>{render(<MorningDealerFixture/>);fireEvent.click(screen.getByRole("button",{name:"4 Vehicles to review"}));expect(screen.getByText("4 sample vehicles")).toBeTruthy();expect(screen.queryByRole("button",{name:/Tahoe LT/})).toBeNull();});it("does not imply live coverage",()=>{render(<MorningDealerFixture/>);expect(screen.getAllByText("Not connected")).toHaveLength(2);});});
+
+it("keeps the six master KPI tiles and honest sample evidence",()=>{render(<MorningDealerFixture/>);const region=screen.getByLabelText("Morning metrics");expect(region.children).toHaveLength(6);expect(screen.getByRole("button",{name:"5 Selected sample dealers"})).toBeTruthy();expect(screen.getByText("Live data unavailable")).toBeTruthy();expect(screen.getByRole("heading",{name:"Vehicles Requiring Attention (4)"})).toBeTruthy();expect(screen.getByRole("heading",{name:"Below Sample Comparison (1)"})).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:"5 Selected sample dealers"}));expect(screen.getByRole("heading",{name:"Competitive Intelligence"})).toBeTruthy();});

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { MoreVertical } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Disclosure, PageHeader } from "@/components/product";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
@@ -168,6 +171,7 @@ interface VehicleRow {
   id: string;
   tenant_id: string | null;
   vin: string | null;
+  ymm?: string | null;
   slug: string | null;
   status: string | null;
   condition: string | null;
@@ -184,7 +188,7 @@ const fmtMoney = (n: number | null | undefined) =>
 const fmtDate = (d?: string | null) =>
   d ? new Date(d).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : null;
 
-const humanize = (s: string) => s.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+const humanize = (s: string) => s.toLowerCase().replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
 
 type Tone = "pass" | "fail" | "warn" | "info" | "off";
 const TONE_CLASS: Record<Tone, string> = {
@@ -196,11 +200,8 @@ const TONE_CLASS: Record<Tone, string> = {
 };
 
 const Badge = ({ tone, children }: { tone: Tone; children: React.ReactNode }) => (
-  <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border ${TONE_CLASS[tone]}`}>
-    {tone === "pass" && <CheckCircle2 className="w-3 h-3" />}
-    {tone === "fail" && <XCircle className="w-3 h-3" />}
-    {tone === "warn" && <AlertTriangle className="w-3 h-3" />}
-    {children}
+  <span className={`inline-flex items-center gap-1 text-[12px] leading-[18px] font-semibold px-2 py-[3px] rounded-[2px] ${TONE_CLASS[tone]}`}>
+        {children}
   </span>
 );
 
@@ -208,9 +209,9 @@ const qaTone = (s: string | null | undefined): Tone => (s === "PASS" ? "pass" : 
 const qaLabel = (s: string | null | undefined): string => (s === "PASS" ? "Passed" : s === "FAIL" ? "Failed" : "Not run");
 
 const StatusRow = ({ label, value, tone }: { label: string; value: React.ReactNode; tone?: Tone }) => (
-  <div className="flex items-center justify-between gap-2 py-1.5 border-b border-border/60 last:border-0">
-    <span className="text-[11px] text-muted-foreground">{label}</span>
-    {tone ? <Badge tone={tone}>{value}</Badge> : <span className="text-[11px] font-semibold text-foreground text-right">{value}</span>}
+  <div className="grid grid-cols-[132px_minmax(0,1fr)] items-center gap-3 py-1.5 border-b border-border/60 last:border-0">
+    <span className="text-[13px] leading-[18px] text-adm-muted">{label}</span>
+    {tone ? <span className="justify-self-start"><Badge tone={tone}>{value}</Badge></span> : <span className="text-[13px] leading-[18px] font-semibold text-adm-ink">{value}</span>}
   </div>
 );
 
@@ -408,6 +409,119 @@ const GEN_STATUS_TONE: Record<string, Tone> = {
   SUPERSEDED: "off", ARCHIVED: "off",
 };
 
+const SUMMARY_OPTION_LIMIT = 8;
+
+function BuildSummarySheet({ data, stockNo }: { data: FactoryStickerRenderData; stockNo: string | null }) {
+  const { pricing, epa, colors, mechanical } = data;
+  const items = [
+    ...data.packages.map((p) => ({ name: p.name, msrp: p.msrp, included: false })),
+    ...data.options.map((o) => ({ name: o.name, msrp: o.msrp, included: !!o.included })),
+  ];
+  const shown = items.slice(0, SUMMARY_OPTION_LIMIT);
+  const features = Object.values(data.keyFeatures).flat().filter(Boolean);
+  const featuresShown = features.slice(0, 10);
+  const priceRows: Array<[string, number | null | undefined, boolean?]> = [
+    ["Base MSRP", pricing.baseMsrp],
+    ["Options and packages", pricing.optionsTotal],
+    ["Destination", pricing.destinationCharge],
+    ["Total MSRP", pricing.totalMsrp, true],
+  ];
+  const identityRows: Array<[string, string]> = [
+    ["VIN", data.vin],
+    ["Stock number", stockNo || "Not recorded"],
+    ["Exterior", colors.exterior.name || "Not recorded"],
+    ["Interior", colors.interior.name || "Not recorded"],
+    ["Engine", mechanical?.engine || "Not recorded"],
+    ["Drivetrain", mechanical?.drivetrain || "Not recorded"],
+  ];
+  return (
+    <div data-product-surface="document" className="rounded-[6px] border border-adm-border bg-white text-adm-ink">
+      <div className="border-b border-adm-border px-5 py-4">
+        <p className="text-[20px] font-semibold leading-tight">
+          {data.identity.year} {data.identity.make} {data.identity.model}
+        </p>
+        {data.identity.trim && <p className="mt-0.5 text-[14px] text-adm-muted">{data.identity.trim}</p>}
+      </div>
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 px-5 py-4 md:grid-cols-2">
+        <div className="min-w-0 space-y-6">
+          <section>
+            <h3 className="mb-2 text-[13px] font-semibold">Vehicle</h3>
+            <dl className="divide-y divide-adm-border text-[13px]">
+              {identityRows.map(([k, v]) => (
+                <div key={k} className="flex items-baseline justify-between gap-4 py-1.5">
+                  <dt className="text-adm-muted">{k}</dt>
+                  <dd className="min-w-0 truncate text-right font-medium" title={v}>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          {epa && (epa.combined != null || epa.city != null || epa.highway != null) && (
+            <section>
+              <h3 className="mb-2 text-[13px] font-semibold">Fuel economy</h3>
+              <dl className="divide-y divide-adm-border text-[13px]">
+                {([
+                  ["Combined", epa.combined != null ? `${epa.combined} MPG` : null],
+                  ["City / highway", epa.city != null || epa.highway != null ? `${epa.city ?? "-"} / ${epa.highway ?? "-"} MPG` : null],
+                  ["Annual fuel cost", epa.annualFuelCost != null ? fmtMoney(epa.annualFuelCost) : null],
+                ] as Array<[string, string | null]>).filter(([, v]) => v).map(([k, v]) => (
+                  <div key={k} className="flex items-baseline justify-between gap-4 py-1.5">
+                    <dt className="text-adm-muted">{k}</dt>
+                    <dd className="font-medium">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+        </div>
+        <div className="min-w-0 space-y-6">
+          <section>
+            <h3 className="mb-2 text-[13px] font-semibold">MSRP</h3>
+            <dl className="divide-y divide-adm-border text-[13px]">
+              {priceRows.map(([k, v, strong]) => (
+                <div key={k} className="flex items-baseline justify-between gap-4 py-1.5">
+                  <dt className={strong ? "font-semibold" : "text-adm-muted"}>{k}</dt>
+                  <dd className={strong ? "text-[15px] font-semibold" : "font-medium"}>{v != null ? fmtMoney(v) : "Not recorded"}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <section>
+            <h3 className="mb-2 text-[13px] font-semibold">Options and packages</h3>
+            {shown.length === 0 ? (
+              <p className="text-[13px] text-adm-muted">None recorded.</p>
+            ) : (
+              <ul className="divide-y divide-adm-border text-[13px]">
+                {shown.map((it, i) => (
+                  <li key={`${it.name}-${i}`} className="flex items-baseline justify-between gap-4 py-1.5">
+                    <span className="min-w-0 truncate" title={it.name}>{it.name}</span>
+                    <span className="shrink-0 font-medium">{it.msrp != null && it.msrp > 0 ? fmtMoney(it.msrp) : it.included || it.msrp === 0 ? "Included" : "Not recorded"}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {items.length > shown.length && (
+              <p className="mt-1.5 text-[12px] text-adm-muted">{`${items.length - shown.length} more on the full sticker`}</p>
+            )}
+          </section>
+        </div>
+      </div>
+      {featuresShown.length > 0 && (
+        <div className="border-t border-adm-border px-5 py-4">
+          <h3 className="mb-2 text-[13px] font-semibold">Key equipment</h3>
+          <ul className="grid grid-cols-1 gap-x-8 gap-y-1 text-[13px] sm:grid-cols-2">
+            {featuresShown.map((f, i) => (
+              <li key={`${f}-${i}`} className="min-w-0 truncate" title={f}>{f}</li>
+            ))}
+          </ul>
+          {features.length > featuresShown.length && (
+            <p className="mt-1.5 text-[12px] text-adm-muted">{`${features.length - featuresShown.length} more on the full sticker`}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function FactoryStickerWorkspace({
   fixture = false, vehicleId: vehicleIdProp, embedded = false,
 }: { fixture?: boolean; vehicleId?: string; embedded?: boolean }) {
@@ -429,10 +543,12 @@ export default function FactoryStickerWorkspace({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [pageIdx, setPageIdx] = useState(0);
+  const [rightTab, setRightTab] = useState<"details" | "technical">("details");
   const [showHistory, setShowHistory] = useState(false);
   const [scenario, setScenario] = useState<keyof typeof FIXTURE_SCENARIOS>("used");
   const [zoom, setZoom] = useState<"fit" | number>("fit");
   const [fullscreen, setFullscreen] = useState(false);
+  const [showFull, setShowFull] = useState(true);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [openingDoc, setOpeningDoc] = useState<string | null>(null);
 
@@ -441,7 +557,7 @@ export default function FactoryStickerWorkspace({
     try {
       const { data: v, error: ve } = await supabase
         .from("vehicle_listings")
-        .select("id, tenant_id, vin, slug, status, condition, hero_image_url, photos, mc_attributes, sticker_snapshot, oem_sticker_url")
+        .select("id, tenant_id, vin, ymm, slug, status, condition, hero_image_url, photos, mc_attributes, sticker_snapshot, oem_sticker_url")
         .eq("id", vehicleId)
         .maybeSingle();
       if (ve) throw ve;
@@ -661,7 +777,7 @@ export default function FactoryStickerWorkspace({
     if (record.qr_identity_qa_status === "FAIL") publishBlockers.push("passport QR QA failed");
   }
 
-  const title = data?.title || (vehicle?.condition === "new" ? "Factory Window Sticker" : "Original Factory Build & MSRP Record");
+  const title = "Factory Build Record";
 
   if (!fixture && loading) {
     return (
@@ -687,7 +803,7 @@ export default function FactoryStickerWorkspace({
   }
 
   return (
-    <div className={fixture ? "min-h-screen bg-muted p-4 md:p-6" : embedded ? "" : "p-4 md:p-6"}>
+    <div className={fixture ? "min-h-screen bg-muted p-4 md:p-6" : embedded ? "" : "px-4 py-4 sm:px-6 sm:py-6 text-adm-ink"}>
       <div className={embedded ? "space-y-4" : "max-w-[1600px] mx-auto space-y-4"}>
         {fixture && (
           <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 space-y-2">
@@ -714,47 +830,200 @@ export default function FactoryStickerWorkspace({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3 min-w-0">
-            {!fixture && !embedded && vehicle && (
-              <Link
-                to={`/vehicle-file/${vehicle.id}`}
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted/40 shrink-0"
+        <PageHeader
+          as={embedded ? "h2" : "h1"}
+          title={title}
+          description={<>
+            Generated factory build record (not the original Monroney).
+            {data
+              ? ` ${data.identity.year} ${data.identity.make} ${data.identity.model}${data.identity.trim ? ` ${data.identity.trim}` : ""}`
+              : vehicle?.ymm ? ` ${vehicle.ymm}` : ""}
+            {currentDoc ? ` | v${currentDoc.version}` : " | No version yet"}
+          </>}
+          meta={!fixture ? (
+            <span className="inline-flex items-center gap-2">
+              <Badge tone={genStatus ? GEN_STATUS_TONE[genStatus] || "off" : "off"}>{genStatus ? humanize(genStatus) : "Not generated"}</Badge>
+              {currentDoc ? <span>{`v${currentDoc.version}`}</span> : null}
+              {vehicle && !embedded && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-adm-ink hover:bg-adm-workspace" aria-label="More actions">
+                    <MoreVertical className="w-5 h-5" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52">
+                    <DropdownMenuItem asChild><Link to={`/vehicle-file/${vehicle.id}`}>Open vehicle file</Link></DropdownMenuItem>
+                    {record?.passport_slug && <DropdownMenuItem asChild><a href={`/v/${record.passport_slug}`} target="_blank" rel="noreferrer">View on Passport</a></DropdownMenuItem>}
+                    {pdfUrl && <DropdownMenuItem asChild><a href={pdfUrl} download target="_blank" rel="noreferrer">Download PDF</a></DropdownMenuItem>}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </span>
+          ) : undefined}
+          actions={
+            !fixture && manager && !currentDoc && !data ? (
+              <button
+                type="button"
+                onClick={() => act("orchestrate", { allowSourceFetch: true })}
+                disabled={!!busy}
+                className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-[6px] bg-adm-primary hover:bg-adm-primary-hover text-white text-[14px] font-semibold disabled:opacity-50"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Vehicle File
-              </Link>
-            )}
-            <div className="min-w-0">
-              <h1 className="text-lg font-bold text-foreground truncate inline-flex items-center gap-2">
-                <FileText className="w-5 h-5 text-blue-600 shrink-0" /> {title}
-              </h1>
-              <p className="text-[11px] text-muted-foreground">
-                {data ? `${data.identity.year} ${data.identity.make} ${data.identity.model}${data.identity.trim ? ` ${data.identity.trim}` : ""}` : "Factory sticker workspace"}
-                {currentDoc ? ` · v${currentDoc.version}` : ""}
-              </p>
-            </div>
-          </div>
-          {genStatus && (
-            <Badge tone={GEN_STATUS_TONE[genStatus] || "off"}>{humanize(genStatus)}</Badge>
-          )}
-        </div>
+                {busy === "orchestrate" ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                Retrieve vehicle data
+              </button>
+            ) : undefined
+          }
+        />
 
-        <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)_340px] gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+          <div className="min-w-0 space-y-4">
+          {/* CENTER — large live document preview */}
+          <div className={fullscreen
+            ? "fixed inset-0 z-50 bg-slate-900/95 p-6 overflow-auto"
+            : "rounded-[6px] border border-adm-border bg-adm-surface p-4 space-y-3"}>
+            {pageSvg && !fullscreen && (
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[14px] font-semibold text-adm-ink">{showFull ? "Full factory sticker" : "Build summary"}</h2>
+                <button
+                  type="button"
+                  onClick={() => setShowFull((f) => !f)}
+                  className="h-8 px-3 rounded-[6px] border border-adm-border bg-adm-surface text-[13px] font-semibold text-adm-ink hover:bg-adm-workspace"
+                >
+                  {showFull ? "Show build summary" : "Open full sticker"}
+                </button>
+              </div>
+            )}
+            {pageSvg && !showFull && !fullscreen && data && <BuildSummarySheet data={data} stockNo={stockNo} />}
+            {pageSvg && (showFull || fullscreen) && (fullscreen || (model && model.pages.length > 1)) && <div className={`flex items-center justify-between gap-2 flex-wrap ${fullscreen ? "mb-3" : ""}`}>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {([
+                  ["Fit", "fit"],
+                  ["Actual print size", 1],
+                ] as Array<[string, "fit" | number]>).map(([label, z]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setZoom(z)}
+                    className={`h-8 px-3 rounded-md border text-[12px] font-semibold ${
+                      zoom === z
+                        ? "bg-adm-selected text-adm-primary border-adm-primary"
+                        : fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.5, (z === "fit" ? 1 : z) - 0.25))}
+                  className={`w-7 h-7 rounded-md border text-sm font-bold ${fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"}`}
+                  aria-label="Zoom out"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(3, (z === "fit" ? 1 : z) + 0.25))}
+                  className={`w-7 h-7 rounded-md border text-sm font-bold ${fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"}`}
+                  aria-label="Zoom in"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFullscreen((f) => !f)}
+                  className={`h-8 px-3 rounded-md border text-[12px] font-semibold ${fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"}`}
+                >
+                  {fullscreen ? "Exit full screen" : "Full screen"}
+                </button>
+                {model && model.pages.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setPageIdx((i) => Math.max(0, i - 1))}
+                      disabled={pageIdx === 0}
+                      className={`w-7 h-7 rounded-md border flex items-center justify-center disabled:opacity-40 ${fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"}`}
+                      aria-label="Previous page"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <span className={`text-[11px] font-semibold tabular-nums ${fullscreen ? "text-slate-200" : "text-foreground"}`}>
+                      Page {pageIdx + 1} / {model.pages.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPageIdx((i) => Math.min(model.pages.length - 1, i + 1))}
+                      disabled={pageIdx >= model.pages.length - 1}
+                      className={`w-7 h-7 rounded-md border flex items-center justify-center disabled:opacity-40 ${fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"}`}
+                      aria-label="Next page"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>}
+            {pageSvg && !showFull && !fullscreen ? null : pageSvg ? (
+              <div className={zoom === "fit" ? "" : fullscreen ? "overflow-auto" : "max-h-[640px] overflow-auto"}>
+                <div
+                  data-product-surface="document"
+                  className={`border border-border bg-white shadow-sm [&>svg]:block [&>svg]:h-auto ${fullscreen ? "" : "cursor-zoom-in"}`}
+                  onClick={fullscreen ? undefined : () => setFullscreen(true)}
+                  title={fullscreen ? undefined : "Open full screen"}
+                  // Actual print size: 11in at CSS 96dpi = 1056px page width.
+                  style={zoom === "fit" ? undefined : { width: 1056 * (zoom as number) }}
+                  dangerouslySetInnerHTML={{
+                    __html: zoom === "fit"
+                      ? pageSvg.replace("<svg ", '<svg style="width:100%" ')
+                      : pageSvg.replace("<svg ", `<svg style="width:${1056 * (zoom as number)}px" `),
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="rounded-lg border border-dashed border-border bg-muted/20 min-h-[300px] flex flex-col items-center justify-center gap-2 text-center p-6">
+                <FileText className="w-8 h-8 text-muted-foreground/50" />
+                <p className="text-xs font-semibold text-foreground">
+                  {needsSourceData
+                    ? "This vehicle has no saved build data yet."
+                    : record ? "No normalized build data on this record yet." : "No factory sticker record for this vehicle yet."}
+                </p>
+                <p className="text-[11px] text-muted-foreground max-w-sm">
+                  {needsSourceData
+                    ? "The inventory feed brought in the vehicle but not its factory equipment breakout. Retrieving it decodes the VIN with the provider — this may incur a provider charge."
+                    : record
+                      ? "The preview appears once the pipeline has normalized the saved build sheet. Regenerate to run it now."
+                      : "Generate one from the saved factory build data for this VIN."}
+                </p>
+                {manager && (
+                  <div className="flex items-center gap-2 mt-1 flex-wrap justify-center">
+                    <button
+                      type="button"
+                      onClick={() => act(record ? "regenerate" : "orchestrate")}
+                      disabled={!!busy}
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted/40 disabled:opacity-50"
+                    >
+                      {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+                      Build from saved data
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* LEFT — vehicle and data status */}
           <div className="space-y-4">
-            <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
-              {hero ? (
-                <img src={hero} alt="Vehicle" className="w-full aspect-[4/3] object-cover rounded-xl border border-border" />
-              ) : (
-                <div className="w-full aspect-[4/3] rounded-xl border border-dashed border-border bg-muted/30 flex items-center justify-center text-[11px] text-muted-foreground">
-                  {fixture ? "Fixture vehicle — no photo" : "No photo on file"}
+            {!pageSvg && <div className="rounded-[6px] border border-adm-border bg-adm-surface p-4 space-y-3">
+              <div className="flex items-center gap-3">
+                {hero ? (
+                  <img src={hero} alt="Vehicle" className="h-14 w-[84px] shrink-0 object-cover rounded-[6px] border border-border" />
+                ) : (
+                  <div aria-hidden="true" className="h-14 w-[84px] shrink-0 rounded-[6px] border border-adm-border bg-adm-workspace" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-foreground">
+                    {data ? `${data.identity.year} ${data.identity.make} ${data.identity.model}` : vehicle?.ymm || "Unknown"}
+                  </p>
+                  {data?.identity.trim && <p className="text-[12px] text-muted-foreground">{data.identity.trim}</p>}
                 </div>
-              )}
-              <div>
-                <p className="text-sm font-bold text-foreground">
-                  {data ? `${data.identity.year} ${data.identity.make} ${data.identity.model}` : "—"}
-                </p>
-                {data?.identity.trim && <p className="text-[11px] text-muted-foreground">{data.identity.trim}</p>}
               </div>
               <div className="space-y-0">
                 <StatusRow label="VIN" value={<span className="font-mono">{data?.vin || vehicle?.vin || "—"}</span>} />
@@ -762,10 +1031,193 @@ export default function FactoryStickerWorkspace({
                 <StatusRow label="Condition" value={humanize(data?.condition || vehicle?.condition || "unknown")} />
                 {!fixture && vehicle?.status && <StatusRow label="Listing status" value={humanize(vehicle.status)} />}
               </div>
+              {!embedded && vehicle && (
+                <Link to={`/vehicle-file/${vehicle.id}`} className="inline-block text-[14px] font-semibold text-adm-primary hover:underline">Open vehicle file</Link>
+              )}
+            </div>}
+
+            {(record?.review_reason || record?.last_error || data?.generic) && (
+              <Disclosure
+                title={`Data warnings (${[data?.generic, record?.review_reason, record?.last_error].filter(Boolean).length})`}
+                defaultOpen={!!(record?.review_reason || record?.last_error)}
+              >
+                <div className="space-y-1.5">
+                  {data?.generic && (
+                    <p className="text-[13px] leading-[18px] text-amber-800">
+                      Generic decode — this is a typical factory configuration for the trim, not a VIN-exact build. The
+                      document labels itself accordingly.
+                    </p>
+                  )}
+                  {record?.review_reason && <p className="text-[13px] leading-[18px] text-amber-800">Review: {record.review_reason}</p>}
+                  {record?.last_error && <p className="text-[13px] leading-[18px] text-rose-700">Last error: {record.last_error}</p>}
+                </div>
+              </Disclosure>
+            )}
+          </div>
+
+          </div>
+
+          {/* RIGHT — validation and publication */}
+          <div className="space-y-4">
+          <div className="rounded-[6px] border border-adm-border bg-adm-surface">
+            <div role="tablist" aria-label="Build record sections" className="flex gap-6 border-b border-adm-border px-4">
+              {([["details", "Details"], ["technical", "Technical data"]] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={rightTab === key}
+                  onClick={() => setRightTab(key)}
+                  className={`-mb-px min-h-[44px] border-b-2 text-[14px] ${rightTab === key ? "border-adm-primary font-semibold text-adm-primary" : "border-transparent font-medium text-adm-muted hover:text-adm-ink"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="space-y-4 p-4 [&>div]:rounded-none [&>div]:border-0 [&>div]:p-0 [&>div]:bg-transparent">
+            {rightTab === "details" ? (
+              <>
+            <div className="rounded-[6px] border border-adm-border bg-adm-surface p-4" aria-label="Build record details">
+              <StatusRow label="Version" value={currentDoc ? `v${currentDoc.version}` : "None yet"} />
+              <StatusRow label="Generated" value={currentDoc ? fmtDate(currentDoc.created_at) : "Not generated"} />
+              <StatusRow label="Source" value={fixture ? "Benchmark fixture" : record?.source_provider || "Not run"} />
+              <StatusRow label="MSRP (OEM)" value={fmtMoney(pricing?.totalMsrp ?? null)} />
+              <StatusRow
+                label="MSRP (record)"
+                tone={difference == null ? "off" : Math.abs(difference) <= 5 ? "pass" : Math.abs(difference) <= 100 ? "warn" : "fail"}
+                value={difference == null ? "Not run" : Math.abs(difference) <= 5 ? "Match" : `Off by ${fmtMoney(Math.abs(difference))}`}
+              />
+              <StatusRow label="Status" value={genStatus ? humanize(genStatus) : "Not generated"} />
+              <StatusRow label="Visible on site" value={genStatus === "PUBLISHED" ? "Yes" : "No"} />
+              {!fixture && blockers.length > 0 && (
+                <p className="pt-2 text-[14px] leading-[20px] text-adm-muted">
+                  {blockers.length} open blocker{blockers.length === 1 ? "" : "s"}.{" "}
+                  <button type="button" onClick={() => setRightTab("technical")} className="font-semibold text-adm-primary hover:underline">See Technical data</button>
+                </p>
+              )}
+            </div>
+              </>
+            ) : (
+              <>
+            <div className="rounded-[6px] border border-adm-border bg-adm-surface p-4">
+              <h2 className="text-[14px] leading-[20px] font-semibold text-adm-ink mb-1.5">Source & classification</h2>
+              <StatusRow
+                label="Classification"
+                value={fixture ? "Benchmark fixture" : record?.source_classification ? humanize(record.source_classification) : "Not run"}
+              />
+              <StatusRow
+                label="Verification"
+                tone={record?.verification_status === "AUTO_VERIFIED" || record?.verification_status === "DEALER_VERIFIED"
+                  ? "pass" : record?.verification_status === "UNVERIFIED_GENERIC" ? "warn"
+                  : record?.verification_status ? "info" : fixture ? "info" : "off"}
+                value={fixture ? "Fixture" : record?.verification_status ? humanize(record.verification_status) : "Not run"}
+              />
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <h2 className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground mb-1.5">Data sources</h2>
+            {!fixture && (
+              <StickerBlockersPanel
+                blockers={blockers}
+                role={entitlements.member?.role}
+                isPlatformAdmin={isAdmin}
+                busy={!!busy}
+                onRegenerate={() => act(record ? "regenerate" : "orchestrate")}
+                onRetrieveSourceData={manager && !currentDoc && !data ? undefined : () => act("orchestrate", { allowSourceFetch: true })}
+              />
+            )}
+
+            <div className="rounded-[6px] border border-adm-border bg-adm-surface p-4">
+              <h2 className="text-[14px] leading-[20px] font-semibold text-adm-ink mb-1.5">MSRP reconciliation</h2>
+              {pricing ? (
+                <>
+                  <StatusRow label="Base MSRP" value={fmtMoney(pricing.baseMsrp)} />
+                  <StatusRow label="Packages (priced)" value={fmtMoney(packagesTotal)} />
+                  <StatusRow label="Options (priced)" value={fmtMoney(optionsOnlyTotal)} />
+                  <StatusRow label="Factory options total" value={fmtMoney(pricing.optionsTotal)} />
+                  <StatusRow label="Destination charge" value={fmtMoney(pricing.destinationCharge)} />
+                  <StatusRow label="Calculated total" value={fmtMoney(calculated)} />
+                  <StatusRow label="Provider-reported total" value={fmtMoney(pricing.totalMsrp)} />
+                  <StatusRow
+                    label="Difference"
+                    tone={difference == null ? "off" : Math.abs(difference) <= 5 ? "pass" : Math.abs(difference) <= 100 ? "warn" : "fail"}
+                    value={difference == null ? "Insufficient data" : fmtMoney(Math.abs(difference))}
+                  />
+                  {!fixture && (
+                    <StatusRow
+                      label="Stored verdict"
+                      tone={record?.reconciliation_status === "MATCHED" ? "pass"
+                        : record?.reconciliation_status === "MINOR_VARIATION" || record?.reconciliation_status === "MINOR_VARIANCE"
+                          || record?.reconciliation_status === "CALCULATED_UNVERIFIED" ? "warn"
+                        : record?.reconciliation_status === "REVIEW_REQUIRED" ? "fail"
+                        : "off"}
+                      value={record?.reconciliation_status ? humanize(record.reconciliation_status) : "Not run"}
+                    />
+                  )}
+                </>
+              ) : (
+                <p className="text-[11px] text-muted-foreground py-1">No normalized pricing yet — reconciliation has not run.</p>
+              )}
+            </div>
+
+            <div className="rounded-[6px] border border-adm-border bg-adm-surface p-4 space-y-2.5">
+              <h2 className="text-[14px] leading-[20px] font-semibold text-adm-ink">Publication</h2>
+              <StatusRow
+                label="Eligibility"
+                tone={fixture ? "info" : eligible && publishBlockers.length === 0 ? "pass" : "warn"}
+                value={fixture ? "Fixture — n/a" : publishBlockers.length > 0 ? "Blocked" : eligible ? "Eligible" : "Not ready"}
+              />
+              {publishBlockers.length > 0 && (
+                <ul className="text-[11px] text-amber-700 list-disc pl-4 space-y-0.5">
+                  {publishBlockers.map((b) => <li key={b}>{b}</li>)}
+                </ul>
+              )}
+              <StatusRow label="Version" value={currentDoc ? `v${currentDoc.version}` : "—"} />
+              <StatusRow
+                label="Document status"
+                tone={currentDoc?.document_status === "published" ? "pass" : currentDoc ? "info" : "off"}
+                value={currentDoc ? humanize(currentDoc.document_status) : "No document"}
+              />
+              {record?.reviewed_at && <StatusRow label="Reviewed" value={fmtDate(record.reviewed_at)} />}
+              {record?.approved_at && <StatusRow label="Approved" value={fmtDate(record.approved_at)} />}
+              {record?.published_at && <StatusRow label="Published" value={fmtDate(record.published_at)} />}
+
+              {!fixture && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1.5 text-[14px] font-semibold text-adm-primary">
+                  {manager && (
+                    <button type="button" onClick={() => act(record ? "regenerate" : "orchestrate")} disabled={!!busy} className="hover:underline disabled:opacity-50">
+                      {busy === "regenerate" || busy === "orchestrate" ? "Working…" : "Regenerate"}
+                    </button>
+                  )}
+                  {pdfUrl && <a href={pdfUrl} download target="_blank" rel="noreferrer" className="hover:underline">Download PDF</a>}
+                  <button type="button" onClick={() => setShowHistory((s) => !s)} className="hover:underline">Versions ({docs.length})</button>
+                  {record?.passport_slug && <a href={`/v/${record.passport_slug}`} target="_blank" rel="noreferrer" className="hover:underline">View on Passport</a>}
+                </div>
+              )}
+
+              {showHistory && docs.length > 0 && (
+                <div className="pt-1 space-y-1">
+                  {docs.map((d) => (
+                    <div key={d.id} className="flex items-center justify-between gap-2 text-[11px] py-1 border-b border-border/60 last:border-0">
+                      <span className="font-semibold text-foreground">v{d.version}</span>
+                      <span className="text-muted-foreground">{humanize(d.document_status)}</span>
+                      <span className="text-muted-foreground">{fmtDate(d.created_at)}</span>
+                      {d.pdf_url || d.online_url ? (
+                        <button
+                          type="button"
+                          onClick={() => openFiledVersion(d)}
+                          disabled={openingDoc === d.id}
+                          className="text-blue-600 hover:underline disabled:opacity-50"
+                        >
+                          {openingDoc === d.id ? "Opening…" : "PDF"}
+                        </button>
+                      ) : <span className="text-muted-foreground">—</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-[6px] border border-adm-border bg-adm-surface p-4">
+              <h2 className="text-[14px] leading-[20px] font-semibold text-adm-ink mb-1.5">Data sources</h2>
               <StatusRow
                 label="Saved NeoVIN build sheet"
                 tone={fixture ? "info" : buildSheet ? "pass" : "fail"}
@@ -804,184 +1256,8 @@ export default function FactoryStickerWorkspace({
               />
             </div>
 
-            {(record?.review_reason || record?.last_error || data?.generic) && (
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-1.5">
-                <h2 className="text-[11px] font-bold uppercase tracking-wide text-amber-800">Data warnings</h2>
-                {data?.generic && (
-                  <p className="text-[11px] text-amber-800">
-                    Generic decode — this is a typical factory configuration for the trim, not a VIN-exact build. The
-                    document labels itself accordingly.
-                  </p>
-                )}
-                {record?.review_reason && <p className="text-[11px] text-amber-800">Review: {record.review_reason}</p>}
-                {record?.last_error && <p className="text-[11px] text-rose-700">Last error: {record.last_error}</p>}
-              </div>
-            )}
-          </div>
-
-          {/* CENTER — large live document preview */}
-          <div className={fullscreen
-            ? "fixed inset-0 z-50 bg-slate-900/95 p-6 overflow-auto"
-            : "rounded-2xl border border-border bg-card p-4 space-y-3"}>
-            <div className={`flex items-center justify-between gap-2 flex-wrap ${fullscreen ? "mb-3" : ""}`}>
-              <p className={`text-[11px] ${fullscreen ? "text-slate-300" : "text-muted-foreground"}`}>
-                Landscape Letter (11 × 8.5 in) · renderer v{record?.renderer_version || "1.0.0"} — the identical
-                layout model the PDF is produced from. Page edge = trim boundary.
-              </p>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {([
-                  ["Fit", "fit"],
-                  ["Actual print size", 1],
-                ] as Array<[string, "fit" | number]>).map(([label, z]) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => setZoom(z)}
-                    className={`h-7 px-2.5 rounded-md border text-[11px] font-semibold ${
-                      zoom === z
-                        ? "bg-blue-600 text-white border-blue-600"
-                        : fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.max(0.5, (z === "fit" ? 1 : z) - 0.25))}
-                  className={`w-7 h-7 rounded-md border text-sm font-bold ${fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"}`}
-                  aria-label="Zoom out"
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.min(3, (z === "fit" ? 1 : z) + 0.25))}
-                  className={`w-7 h-7 rounded-md border text-sm font-bold ${fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"}`}
-                  aria-label="Zoom in"
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFullscreen((f) => !f)}
-                  className={`h-7 px-2.5 rounded-md border text-[11px] font-semibold ${fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"}`}
-                >
-                  {fullscreen ? "Exit full screen" : "Full screen"}
-                </button>
-                {model && model.pages.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setPageIdx((i) => Math.max(0, i - 1))}
-                      disabled={pageIdx === 0}
-                      className={`w-7 h-7 rounded-md border flex items-center justify-center disabled:opacity-40 ${fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"}`}
-                      aria-label="Previous page"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span className={`text-[11px] font-semibold tabular-nums ${fullscreen ? "text-slate-200" : "text-foreground"}`}>
-                      Page {pageIdx + 1} / {model.pages.length}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPageIdx((i) => Math.min(model.pages.length - 1, i + 1))}
-                      disabled={pageIdx >= model.pages.length - 1}
-                      className={`w-7 h-7 rounded-md border flex items-center justify-center disabled:opacity-40 ${fullscreen ? "bg-slate-800 text-slate-200 border-slate-600" : "border-border hover:bg-muted/40"}`}
-                      aria-label="Next page"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-            {pageSvg ? (
-              <div className={zoom === "fit" ? "" : "overflow-auto"}>
-                <div
-                  className="border border-border bg-white shadow-sm [&>svg]:block [&>svg]:h-auto"
-                  // Actual print size: 11in at CSS 96dpi = 1056px page width.
-                  style={zoom === "fit" ? undefined : { width: 1056 * (zoom as number) }}
-                  dangerouslySetInnerHTML={{
-                    __html: zoom === "fit"
-                      ? pageSvg.replace("<svg ", '<svg style="width:100%" ')
-                      : pageSvg.replace("<svg ", `<svg style="width:${1056 * (zoom as number)}px" `),
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="rounded-lg border border-dashed border-border bg-muted/20 aspect-[792/612] flex flex-col items-center justify-center gap-2 text-center p-6">
-                <FileText className="w-8 h-8 text-muted-foreground/50" />
-                <p className="text-xs font-semibold text-foreground">
-                  {needsSourceData
-                    ? "This vehicle has no saved build data yet."
-                    : record ? "No normalized build data on this record yet." : "No factory sticker record for this vehicle yet."}
-                </p>
-                <p className="text-[11px] text-muted-foreground max-w-sm">
-                  {needsSourceData
-                    ? "The inventory feed brought in the vehicle but not its factory equipment breakout. Retrieving it decodes the VIN with the provider — this may incur a provider charge."
-                    : record
-                      ? "The preview appears once the pipeline has normalized the saved build sheet. Regenerate to run it now."
-                      : "Generate one from the saved factory build data for this VIN."}
-                </p>
-                {manager && (
-                  <div className="flex items-center gap-2 mt-1 flex-wrap justify-center">
-                    <button
-                      type="button"
-                      onClick={() => act(record ? "regenerate" : "orchestrate")}
-                      disabled={!!busy}
-                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted/40 disabled:opacity-50"
-                    >
-                      {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-                      Build from saved data
-                    </button>
-                    {needsSourceData && (
-                      <button
-                        type="button"
-                        onClick={() => act("orchestrate", { allowSourceFetch: true })}
-                        disabled={!!busy}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold disabled:opacity-50"
-                      >
-                        {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-                        Retrieve vehicle data &amp; generate
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT — validation and publication */}
-          <div className="space-y-4">
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <h2 className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground mb-1.5">Source & classification</h2>
-              <StatusRow
-                label="Classification"
-                value={fixture ? "Benchmark fixture" : record?.source_classification ? humanize(record.source_classification) : "Not run"}
-              />
-              <StatusRow
-                label="Verification"
-                tone={record?.verification_status === "AUTO_VERIFIED" || record?.verification_status === "DEALER_VERIFIED"
-                  ? "pass" : record?.verification_status === "UNVERIFIED_GENERIC" ? "warn"
-                  : record?.verification_status ? "info" : fixture ? "info" : "off"}
-                value={fixture ? "Fixture" : record?.verification_status ? humanize(record.verification_status) : "Not run"}
-              />
-            </div>
-
-            {!fixture && (
-              <StickerBlockersPanel
-                blockers={blockers}
-                role={entitlements.member?.role}
-                isPlatformAdmin={isAdmin}
-                busy={!!busy}
-                onRegenerate={() => act(record ? "regenerate" : "orchestrate")}
-                onRetrieveSourceData={() => act("orchestrate", { allowSourceFetch: true })}
-              />
-            )}
-
             {!fixture && vehicle?.tenant_id && vehicleId && record && (
-              <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="rounded-[6px] border border-adm-border bg-adm-surface p-4">
                 <TemplateOverrideControl
                   tenantId={vehicle.tenant_id}
                   vehicleId={vehicleId}
@@ -991,40 +1267,8 @@ export default function FactoryStickerWorkspace({
               </div>
             )}
 
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <h2 className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground mb-1.5">MSRP reconciliation</h2>
-              {pricing ? (
-                <>
-                  <StatusRow label="Base MSRP" value={fmtMoney(pricing.baseMsrp)} />
-                  <StatusRow label="Packages (priced)" value={fmtMoney(packagesTotal)} />
-                  <StatusRow label="Options (priced)" value={fmtMoney(optionsOnlyTotal)} />
-                  <StatusRow label="Factory options total" value={fmtMoney(pricing.optionsTotal)} />
-                  <StatusRow label="Destination charge" value={fmtMoney(pricing.destinationCharge)} />
-                  <StatusRow label="Calculated total" value={fmtMoney(calculated)} />
-                  <StatusRow label="Provider-reported total" value={fmtMoney(pricing.totalMsrp)} />
-                  <StatusRow
-                    label="Difference"
-                    tone={difference == null ? "off" : Math.abs(difference) <= 5 ? "pass" : Math.abs(difference) <= 100 ? "warn" : "fail"}
-                    value={difference == null ? "Insufficient data" : fmtMoney(Math.abs(difference))}
-                  />
-                  {!fixture && (
-                    <StatusRow
-                      label="Stored verdict"
-                      tone={record?.reconciliation_status === "MATCHED" ? "pass"
-                        : record?.reconciliation_status === "MINOR_VARIATION" ? "warn"
-                        : record?.reconciliation_status === "REVIEW_REQUIRED" ? "fail"
-                        : "off"}
-                      value={record?.reconciliation_status ? humanize(record.reconciliation_status) : "Not run"}
-                    />
-                  )}
-                </>
-              ) : (
-                <p className="text-[11px] text-muted-foreground py-1">No normalized pricing yet — reconciliation has not run.</p>
-              )}
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <h2 className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground mb-1.5">Identity & QA</h2>
+            <div className="rounded-[6px] border border-adm-border bg-adm-surface p-4">
+              <h2 className="text-[14px] leading-[20px] font-semibold text-adm-ink mb-1.5">Identity & QA</h2>
               <StatusRow
                 label="VIN vs vehicle record"
                 tone={vinMatch == null ? (fixture ? "info" : "off") : vinMatch ? "pass" : "fail"}
@@ -1058,133 +1302,53 @@ export default function FactoryStickerWorkspace({
               )}
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-4 space-y-2.5">
-              <h2 className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Publication</h2>
-              <StatusRow
-                label="Eligibility"
-                tone={fixture ? "info" : eligible && publishBlockers.length === 0 ? "pass" : "warn"}
-                value={fixture ? "Fixture — n/a" : publishBlockers.length > 0 ? "Blocked" : eligible ? "Eligible" : "Not ready"}
-              />
-              {publishBlockers.length > 0 && (
-                <ul className="text-[11px] text-amber-700 list-disc pl-4 space-y-0.5">
-                  {publishBlockers.map((b) => <li key={b}>{b}</li>)}
-                </ul>
-              )}
-              <StatusRow label="Version" value={currentDoc ? `v${currentDoc.version}` : "—"} />
-              <StatusRow
-                label="Document status"
-                tone={currentDoc?.document_status === "published" ? "pass" : currentDoc ? "info" : "off"}
-                value={currentDoc ? humanize(currentDoc.document_status) : "No document"}
-              />
-              {record?.reviewed_at && <StatusRow label="Reviewed" value={fmtDate(record.reviewed_at)} />}
-              {record?.approved_at && <StatusRow label="Approved" value={fmtDate(record.approved_at)} />}
-              {record?.published_at && <StatusRow label="Published" value={fmtDate(record.published_at)} />}
-
-              {!fixture && (
-                <div className="grid grid-cols-2 gap-2 pt-1.5">
-                  {manager && genStatus !== "PUBLISHED" && (
-                    <button
-                      type="button"
-                      onClick={() => act("approve_publish")}
-                      disabled={!!busy || !currentDoc}
-                      className="col-span-2 inline-flex items-center justify-center gap-1.5 h-9 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
-                    >
-                      {busy === "approve_publish" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                      Approve & Publish
-                    </button>
-                  )}
-                  {manager && genStatus === "PUBLISHED" && (
-                    <button
-                      type="button"
-                      onClick={() => act("unpublish")}
-                      disabled={!!busy}
-                      className="col-span-2 inline-flex items-center justify-center gap-1.5 h-9 rounded-md border border-border text-xs font-bold hover:bg-muted/40 disabled:opacity-50"
-                    >
-                      {busy === "unpublish" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Globe className="w-3.5 h-3.5" />}
-                      Unpublish
-                    </button>
-                  )}
-                  {manager && (
-                    <button
-                      type="button"
-                      onClick={() => act(record ? "regenerate" : "orchestrate")}
-                      disabled={!!busy}
-                      className="inline-flex items-center justify-center gap-1.5 h-8 rounded-md border border-border text-xs font-semibold hover:bg-muted/40 disabled:opacity-50"
-                    >
-                      {busy === "regenerate" || busy === "orchestrate" ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-                      Regenerate
-                    </button>
-                  )}
-                  {pdfUrl ? (
-                    <a
-                      href={pdfUrl}
-                      download
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 h-8 rounded-md border border-border text-xs font-semibold hover:bg-muted/40"
-                    >
-                      <Download className="w-3 h-3" /> Download PDF
-                    </a>
-                  ) : (
-                    <span className="inline-flex items-center justify-center h-8 rounded-md border border-dashed border-border text-[11px] text-muted-foreground">
-                      {currentDoc ? "Preparing PDF…" : "No PDF yet"}
-                    </span>
-                  )}
-                  {pdfUrl && (
-                    <a
-                      href={pdfUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 h-8 rounded-md border border-border text-xs font-semibold hover:bg-muted/40"
-                    >
-                      <Printer className="w-3 h-3" /> Print
-                    </a>
-                  )}
+              </>
+            )}
+            </div>
+            {!fixture && !!currentDoc && (
+              <div className="grid grid-cols-2 gap-3 border-t border-adm-border p-4 [&>*]:whitespace-nowrap">
+                {pdfUrl ? (
+                  <a
+                    href={pdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-[6px] border border-adm-border bg-adm-surface text-[14px] font-semibold hover:bg-adm-workspace"
+                  >
+                    Preview PDF
+                  </a>
+                ) : (
+                  <span aria-disabled="true" title="The PDF file is not available for this version" className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-[6px] border border-adm-border bg-adm-surface text-[14px] font-semibold text-adm-muted">
+                    Preview PDF
+                  </span>
+                )}
+                {manager && genStatus !== "PUBLISHED" && (
                   <button
                     type="button"
-                    onClick={() => setShowHistory((s) => !s)}
-                    className="inline-flex items-center justify-center gap-1.5 h-8 rounded-md border border-border text-xs font-semibold hover:bg-muted/40"
+                    onClick={() => act("approve_publish")}
+                    disabled={!!busy}
+                    className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-[6px] bg-adm-primary hover:bg-adm-primary-hover text-white text-[14px] font-semibold disabled:opacity-50"
                   >
-                    <History className="w-3 h-3" /> Versions ({docs.length})
+                    {busy === "approve_publish" ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                    Review publication
                   </button>
-                  {record?.passport_slug && (
-                    <a
-                      href={`/v/${record.passport_slug}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="col-span-2 inline-flex items-center justify-center gap-1.5 h-8 rounded-md border border-border text-xs font-semibold hover:bg-muted/40"
-                    >
-                      <ExternalLink className="w-3 h-3" /> View on Passport
-                    </a>
-                  )}
-                </div>
-              )}
-
-              {showHistory && docs.length > 0 && (
-                <div className="pt-1 space-y-1">
-                  {docs.map((d) => (
-                    <div key={d.id} className="flex items-center justify-between gap-2 text-[11px] py-1 border-b border-border/60 last:border-0">
-                      <span className="font-semibold text-foreground">v{d.version}</span>
-                      <span className="text-muted-foreground">{humanize(d.document_status)}</span>
-                      <span className="text-muted-foreground">{fmtDate(d.created_at)}</span>
-                      {d.pdf_url || d.online_url ? (
-                        <button
-                          type="button"
-                          onClick={() => openFiledVersion(d)}
-                          disabled={openingDoc === d.id}
-                          className="text-blue-600 hover:underline disabled:opacity-50"
-                        >
-                          {openingDoc === d.id ? "Opening…" : "PDF"}
-                        </button>
-                      ) : <span className="text-muted-foreground">—</span>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                )}
+                {manager && genStatus === "PUBLISHED" && (
+                  <button
+                    type="button"
+                    onClick={() => act("unpublish")}
+                    disabled={!!busy}
+                    className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-[6px] border border-adm-border bg-adm-surface text-[14px] font-semibold hover:bg-adm-workspace disabled:opacity-50"
+                  >
+                    {busy === "unpublish" ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                    Unpublish
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
             {oemOriginalUrl && (
-              <div className="rounded-2xl border border-border bg-card p-4 flex items-center gap-3">
+              <div className="rounded-[6px] border border-adm-border bg-adm-surface p-4 flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-foreground">Original OEM Window Sticker</p>
                   <p className="text-[10px] text-muted-foreground">The manufacturer's own file — shown to shoppers in place of the generated record when preferred.</p>

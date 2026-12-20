@@ -5,7 +5,7 @@ import { useVinDecode } from "@/hooks/useVinDecode";
 import { useAudit } from "@/contexts/AuditContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVehiclePrefill, VehicleContextHeader } from "@/lib/vehiclePrefill";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { toast } from "sonner";
 import {
   Sparkles,
@@ -485,7 +485,7 @@ const TradeUpSticker = () => {
                     </p>
                   </div>
                   <div className="bg-white p-1 rounded">
-                    <QRCodeSVG value={qrUrl} size={88} level="M" />
+                    <PrintQr value={qrUrl} size={88} level="M" />
                   </div>
                 </div>
 

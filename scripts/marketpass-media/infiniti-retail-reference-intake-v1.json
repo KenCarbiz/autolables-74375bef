@@ -1,0 +1,415 @@
+{
+  "schema": "mp-infiniti-retail-reference-intake-v1",
+  "surface": "retail-inventory",
+  "state": "reference-only",
+  "approved": false,
+  "production_eligible": false,
+  "remote_bytes_verified": false,
+  "source_modified": false,
+  "record_count": 17,
+  "vehicle_count": 13,
+  "background_count": 4,
+  "source_manifests": [
+    {
+      "path": "scripts/marketpass-media/audit-manifests/marketpass.json",
+      "blob_sha": "425fe36a3f49b2dca553243d6e0228e39cca23ff"
+    },
+    {
+      "path": "scripts/marketpass-media/audit-manifests/showroom-backgrounds.json",
+      "blob_sha": "48ca3dd6641e8d40b85fe4ae5872ce88f9f95c75"
+    }
+  ],
+  "records": [
+    {
+      "id": "oem-qx65-85017",
+      "archive": "MarketPASS_2027_v6_QX65.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX65/LUXE/black-obsidian/OEM_REFERENCE/2027-infiniti-qx65-85017-exterior-kh3.png",
+      "source_path": "02_VEHICLES/QX65/LUXE/black-obsidian/OEM_REFERENCE/2027-infiniti-qx65-85017-exterior-kh3.png",
+      "sha256": "a55400a9ee585b1489411e52c7db626976f4829cca050c8ab73f71bf40a615ae",
+      "byte_count": 534006,
+      "width": 1920,
+      "height": 1080,
+      "mode": "RGBA",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx65-85117",
+      "archive": "MarketPASS_2027_v6_QX65.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX65/SPORT/moonbow-blue/OEM_REFERENCE/2027-infiniti-qx65-85117-exterior-kby.png",
+      "source_path": "02_VEHICLES/QX65/SPORT/moonbow-blue/OEM_REFERENCE/2027-infiniti-qx65-85117-exterior-kby.png",
+      "sha256": "50b4a79f8dd641fc0a73cb17592021b112f8c27f4c27f2fd1036d0492e2a2149",
+      "byte_count": 715171,
+      "width": 1920,
+      "height": 1080,
+      "mode": "RGBA",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx65-85217",
+      "archive": "MarketPASS_2027_v6_QX65.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX65/AUTOGRAPH/sunfire-red-black-obsidian/OEM_REFERENCE/2027-infiniti-qx65-85217-exterior-yct.png",
+      "source_path": "02_VEHICLES/QX65/AUTOGRAPH/sunfire-red-black-obsidian/OEM_REFERENCE/2027-infiniti-qx65-85217-exterior-yct.png",
+      "sha256": "e39b4273b8e19dabf8c0e3623d90c9d1df8963305e4804aa8c290bfcbc8b503c",
+      "byte_count": 975306,
+      "width": 1920,
+      "height": 1080,
+      "mode": "RGBA",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx60-84617",
+      "archive": "MarketPASS_2027_v6_QX60.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX60/AUTOGRAPH/deep-emerald-black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx60-autograph-awd-deep-emerald-black-obsidian.png",
+      "source_path": "02_VEHICLES/QX60/AUTOGRAPH/deep-emerald-black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx60-autograph-awd-deep-emerald-black-obsidian.png",
+      "sha256": "e95d33a05408dd9e9632e14f274b7642d40ee3e72974a780baed135a8aec1233",
+      "byte_count": 246437,
+      "width": 1920,
+      "height": 1080,
+      "mode": "P",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx60-84217",
+      "archive": "MarketPASS_2027_v6_QX60.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX60/LUXE/grand-blue/OEM_REFERENCE/version-2027-infiniti-qx60-luxe-awd-grand-blue.png",
+      "source_path": "02_VEHICLES/QX60/LUXE/grand-blue/OEM_REFERENCE/version-2027-infiniti-qx60-luxe-awd-grand-blue.png",
+      "sha256": "6f1b78c03cfb3c8ac581eb551efdfaee6dec900cd868f12f1ffcd6a5a535cee7",
+      "byte_count": 220334,
+      "width": 1920,
+      "height": 1080,
+      "mode": "P",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx60-84317",
+      "archive": "MarketPASS_2027_v6_QX60.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX60/LUXE/grand-blue/OEM_REFERENCE/version-2027-infiniti-qx60-luxe-fwd-grand-blue.png",
+      "source_path": "02_VEHICLES/QX60/LUXE/grand-blue/OEM_REFERENCE/version-2027-infiniti-qx60-luxe-fwd-grand-blue.png",
+      "sha256": "0ea2074e0f69b4423db44f96aaffca4687535ca9b23d80a8ab74a0d65504dd15",
+      "byte_count": 226672,
+      "width": 1920,
+      "height": 1080,
+      "mode": "P",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx60-84417",
+      "archive": "MarketPASS_2027_v6_QX60.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX60/SPORT/graphite-shadow/OEM_REFERENCE/version-2027-infiniti-qx60-sport-awd-graphite-shadow.png",
+      "source_path": "02_VEHICLES/QX60/SPORT/graphite-shadow/OEM_REFERENCE/version-2027-infiniti-qx60-sport-awd-graphite-shadow.png",
+      "sha256": "1022513fe91fbba8ad2787ce7a911431021583634aa4b64c713f39ec79cddd70",
+      "byte_count": 277951,
+      "width": 1920,
+      "height": 1080,
+      "mode": "P",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx80-83617",
+      "archive": "MarketPASS_2027_v6_QX80.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX80/AUTOGRAPH/dynamic-metal-black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-autograph-4wd-dynamic-metal-black-obsidian-two-Tone.png",
+      "source_path": "02_VEHICLES/QX80/AUTOGRAPH/dynamic-metal-black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-autograph-4wd-dynamic-metal-black-obsidian-two-Tone.png",
+      "sha256": "857d6c3f92f6149b5da1c3fc90b4ab8f5305173b542d6e7477115f92d74f8e48",
+      "byte_count": 215980,
+      "width": 1920,
+      "height": 1080,
+      "mode": "P",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx80-83317",
+      "archive": "MarketPASS_2027_v6_QX80.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX80/LUXE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-luxe-2wd-black-obsidian.png",
+      "source_path": "02_VEHICLES/QX80/LUXE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-luxe-2wd-black-obsidian.png",
+      "sha256": "c96a1b05e2eded9e8347e44b20ff4b29d14ace5fb58d1fd4f9cb0398189de650",
+      "byte_count": 260081,
+      "width": 1920,
+      "height": 1080,
+      "mode": "P",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx80-83217",
+      "archive": "MarketPASS_2027_v6_QX80.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX80/LUXE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-luxe-4wd-black-obsidian.png",
+      "source_path": "02_VEHICLES/QX80/LUXE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-luxe-4wd-black-obsidian.png",
+      "sha256": "a2e7d8ed3b99c6f1f01a3058efe224c897ff9fb9c7b2675a4e70c498e8f5ca5f",
+      "byte_count": 264935,
+      "width": 1920,
+      "height": 1080,
+      "mode": "P",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx80-83117",
+      "archive": "MarketPASS_2027_v6_QX80.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX80/PURE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-pure-2wd-black-obsidian.png",
+      "source_path": "02_VEHICLES/QX80/PURE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-pure-2wd-black-obsidian.png",
+      "sha256": "97e1f07f3d7a4dc19383f15b88fe7e981703809df3a8005c2fefd1f94feb0273",
+      "byte_count": 195309,
+      "width": 1920,
+      "height": 1080,
+      "mode": "P",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx80-83017",
+      "archive": "MarketPASS_2027_v6_QX80.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX80/PURE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-pure-4wd-black-obsidian.png",
+      "source_path": "02_VEHICLES/QX80/PURE/black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-pure-4wd-black-obsidian.png",
+      "sha256": "17b20acfd5e3a716935d40668d9139beae32a1ed82823c7fd99adf43ff668802",
+      "byte_count": 194313,
+      "width": 1920,
+      "height": 1080,
+      "mode": "P",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "oem-qx80-83417",
+      "archive": "MarketPASS_2027_v6_QX80.zip",
+      "archive_member": "MarketPASS_2027_INFINITI_Asset_Collection_v6/02_VEHICLES/QX80/SPORT/dynamic-metal-black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-sport-4wd-dinamic-metal.png",
+      "source_path": "02_VEHICLES/QX80/SPORT/dynamic-metal-black-obsidian/OEM_REFERENCE/version-2027-infiniti-qx80-sport-4wd-dinamic-metal.png",
+      "sha256": "1653068cae4c4c86cb5ee25060ac5185949752bb82dbbab3669af4c8387b25aa",
+      "byte_count": 263438,
+      "width": 1920,
+      "height": 1080,
+      "mode": "P",
+      "role": "vehicle-source-reference",
+      "pose": "side-profile-nose-left",
+      "retail_holds": [
+        "front-three-quarter-source-required",
+        "rights",
+        "exact-configuration",
+        "scene-specific-reflections"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "assets/infiniti/candidate-01.png",
+      "archive": "MarketPASS_Phase1_Reviewed_Originals.zip",
+      "archive_member": "assets/infiniti/candidate-01.png",
+      "source_path": "assets/infiniti/candidate-01.png",
+      "sha256": "730f67354173aa836677b4afe74221bb2791ac439053d5be26c6618cdb79dceb",
+      "byte_count": 2609706,
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB",
+      "role": "cinematic-background-reference",
+      "pose": "diagonal",
+      "lighting": "dusk",
+      "retail_holds": [
+        "front-on-facade-required",
+        "native-3x2-required",
+        "dimension-evidence",
+        "rights"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "assets/infiniti/candidate-02.png",
+      "archive": "MarketPASS_Phase1_Reviewed_Originals.zip",
+      "archive_member": "assets/infiniti/candidate-02.png",
+      "source_path": "assets/infiniti/candidate-02.png",
+      "sha256": "d7a9d191cd1ecd6beca99c8779fe113fd3eed92700fa46194ecf294e7c40b3a3",
+      "byte_count": 2662923,
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB",
+      "role": "cinematic-background-reference",
+      "pose": "diagonal",
+      "lighting": "dusk",
+      "retail_holds": [
+        "front-on-facade-required",
+        "native-3x2-required",
+        "dimension-evidence",
+        "rights"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "assets/infiniti/candidate-03.png",
+      "archive": "MarketPASS_Phase1_Reviewed_Originals.zip",
+      "archive_member": "assets/infiniti/candidate-03.png",
+      "source_path": "assets/infiniti/candidate-03.png",
+      "sha256": "9176a6d495990902b5f32c60ed84d5211ecc2efcc007a66bde503292c0c1166f",
+      "byte_count": 2633279,
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB",
+      "role": "cinematic-background-reference",
+      "pose": "diagonal",
+      "lighting": "dusk",
+      "retail_holds": [
+        "front-on-facade-required",
+        "native-3x2-required",
+        "dimension-evidence",
+        "rights"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    },
+    {
+      "id": "assets/infiniti/daylight-spring-candidate.png",
+      "archive": "MarketPASS_Phase1_Reviewed_Originals.zip",
+      "archive_member": "assets/infiniti/daylight-spring-candidate.png",
+      "source_path": "assets/infiniti/daylight-spring-candidate.png",
+      "sha256": "dbd128826af0bf394987286aa6c535d0383099ddab61e816e0433b7b2c409de2",
+      "byte_count": 3043956,
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB",
+      "role": "cinematic-background-reference",
+      "pose": "diagonal",
+      "lighting": "daylight",
+      "retail_holds": [
+        "front-on-facade-required",
+        "native-3x2-required",
+        "dimension-evidence",
+        "rights"
+      ],
+      "local_bytes_verified": true,
+      "approved": false,
+      "production_eligible": false
+    }
+  ],
+  "review_notes": [
+    "All 13 vehicles decoded and matched manifest SHA-256 and native dimensions; visually inspected side profiles. Palette transparency and baked-in shadows require separate reviewed normalization; never infer front geometry from these side views.",
+    "All four INFINITI backgrounds decoded and matched manifest hashes, native dimensions and recorded byte counts. Three dusk and one spring daylight; all diagonal, not frontal retail masters.",
+    "The 2023 official concept supports the low eave, transparency, warm wood tones and restrained structural framing. It is scalable, not a single universal dimensioned elevation.",
+    "No third-party source usage rights, exact factory elevation or 3D pose certified; source imagery may not be served."
+  ],
+  "official_references": [
+    "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html",
+    "https://www.infinitiusa.com/vehicles/crossovers/qx65/features/exterior.html",
+    "https://www.infinitiusa.com/vehicles/suvs/qx80/gallery.html",
+    "https://wieck-infiniti-production.s3.us-west-1.amazonaws.com/page-evaFX/attachment/b6e09f2bfcfd6bbc1c8333c7f9e1fdecb7ce930b"
+  ],
+  "fallback": "original-dealer-photography"
+}

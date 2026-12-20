@@ -10,6 +10,8 @@ import { DealerSettingsProvider } from "@/contexts/DealerSettingsContext";
 import { TenantProvider } from "@/contexts/TenantContext";
 import { AuditProvider } from "@/contexts/AuditContext";
 import AppShell from "@/components/layout/AppShell";
+import { LEGAL_ALIASES } from "@/components/legal/legalLinks";
+import GlobalLegalFooter from "@/components/legal/GlobalLegalFooter";
 import RouteCapabilityGuard from "@/components/layout/RouteCapabilityGuard";
 import ThemeInjector from "@/components/layout/ThemeInjector";
 import ErrorBoundary from "@/components/layout/ErrorBoundary";
@@ -18,6 +20,7 @@ import AdminGate from "@/components/layout/AdminGate";
 import { navModeForRole } from "@/components/layout/adminNav";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { ADMIN_CHILD_ROUTE_ELEMENTS } from "@/pages/admin/childRoutes";
+import VehicleHistoryRedirect from "./components/passport/VehicleHistoryRedirect";
 
 const GatedLayout = () => (
   <EntitlementGate app="autolabels">
@@ -52,18 +55,28 @@ const VendorHome = lazy(() => import("./pages/VendorHome"));
 const ServiceWriterDesk = lazy(() => import("./pages/ServiceWriterDesk"));
 const CustomerRecord = lazy(() => import("./pages/CustomerRecord"));
 const DealsPage = lazy(() => import("./pages/Deals"));
+const InstallerInvoicesPage = lazy(() => import("./pages/InstallerInvoices"));
+const DealDetailPage = lazy(() => import("./pages/DealDetail"));
+const DocumentApprovalPage = lazy(() => import("./pages/DocumentApproval"));
+const ReconEstimateDetailPage = lazy(() => import("./pages/ReconEstimateDetail"));
 const LotCaptureQueue = lazy(() => import("./pages/LotCaptureQueue"));
 const Index = lazy(() => import("./pages/Index"));
-const Landing = lazy(() => import("./pages/Landing"));
+const MarketingSite = lazy(() => import("./marketing/MarketingSite"));
 const Waitlist = lazy(() => import("./pages/Waitlist"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
+const SmsTerms = lazy(() => import("./pages/SmsTerms"));
+const CookieNotice = lazy(() => import("./pages/CookieNotice"));
+const PrivacyChoices = lazy(() => import("./pages/PrivacyChoices"));
 const Login = lazy(() => import("./pages/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const AdminV2 = lazy(() => import("./pages/AdminV2"));
 // Development only: the parity fixture page. The dynamic import sits inside the
 // DEV branch so a production bundle carries neither the route nor the chunk.
 const AdminDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/admin/AdminDesignFixture")) : null;
+const LifecycleDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/lifecycle/LifecycleDesignFixture")) : null;
+const AutospyDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospy/AutospyDesignFixture")) : null;
+const ConsoleDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/platformConsole/ConsoleDesignFixture")) : null;
 const AdminSmokeTest = lazy(() => import("./pages/AdminSmokeTest"));
 const AddendumIconLibrary = lazy(() => import("./pages/AddendumIconLibrary"));
 const AddendumLabelPrint = lazy(() => import("./pages/AddendumLabelPrint"));
@@ -76,9 +89,17 @@ const DescriptionVoiceSettings = lazy(() => import("./pages/DescriptionVoiceSett
 const WebsiteEmbed = lazy(() => import("./pages/WebsiteEmbed"));
 const AdminSpecsBackfillOne = lazy(() => import("./pages/AdminSpecsBackfillOne"));
 const PlatformAdmin = lazy(() => import("./pages/PlatformAdmin"));
+const PlatformConsole = lazy(() => import("./pages/platformConsole/PlatformConsole"));
+const AutospyStudio = lazy(() => import("./pages/autospyStudio/AutospyStudio"));
+const ProspectSite = lazy(() => import("./pages/autospyStudio/ProspectSite"));
+const DealerCommandFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospyDealer/DealerCommandFixture")) : null;
+const StudioDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospyStudio/StudioDesignFixture")) : null;
+const PlatformTenantDetail = lazy(() => import("./pages/PlatformTenantDetail"));
+const PlatformMemberDetail = lazy(() => import("./pages/PlatformMemberDetail"));
 const Inventory = lazy(() => import("./pages/Inventory"));
 const InventoryCommandCenterV2 = lazy(() => import("./pages/InventoryCommandCenterV2"));
 const VehicleFile = lazy(() => import("./pages/VehicleFile"));
+const AutospyRoutes = lazy(() => import("./pages/autospy/AutospyRoutes"));
 const SavedAddendums = lazy(() => import("./pages/SavedAddendums"));
 const SignatureQueue = lazy(() => import("./pages/SignatureQueue"));
 const MobileSigning = lazy(() => import("./pages/MobileSigning"));
@@ -95,6 +116,9 @@ const ServiceScan = lazy(() => import("./pages/ServiceScan"));
 const ServiceSettings = lazy(() => import("./pages/ServiceSettings"));
 const ReadyBoard = lazy(() => import("./pages/ReadyBoard"));
 const PrintQueue = lazy(() => import("./pages/PrintQueue"));
+const LotAddendums = lazy(() => import("./pages/LotAddendums"));
+const VehicleJourney = lazy(() => import("./pages/lifecycle/live/VehicleJourney"));
+const ShowroomDesk = lazy(() => import("./pages/lifecycle/live/ShowroomDesk"));
 const K208Document = lazy(() => import("./pages/K208Document"));
 const CreateHub = lazy(() => import("./pages/CreateHub"));
 const SigningLookup = lazy(() => import("./pages/SigningLookup"));
@@ -106,6 +130,8 @@ const BrandGuide = lazy(() => import("./pages/BrandGuide"));
 const ScanPage = lazy(() => import("./pages/ScanPage"));
 const CheckIn = lazy(() => import("./pages/CheckIn"));
 const ComplianceCenter = lazy(() => import("./pages/ComplianceCenter"));
+const PriceReviewPage = lazy(() => import("./components/compliance/PriceReviewPage"));
+const VinDefensePage = lazy(() => import("./components/compliance/VinDefensePage"));
 // Legacy per-VIN portal is retired — /vehicle/:vin redirects to the single
 // canonical Passport at /v/:vin so there is only one shopper page.
 const VehicleVinRedirect = () => {
@@ -152,12 +178,14 @@ const ThemeLab = lazy(() => import("./pages/ThemeLab"));
 const QrRedirect = lazy(() => import("./pages/QrRedirect"));
 const QrAnalytics = lazy(() => import("./pages/QrAnalytics"));
 const Reports = lazy(() => import("./pages/Reports"));
+const DocumentReview = lazy(() => import("./pages/DocumentReview"));
 const Leads = lazy(() => import("./pages/Leads"));
 const NewCarSticker = lazy(() => import("./pages/NewCarSticker"));
 const CpoSheet = lazy(() => import("./pages/CpoSheet"));
 const DescriptionStudio = lazy(() => import("./pages/DescriptionStudio"));
 const DescriptionOperations = lazy(() => import("./pages/DescriptionOperations"));
 const VinCommandCenter = lazy(() => import("./pages/VinCommandCenter"));
+const OperationsCommandCenter = lazy(() => import("./pages/OperationsCommandCenter"));
 const GetReadyCommand = lazy(() => import("./pages/GetReadyCommand"));
 const ManagerIntake = lazy(() => import("./pages/ManagerIntake"));
 const DocumentsPrintCenter = lazy(() => import("./pages/DocumentsPrintCenter"));
@@ -173,7 +201,6 @@ const VehiclePassportNext = lazy(() => import("./pages/VehiclePassportNext"));
 const VehiclePassportVerification = lazy(() => import("./pages/VehiclePassportVerification"));
 const VehiclePassportDocuments = lazy(() => import("./pages/VehiclePassportDocuments"));
 const VehiclePassportGreatBuy = lazy(() => import("./pages/VehiclePassportGreatBuy"));
-const VehiclePassportHistory = lazy(() => import("./pages/VehiclePassportHistory"));
 const VehiclePassportDealer = lazy(() => import("./pages/VehiclePassportDealer"));
 const PublicDocuments = lazy(() => import("./pages/PublicDocuments"));
 const PrepSignOff = lazy(() => import("./pages/PrepSignOff"));
@@ -265,10 +292,25 @@ const App = () => (
                 <ScrollToTop />
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
-                      <Route path="/" element={<Landing />} />
+                      <Route path="/" element={<MarketingSite page="home" />} />
+                      <Route path="/documents" element={<MarketingSite page="documents" />} />
+                      <Route path="/installation" element={<MarketingSite page="installation" />} />
+                      <Route path="/choices" element={<MarketingSite page="choices" />} />
+                      <Route path="/records" element={<MarketingSite page="records" />} />
+                      <Route path="/marketpass" element={<MarketingSite page="marketpass" />} />
+                      <Route path="/used-inventory" element={<MarketingSite page="recon" />} />
+                      <Route path="/pricing" element={<MarketingSite page="pricing" />} />
+                      <Route path="/dealer-inquiry" element={<MarketingSite page="access" />} />
+                      <Route path="/acquisition-intelligence" element={<MarketingSite page="acquisition" />} />
                       <Route path="/waitlist" element={<Waitlist />} />
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="/terms" element={<Terms />} />
+                      <Route path="/sms-terms" element={<SmsTerms />} />
+                      <Route path="/cookies" element={<CookieNotice />} />
+                      <Route path="/privacy-choices" element={<PrivacyChoices />} />
+                      {LEGAL_ALIASES.map((a) => (
+                        <Route key={a.from} path={a.from} element={<Navigate to={a.to} replace />} />
+                      ))}
                       <Route path="/login" element={<Login />} />
                       <Route path="/reset-password" element={<ResetPassword />} />
                       <Route path="/sign/:token" element={<MobileSigning />} />
@@ -282,21 +324,17 @@ const App = () => (
                       <Route path="/onboarding" element={<Onboarding />} />
                       <Route path="/scan" element={<ScanPage />} />
                       <Route path="/vehicle/:vin" element={<VehicleVinRedirect />} />
-                      {/* Canonical Passport at /v/:slug — always the V3 passport
-                          for every vehicle (VehiclePassportRoute). */}
+                      {/* The canonical customer URL opts into MarketPASS only for the configured pilot VIN. */}
                       <Route path="/v/:slug" element={<VehiclePassportRoute />} />
-                      {/* /v3/:slug renders the SAME VehiclePassportV3 in place (no
-                          redirect) so the address bar reads /v3/ for admin/dealer
-                          "view" links. /v/:slug stays the canonical customer URL the
-                          window-sticker QR encodes; both render V3. */}
+                      <Route path="/spy/:token/*" element={<ProspectSite />} />
+                      {/* Direct path to the governed Passport for review and fallback. */}
                       <Route path="/v3/:slug" element={<VehiclePassportRoute />} />
-                      {/* Draft only — the next-version design against real
-                          vehicle data. Not the customer URL. */}
                       <Route path="/v-next/:slug" element={<VehiclePassportNext />} />
                       <Route path="/v/:slug/verification" element={<VehiclePassportVerification />} />
                       <Route path="/v/:slug/documents" element={<VehiclePassportDocuments />} />
                       <Route path="/v/:slug/great-buy" element={<VehiclePassportGreatBuy />} />
-                      <Route path="/v/:slug/vehicle-history" element={<VehiclePassportHistory />} />
+                      {/* Retired standalone History & Title page; old links land on the Passport. */}
+                      <Route path="/v/:slug/vehicle-history" element={<VehicleHistoryRedirect />} />
                       <Route path="/v/:slug/dealer" element={<VehiclePassportDealer />} />
                       <Route path="/v/:slug/:section" element={<VehiclePassportV2Detail />} />
                       {/* Classic page kept for rollback/comparison */}
@@ -321,6 +359,7 @@ const App = () => (
                       <Route path="/dev/prep-mobile-preview" element={<DevPrepMobilePreview />} />
                       <Route path="/dev/factory-sticker-preview" element={<FactoryStickerWorkspace fixture />} />
                       <Route path="/dev/theme-lab" element={<ThemeLab />} />
+                      {LifecycleDesignFixture && <Route path="/lifecycle/design-fixture/:screen" element={<LifecycleDesignFixture />} />}
                       <Route path="/q/:token" element={<QrRedirect />} />
 
                       <Route element={<GatedLayout />}>
@@ -342,10 +381,12 @@ const App = () => (
                         <Route path="/customers" element={<Leads />} />
                         <Route path="/customers/:id" element={<CustomerRecord />} />
                         <Route path="/deals" element={<DealsPage />} />
+                        <Route path="/deals/:id" element={<DealDetailPage />} />
+                        <Route path="/invoices" element={<InstallerInvoicesPage />} />
                         <Route path="/dashboard/classic" element={<ProcessDashboard />} />
                         <Route path="/dashboard/qr-analytics" element={<QrAnalytics />} />
                         <Route path="/dashboard/reports" element={<Reports />} />
-                        <Route path="/dashboard/document-review" element={<ComplianceTabRedirect tab="price" />} />
+                        <Route path="/dashboard/document-review" element={<DocumentReview />} />
                         {/* Setup folded into Admin Home; the route stays so old links don't 404. */}
                         <Route path="/setup" element={<Navigate to="/admin?tab=home" replace />} />
                         <Route path="/queue" element={<QueueRoute />} />
@@ -355,6 +396,8 @@ const App = () => (
                         <Route path="/inventory-v2" element={<InventoryCommandCenterV2 />} />
                         <Route path="/dashboard-legacy" element={<Navigate to="/dashboard" replace />} />
                         <Route path="/vehicle-file/:id" element={<VehicleFile />} />
+                        <Route path="/autospy/*" element={<AutospyRoutes />} />
+                        <Route path="/vehicle-file/:id/documents/:docId" element={<DocumentApprovalPage />} />
                         <Route path="/factory-sticker/:vehicleId" element={<FactoryStickerWorkspace />} />
                         <Route path="/window-sticker-studio" element={<WindowStickerStudio />} />
                         <Route path="/inventory-intelligence" element={<InventoryIntelligence />} />
@@ -394,6 +437,8 @@ const App = () => (
                         <Route path="/new-car-sticker-legacy" element={<NewCarSticker />} />
                         <Route path="/cpo-sheet" element={<CpoSheet />} />
                         <Route path="/compliance" element={<ComplianceCenter />} />
+                        <Route path="/compliance/price-review/:vin" element={<PriceReviewPage />} />
+                        <Route path="/compliance/vin-defense/:vin" element={<VinDefensePage />} />
                         <Route path="/compliance-center" element={<ComplianceTabRedirect tab="issues" />} />
                         {/* Fleet operations is the primary description surface; the
                             manual studio stays available as an authorized override. */}
@@ -403,6 +448,7 @@ const App = () => (
                         <Route path="/description-writer" element={<Navigate to="/description-operations" replace />} />
                         {/* Per-vehicle command surfaces. Each renders a
                             pick-a-vehicle empty state when reached bare. */}
+                        <Route path="/command-center" element={<OperationsCommandCenter />} />
                         <Route path="/vin-command" element={<VinCommandCenter />} />
                         <Route path="/vin-command/:vehicleId" element={<VinCommandCenter />} />
                         {/* Fleet-level intake queue; per-vehicle authorization
@@ -420,6 +466,7 @@ const App = () => (
                         <Route path="/prep" element={<PrepSignOff />} />
                         <Route path="/prep/:vin" element={<PrepMobile />} />
                         <Route path="/recon" element={<ReconBoard />} />
+                        <Route path="/recon/estimates/:id" element={<ReconEstimateDetailPage />} />
                         <Route path="/service" element={<ServiceDesk />} />
                         <Route path="/service/approvals" element={<ServiceApprovals />} />
                         {/* The ONE shared vehicle workspace; the Service QR
@@ -429,6 +476,11 @@ const App = () => (
                         <Route path="/service/settings" element={<ServiceSettings />} />
                         <Route path="/ready-board" element={<ReadyBoard />} />
                         <Route path="/print-queue" element={<PrintQueue />} />
+                        <Route path="/lot-addendums" element={<LotAddendums />} />
+                        {/* Pilot-gated (lot_addendums_pilot) live lifecycle views; read-only, actions open the existing workflow screens. */}
+                        <Route path="/lifecycle/showroom" element={<ShowroomDesk />} />
+                        <Route path="/lifecycle/vehicle/:vehicleId" element={<VehicleJourney />} />
+                        <Route path="/lifecycle/vehicle/:vehicleId/:step" element={<VehicleJourney />} />
                         <Route path="/k208/:vin" element={<K208Document />} />
                         <Route path="/service-inspection" element={<ServiceInspection />} />
                         <Route path="/service-inspection/:qrToken" element={<ServiceInspection />} />
@@ -436,6 +488,10 @@ const App = () => (
 
                       <Route element={<AdminLayout />}>
                         <Route path="/platform-admin" element={<PlatformAdmin />} />
+                        <Route path="/platform-admin/tenants/:tenantId" element={<PlatformTenantDetail />} />
+                        <Route path="/platform-admin/members/:memberId" element={<PlatformMemberDetail />} />
+                        <Route path="/platform-console/*" element={<PlatformConsole />} />
+                        <Route path="/autospy-studio/*" element={<AutospyStudio />} />
                       </Route>
 
                       {/* Development only: deterministic Administration screens
@@ -443,10 +499,21 @@ const App = () => (
                       {import.meta.env.DEV && (
                         <Route path="/admin/design-fixture/:screen" element={AdminDesignFixture ? <AdminDesignFixture /> : null} />
                       )}
+                      {import.meta.env.DEV && (
+                        <Route path="/autospy-fixture/*" element={AutospyDesignFixture ? <AutospyDesignFixture /> : null} />
+                      )}
+                      {import.meta.env.DEV && (
+                        <Route path="/platform-console-fixture/:screen" element={ConsoleDesignFixture ? <ConsoleDesignFixture /> : null} />
+                      )}
+                      {import.meta.env.DEV && (
+                        <Route path="/autospy-studio-fixture/*" element={StudioDesignFixture ? <StudioDesignFixture /> : null} />
+                      )}
+                      {DealerCommandFixture && <Route path="/autospy-dealer-fixture" element={<DealerCommandFixture />} />}
 
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>
+                <GlobalLegalFooter />
               </BrowserRouter>
             </AuditProvider>
           </DealerSettingsProvider>

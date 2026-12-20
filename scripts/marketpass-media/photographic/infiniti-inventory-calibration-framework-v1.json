@@ -1,0 +1,387 @@
+{
+ "destination": "inventory",
+ "independence": {
+  "borrowed_from": null,
+  "forbidden_provenance_terms": [
+   "hyundai",
+   "tucson",
+   "gdsi",
+   "5nmjecde8th818500",
+   "dealership_camera_geometry_spec_sheet"
+  ]
+ },
+ "measurement_procedure": {
+  "from_which_reference": "the original for this slot only; a reference measured for another background, another wheel profile or another OEM is refused",
+  "inputs": [
+   "an approved ORIGINAL photographic reference of an INFINITI vehicle at the INFINITI dealership for this background and wheel profile, supplied with its filename and SHA-256",
+   "the native classic-family canvas size from the pinned native screen-profile matrix",
+   "the vehicle's published OEM dimensions, with the document and its SHA-256"
+  ],
+  "method_requirements": [
+   "mark image-space points on the original, not on an annotated illustration",
+   "record the method, the residual of the fit and the uncertainty with each value",
+   "the Signature straight slot is measured on a straight-wheel reference and the Sport turned slot on a turned-wheel reference"
+  ],
+  "never": [
+   "use a Hyundai or Tucson value, reference or fit",
+   "copy a value between slots",
+   "state a number printed on an illustration as a measurement"
+  ],
+  "who": {
+   "independent_reviewer": "a different named person who repeats the marking without seeing the first result",
+   "measurer": "a named person who marks and fits the reference"
+  }
+ },
+ "native_family": "classic",
+ "oem": "infiniti",
+ "parameter_definitions": {
+  "camera_distance_m": {
+   "measure": "Camera to vehicle reference point distance.",
+   "unit": "m"
+  },
+  "camera_height_m": {
+   "measure": "Camera eye height above the ground plane at the INFINITI Inventory dealership viewpoint.",
+   "unit": "m"
+  },
+  "facade_perspective_deg": {
+   "measure": "Building facade angle to the image plane for this background.",
+   "unit": "deg"
+  },
+  "facade_vanishing_points_px": {
+   "measure": "Facade vanishing points on the reference, if finite.",
+   "unit": "px"
+  },
+  "front_wheel_steer_deg": {
+   "measure": "Front wheel steering angle on the reference vehicle; straight slot is 0 by definition, turned slot is measured.",
+   "unit": "deg"
+  },
+  "horizon_y_norm": {
+   "measure": "Horizon line height on the reference.",
+   "unit": "fraction of canvas height"
+  },
+  "lens_equivalent_mm": {
+   "measure": "35 mm equivalent focal length of the reference photograph.",
+   "unit": "mm"
+  },
+  "vehicle_anchor_norm": {
+   "measure": "Vehicle contact-point anchor on the reference.",
+   "unit": "fraction of canvas"
+  },
+  "vehicle_width_norm": {
+   "measure": "Vehicle width on the reference.",
+   "unit": "fraction of canvas width"
+  },
+  "vehicle_yaw_deg": {
+   "measure": "Vehicle yaw to the image plane for this background.",
+   "unit": "deg"
+  }
+ },
+ "reference_survey": {
+  "blocker": "an INFINITI Inventory frontal and off-angle dealership reference, each with a Signature straight-wheel and a Sport turned-wheel INFINITI vehicle, is still required; all four slots stay missing",
+  "images_reviewed": 7,
+  "infiniti_inventory_references": 0,
+  "not_usable": [
+   "ref-grid-a#RI-G01 (Hyundai)",
+   "ref-grid-a#RI-G02 (Hyundai)",
+   "ref-grid-b#RI-G01 (Hyundai)",
+   "ref-grid-b#RI-G02 (Hyundai)",
+   "ref-inventory-blueprint (Hyundai; MarketPASS rear-right building)"
+  ],
+  "result": "none of the seven authenticated reference sheets shows an INFINITI vehicle at an INFINITI Inventory dealership"
+ },
+ "revision": "2026-12-17-r1",
+ "schema": "mp-infiniti-inventory-calibration-framework-v1",
+ "slots": [
+  {
+   "background": "frontal",
+   "id": "inv-infiniti-frontal-signature-straight",
+   "layout": "RI-G01",
+   "native_family": "classic",
+   "parameters": {
+    "camera_distance_m": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "m",
+     "value": null
+    },
+    "camera_height_m": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "m",
+     "value": null
+    },
+    "facade_perspective_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    },
+    "facade_vanishing_points_px": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "px",
+     "value": null
+    },
+    "front_wheel_steer_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    },
+    "horizon_y_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas height",
+     "value": null
+    },
+    "lens_equivalent_mm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "mm",
+     "value": null
+    },
+    "vehicle_anchor_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas",
+     "value": null
+    },
+    "vehicle_width_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas width",
+     "value": null
+    },
+    "vehicle_yaw_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    }
+   },
+   "required_original_reference": "INFINITI Inventory frontal dealership background with a straight-wheel INFINITI vehicle",
+   "vehicle_profile": "signature-straight",
+   "wheel_steering": "straight"
+  },
+  {
+   "background": "frontal",
+   "id": "inv-infiniti-frontal-sport-turned",
+   "layout": "RI-G01",
+   "native_family": "classic",
+   "parameters": {
+    "camera_distance_m": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "m",
+     "value": null
+    },
+    "camera_height_m": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "m",
+     "value": null
+    },
+    "facade_perspective_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    },
+    "facade_vanishing_points_px": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "px",
+     "value": null
+    },
+    "front_wheel_steer_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    },
+    "horizon_y_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas height",
+     "value": null
+    },
+    "lens_equivalent_mm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "mm",
+     "value": null
+    },
+    "vehicle_anchor_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas",
+     "value": null
+    },
+    "vehicle_width_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas width",
+     "value": null
+    },
+    "vehicle_yaw_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    }
+   },
+   "required_original_reference": "INFINITI Inventory frontal dealership background with a turned-wheel INFINITI vehicle",
+   "vehicle_profile": "sport-turned",
+   "wheel_steering": "turned"
+  },
+  {
+   "background": "off-angle",
+   "id": "inv-infiniti-off-angle-signature-straight",
+   "layout": "RI-G02",
+   "native_family": "classic",
+   "parameters": {
+    "camera_distance_m": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "m",
+     "value": null
+    },
+    "camera_height_m": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "m",
+     "value": null
+    },
+    "facade_perspective_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    },
+    "facade_vanishing_points_px": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "px",
+     "value": null
+    },
+    "front_wheel_steer_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    },
+    "horizon_y_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas height",
+     "value": null
+    },
+    "lens_equivalent_mm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "mm",
+     "value": null
+    },
+    "vehicle_anchor_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas",
+     "value": null
+    },
+    "vehicle_width_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas width",
+     "value": null
+    },
+    "vehicle_yaw_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    }
+   },
+   "required_original_reference": "INFINITI Inventory off-angle dealership background with a straight-wheel INFINITI vehicle",
+   "vehicle_profile": "signature-straight",
+   "wheel_steering": "straight"
+  },
+  {
+   "background": "off-angle",
+   "id": "inv-infiniti-off-angle-sport-turned",
+   "layout": "RI-G02",
+   "native_family": "classic",
+   "parameters": {
+    "camera_distance_m": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "m",
+     "value": null
+    },
+    "camera_height_m": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "m",
+     "value": null
+    },
+    "facade_perspective_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    },
+    "facade_vanishing_points_px": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "px",
+     "value": null
+    },
+    "front_wheel_steer_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    },
+    "horizon_y_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas height",
+     "value": null
+    },
+    "lens_equivalent_mm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "mm",
+     "value": null
+    },
+    "vehicle_anchor_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas",
+     "value": null
+    },
+    "vehicle_width_norm": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "fraction of canvas width",
+     "value": null
+    },
+    "vehicle_yaw_deg": {
+     "provenance": null,
+     "status": "missing",
+     "unit": "deg",
+     "value": null
+    }
+   },
+   "required_original_reference": "INFINITI Inventory off-angle dealership background with a turned-wheel INFINITI vehicle",
+   "vehicle_profile": "sport-turned",
+   "wheel_steering": "turned"
+  }
+ ],
+ "standing": "framework only; every value is missing; nothing measured, proposed-as-fact, borrowed or certified",
+ "status_order": [
+  "missing",
+  "proposed",
+  "measured",
+  "independently_reviewed"
+ ]
+}

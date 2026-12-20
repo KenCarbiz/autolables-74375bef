@@ -1,20 +1,23 @@
-import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import {
-  AlertTriangle, ArrowRight, Building2, Car, FileCheck, FileLock, FileSearch,
-  FileText, FileX, Gauge, KeyRound, Layers, Lock, Package, Printer, QrCode,
-  RefreshCw, Rocket, Tag,
+  AlertTriangle, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Building2, Car, FileCheck, FileLock, FileSearch,
+  FileText, FileX, KeyRound, Layers, Lock, Package, Printer, QrCode,
+  Search, Tag,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PageBody, PageHeader, Panel, WorkTable, Th, Td, StatusText } from "@/components/product";
+import { DetailLayout, productTone } from "@/components/detail/parts";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { dealerRoleHome, hasDealerCapability } from "@/lib/permissions/dealerRoleCapabilities";
 import { usePrintCenter, type DocRow } from "@/hooks/useCommandCenter";
+import { stockMissingReason } from "@/lib/lifecycle/canonicalStock";
 import {
   capabilityDenialReason, CommandAction, CommandCallout,
-  CommandCapabilityProvider, CommandCard, CommandKebab, CommandMenu, commandRowMenuItems,
-  CommandStatCard, copyWithToast, DegradedNotice, EmptyState, ErrorCard, LoadingCard, StatusPill,
-  useCommandNavigate, VehicleIdentityStrip,
+  CommandCapabilityProvider, CommandKebab, CommandMenu, commandRowMenuItems,
+  copyWithToast, DegradedNotice, EmptyState, ErrorCard, LoadingCard,
+  useCommandNavigate,
 } from "@/components/command/CommandPrimitives";
 
 // /print-center/:vehicleId — one versioned document package for the vehicle,
@@ -31,6 +34,66 @@ const BUNDLE_ICON = (label: string) => {
   return Package;
 };
 
+const DOC_PAGE_W = 816;
+const DOC_PAGE_H = 1056;
+const THUMB_W = 200;
+const fmtDay = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" }) : "Not recorded");
+
+const DocThumb = ({ href, children }: { href?: string; children: React.ReactNode }) => {
+  const remote = href && /^https:\/\//i.test(href) ? href : null;
+  const isImage = remote ? /\.(png|jpe?g|webp|gif)(\?|$)/i.test(remote) : false;
+  const scale = THUMB_W / DOC_PAGE_W;
+  return (
+    <div className="relative mx-auto aspect-[8.5/11] w-full max-w-[200px] overflow-hidden rounded-[4px] border border-adm-border bg-white shadow-sm">
+      {remote && isImage ? (
+        <img src={remote} alt="" className="h-full w-full object-cover object-top" />
+      ) : remote ? (
+        <iframe title="Document preview" src={`${remote}#toolbar=0&navpanes=0&view=FitH`} tabIndex={-1} aria-hidden="true" loading="lazy"
+          className="pointer-events-none absolute left-0 top-0 border-0 bg-white"
+          style={{ width: DOC_PAGE_W, height: DOC_PAGE_H, transform: `scale(${scale})`, transformOrigin: "top left" }} />
+      ) : children}
+    </div>
+  );
+};
+
+export function BlockedPreview({ doc, canApprove, resolveHref, vehicleHref }: {
+  doc: DocRow; canApprove: boolean; resolveHref: string; vehicleHref: string;
+}) {
+  const noFile = !doc.href;
+  const reason = noFile
+    ? "No printable file has been generated for this version."
+    : `This version is ${doc.internalStatus.label.toLowerCase()} and has not been approved for print.`;
+  return (
+    <div role="status" aria-label={`${doc.label} is blocked from printing`} className="flex flex-col gap-3 rounded-[6px] border border-adm-border bg-adm-surface p-4">
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[6px] bg-red-50 text-red-700" aria-hidden="true">
+          <FileLock className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="break-words text-[15px] font-bold leading-[20px] text-adm-ink">{doc.label}</p>
+          <p className="text-[13px] leading-[18px] text-adm-muted">{doc.version} · {doc.passportVisibility.label}</p>
+        </div>
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px] leading-[18px]">
+        <dt className="text-adm-muted">Approval</dt>
+        <dd className="font-semibold text-adm-ink">{doc.approvedAt ? `Approved ${fmtDay(doc.approvedAt)}` : "Not approved"}</dd>
+        <dt className="text-adm-muted">Print</dt>
+        <dd className="font-semibold text-red-700">Blocked</dd>
+      </dl>
+      <p className="text-[13px] leading-[18px] text-adm-ink">{reason} It cannot be printed until that is resolved.</p>
+      {canApprove ? (
+        <Link to={resolveHref} className="inline-flex min-h-[36px] items-center justify-center gap-2 rounded-[6px] bg-adm-primary px-3 text-[14px] font-semibold text-white">
+          {noFile ? "Resolve in Get Ready" : "Review and approve"} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      ) : (
+        <p className="text-[13px] leading-[18px] text-adm-muted">
+          A manager with print approval resolves this. <Link to={vehicleHref} className="font-semibold text-adm-primary hover:underline">Open the vehicle file</Link> to see who owns it.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function DocumentsPrintCenter() {
   const { vehicleId } = useParams<{ vehicleId: string }>();
   const go = useCommandNavigate();
@@ -38,6 +101,7 @@ export default function DocumentsPrintCenter() {
   const { member, loading: entLoading } = useEntitlements();
   const role = member?.role;
   const canView = hasDealerCapability(role, "can_view_print_queue", isAdmin);
+  const canApprove = hasDealerCapability(role, "can_approve_print", isAdmin);
 
   // The id stays in scope while entitlements settle so the loader is not handed
   // a fresh id after its first commit, which would read as "vehicle not found"
@@ -50,12 +114,21 @@ export default function DocumentsPrintCenter() {
   const [busy, setBusy] = useState<"packet" | "stock" | null>(null);
   // One in-flight row action at a time — the hook enforces it, this names it.
   const [busyRow, setBusyRow] = useState<{ id: string; kind: "reprint" | "generate" } | null>(null);
+  const [selectedDoc, setSelectedDoc] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ id: string; row: DocRow; trigger: HTMLElement } | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const seeded = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!data || seeded.current === data.vehicle.id) return;
+    seeded.current = data.vehicle.id;
+    setPicked(new Set(data.documents.filter((d) => d.kind === "doc" && d.printStatus.label !== "Blocked").map((d) => d.id)));
+  }, [data]);
 
   const runPrint = async (which: "packet" | "stock") => {
     setBusy(which);
     try {
-      const res = which === "packet" ? await printCompletePacket() : await printByStock();
+      const res = which === "packet" ? await printCompletePacket(Array.from(picked)) : await printByStock();
       // Never claim a print job that the hook did not confirm.
       if (!res.ok) { toast.error(res.error || "Print job could not be created"); return; }
       // The packet opens a print sheet and only files the print record once the
@@ -90,25 +163,16 @@ export default function DocumentsPrintCenter() {
     }
   };
 
-  // AppShell renders the title in the desktop chrome, so the in-content copy is
-  // mobile-only — same convention as DescriptionOperations.
-  const header = (
-    <div className="mb-4 lg:hidden">
-      <h1 className="font-display text-[26px] font-bold tracking-tight text-foreground leading-none">
-        Documents &amp; Print Center
-      </h1>
-      <p className="text-sm text-muted-foreground mt-1">
-        One versioned document package for the vehicle, printer, and customer Passport.
-      </p>
-    </div>
-  );
-
-  const shell = (children: React.ReactNode) => (
+  const shell = (children: React.ReactNode, actions?: React.ReactNode) => (
     <CommandCapabilityProvider role={member?.role} isAdmin={isAdmin}>
-      <div className="max-w-[1480px] mx-auto p-4 sm:p-6">
-        {header}
+      <PageBody width="wide">
+        <PageHeader
+          title="Print Center"
+          description="Select documents, review, and print for a vehicle."
+          actions={actions}
+        />
         {children}
-      </div>
+      </PageBody>
     </CommandCapabilityProvider>
   );
 
@@ -225,274 +289,261 @@ export default function DocumentsPrintCenter() {
     ? "Waiting for the print confirmation in the packet tab."
     : busy
       ? "A print job is already running."
-      : packetBlockedReason;
+      : picked.size === 0
+        ? "Select at least one document to print."
+        : packetBlockedReason;
   // The two conditions printByStock itself refuses on, quoted from the same
   // guards, so the button is dead here instead of returning a red toast.
   const stockReason = busy
     ? "A print job is already running."
-    : !vehicle.stockNumber
-      ? "This vehicle has no stock number, so a stock label cannot be printed."
-      : !vehicle.vin
-        ? "This vehicle has no VIN, so a stock label cannot be printed."
-        : null;
+    : stockMissingReason(vehicle.stockNumber, vehicle.vin);
+
+  const vehicleLine = [vehicle.ymm, vehicle.trim].filter(Boolean).join(" ") || "Vehicle";
+  const vehicleMeta = [
+    vehicle.stockNumber ? `Stock ${vehicle.stockNumber}` : null,
+    vehicle.vin ? `VIN ${vehicle.vin}` : null,
+    vehicle.mileage != null ? `${vehicle.mileage.toLocaleString()} mi` : null,
+  ].filter(Boolean).join("  ·  ");
+
+  const printAction = (
+    <CommandAction
+      variant="primary"
+      capability="can_print"
+      Icon={Printer}
+      busy={busy === "packet"}
+      disabledReason={packetReason}
+      className="w-full"
+      wrapperClassName="flex w-full"
+      onClick={() => runPrint("packet")}>
+      Print bundle
+    </CommandAction>
+  );
+  const previewDoc = documents.find((d) => d.id === selectedDoc) ?? documents[0] ?? null;
 
   return shell(
     <>
-      <DegradedNotice degraded={degraded} className="mb-4" />
+      <DegradedNotice degraded={degraded} />
 
-      {/* Vehicle identity + the four accent-topped counters, one row on desktop */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,560px)] gap-3 items-start mb-4">
-        <VehicleIdentityStrip
-          imageUrl={vehicle.heroImageUrl}
-          ymm={vehicle.ymm}
-          trim={vehicle.trim}
-          stockNumber={vehicle.stockNumber}
-          vin={vehicle.vin}
-          conditionLabel={vehicle.condition}
-          meta={[{
-            label: "Mileage",
-            value: vehicle.mileage != null ? `${vehicle.mileage.toLocaleString()} mi` : null,
-          }]}
-          onCopyVin={() => copyWithToast(vehicle.vin, "VIN")}
-          action={
-            /* The three command surfaces are one set, and each carries a door
-               to both siblings — VIN Command Center has no nav row by §6, and
-               Print to Get Ready for the same vehicle used to cost two hops
-               through it. */
-            <>
-              <CommandAction
-                Icon={Gauge}
-                capability="can_view_inventory"
-                href={`/vin-command/${vehicle.id}`}>
-                VIN Command Center
-              </CommandAction>
-              <CommandAction
-                Icon={Rocket}
-                capability="can_view_get_ready"
-                href={`/get-ready-command/${vehicle.id}`}>
-                Get Ready Command
-              </CommandAction>
-            </>
-          }
-        />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <CommandStatCard label="Ready" value={counts.ready} Icon={FileCheck} tone="emerald" accentTop />
-          <CommandStatCard label="Blocked" value={counts.blocked} Icon={FileX} tone="red" accentTop />
-          <CommandStatCard label="Customer Visible" value={counts.customerVisible} Icon={FileSearch} tone="blue" accentTop />
-          <CommandStatCard label="Internal Only" value={counts.internalOnly} Icon={FileLock} tone="violet" accentTop />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0">
+          <p className="mb-1 text-[13px] leading-[18px] font-semibold text-adm-ink">Vehicle</p>
+          <div className="flex min-h-[44px] items-center gap-2 rounded-[6px] border border-adm-border bg-adm-surface px-3">
+            <Search className="h-5 w-5 shrink-0 text-adm-muted" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-[14px] leading-[20px] text-adm-ink">
+              <span className="font-semibold">{vehicleLine}</span>
+              {vehicleMeta ? <span className="text-adm-muted">{`  ·  ${vehicleMeta}`}</span> : null}
+            </span>
+            <Link to="/inventory" aria-label="Change vehicle" title="Change vehicle" className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] text-adm-muted hover:bg-adm-workspace hover:text-adm-ink">
+              <ChevronDown className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+        <div className="min-w-0">
+          <p className="mb-1 text-[13px] leading-[18px] font-semibold text-adm-ink">Printer profile</p>
+          <div className="flex min-h-[44px] items-center justify-between gap-3 rounded-[6px] border border-adm-border bg-adm-surface px-3 text-[14px] leading-[20px]">
+            <span className="truncate text-adm-ink">Browser print dialog</span>
+            <Link to="/admin/documents/print-calibration" className="shrink-0 font-semibold text-adm-primary hover:underline">Manage</Link>
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
-        {/* Documents table. With no rows the EmptyState IS the card — nested
-            inside CommandCard it drew a bordered card inside a bordered card. */}
-        {docCount === 0 ? (
-          <EmptyState
-            Icon={FileText}
-            title="No documents have been generated yet"
-            detail="Window stickers, addendums, guides, and QR items appear here as they are generated for this vehicle."
-          />
-        ) : (
-          <CommandCard title="Documents">
+      <DetailLayout
+        main={
+          docCount === 0 ? (
+            <EmptyState
+              Icon={FileText}
+              title="No documents have been generated yet"
+              detail="Window stickers, addendums, guides, and QR items appear here as they are generated for this vehicle."
+            />
+          ) : (
             <>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[860px]">
-                  <thead>
-                    <tr className="text-[11.5px] font-semibold text-muted-foreground border-b border-border">
-                      <th scope="col" className="px-3 py-2.5">Document</th>
-                      <th scope="col" className="px-3 py-2.5">Current Version</th>
-                      <th scope="col" className="px-3 py-2.5">Internal Status</th>
-                      <th scope="col" className="px-3 py-2.5">Passport Visibility</th>
-                      <th scope="col" className="px-3 py-2.5">Print Status</th>
-                      <th scope="col" className="px-3 py-2.5 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {documents.map((d) => {
-                      const RowIcon = d.kind === "qr" ? QrCode : FileText;
-                      // A non-current row is not automatically a draft — it can be
-                      // superseded or archived — so only label what the status says.
-                      const versionNote = d.isCurrent
-                        ? "Current"
-                        : d.internalStatus.label === "Draft" ? "Draft" : null;
-                      return (
-                        <tr key={d.id} className="hover:bg-primary/[0.025] transition-colors">
-                          <td className="px-3 py-3">
-                            <span className="inline-flex items-center gap-2 min-w-0">
-                              <RowIcon className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
-                              <span className="text-[12.5px] font-semibold text-foreground truncate">{d.label}</span>
-                            </span>
-                          </td>
-                          <td className="px-3 py-3 whitespace-nowrap">
-                            <span className="text-[12.5px] font-bold text-foreground">{d.version}</span>
-                            {versionNote ? (
-                              <span className="text-[11.5px] text-muted-foreground ml-1.5">{versionNote}</span>
-                            ) : null}
-                          </td>
-                          <td className="px-3 py-3">
-                            <StatusPill tone={d.internalStatus.tone}>{d.internalStatus.label}</StatusPill>
-                          </td>
-                          <td className="px-3 py-3">
-                            <StatusPill tone={d.passportVisibility.tone}>{d.passportVisibility.label}</StatusPill>
-                          </td>
-                          <td className="px-3 py-3">
-                            <StatusPill tone={d.printStatus.tone}>{d.printStatus.label}</StatusPill>
-                          </td>
-                          <td className="px-3 py-3 text-right">
-                            <span className="inline-flex items-center gap-1 justify-end">
-                              {/* Reprint follows the same confirm-at-the-printer
-                                  pattern as the packet: nothing is recorded
-                                  until the sheet reports paper. */}
-                              {d.reprintCopy != null && (
-                                <CommandAction
-                                  variant="link"
-                                  capability="can_print"
-                                  Icon={Printer}
-                                  busy={busyRow?.id === d.id && busyRow.kind === "reprint"}
-                                  disabledReason={
-                                    busyRow?.id === d.id && busyRow.kind === "reprint"
-                                      ? "Waiting for the print confirmation in the reprint tab."
-                                      : busyRow ? "Another document action is already running." : null
-                                  }
-                                  onClick={() => runReprint(d)}>
-                                  Reprint (copy {d.reprintCopy})
-                                </CommandAction>
-                              )}
-                              {(d.generateKind || d.generateBlockedReason) && (
-                                <CommandAction
-                                  variant="link"
-                                  capability="can_create_documents"
-                                  Icon={RefreshCw}
-                                  busy={busyRow?.id === d.id && busyRow.kind === "generate"}
-                                  disabledReason={
-                                    d.generateBlockedReason
-                                      ? d.generateBlockedReason
-                                      : busyRow?.id === d.id && busyRow.kind === "generate"
-                                        ? "The form is being generated."
-                                        : busyRow ? "Another document action is already running." : null
-                                  }
-                                  onClick={() => runGenerate(d)}>
-                                  Generate
-                                </CommandAction>
-                              )}
-                              <CommandKebab
-                                label={`More actions for ${d.label}`}
-                                expanded={menu?.id === d.id}
-                                onOpen={(trigger) =>
-                                  setMenu((m) => (m?.id === d.id ? null : { id: d.id, row: d, trigger }))
+            <Panel flush>
+              <WorkTable className="[&_th]:px-1.5 [&_td]:px-1.5" caption="Documents for this vehicle" minWidth={760}>
+                <thead>
+                  <tr>
+                    <Th className="w-10">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all documents for the print bundle"
+                        checked={documents.some((d) => d.kind === "doc") && documents.filter((d) => d.kind === "doc").every((d) => picked.has(d.id))}
+                        onChange={(e) => setPicked(e.target.checked ? new Set(documents.filter((d) => d.kind === "doc").map((d) => d.id)) : new Set())}
+                        className="h-4 w-4 accent-[#2457D6]"
+                      />
+                    </Th>
+                    <Th>Document</Th>
+                    <Th>Version</Th>
+                    <Th>Approved</Th>
+                    <Th>Visibility</Th>
+                    <Th className="whitespace-nowrap">Last updated</Th>
+                    <Th className="whitespace-nowrap">Print</Th>
+                    <Th align="right">Action</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {documents.map((d) => {
+                    const versionNote = d.isCurrent ? null : d.internalStatus.label === "Draft" ? "Draft" : null;
+                    const reprinting = busyRow?.id === d.id && busyRow.kind === "reprint";
+                    const generating = busyRow?.id === d.id && busyRow.kind === "generate";
+                    return (
+                      <tr key={d.id} className={`h-12 cursor-pointer ${previewDoc?.id === d.id ? "bg-adm-selected" : "hover:bg-adm-workspace"}`} onClick={() => setSelectedDoc(d.id)}>
+                        <Td className="w-10" >
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${d.label} for the print bundle`}
+                            checked={picked.has(d.id)}
+                            disabled={d.kind !== "doc" || d.printStatus.label === "Blocked"}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => setPicked((prev) => { const n = new Set(prev); if (e.target.checked) n.add(d.id); else n.delete(d.id); return n; })}
+                            className="h-4 w-4 accent-[#2457D6]"
+                          />
+                        </Td>
+                        <Td className="min-w-[200px]">
+                          <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="break-words text-[14px] font-semibold text-adm-ink">{d.label}</span>
+                            <StatusText tone={productTone(d.internalStatus.tone)} className="shrink-0">{d.internalStatus.label}</StatusText>
+                          </span>
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          <span className="font-semibold">{d.version}</span>
+                          {versionNote ? <span className="ml-1.5 text-[12px] text-adm-muted">{versionNote}</span> : null}
+                        </Td>
+                        <Td className="text-adm-muted whitespace-nowrap">{d.approvedAt ? fmtDay(d.approvedAt) : "Pending"}</Td>
+                        <Td className="text-adm-muted whitespace-nowrap">{d.passportVisibility.label}</Td>
+                        <Td className="text-adm-muted whitespace-nowrap">{fmtDay(d.updatedAt)}</Td>
+                        <Td><StatusText tone={productTone(d.printStatus.tone)} className="!bg-transparent !px-0">{d.printStatus.label}</StatusText></Td>
+                        <Td align="right">
+                          <span className="inline-flex items-center justify-end gap-1">
+                            {d.reprintCopy != null ? (
+                              <CommandAction
+                                variant="link"
+                                className="!min-h-0"
+                                capability="can_print"
+                                busy={reprinting}
+                                disabledReason={
+                                  reprinting
+                                    ? "Waiting for the print confirmation in the reprint tab."
+                                    : busyRow ? "Another document action is already running." : null
                                 }
-                              />
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <p className="text-[11.5px] text-muted-foreground mt-3">
-                Showing 1 to {docCount} of {docCount} documents
+                                onClick={() => runReprint(d)}>
+                                Reprint
+                              </CommandAction>
+                            ) : (d.generateKind || d.generateBlockedReason) ? (
+                              <CommandAction
+                                variant="link"
+                                className="!min-h-0"
+                                capability="can_create_documents"
+                                busy={generating}
+                                disabledReason={
+                                  d.generateBlockedReason
+                                    ? d.generateBlockedReason
+                                    : generating
+                                      ? "The form is being generated."
+                                      : busyRow ? "Another document action is already running." : null
+                                }
+                                onClick={() => runGenerate(d)}>
+                                Generate
+                              </CommandAction>
+                            ) : null}
+                          </span>
+                        </Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </WorkTable>
+            </Panel>
+            <p className="px-1 pt-3 text-[13px] leading-[18px] text-adm-muted">
+                {picked.size} of {docCount} documents selected · {counts.ready} ready · {counts.blocked} blocked · {counts.customerVisible} shown in the Passport
+                {passportHref ? <> · <a href={passportHref} target="_blank" rel="noreferrer" className="font-semibold text-adm-primary hover:underline">Open Passport view</a></> : null}
               </p>
             </>
-          </CommandCard>
-        )}
+          )
+        }
+        aside={
+          <>
+            <Panel title="Preview">
+              {previewDoc && previewDoc.printStatus.label === "Blocked" ? (
+                <BlockedPreview
+                  doc={previewDoc}
+                  canApprove={canApprove}
+                  resolveHref={`/get-ready-command/${vehicle.id}`}
+                  vehicleHref={`/vehicle-file/${vehicle.id}`}
+                />
+              ) : previewDoc ? (
+                <div className="flex flex-col gap-3">
+                  <DocThumb href={previewDoc.href}>
+                    <div className="flex h-full flex-col justify-between p-4 text-left">
+                      <div>
+                        <p className="text-[11px] leading-[16px] text-adm-muted">{vehicleLine}</p>
+                        <p className="mt-1 text-[15px] leading-[20px] font-bold text-adm-ink">{previewDoc.label}</p>
+                        <p className="text-[12px] leading-[18px] text-adm-muted">{previewDoc.version}</p>
+                      </div>
+                      <p className="text-[11px] leading-[16px] text-adm-muted">{vehicle.vin}</p>
+                    </div>
+                  </DocThumb>
+                  {docCount > 1 && (
+                    <div className="flex items-center justify-center gap-3 text-[13px] leading-[18px] text-adm-muted">
+                      <button type="button" aria-label="Previous document" className="grid h-8 w-8 place-items-center rounded-[6px] border border-adm-border hover:bg-adm-workspace" onClick={() => setSelectedDoc(documents[(documents.indexOf(previewDoc) - 1 + docCount) % docCount].id)}>
+                        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                      <span className="tabular-nums">{documents.indexOf(previewDoc) + 1} of {docCount}</span>
+                      <button type="button" aria-label="Next document" className="grid h-8 w-8 place-items-center rounded-[6px] border border-adm-border hover:bg-adm-workspace" onClick={() => setSelectedDoc(documents[(documents.indexOf(previewDoc) + 1) % docCount].id)}>
+                        <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-3 text-[13px] leading-[18px]">
+                    <span className="min-w-0 truncate text-adm-muted">{previewDoc.internalStatus.label} · {previewDoc.passportVisibility.label}</span>
+                    {previewDoc.href && (previewDoc.href.startsWith("/")
+                      ? <Link to={previewDoc.href} className="shrink-0 font-semibold text-adm-primary hover:underline">Open document</Link>
+                      : <a href={previewDoc.href} target="_blank" rel="noreferrer" className="shrink-0 font-semibold text-adm-primary hover:underline">Open document</a>)}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[14px] leading-[20px] text-adm-muted">Select a document to preview it.</p>
+              )}
+            </Panel>
+            {printAction}
 
-        {/* Right rail */}
-        <div className="w-full min-w-0 lg:w-[320px] space-y-4">
-          <CommandCard
-            title="Vehicle Print Bundle"
-            subtitle="Media prepared for this vehicle. The packet button releases the paper groups.">
-            {/* Five fixed media groups; a group with nothing in it reads "0 docs"
-                rather than dropping out, so the rail has no empty state. Two of
-                the five are physical media the packet button never touches, and
-                the rail said all five were "included in the complete vehicle
-                packet" — so each line now says which it is. */}
-            <ul className="divide-y divide-border/70">
-              {bundle.map((b) => {
-                const Icon = BUNDLE_ICON(b.label);
-                return (
-                  <li key={b.label} className="flex items-center gap-2.5 py-2.5">
-                    <Icon className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5 self-start" aria-hidden="true" />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[12.5px] text-foreground truncate">{b.label}</span>
-                      {!b.releasedByPacket && (
-                        <span className="block text-[10.5px] text-muted-foreground">
-                          Printed separately — the packet button does not release this.
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-[11.5px] text-muted-foreground whitespace-nowrap self-start mt-0.5">
-                      {b.count} {b.unit}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {bundleNote && (
-              <CommandCallout tone="amber" Icon={AlertTriangle} className="mt-3">
-                {bundleNote}
-              </CommandCallout>
-            )}
-
-            {/* CommandAction publishes aria-busy and its own live region, and
-                announces the same sentence it states as the disabled reason. */}
-            <div className="mt-3 space-y-2">
-              <CommandAction
-                variant="primary"
-                capability="can_print"
-                Icon={Printer}
-                busy={busy === "packet"}
-                disabledReason={packetReason}
-                className="w-full"
-                wrapperClassName="flex w-full"
-                onClick={() => runPrint("packet")}>
-                Print Complete Vehicle Packet
-              </CommandAction>
-              <CommandAction
-                capability="can_print"
-                Icon={Printer}
-                busy={busy === "stock"}
-                disabledReason={stockReason}
-                className="w-full"
-                wrapperClassName="flex w-full"
-                onClick={() => runPrint("stock")}>
-                Print by Stock
-              </CommandAction>
-            </div>
-          </CommandCard>
-
-          <CommandCard
-            title="Passport Preview"
-            subtitle="Documents visible to the customer in their Passport.">
-            {passportPreview.length === 0 ? (
-              <p className="text-[11.5px] text-muted-foreground py-2">
-                No documents are shared to the customer Passport yet.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border/70">
-                {passportPreview.map((p) => (
-                  <li key={`${p.label}-${p.version}`} className="flex items-center gap-2.5 py-2.5">
-                    <FileText className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
-                    <span className="text-[12.5px] text-foreground flex-1 min-w-0 truncate">{p.label}</span>
-                    <span className="text-[11.5px] text-muted-foreground whitespace-nowrap">{p.version}</span>
-                  </li>
-                ))}
+            <Panel title="Print bundle">
+              <ul className="divide-y divide-adm-border">
+                {bundle.map((b) => {
+                  const Icon = BUNDLE_ICON(b.label);
+                  return (
+                    <li key={b.label} className="flex items-center gap-2.5 py-2">
+                      <Icon className="h-5 w-5 shrink-0 text-adm-muted" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] text-adm-ink">{b.label}</span>
+                        {!b.releasedByPacket && (
+                          <span className="block text-[12px] text-adm-muted">Printed separately</span>
+                        )}
+                      </span>
+                      <span className="whitespace-nowrap text-[13px] text-adm-muted">{b.count} {b.unit}</span>
+                    </li>
+                  );
+                })}
               </ul>
-            )}
-            <div className="mt-3 pt-3 border-t border-border">
-              <CommandAction
-                newTab
-                href={passportHref ?? undefined}
-                disabledReason={passportHref ? null : "This vehicle has no published Passport yet."}
-                className="w-full"
-                wrapperClassName="flex w-full">
-                Open Passport View
-              </CommandAction>
-            </div>
-          </CommandCard>
-        </div>
-      </div>
+              {bundleNote && (
+                <CommandCallout tone="amber" Icon={AlertTriangle} className="mt-3">
+                  {bundleNote}
+                </CommandCallout>
+              )}
+              <div className="mt-3 flex flex-col gap-2">
+                <CommandAction
+                  capability="can_print"
+                  Icon={Printer}
+                  busy={busy === "stock"}
+                  disabledReason={stockReason}
+                  className="w-full"
+                  wrapperClassName="flex w-full"
+                  onClick={() => runPrint("stock")}>
+                  Print by stock
+                </CommandAction>
+              </div>
+            </Panel>
+          </>
+        }
+      />
 
       {menu && (
         <CommandMenu

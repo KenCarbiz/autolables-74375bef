@@ -1,0 +1,10 @@
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+export const money = (cents: number | null | undefined) => (cents == null ? "Not observed" : usd.format(cents / 100));
+export const signedMoney = (cents: number | null | undefined) => (cents == null ? "" : cents === 0 ? "$0" : `${cents > 0 ? "+" : "−"}${usd.format(Math.abs(cents) / 100)}`);
+export const miles = (m: number | null | undefined) => (m == null ? "" : m === 0 ? "Your store" : `${m.toFixed(1)} mi`);
+const dt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" });
+const d = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+export const when = (iso: string | null | undefined) => (iso ? dt.format(new Date(iso)) : "Not observed");
+export const day = (iso: string | null | undefined) => (iso ? d.format(new Date(iso)) : "");
+export const vinTail = (vin: string) => `…${vin.slice(-4)}`;
+export const ordinal = (n: number) => `#${n}`;

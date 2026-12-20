@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { availabilityCopy, readPassportAvailability, PURCHASE_SECTIONS } from "../../supabase/functions/_shared/listingDisposition";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   ChevronLeft, Upload, Phone, MessageSquare, Send, CheckCircle2, ShieldCheck,
@@ -14,9 +15,10 @@ import { usePublicListing } from "@/hooks/usePublicListing";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
 import { trackLeadSubmitted, trackCustomerEngagement } from "@/lib/engagement/customerEngagement";
 import Logo from "@/components/brand/Logo";
-import { fmt$, type PassportData } from "@/lib/passportV2Data";
+import { fmt$, cohortExplanation, type CompCohort, type PassportData } from "@/lib/passportV2Data";
 import { governedPassportData } from "@/lib/passport/publicSurface";
 import { resolvePassportBack, passportForwardPath } from "@/lib/passportReturn";
+import { deriveVerificationReport, verificationCountsLine, verificationScopeLine, VERIFICATION_STATUS_LABEL, type VerificationStatus } from "@/lib/passport/verificationSummary";
 import { readBuildSheet } from "@/lib/buildSheet";
 import { resolveTodaysPrice } from "@/lib/todaysPrice";
 import TodaysPriceExperience from "@/components/passport/TodaysPriceExperience";
@@ -24,6 +26,7 @@ import TestDriveExperience from "@/components/passport/TestDriveExperience";
 import { listingGallery, listingHero } from "@/lib/photos";
 import { MOCK_LISTING } from "./VehiclePassportV3";
 import { presentLegacyPosition } from "@/lib/market/presentation";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 // ──────────────────────────────────────────────────────────────
 // VehiclePassportV2Detail — /passport-v2/:vehicleSlug/:section
@@ -53,7 +56,7 @@ const dealRecapChips = (listing: VehicleListing, d: PassportData): string[] => {
   const cov = d.dealerCoverage.find((c) => c.mode === "included");
   const reconPoints = d.recon?.workItems.length ?? 0;
   return [
-    d.belowMarket && d.belowMarket > 0 ? `${fmt$(d.belowMarket)} below market` : null,
+    d.belowMarket && d.belowMarket > 0 ? `${fmt$(d.belowMarket)} est. below market` : null,
     bs?.estValue ? `${fmt$(bs.estValue)} in factory options` : null,
     cov?.title || null,
     reconPoints > 0 ? `${reconPoints}-point reconditioning` : null,
@@ -157,16 +160,25 @@ const LeadForm = ({
       // role. The routing columns land with a migration; until it's applied
       // the routed insert fails — a lead must never be lost to that, so
       // retry with the bare payload.
-      type LeadsTable = { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
-      let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
-      if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
-      if (insErr) throw insErr;
+      // Submit atomically through lead-alert so the server assigns routing once
+      // at creation time; fall back to direct insert only if the function fails.
+      const { data: alertRes, error: alertErr } = await supabase.functions.invoke("lead-alert", {
+        body: {
+          create_lead: true,
+          slug: listing.slug, vin: listing.vin, intent,
+          name: name.trim(), phone: phone.trim() || null, email: email.trim() || null,
+          source: src, sub_source: subSource,
+          vehicle_interest: basePayload.vehicle_interest,
+          notes: basePayload.notes,
+        },
+      });
+      if (alertErr || !(alertRes as { ok?: boolean } | null)?.ok) {
+        type LeadsTable = { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
+        let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
+        if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
+        if (insErr) throw insErr;
+      }
       trackLeadSubmitted({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: src === "qr_scan" ? "window_sticker_qr" : "passport", metadata: { intent, routing_target_type: (routing?.routingTargetType as string) ?? null } });
-      // Fire-and-forget dealer alert — a submitted lead should page someone
-      // faster than a page view does.
-      supabase.functions.invoke("lead-alert", {
-        body: { slug: listing.slug, vin: listing.vin, intent, name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: subSource },
-      }).catch(() => { /* alert failure never blocks the shopper */ });
       if (flowPrefix) { trackFlow(listing, `${flowPrefix}_form_submitted`); trackFlow(listing, `${flowPrefix}_form_success`); }
       setSent(true);
       onDone?.();
@@ -202,6 +214,7 @@ const LeadForm = ({
         {sending ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Send className="w-4 h-4" /> {cta}</>}
       </button>
       <p className="text-[11px] text-slate-400 text-center mt-3">By submitting, you agree to be contacted by the dealership about this vehicle.</p>
+      <LegalNotice sms className="text-[11px] text-slate-400 text-center mt-1 leading-snug" />
     </Card>
   );
 };
@@ -329,14 +342,23 @@ const ReserveExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
           afterHours: routing.afterHours ?? false,
         } : null,
       };
-      type LeadsTable = { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
-      let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
-      if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
-      if (insErr) throw insErr;
+      const { data: alertRes, error: alertErr } = await supabase.functions.invoke("lead-alert", {
+        body: {
+          create_lead: true,
+          slug: listing.slug, vin: listing.vin, intent: "reserve",
+          name: name.trim(), phone: phone.trim() || null, email: email.trim() || null,
+          source: src, sub_source: "reserve_vehicle",
+          vehicle_interest: basePayload.vehicle_interest,
+          notes: basePayload.notes,
+        },
+      });
+      if (alertErr || !(alertRes as { ok?: boolean } | null)?.ok) {
+        type LeadsTable = { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
+        let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
+        if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
+        if (insErr) throw insErr;
+      }
       trackLeadSubmitted({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: src === "qr_scan" ? "window_sticker_qr" : "passport", metadata: { intent: "reserve", event: "reserve_form_submitted", contact_method: method, timing, routing_target_type: (routing?.routingTargetType as string) ?? null } });
-      supabase.functions.invoke("lead-alert", {
-        body: { slug: listing.slug, vin: listing.vin, intent: "reserve", name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: "reserve_vehicle" },
-      }).catch(() => { /* alert failure never blocks the shopper */ });
       trackFlow(listing, "reserve_form_success");
       setSent(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -502,6 +524,7 @@ const ReserveExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
             {sending ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><ShieldCheck className="w-5 h-5" /> Request Vehicle Hold</>}
           </button>
           <p className="text-[11.5px] text-slate-500 text-center mt-3">No payment collected. A dealership representative will confirm availability before placing the vehicle on hold.</p>
+          <LegalNotice sms className="text-[11px] text-slate-400 text-center mt-1 leading-snug" />
           <p className="text-[11px] text-slate-400 text-center mt-1.5 inline-flex w-full items-center justify-center gap-1.5 flex-wrap"><Lock className="w-3 h-3 text-slate-400 shrink-0" /> Secure request · No online payment · Dealer-confirmed availability</p>
         </Card>
         </div>
@@ -556,10 +579,14 @@ const ContactExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [method, setMethod] = useState<string | null>("text");
-  const [message, setMessage] = useState(qpAbout ? `I'd like to learn more about ${qpAbout}.` : "");
+  const contactVehicleLabel = `${listing.ymm || "vehicle"}${listing.trim ? ` ${listing.trim}` : ""}`;
+  const initialTopicDef = CONTACT_TOPICS.find((t) => t.key === topic) ?? CONTACT_TOPICS[0];
+  const [message, setMessage] = useState(qpAbout ? `I'd like to learn more about ${qpAbout}.` : initialTopicDef.placeholder(contactVehicleLabel));
+  // Once the shopper types, a topic change never overwrites their words.
+  const [messageEdited, setMessageEdited] = useState(!!qpAbout);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
-  const [errors, setErrors] = useState<{ name?: string; contact?: string; email?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; contact?: string; email?: string; message?: string }>({});
   const [started, setStarted] = useState(false);
 
   const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview");
@@ -584,6 +611,7 @@ const ContactExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
 
   const submit = async () => {
     const errs: typeof errors = {};
+    if (!message.trim()) errs.message = "Add a message so the dealership knows how to help.";
     if (!name.trim()) errs.name = "Enter your full name.";
     if (!email.trim() && !phone.trim()) errs.contact = "Add a phone number or email so the dealership can reach you.";
     if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) errs.email = "That email doesn't look right.";
@@ -625,14 +653,23 @@ const ContactExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
           afterHours: routing.afterHours ?? false,
         } : null,
       };
-      type LeadsTable = { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
-      let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
-      if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
-      if (insErr) throw insErr;
+      const { data: alertRes, error: alertErr } = await supabase.functions.invoke("lead-alert", {
+        body: {
+          create_lead: true,
+          slug: listing.slug, vin: listing.vin, intent: "contact",
+          name: name.trim(), phone: phone.trim() || null, email: email.trim() || null,
+          source: src, sub_source: "contact", topic: topicDef.label,
+          vehicle_interest: basePayload.vehicle_interest,
+          notes: basePayload.notes,
+        },
+      });
+      if (alertErr || !(alertRes as { ok?: boolean } | null)?.ok) {
+        type LeadsTable = { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
+        let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
+        if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
+        if (insErr) throw insErr;
+      }
       trackLeadSubmitted({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: src === "qr_scan" ? "window_sticker_qr" : "passport", metadata: { intent: "contact", event: "contact_form_submitted", topic, contact_method: method, routing_target_type: (routing?.routingTargetType as string) ?? null } });
-      supabase.functions.invoke("lead-alert", {
-        body: { slug: listing.slug, vin: listing.vin, intent: "contact", name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: "contact", topic: topicDef.label },
-      }).catch(() => { /* alert failure never blocks the shopper */ });
       trackFlow(listing, "contact_form_success");
       setSent(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -652,7 +689,7 @@ const ContactExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
             <p className="text-[13px] font-bold leading-tight truncate">{listing.ymm}{listing.trim ? ` ${listing.trim}` : ""}</p>
             <p className="text-[15px] font-extrabold text-[#2563EB] leading-tight">{d.price != null ? fmt$(d.price) : ""}</p>
           </div>
-          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 shrink-0">Currently Listed</span>
+          {listing.status === "published" && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 shrink-0">Currently Listed</span>}
         </div>
       ) : (
         <>
@@ -661,7 +698,7 @@ const ContactExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
           </div>
           <div className="flex items-start justify-between gap-2 mt-3.5">
             <p className="text-[17px] font-extrabold leading-tight">{listing.ymm}{listing.trim ? ` ${listing.trim}` : ""}</p>
-            <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 shrink-0 mt-0.5">Currently Listed</span>
+            {listing.status === "published" && <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 shrink-0 mt-0.5">Currently Listed</span>}
           </div>
           {d.price != null && <p className="text-[26px] font-extrabold tracking-tight text-[#2563EB] mt-1">{fmt$(d.price)}</p>}
           <div className="mt-3 space-y-2 text-[12.5px] text-slate-600">
@@ -761,7 +798,7 @@ const ContactExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
             <p className="text-[12px] font-semibold text-slate-600 mb-1.5">What can we help with?</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {CONTACT_TOPICS.map(({ key, label, icon: Icon }) => (
-                <button key={key} type="button" aria-pressed={topic === key} onClick={() => { setTopic(key); markStarted(); if (!isPreview) trackFlow(listing, "contact_topic_selected", { topic: key }); }} className={`h-11 rounded-xl text-[12.5px] inline-flex items-center justify-center gap-1.5 border px-2 transition-colors ${topic === key ? "border-[#2563EB] bg-blue-50 text-[#2563EB] font-bold" : "border-slate-200 text-slate-600 font-semibold hover:border-slate-300"}`}>
+                <button key={key} type="button" aria-pressed={topic === key} onClick={() => { setTopic(key); if (!messageEdited) { const def = CONTACT_TOPICS.find((t) => t.key === key); if (def) setMessage(def.placeholder(vehicleLabel)); } markStarted(); if (!isPreview) trackFlow(listing, "contact_topic_selected", { topic: key }); }} className={`h-11 rounded-xl text-[12.5px] inline-flex items-center justify-center gap-1.5 border px-2 transition-colors ${topic === key ? "border-[#2563EB] bg-blue-50 text-[#2563EB] font-bold" : "border-slate-200 text-slate-600 font-semibold hover:border-slate-300"}`}>
                   <Icon className="w-4 h-4 shrink-0" /> <span className="truncate">{label}</span>
                 </button>
               ))}
@@ -770,12 +807,13 @@ const ContactExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
 
           <div className="mt-5 space-y-3.5" onInput={markStarted}>
             <div>
-              <label htmlFor="ct-msg" className="block text-[12px] font-semibold text-slate-600 mb-1">Message to Dealer <span className="font-normal text-slate-400">(optional)</span></label>
+              <label htmlFor="ct-msg" className="block text-[12px] font-semibold text-slate-600 mb-1">Message to Dealer *</label>
               <div className="relative">
                 <PenLine className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
-                <textarea id="ct-msg" value={message} onChange={(e) => setMessage(e.target.value.slice(0, 500))} rows={3} maxLength={500} placeholder={topicDef.placeholder(vehicleLabel)} className={`${reserveField} pl-10 border-slate-200 resize-none`} />
+                <textarea id="ct-msg" value={message} onChange={(e) => { setMessage(e.target.value.slice(0, 500)); setMessageEdited(true); }} rows={3} maxLength={500} aria-required="true" aria-invalid={!!errors.message} aria-describedby={errors.message ? "ct-msg-err" : undefined} placeholder={topicDef.placeholder(vehicleLabel)} className={`${reserveField} pl-10 ${errors.message ? "border-red-300" : "border-slate-200"} resize-none`} />
                 <span className="absolute bottom-2.5 right-3.5 text-[11px] text-slate-400">{message.length} / 500</span>
               </div>
+              {errors.message && <p id="ct-msg-err" className="text-[12px] text-red-600 mt-1">{errors.message}</p>}
             </div>
             <div>
               <label htmlFor="ct-name" className="block text-[12px] font-semibold text-slate-600 mb-1">Full Name *</label>
@@ -819,6 +857,7 @@ const ContactExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
             {sending ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Send className="w-4 h-4" /> Ask About This {shortModel}</>}
           </button>
           <p className="text-[11.5px] text-slate-500 text-center mt-3">No obligation. A dealership representative will reply by your preferred contact method.</p>
+          <LegalNotice sms className="text-[11px] text-slate-400 text-center mt-1 leading-snug" />
           <p className="text-[11px] text-slate-400 text-center mt-1.5 inline-flex w-full items-center justify-center gap-1.5 flex-wrap"><Lock className="w-3 h-3 text-slate-400 shrink-0" /> Secure request · Dealer-reviewed inquiry · No obligation</p>
         </Card>
         </div>
@@ -856,28 +895,32 @@ type SectionRender = (ctx: { d: PassportData; listing: VehicleListing; slug: str
 const SECTIONS: Record<string, { title: string; render: SectionRender; wide?: boolean; hideCrossCta?: boolean; headerPill?: string }> = {
   "verification-report": {
     title: "Verification Report",
-    render: ({ d }) => (
-      <>
-        <SectionHeading icon={ShieldCheck} title="Verification Report" subtitle="Every check on this vehicle against trusted automotive data." />
-        <Card className="p-5 !border-emerald-200 !bg-emerald-50/40">
-          <div className="space-y-3">
-            {d.verifyRows.map((r) => (
-              <div key={r.label} className="flex items-center gap-3 text-[14px] font-medium text-slate-800"><CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />{r.label} <span className="ml-auto text-[12px] font-semibold text-emerald-600">Verified</span></div>
-            ))}
-            {d.verifyRows.length === 0 && <p className="text-[13px] text-slate-500">Verification checks appear here as data becomes available for this vehicle.</p>}
-          </div>
-        </Card>
-        {d.verifiedBy.length > 0 && (
-          <Card className="p-5 mt-4">
-            <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400 mb-2">Data sources</p>
-            <div className="flex flex-wrap gap-2">
-              {d.verifiedBy.map((v) => <span key={v} className="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-700 bg-slate-100 rounded-full px-3 py-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />{v}</span>)}
+    // The same canonical report every other surface renders, so this page can
+    // never show a check as "Verified" that the Passport shows as pending.
+    render: ({ d, listing }) => {
+      const report = deriveVerificationReport(d, listing);
+      const tone = (st: VerificationStatus) =>
+        st === "verified" ? "text-emerald-600" : st === "dealer_attested" ? "text-teal-700"
+          : st === "needs_attention" || st === "needs_confirmation" ? "text-amber-600"
+          : st === "pending" ? "text-blue-600" : "text-slate-500";
+      return (
+        <>
+          <SectionHeading icon={ShieldCheck} title="Verification Report" subtitle={`${verificationScopeLine(report)} · ${verificationCountsLine(report)}`} />
+          <Card className="p-5">
+            <div className="space-y-3">
+              {report.checks.map((c) => (
+                <div key={c.key} className="flex items-center gap-3 text-[14px] font-medium text-slate-800">
+                  {c.status === "verified" ? <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" /> : <ShieldCheck className={`w-5 h-5 shrink-0 ${tone(c.status)}`} />}
+                  {c.name}
+                  <span className={`ml-auto text-[12px] font-semibold ${tone(c.status)}`}>{VERIFICATION_STATUS_LABEL[c.status]}</span>
+                </div>
+              ))}
             </div>
-            <p className="text-[11px] text-slate-400 mt-3 leading-snug">Verification reflects data provided by third-party sources (vehicle history, live market data, NHTSA) and the dealership. Confirm details directly with the dealer before purchase.</p>
           </Card>
-        )}
-      </>
-    ),
+          <p className="text-[11px] text-slate-400 mt-3 leading-snug">Pending and not-available checks have no result and are never counted as verified. Dealer-attested items are the dealer's own statement. Confirm details directly with the dealer before purchase.</p>
+        </>
+      );
+    },
   },
   "market-price": {
     title: "Market Price Analysis",
@@ -889,22 +932,22 @@ const SECTIONS: Record<string, { title: string; render: SectionRender; wide?: bo
           <SectionHeading icon={DollarSign} title="Market Price Analysis" subtitle="How this vehicle's price compares to the market." />
           {d.price != null && (hasRange || showAvg) ? (
             <Card className="p-5">
-              {d.belowMarket && d.belowMarket > 0 && presentLegacyPosition(listing.market_position).tone === "positive" && <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[13px] font-bold mb-3"><BadgeCheck className="w-4 h-4" /> Great Price · {fmt$(d.belowMarket)} below market average</div>}
+              {d.belowMarket && d.belowMarket > 0 && presentLegacyPosition(listing.market_position).tone === "positive" && <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[13px] font-bold mb-3"><BadgeCheck className="w-4 h-4" /> Great Price · {fmt$(d.belowMarket)} below the estimated market value</div>}
               {hasRange ? (
                 <div className="grid grid-cols-3 text-center text-[13px] gap-2">
-                  <div className="rounded-xl bg-slate-50 py-3"><div className="text-slate-500 text-[11px]">Market Low</div><div className="font-bold mt-0.5">{fmt$(d.marketLow)}</div></div>
+                  <div className="rounded-xl bg-slate-50 py-3"><div className="text-slate-500 text-[11px]">Estimated Low</div><div className="font-bold mt-0.5">{fmt$(d.marketLow)}</div></div>
                   <div className="rounded-xl bg-emerald-50 py-3"><div className="text-emerald-600 text-[11px]">{d.priceLabel}</div><div className="font-extrabold text-emerald-700 mt-0.5">{fmt$(d.price)}</div></div>
-                  <div className="rounded-xl bg-slate-50 py-3"><div className="text-slate-500 text-[11px]">Market High</div><div className="font-bold mt-0.5">{fmt$(d.marketHigh)}</div></div>
+                  <div className="rounded-xl bg-slate-50 py-3"><div className="text-slate-500 text-[11px]">Estimated High</div><div className="font-bold mt-0.5">{fmt$(d.marketHigh)}</div></div>
                 </div>
               ) : (
                 <div className="rounded-xl bg-emerald-50 text-center text-[13px] py-3"><div className="text-emerald-600 text-[11px]">{d.priceLabel}</div><div className="font-extrabold text-emerald-700 mt-0.5">{fmt$(d.price)}</div></div>
               )}
               {showAvg && (
                 <div className="mt-3 flex items-center justify-between text-[13px] rounded-xl bg-slate-50 px-4 py-3">
-                  <span className="text-slate-500">Market average</span><span className="font-bold">{fmt$(d.marketAvg)}</span>
+                  <span className="text-slate-500">Estimated market value</span><span className="font-bold">{fmt$(d.marketAvg)}</span>
                 </div>
               )}
-              <p className="text-[11px] text-slate-400 mt-3 leading-snug">Market values provided by third-party data sources. Actual market conditions may vary by region and time.</p>
+              <p className="text-[11px] text-slate-400 mt-3 leading-snug">Estimated values from a third-party data provider, not sale prices. Market data retrieved {d.marketCheckedAt ? new Date(d.marketCheckedAt).toLocaleDateString() : "date unavailable"}. Actual market conditions may vary by region and time.</p>
             </Card>
           ) : <Unavailable what="Market pricing" hint="Live market comparables are not yet available for this vehicle." />}
         </>
@@ -912,16 +955,16 @@ const SECTIONS: Record<string, { title: string; render: SectionRender; wide?: bo
     },
   },
   "market-demand": {
-    title: "Market Demand",
+    title: "Listing Activity",
     render: ({ d }) => (
       <>
-        <SectionHeading icon={TrendingUp} title="Market Demand" subtitle="Shopper interest signals for this listing." />
+        <SectionHeading icon={TrendingUp} title="Listing Activity" subtitle="Activity signals for this listing." />
         {d.viewCount != null || d.dom != null ? (
           <Card className="p-5">
-            <p className="text-xl font-extrabold text-emerald-600">{(d.viewCount ?? 0) > 20 ? "High Interest" : "Active"}</p>
+            <p className="text-xl font-extrabold text-slate-800">Listing activity</p>
             <ul className="mt-3 space-y-2.5 text-[14px]">
-              {d.viewCount != null && <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />{d.viewCount.toLocaleString()} total views</li>}
-              {d.dom != null && <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />{d.dom} days on market</li>}
+              {d.viewCount != null && <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />{d.viewCount.toLocaleString()} Passport page views (not market demand)</li>}
+              {d.dom != null && <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />{d.dom} days listed (provider count)</li>}
             </ul>
           </Card>
         ) : <Unavailable what="Demand data" hint="View and days-on-market signals appear here once the listing accrues activity." />}
@@ -929,26 +972,27 @@ const SECTIONS: Record<string, { title: string; render: SectionRender; wide?: bo
     ),
   },
   "price-confidence": {
-    title: "Price Confidence",
-    render: ({ d }) => (
-      <>
-        <SectionHeading icon={GaugeIcon} title="Price Confidence" subtitle="How sure we are this price is competitive." />
-        {d.belowMarket && d.belowMarket > 0 ? (
-          <Card className="p-5">
-            <p className="text-xl font-extrabold text-emerald-600">Excellent</p>
-            <p className="text-[14px] text-slate-600 mt-0.5">{fmt$(d.belowMarket)} below market average</p>
-            <ul className="mt-3 space-y-2.5 text-[14px]">
-              <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />Priced below market average</li>
-              <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />Backed by live market comparables</li>
-              <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />Compared against live market data</li>
-            </ul>
-            <p className="text-[11px] text-slate-400 mt-3">Powered by live market data.</p>
-          </Card>
-        ) : d.marketAvg != null ? (
-          <Card className="p-5"><p className="text-xl font-extrabold text-blue-600">Fair</p><p className="text-[14px] text-slate-600 mt-0.5">Priced in line with the local market.</p><p className="text-[11px] text-slate-400 mt-3">Powered by live market data.</p></Card>
-        ) : <Unavailable what="Price confidence" hint="Confidence requires market comparables, which aren't available yet for this vehicle." />}
-      </>
-    ),
+    title: "Price Evidence",
+    render: ({ d }) => {
+      const retrieved = d.marketCheckedAt ? new Date(d.marketCheckedAt).toLocaleDateString() : null;
+      return (
+        <>
+          <SectionHeading icon={GaugeIcon} title="Price Evidence" subtitle="What this price is compared against." />
+          {d.belowMarket && d.belowMarket > 0 && !d.marketBasisWeak ? (
+            <Card className="p-5">
+              <p className="text-[14px] text-slate-600">{fmt$(d.belowMarket)} below the estimated market value</p>
+              <ul className="mt-3 space-y-2.5 text-[14px]">
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />Estimated market value is a provider estimate for this vehicle</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />The estimate does not describe vehicle history or condition</li>
+              </ul>
+              <p className="text-[11px] text-slate-400 mt-3">{retrieved ? `Market data retrieved ${retrieved}. ` : ""}Estimates are not sale prices.</p>
+            </Card>
+          ) : d.marketAvg != null && !d.marketBasisWeak ? (
+            <Card className="p-5"><p className="text-[14px] text-slate-600">Priced near the estimated market value.</p><p className="text-[11px] text-slate-400 mt-3">{retrieved ? `Market data retrieved ${retrieved}. ` : ""}Estimates are not sale prices.</p></Card>
+          ) : <Unavailable what="Price evidence" hint="An estimated market value with enough comparable data isn't available yet for this vehicle." />}
+        </>
+      );
+    },
   },
   "price-history": {
     title: "Price History",
@@ -1355,15 +1399,15 @@ const SECTIONS: Record<string, { title: string; render: SectionRender; wide?: bo
 };
 
 // Comparable Vehicles — fetches the marketcheck-comps function on demand.
-// Comparable Vehicles — a sales-support view, not raw market research. The
-// server (marketcheck-comps) applies the dealer's comp strategy, which by
-// default only returns comps priced at or above this vehicle that are
-// similar enough to be a fair comparison. Aggregate stats stay market-wide
-// and honest; only the visible list is curated.
+// Comparable Vehicles — the server (marketcheck-comps) selects the cohort
+// from year / trim / drivetrain / mileage band / radius only, never from this
+// vehicle's price, so qualifying listings above and below it are both
+// analyzed. A payload without a `cohort` block predates that fix and makes no
+// median or count claim.
 const CompsSection = ({ slug, listing, d }: { slug: string; listing: VehicleListing; d: PassportData }) => {
   const [state, setState] = useState<"loading" | "ready" | "empty">("loading");
   const [reason, setReason] = useState<string | null>(null);
-  const [data, setData] = useState<{ count: number; median: number | null; comparables: { vin: string | null; price: number | null; miles: number | null; heading: string; trim: string | null; dealer: string; distance: number | null }[] } | null>(null);
+  const [data, setData] = useState<{ count: number | null; totalMatches?: number | null; analyzedCount?: number | null; median: number | null; checkedAt?: string | null; stale?: boolean; cohort?: CompCohort | null; comparables: { vin: string | null; price: number | null; miles: number | null; heading: string; trim: string | null; dealer: string; distance: number | null }[] } | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -1380,7 +1424,13 @@ const CompsSection = ({ slug, listing, d }: { slug: string; listing: VehicleList
 
   const ourPrice = d.price;
   const comps = data?.comparables ?? [];
-  const allAtOrAbove = ourPrice != null && comps.length > 0 && comps.every((c) => c.price == null || c.price >= ourPrice);
+  const cohort = data?.cohort ?? null;
+  const analyzed = cohort ? (data?.analyzedCount ?? cohort.analyzed_count) : null;
+  const totalMatches = cohort ? (data?.totalMatches ?? cohort.total_matches) : null;
+  const median = cohort ? data?.median ?? null : null;
+  const pricedBelowCohort = cohort != null && analyzed != null && analyzed >= 5 && median != null && ourPrice != null && ourPrice < median;
+  const cohortLines = cohort ? cohortExplanation(cohort) : [];
+  const retrieved = data?.checkedAt ? new Date(data.checkedAt).toLocaleDateString() : null;
 
   return (
     <>
@@ -1388,23 +1438,25 @@ const CompsSection = ({ slug, listing, d }: { slug: string; listing: VehicleList
       {state === "loading" ? (
         <Card className="p-5"><div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-12 bg-slate-100 rounded-xl animate-pulse" />)}</div></Card>
       ) : state === "empty" || !data ? (
-        reason === "no_value_comps"
+        reason === "no_value_comps" || reason === "no_comps_analyzed"
           ? <Unavailable what="Comparable listings" hint="A fair comparison set isn't available for this vehicle right now." />
           : <Unavailable what="Comparable listings" hint="A live comparable set (year, trim, mileage, and price) is sourced from live market data and appears here when available for this vehicle and market." />
       ) : (
         <>
           <Card className="p-5">
             <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-              <div><p className="text-[11px] text-slate-500">Comparable vehicles analyzed</p><p className="text-[22px] font-extrabold">{(d.marketMeta.similarCount ?? data.count).toLocaleString()}</p></div>
-              {data.median != null && ourPrice != null && data.median >= ourPrice && <div><p className="text-[11px] text-slate-500">Comparable median</p><p className="text-[22px] font-extrabold">{fmt$(data.median)}</p></div>}
+              {analyzed != null && <div><p className="text-[11px] text-slate-500">Comparable vehicles analyzed</p><p className="text-[22px] font-extrabold">{analyzed.toLocaleString()}</p>{totalMatches != null && totalMatches > analyzed && <p className="text-[11px] text-slate-400">of {totalMatches.toLocaleString()} matching listings</p>}</div>}
+              {median != null && <div><p className="text-[11px] text-slate-500">Median asking price (comparables)</p><p className="text-[22px] font-extrabold">{fmt$(median)}</p></div>}
               {ourPrice != null && <div><p className="text-[11px] text-slate-500">This vehicle</p><p className="text-[22px] font-extrabold text-[#2563EB]">{fmt$(ourPrice)}</p></div>}
             </div>
-            {allAtOrAbove && (
+            {pricedBelowCohort && median != null && analyzed != null && (
               <p className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> This vehicle is priced below these comparable local listings.
+                <CheckCircle2 className="w-3.5 h-3.5" /> Priced below the {fmt$(median)} median asking price of the {analyzed.toLocaleString()} comparable listings analyzed.
               </p>
             )}
-            <p className="text-[11px] text-slate-400 mt-3">Market statistics from live market data.</p>
+            {cohortLines.length > 0 && <ul className="mt-3 space-y-0.5">{cohortLines.map((t) => <li key={t} className="text-[11px] text-slate-500">{t}</li>)}</ul>}
+            {!cohort && <p className="mt-3 text-[11px] text-slate-500">Listing details only: the selection method for this set was not recorded, so no count or median is shown.</p>}
+            <p className="text-[11px] text-slate-400 mt-3">Asking prices from market listings; fee treatment can differ between sellers.{retrieved ? ` Market data retrieved ${retrieved}${data.stale ? " (older saved copy)" : ""}.` : ""}</p>
           </Card>
           {comps.length > 0 && (
             <Card className="p-5 mt-4">
@@ -1431,7 +1483,7 @@ const CompsSection = ({ slug, listing, d }: { slug: string; listing: VehicleList
                   );
                 })}
               </div>
-              <p className="text-[11px] text-slate-400 mt-3">Comparable listings from live market data.</p>
+              <p className="text-[11px] text-slate-400 mt-3">Nearest comparable listings from the analyzed set, shown by distance, not by price.</p>
             </Card>
           )}
         </>
@@ -1507,6 +1559,22 @@ const VehiclePassportV2Detail = () => {
     </div>
   );
 
+  const avail = readPassportAvailability(listing);
+  const availCopy = availabilityCopy(avail, d.dealerName);
+  if (availCopy && section && PURCHASE_SECTIONS.has(section)) return (
+    <div className="min-h-[100svh] flex items-center justify-center px-6 bg-[#F6F7F9]">
+      <div className="text-center max-w-sm" data-module="availability" data-availability={avail.disposition} role="status">
+        <Package className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+        <h1 className="text-xl font-bold">{availCopy.label}</h1>
+        <p className="text-sm text-slate-500 mt-2">{availCopy.message}</p>
+        <div className="mt-4 flex flex-col gap-2 items-center">
+          <button onClick={() => navigate(`/${base}/${vehicleSlug}/contact`)} className="h-11 px-5 rounded-xl bg-[#2563EB] text-white text-sm font-bold inline-flex items-center justify-center gap-2"><Mail className="w-4 h-4" /> Contact {d.dealerName || "the dealership"}</button>
+          <button onClick={back} className="text-[#2563EB] text-sm font-semibold">Back to Passport</button>
+        </div>
+      </div>
+    </div>
+  );
+
   const heroSrc = listingHero(listing);
   const widthCls = def.wide ? "max-w-[1180px]" : "max-w-[760px]";
 
@@ -1521,10 +1589,10 @@ const VehiclePassportV2Detail = () => {
           {heroSrc && <img src={heroSrc} alt="" className={`${def.wide ? "w-14 h-10" : "w-9 h-9"} rounded-lg object-cover shrink-0`} />}
           <div className="min-w-0">
             <p className={`${def.wide ? "text-[15px]" : "text-[14px]"} font-bold leading-tight truncate`}>{listing.ymm}{listing.trim ? ` ${listing.trim}` : ""}</p>
-            <p className="text-[12px] leading-tight truncate">{d.price != null && <span className="font-bold text-[#2563EB]">{fmt$(d.price)}</span>}{d.price != null && listing.mileage != null && <span className="text-slate-400"> · </span>}{listing.mileage != null && <span className="text-slate-500 font-medium">{listing.mileage.toLocaleString()} miles</span>}</p>
+            <p className="text-[12px] leading-tight truncate">{avail.purchasable && d.price != null && <span className="font-bold text-[#2563EB]">{fmt$(d.price)}</span>}{avail.purchasable && d.price != null && listing.mileage != null && <span className="text-slate-400"> · </span>}{listing.mileage != null && <span className="text-slate-500 font-medium">{listing.mileage.toLocaleString()} miles</span>}</p>
           </div>
           <span className="flex-1" />
-          {def.headerPill && <span className="hidden sm:inline-flex text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 shrink-0">{def.headerPill}</span>}
+          {def.headerPill && listing.status === "published" && <span className="hidden sm:inline-flex text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 shrink-0">{def.headerPill}</span>}
         </div>
       </header>
 
@@ -1540,7 +1608,9 @@ const VehiclePassportV2Detail = () => {
           <Card className="p-5">
             <p className="text-[13px] font-semibold text-slate-700 mb-3">Ready to move forward?</p>
             <div className="grid grid-cols-2 gap-2.5">
-              <button onClick={() => navigate(`/${base}/${vehicleSlug}/reserve`)} className="h-11 rounded-xl bg-[#2563EB] text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5"><BadgeCheck className="w-4 h-4" /> Request Hold</button>
+              {avail.purchasable
+                ? <button onClick={() => navigate(`/${base}/${vehicleSlug}/reserve`)} className="h-11 rounded-xl bg-[#2563EB] text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5"><BadgeCheck className="w-4 h-4" /> Request Hold</button>
+                : <button onClick={() => navigate(`/${base}/${vehicleSlug}/contact`)} className="h-11 rounded-xl bg-[#2563EB] text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5"><Mail className="w-4 h-4" /> Contact Dealer</button>}
               <button onClick={() => navigate(`/${base}/${vehicleSlug}/trade`)} className="h-11 rounded-xl border-2 border-[#2563EB] text-[#2563EB] text-[13px] font-bold inline-flex items-center justify-center gap-1.5"><GaugeIcon className="w-4 h-4" /> Trade value</button>
             </div>
             <button onClick={back} className="w-full mt-2.5 h-11 rounded-xl border border-[#E6E8EC] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 hover:border-[#2563EB]"><ChevronLeft className="w-4 h-4" /> Back to Vehicle Passport</button>
@@ -1554,7 +1624,10 @@ const VehiclePassportV2Detail = () => {
         {/* Sticky-in-flow action bar — floating centered card. Compact icon
             grid on phones; two-line label + microcopy segments on desktop, with
             the primary as a strong blue block (Today's Price shows the amount). */}
-        <div className="sticky bottom-0 z-40 -mx-4 sm:-mx-6 px-3 pt-2 pb-[calc(10px+env(safe-area-inset-bottom))]">
+        {/* On a phone the test-drive request carries its own submit, so the
+            shared bar steps aside there instead of covering the consent and
+            the button (MW-09). */}
+        <div className={`sticky bottom-0 z-40 -mx-4 sm:-mx-6 px-3 pt-2 pb-[calc(10px+env(safe-area-inset-bottom))] ${section === "test-drive" ? "hidden sm:block" : ""}`}>
           <div className="rounded-2xl border border-[#E6E8EC] bg-white/95 backdrop-blur shadow-[0_10px_36px_-12px_rgba(16,24,40,0.28)] p-2 grid grid-cols-4 gap-1.5 sm:flex sm:justify-center sm:gap-2">
             {[
               { key: "call", icon: Phone, label: "Call Us", sub: d.dealerPhone ? formatPhone(d.dealerPhone) : "Reach the dealership", onClick: () => { if (d.dealerPhone) window.location.href = `tel:${d.dealerPhone}`; else navigate(`/${base}/${vehicleSlug}/contact`); } },
@@ -1571,7 +1644,7 @@ const VehiclePassportV2Detail = () => {
                 : section === "todays-price"
                 ? { key: "price", icon: DollarSign, label: resolveTodaysPrice(listing as unknown as { todays_price_mode?: unknown }).barLabel, primary: true, onClick: () => { const el = document.getElementById("tp-form"); el?.scrollIntoView({ behavior: "smooth" }); window.setTimeout(() => document.getElementById("tp-name")?.focus({ preventScroll: true }), 450); } }
                 : { key: "price", icon: DollarSign, label: "Today's Price", sub: d.price != null ? fmt$(d.price) : undefined, primary: true, onClick: () => navigate(`/${base}/${vehicleSlug}/todays-price`) },
-            ].map((b) => {
+            ].filter((b) => avail.purchasable || (b.key !== "td" && b.key !== "price" && b.key !== "hold")).map((b) => {
               const sub = (b as { sub?: string }).sub;
               return (
                 <button key={b.key} onClick={b.onClick} className={`h-12 rounded-xl text-[10px] leading-[1.05] font-bold inline-flex flex-col items-center justify-center gap-0.5 text-center px-0.5 sm:h-[52px] sm:flex-row sm:gap-2.5 sm:px-6 sm:text-[13px] sm:text-left ${b.primary ? "bg-[#2563EB] text-white hover:bg-[#1d4fd7]" : "bg-white text-[#0F172A] sm:border sm:border-transparent sm:hover:border-[#d8dce0]"}`}>

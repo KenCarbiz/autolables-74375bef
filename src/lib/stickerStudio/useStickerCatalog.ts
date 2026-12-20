@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { STUDIO_TEMPLATES, buildConfig, templateFromConfig, type StudioTemplate, type StickerType } from "./templates";
 import { STUDIO_SATURDAY_TEMPLATES, premiumTemplateFromConfig } from "./saturdayTemplates";
+import { STUDIO_MARKETPASS_ADDENDUMS } from "./marketPassAddendums";
 
-const BUILT_IN_TEMPLATES: StudioTemplate[] = [...STUDIO_TEMPLATES, ...STUDIO_SATURDAY_TEMPLATES];
+const BUILT_IN_TEMPLATES: StudioTemplate[] = [...STUDIO_MARKETPASS_ADDENDUMS, ...STUDIO_TEMPLATES, ...STUDIO_SATURDAY_TEMPLATES];
 
 // Database-backed template catalog with a resilient code fallback. Reads active
 // rows from sticker_templates (the archive) and rebuilds each template's config

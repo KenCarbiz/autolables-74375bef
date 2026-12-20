@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { deriveRecallView, recallScopeOfSource, type RecallRowInput } from "@/lib/vehicleTruth/recallView";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useSectionLinks } from "@/components/layout/SectionTabs";
 import { useQueryClient } from "@tanstack/react-query";
 import { useViewTransitionNavigate } from "@/lib/navigation";
 import { useVinScan } from "@/contexts/VinScanContext";
 import { supabase } from "@/integrations/supabase/client";
+import { crawlPausedMessage } from "@/lib/inventory/crawlPaused";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
 import { useDealerSettings } from "@/contexts/DealerSettingsContext";
@@ -14,9 +16,10 @@ import { usedSafetyInspectionForm } from "@/data/safetyInspection";
 import { useVinDecode } from "@/hooks/useVinDecode";
 import { clearIntakeQueued, markIntakeQueued, persistStockNumber, runManualIntakeOrchestration } from "@/lib/manualIntakeOrchestration";
 import { toast } from "sonner";
+import { escapeCsvCell } from "@/lib/csvSafe";
 import {
   Plus, Search, Upload, Car, FileText, Printer, Signature, ScanLine,
-  X, CheckCircle2, AlertTriangle, RefreshCw, MoreVertical, Building2,
+  X, CheckCircle2, AlertTriangle, RefreshCw, MoreVertical, MoreHorizontal, Building2,
   ShieldCheck, ClipboardList, ExternalLink, Trash2, Wrench,
   ChevronLeft, ChevronRight, Eye, CircleDollarSign, FileSignature, Tag,
   AlertCircle, ShieldAlert, TrendingUp, Gauge, Rocket,
@@ -26,6 +29,16 @@ import { legacyMarketView, type LegacyListingFields } from "@/lib/market/surface
 import { presentLegacyPosition } from "@/lib/market/presentation";
 import { MARKET_BATCH_NOTICE } from "@/lib/market/batchTransition";
 import { AdvertisedPriceBand } from "@/components/inventory/AdvertisedPriceBand";
+import { PageBody, PageHeader, MetricStrip, LocalTabs, WorkTable, Th, Td, Button, FilterSelect, StatusText, InlineNote, type LocalTab, type Tone } from "@/components/product";
+import { summarizeReadiness } from "@/lib/inventory/readinessSummary";
+import { chunk, loadScopedInventory, scopeFailureOf, type ScopedInventory } from "@/lib/inventoryScope/primaryInventory";
+import { STORE_INVENTORY_PATH } from "@/lib/inventoryScope/paths";
+import { useGroupInventory } from "@/hooks/useGroupInventory";
+import { DISPLAY_STATUS_LABEL, countByStore, feedTitle, groupFailureOf, mergeGroupRows, verifyAccessStores, type DisplayRow, type DisplayStatus } from "@/lib/inventoryScope/groupInventory";
+import { DealershipChip, DealershipSelector, DealershipStatusBadge, DealershipSummaryLine, groupAccessNote } from "@/components/inventory/DealershipSelector";
+import { FeedVehicleSheet } from "@/components/inventory/FeedVehicleSheet";
+import { useAutospyCapabilities } from "@/hooks/useAutospyCapabilities";
+import { AutospyPricingSwitch } from "@/components/autospy/PricingSwitch";
 
 // ──────────────────────────────────────────────────────────────
 // Inventory — dealer's primary workspace, as an Inventory Command
@@ -36,7 +49,10 @@ import { AdvertisedPriceBand } from "@/components/inventory/AdvertisedPriceBand"
 // the numbers are honest, not decorative.
 // ──────────────────────────────────────────────────────────────
 
+interface GroupMeta { storeId: string; storeName: string; status: DisplayStatus; feedOnly: boolean; display: DisplayRow }
+
 interface VehicleRow {
+  gv?: GroupMeta;
   id: string;
   vin: string;
   ymm: string | null;
@@ -60,11 +76,27 @@ interface VehicleRow {
   recall_checked_at?: string | null;
   market_position?: string | null;
   market_value?: number | null;
+  tenant_id?: string | null;
+  owning_store_id?: string | null;
+  mc_dealer_id?: string | null;
 }
+
+const toPageRow = (d: DisplayRow<VehicleRow>): VehicleRow => {
+  const gv: GroupMeta = { storeId: d.storeId, storeName: d.storeName, status: d.status, feedOnly: d.source === "feed", display: d as DisplayRow };
+  if (d.listing) return { ...d.listing, gv };
+  const seen = d.feed?.last_seen_at ?? "1970-01-01T00:00:00.000Z";
+  return {
+    id: d.key, vin: d.vin, ymm: d.feed ? feedTitle(d.feed) : null, trim: d.trim, mileage: d.mileage, condition: d.condition, price: d.price,
+    status: "draft", slug: "", published_at: null, view_count: 0, created_at: seen, updated_at: seen, stock_number: d.stock,
+    hero_image_url: d.thumbnail, gv,
+  };
+};
+
+interface ScopeNotice { primaryName: string; children: number; childVehicles: number; review: number }
 
 interface ActivityRow { id: string; action: string; created_at: string; details: Record<string, unknown> | null; }
 
-type StatusFilter = "all" | "draft" | "published" | "archived";
+type StatusFilter = "all" | "draft" | "published" | "archived" | "feed_only" | "missing_from_feed" | "review";
 type ConditionFilter = "all" | "new" | "used" | "cpo";
 type DerivedFilter = "all" | "needs-sticker" | "missing-addendum" | "price-verify" | "open-recalls" | "needs-attention";
 type SortKey = "updated" | "created" | "price_desc" | "price_asc" | "year_desc" | "mileage_asc" | "readiness_desc";
@@ -115,23 +147,43 @@ const InventoryModern = () => {
     if (rec) toast.success(`${r.ymm || r.vin || "Vehicle"} sent to Get-Ready`);
     else toast.error("Could not add to Get-Ready (it may already be in the pipeline).");
   };
-  const [rows, setRows] = useState<VehicleRow[]>([]);
+  const [listingRows, setRows] = useState<VehicleRow[]>([]);
+  const group = useGroupInventory(tenant?.id, user?.id);
+  const [registry, setRegistry] = useState<{ ids: string[]; primaryId: string | null } | null>(null);
+  const [detailRow, setDetailRow] = useState<DisplayRow | null>(null);
+  const [scopeNotice, setScopeNotice] = useState<ScopeNotice | null>(null);
+  const [scopeError, setScopeError] = useState<{ code: string; title: string; detail: string } | null>(null);
+  const [primaryStoreId, setPrimaryStoreId] = useState<string | null>(null);
   const [addendumVins, setAddendumVins] = useState<Set<string>>(new Set());
   const [activity, setActivity] = useState<ActivityRow[]>([]);
   const [lastSync, setLastSync] = useState<{ at: string | null; status: Record<string, unknown> | null }>({ at: null, status: null });
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [condition, setCondition] = useState<ConditionFilter>("all");
+  const [status, setStatus] = useState<StatusFilter>(() => {
+    const v = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("status");
+    return v === "published" || v === "draft" || v === "archived" ? v : "all";
+  });
   const [derived, setDerived] = useState<DerivedFilter>("all");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(PAGE_SIZE);
   const [sortKey, setSortKey] = useState<SortKey>("updated");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
-  const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
   const [searchParams, setSearchParams] = useSearchParams();
+  // Condition lives in the URL so New / Used / CPO survive reload and back.
+  const urlCondition = searchParams.get("condition");
+  const condition: ConditionFilter = urlCondition === "new" || urlCondition === "used" || urlCondition === "cpo" ? urlCondition : "all";
+  const setCondition = (c: ConditionFilter) => {
+    const next = new URLSearchParams(searchParams);
+    if (c === "all") next.delete("condition"); else next.set("condition", c);
+    setSearchParams(next, { replace: true });
+  };
   const [showAdd, setShowAdd] = useState(searchParams.get("add") === "1");
+  // auto(SPY) pricing view: New only, and only when the server grants comparisons.
+  const spyCaps = useAutospyCapabilities(condition === "new");
+  const spyAllowed = condition === "new" && !!spyCaps?.canViewComparisons;
+  const spyView = spyAllowed && searchParams.get("view") === "autospy";
   const [showImport, setShowImport] = useState(false);
   const [scraping, setScraping] = useState(false);
 
@@ -157,7 +209,8 @@ const InventoryModern = () => {
       await load();
       broadcastSynced("prices", { found });
     } catch (err) {
-      toast.error(`Scrape failed: ${err instanceof Error ? err.message : "unknown error"}`);
+      const paused = await crawlPausedMessage(err);
+      toast.error(paused ?? `Scrape failed: ${err instanceof Error ? err.message : "unknown error"}`);
     } finally {
       setScraping(false);
     }
@@ -221,7 +274,8 @@ const InventoryModern = () => {
 
   const deleteVehicle = async (r: VehicleRow) => {
     if (!window.confirm(`Remove ${r.ymm || r.vin} from inventory? This deletes the vehicle file.`)) return;
-    const { error } = await (supabase as any).from("vehicle_listings").delete().eq("id", r.id);
+    if (!tenant?.id || !listingRows.some((x) => x.id === r.id)) { toast.error("This vehicle is not in this dealership's inventory."); return; }
+    const { error } = await (supabase as any).from("vehicle_listings").delete().eq("id", r.id).eq("tenant_id", tenant.id);
     if (error) { toast.error(`Delete failed: ${error.message}`); return; }
     toast.success("Vehicle removed");
     setRows((prev) => prev.filter((x) => x.id !== r.id));
@@ -242,69 +296,66 @@ const InventoryModern = () => {
   const load = async () => {
     if (!tenant?.id) return;
     setLoading(true);
+    setScopeError(null);
     const baseCols = "id,vin,ymm,trim,mileage,condition,price,status,slug,source_url,published_at,view_count,created_at,updated_at";
-    const runSelect = (cols: string) => (supabase as any)
-      .from("vehicle_listings")
-      .select(cols)
-      .or(`tenant_id.eq.${tenant.id},tenant_id.is.null`)
-      // A car that left the feed is retired, not deleted, so active inventory
-      // has to exclude it explicitly now.
-      .neq("status", "archived")
-      .order("updated_at", { ascending: false })
-      .limit(500);
-    // Resilient cascade: drop only the columns that aren't migrated yet, so a
-    // missing newest column never knocks out the older enrichment (e.g. photos).
-    // Resilient cascade: any schema/column error (e.g. a not-yet-migrated column
-    // or a stale PostgREST schema cache right after a deploy) drops the newest
-    // columns and retries, so it never blanks the page over a missing column.
-    const isSchemaErr = (e: { message?: string; code?: string } | null) =>
-      !!e && (/column|does not exist|schema cache/i.test(e.message || "") || ["42703", "PGRST204", "42P01"].includes(e.code || ""));
-    let data: unknown = null;
-    let error: { message?: string; code?: string } | null = null;
+    // Display columns, richest first: a not-yet-migrated display column drops
+    // to the next set. The store-scope columns are part of every set, so a
+    // missing scope column fails the load instead of silently unscoping it.
+    let scoped: ScopedInventory<VehicleRow>;
     try {
-      for (const cols of [
-        `${baseCols},hero_image_url,recall_status,open_recall_count,recall_payload,recall_check,recall_checked_at,market_position,market_value`,
-        `${baseCols},hero_image_url,recall_status,open_recall_count,recall_payload,recall_check,recall_checked_at`,
-        `${baseCols},hero_image_url,recall_status,open_recall_count`,
-        baseCols,
-      ]) {
-        const res = await runSelect(cols);
-        if (!res.error) { data = res.data; error = null; break; }
-        error = res.error;
-        if (!isSchemaErr(res.error)) break; // genuine error → stop retrying
-      }
+      scoped = await loadScopedInventory<VehicleRow>({
+        tenantId: tenant.id,
+        includeArchived: false,
+        columnSets: [
+          `${baseCols},hero_image_url,recall_status,open_recall_count,recall_payload,recall_check,recall_checked_at,market_position,market_value`,
+          `${baseCols},hero_image_url,recall_status,open_recall_count,recall_payload,recall_check,recall_checked_at`,
+          `${baseCols},hero_image_url,recall_status,open_recall_count`,
+          baseCols,
+        ],
+      });
     } catch (e) {
-      error = { message: e instanceof Error ? e.message : "network error" };
-    }
-    if (error) {
-      // Preserve the last good rows on a transient re-load failure; only blank
-      // + toast on the very first load when there is nothing to show.
-      setRows((prev) => { if (prev.length === 0) toast.error("Couldn't refresh inventory — retrying shortly."); return prev; });
+      // Fail closed: drop whatever was on screen, never keep or show a mixed list.
+      setRows([]);
+      setRegistry(null);
+      setScopeNotice(null);
+      setPrimaryStoreId(null);
+      setScopeError(scopeFailureOf(e));
       setLoading(false);
       return;
     }
     {
-      let rows = (data || []) as VehicleRow[];
+      // Primary dealership only: child-store vehicles and listings without
+      // verified rooftop evidence are counted on Inventory by store, never in
+      // this list or its totals.
+      let rows = [...scoped.primaryRows].sort((x, y) => (y.updated_at || "").localeCompare(x.updated_at || "") || x.id.localeCompare(y.id));
+      const reg = scoped.registry;
+      setPrimaryStoreId(scoped.mode === "multi_rooftop" ? reg.primary?.id ?? null : null);
+      setRegistry({ ids: scoped.stores.map((st) => st.id), primaryId: reg.primary?.id ?? null });
+      setScopeNotice(scoped.mode === "multi_rooftop" && reg.primary ? {
+        primaryName: reg.primary.display_name,
+        children: reg.children.length,
+        childVehicles: [...scoped.summary.byChild.values()].reduce((n, c) => n + c.total, 0),
+        review: scoped.summary.review.total,
+      } : null);
       const vins = rows.map((r) => r.vin).filter(Boolean);
       const adVins = new Set<string>();
       if (vins.length) {
         try {
-          const [{ data: delAdd }, { data: vfiles }, { data: allAdd }] = await Promise.all([
-            (supabase as any).from("addendums").select("vehicle_vin").not("delivered_at", "is", null).in("vehicle_vin", vins),
-            (supabase as any).from("vehicle_files").select("vin, stock_number, deal_status").in("vin", vins),
-            (supabase as any).from("addendums").select("vehicle_vin").in("vehicle_vin", vins),
-          ]);
           const stockByVin = new Map<string, string>();
-          const delivered = new Set<string>(
-            (delAdd || []).map((r: { vehicle_vin: string }) => (r.vehicle_vin || "").toUpperCase())
-          );
-          for (const a of (allAdd || []) as Array<{ vehicle_vin: string }>) {
-            adVins.add((a.vehicle_vin || "").toUpperCase());
-          }
-          for (const f of (vfiles || []) as Array<{ vin: string; stock_number: string | null; deal_status: string }>) {
-            const v = (f.vin || "").toUpperCase();
-            if (f.stock_number) stockByVin.set(v, f.stock_number);
-            if (f.deal_status === "delivered") delivered.add(v);
+          const delivered = new Set<string>();
+          for (const part of chunk(vins)) {
+            const [{ data: delAdd }, { data: vfiles }, { data: allAdd }] = await Promise.all([
+              (supabase as any).from("addendums").select("vehicle_vin").not("delivered_at", "is", null).in("vehicle_vin", part),
+              (supabase as any).from("vehicle_files").select("vin, stock_number, deal_status").in("vin", part),
+              (supabase as any).from("addendums").select("vehicle_vin").in("vehicle_vin", part),
+            ]);
+            for (const r of (delAdd || []) as Array<{ vehicle_vin: string }>) delivered.add((r.vehicle_vin || "").toUpperCase());
+            for (const a of (allAdd || []) as Array<{ vehicle_vin: string }>) adVins.add((a.vehicle_vin || "").toUpperCase());
+            for (const f of (vfiles || []) as Array<{ vin: string; stock_number: string | null; deal_status: string }>) {
+              const v = (f.vin || "").toUpperCase();
+              if (f.stock_number) stockByVin.set(v, f.stock_number);
+              if (f.deal_status === "delivered") delivered.add(v);
+            }
           }
           rows = rows
             .filter((r) => !delivered.has((r.vin || "").toUpperCase()))
@@ -336,6 +387,27 @@ const InventoryModern = () => {
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [tenant?.id]);
   useEffect(() => { setPage(1); }, [q, status, condition, derived, perPage]);
 
+  const merged = useMemo((): { rows: VehicleRow[] | null; error: unknown } => {
+    if (!group.combined || group.access.status !== "allowed" || !registry) return { rows: null, error: null };
+    if (group.feedError) return { rows: null, error: group.feedError };
+    if (group.feed.status !== "ready") return { rows: null, error: null };
+    try {
+      verifyAccessStores(group.access, registry.ids, registry.primaryId);
+      const display = mergeGroupRows<VehicleRow>({
+        stores: group.stores, selectedStoreIds: group.selectedIds, primaryStoreId: registry.primaryId, listings: listingRows, feed: group.feedRows,
+      });
+      return { rows: display.map(toPageRow), error: null };
+    } catch (e) {
+      return { rows: null, error: e };
+    }
+  }, [group.combined, group.access, group.feed, group.feedError, group.feedRows, group.stores, group.selectedIds, registry, listingRows]);
+  const combinedView = group.combined && !!registry;
+  const groupError = combinedView ? merged.error : null;
+  const groupLoading = combinedView && !groupError && merged.rows === null;
+  const rows = useMemo(() => (combinedView ? merged.rows ?? [] : listingRows), [combinedView, merged.rows, listingRows]);
+  const busy = loading || groupLoading;
+  const feedOnlyShown = rows.some((r) => r.gv?.feedOnly);
+
   const signalFor = (r: VehicleRow) => {
     const v = (r.vin || "").toUpperCase();
     const stickerDone = r.status === "published";
@@ -362,9 +434,13 @@ const InventoryModern = () => {
   const filtered = useMemo(() => {
     const lc = q.trim().toLowerCase();
     const list = rows.filter((r) => {
-      if (status !== "all" && r.status !== status) return false;
+      if (status !== "all") {
+        if (status === "feed_only" || status === "missing_from_feed" || status === "review") { if (r.gv?.status !== status) return false; }
+        else if (r.gv?.feedOnly || r.status !== status) return false;
+      }
       if (condition !== "all" && r.condition !== condition) return false;
       if (derived !== "all") {
+        if (r.gv?.feedOnly) return false;
         const s = signalFor(r);
         if (derived === "needs-sticker" && s.stickerDone) return false;
         if (derived === "missing-addendum" && s.hasAddendum) return false;
@@ -377,7 +453,8 @@ const InventoryModern = () => {
         r.vin.toLowerCase().includes(lc) ||
         (r.ymm || "").toLowerCase().includes(lc) ||
         (r.trim || "").toLowerCase().includes(lc) ||
-        (r.stock_number || "").toLowerCase().includes(lc)
+        (r.stock_number || "").toLowerCase().includes(lc) ||
+        (r.gv?.storeName || "").toLowerCase().includes(lc)
       );
     });
     const yearOf = (r: VehicleRow) => parseInt((r.ymm || "").match(/\b(19|20)\d{2}\b/)?.[0] || "0", 10);
@@ -389,14 +466,14 @@ const InventoryModern = () => {
     const sorted = [...list];
     sorted.sort((a, b) => {
       switch (sortKey) {
-        case "created": return (new Date(b.created_at).getTime()) - (new Date(a.created_at).getTime());
+        case "created": return (new Date(b.created_at).getTime() || 0) - (new Date(a.created_at).getTime() || 0);
         case "price_desc": return (b.price || 0) - (a.price || 0);
         case "price_asc": return (a.price || Number.MAX_SAFE_INTEGER) - (b.price || Number.MAX_SAFE_INTEGER);
         case "year_desc": return yearOf(b) - yearOf(a);
         case "mileage_asc": return (a.mileage || Number.MAX_SAFE_INTEGER) - (b.mileage || Number.MAX_SAFE_INTEGER);
         case "readiness_desc": return readinessOf(b) - readinessOf(a);
         case "updated":
-        default: return (new Date(b.updated_at).getTime()) - (new Date(a.updated_at).getTime());
+        default: return (new Date(b.updated_at).getTime() || 0) - (new Date(a.updated_at).getTime() || 0);
       }
     });
     return sorted;
@@ -404,18 +481,19 @@ const InventoryModern = () => {
 
   const counts = useMemo(() => {
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const publishedRows = rows.filter((r) => r.status === "published");
+    const publishedRows = rows.filter((r) => r.status === "published" && !r.gv?.feedOnly);
     const publishedRecent = publishedRows.filter(
       (r) => r.published_at && new Date(r.published_at).getTime() >= sevenDaysAgo,
     );
-    const totalViews = rows.reduce((sum, r) => sum + (r.view_count || 0), 0);
+    const tracked = rows.filter((r) => !r.gv?.feedOnly);
+    const totalViews = tracked.reduce((sum, r) => sum + (r.view_count || 0), 0);
     const newCount = rows.filter((r) => r.condition === "new").length;
     const usedCount = rows.filter((r) => r.condition === "used").length;
     const cpoCount = rows.filter((r) => r.condition === "cpo").length;
     let needsSticker = 0, missingAddendum = 0, priceVerify = 0, clean = 0;
     let vinDecoded = 0, openRecallsTotal = 0, openRecallVehicles = 0, readinessSum = 0;
     let needsAttention = 0, marketSum = 0, marketCount = 0;
-    for (const r of rows) {
+    for (const r of tracked) {
       const s = signalFor(r);
       if (!s.stickerDone) needsSticker++;
       if (!s.hasAddendum) missingAddendum++;
@@ -433,11 +511,12 @@ const InventoryModern = () => {
       readinessSum += rowReadiness(r);
     }
     const total = rows.length;
-    const archived = rows.filter((r) => r.status === "archived").length;
-    const health = total ? Math.round((clean / total) * 100) : 100;
+    const readiness = summarizeReadiness(tracked.map(rowReadiness));
+    const archived = tracked.filter((r) => r.status === "archived").length;
+    const health = tracked.length ? Math.round((clean / tracked.length) * 100) : 100;
     return {
       total,
-      draft: rows.filter((r) => r.status === "draft").length,
+      draft: tracked.filter((r) => r.status === "draft").length,
       published: publishedRows.length,
       archived,
       publishedRecent: publishedRecent.length,
@@ -445,8 +524,12 @@ const InventoryModern = () => {
       newCount, usedCount, cpoCount,
       needsSticker, missingAddendum, priceVerify,
       readyToPublish: clean,
+      checklistComplete: readiness.complete,
+      checklistRatePct: readiness.completeRatePct,
+      meanCompletenessPct: readiness.meanCompletenessPct,
       vinDecoded, openRecallsTotal, openRecallVehicles, needsAttention,
-      avgReadiness: total ? Math.round(readinessSum / total) : 0,
+      feedOnly: total - tracked.length,
+      avgReadiness: tracked.length ? Math.round(readinessSum / tracked.length) : 0,
       avgBelowMarket: marketCount ? Math.round(marketSum / marketCount) : 0,
       health,
     };
@@ -457,7 +540,7 @@ const InventoryModern = () => {
   const pageRows = filtered.slice((safePage - 1) * perPage, safePage * perPage);
   const readinessSpark = pageRows.map(rowReadiness);
 
-  const rowActions = (r: VehicleRow): KebabItem[] => [
+  const rowActions = (r: VehicleRow): KebabItem[] => r.gv?.feedOnly ? [] : [
     { label: "Open Vehicle", icon: ExternalLink, onClick: () => navigate(`/vehicle-file/${r.id}`) },
     // §6 gives VIN Command Center no nav row because it is reached per vehicle,
     // and the vehicle row is where that happens. Its two siblings DO have nav
@@ -494,264 +577,295 @@ const InventoryModern = () => {
   const dealerName = (settings.dealer_name && settings.dealer_name !== "Your Dealership" && settings.dealer_name) || (tenant?.name && tenant.name !== "AutoLabels.io" && tenant.name) || "Your Dealership";
   const dealerLoc = [settings.dealer_city, settings.dealer_state].filter(Boolean).join(", ");
 
-  return (
-    <div className="p-4 lg:p-6 max-w-[1600px] mx-auto space-y-5">
-      <div className="flex flex-col xl:flex-row gap-5">
-        {/* Main column */}
-        <div className="flex-1 min-w-0 space-y-5">
-          <ExecKpiStrip counts={counts} onMetric={onHealthMetric} onMarket={runMarketBatch} />
+  const conditionTabs: LocalTab[] = [
+    { key: "all", label: "All", to: "/inventory", count: busy || groupError ? null : counts.total, active: condition === "all" },
+    { key: "new", label: "New", to: "/inventory?condition=new", count: busy || groupError ? null : counts.newCount, active: condition === "new" },
+    { key: "used", label: "Used", to: "/inventory?condition=used", count: busy || groupError ? null : counts.usedCount, active: condition === "used" },
+    { key: "cpo", label: "CPO", to: "/inventory?condition=cpo", count: busy || groupError ? null : counts.cpoCount, active: condition === "cpo" },
+  ];
 
-          {/* Search + selects */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative flex-1 min-w-[200px] max-w-md">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search VIN, stock #, year, make, model, trim…" className="w-full h-9 pl-8 pr-3 rounded-xl border border-border bg-background text-sm" />
+  const sectionLinks = useSectionLinks();
+  const primaryName = group.stores.find((st) => st.primary)?.name ?? null;
+  const accessNote = groupAccessNote(group.access, group.stores.length);
+  const listingOnly = feedOnlyShown ? { disabled: true, title: "Applies to the primary dealership's listings only. Feed-only vehicles are read-only." } : {};
+  const moreActions: KebabItem[] = [
+    { label: showFilters ? "Hide filters and sort" : "Filter and sort", icon: Search, onClick: () => setShowFilters((v) => !v) },
+    { label: "Scan VIN", icon: ScanLine, onClick: openScan },
+    { label: "OEM Window Sticker", icon: Printer, onClick: () => navigate("/window-sticker-studio") },
+    { label: "New Addendum", icon: FileSignature, onClick: () => navigate("/addendum") },
+    { label: "Check Recalls", icon: ShieldCheck, onClick: runRecallBatch, ...listingOnly },
+    { label: "Check Market Prices", icon: CircleDollarSign, onClick: runMarketBatch, disabled: true, title: MARKET_BATCH_NOTICE },
+    ...(settings.feature_price_verification ? [{ label: scraping ? "Verifying…" : "Verify Prices", icon: RefreshCw, onClick: runPriceScrape, ...listingOnly }] : []),
+    { label: "CSV Import", icon: Upload, onClick: () => setShowImport(true), ...listingOnly },
+    ...sectionLinks.map((l) => ({ label: l.count ? `${l.label} (${l.count})` : l.label, icon: ChevronRight, onClick: () => navigate(l.path) })),
+  ];
+
+  const below = counts.avgBelowMarket;
+
+  const exportPicked = () => {
+    const chosen = rows.filter((r) => picked.has(r.id));
+    const esc = (v: unknown) => escapeCsvCell(v);
+    const csv = [
+      [...(combinedView ? ["Dealership"] : []), "Stock", "VIN", "Vehicle", "Condition", "Status", "Price"].join(","),
+      ...chosen.map((r) => [...(combinedView ? [r.gv?.storeName] : []), r.stock_number, r.vin, r.ymm, r.condition, r.gv ? DISPLAY_STATUS_LABEL[r.gv.status] : r.status, r.price].map(esc).join(",")),
+    ].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `inventory-selected-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (scopeError) {
+    return (
+      <PageBody width="wide">
+        <PageHeader title="Inventory" description="All vehicles in your inventory with status, pricing and next steps." />
+        <div data-testid="inventory-scope-error">
+          <InlineNote tone="danger" title={scopeError.title}>
+            <p>{scopeError.detail} No vehicle has been moved, changed or removed.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Button variant="primary" onClick={() => load()} disabled={loading}>{loading ? "Retrying" : "Retry"}</Button>
+              <Link to={STORE_INVENTORY_PATH} className="text-[14px] font-semibold text-adm-primary hover:underline">Inventory by store</Link>
             </div>
-            <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className="h-9 px-2.5 rounded-xl border border-border bg-background text-sm">
-              <option value="all">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
-            </select>
-            <select value={condition} onChange={(e) => setCondition(e.target.value as ConditionFilter)} className="h-9 px-2.5 rounded-xl border border-border bg-background text-sm">
-              <option value="all">New &amp; used</option><option value="new">New</option><option value="used">Used</option><option value="cpo">CPO</option>
-            </select>
-          </div>
-
-          {/* Quick-filter pills */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <Pill label="All Vehicles" count={counts.total} active={status === "all" && condition === "all" && derived === "all"} onClick={() => { setStatus("all"); setCondition("all"); setDerived("all"); }} />
-            <Pill label="New" count={counts.newCount} active={condition === "new"} onClick={() => { setDerived("all"); setStatus("all"); setCondition("new"); }} />
-            <Pill label="Used" count={counts.usedCount} active={condition === "used"} onClick={() => { setDerived("all"); setStatus("all"); setCondition("used"); }} />
-            <Pill label="CPO" count={counts.cpoCount} active={condition === "cpo"} onClick={() => { setDerived("all"); setStatus("all"); setCondition("cpo"); }} />
-            <Pill label="Needs Sticker" count={counts.needsSticker} tone="amber" active={derived === "needs-sticker"} onClick={() => { setStatus("all"); setCondition("all"); setDerived("needs-sticker"); }} />
-            <Pill label="Missing Addendum" count={counts.missingAddendum} tone="red" active={derived === "missing-addendum"} onClick={() => { setStatus("all"); setCondition("all"); setDerived("missing-addendum"); }} />
-            <Pill label="Price Verification" count={counts.priceVerify} tone="amber" active={derived === "price-verify"} onClick={() => { setStatus("all"); setCondition("all"); setDerived("price-verify"); }} />
-            <Pill label="Published" count={counts.published} tone="emerald" active={status === "published"} onClick={() => { setDerived("all"); setCondition("all"); setStatus("published"); }} />
-            <Pill label="Draft" count={counts.draft} active={status === "draft"} onClick={() => { setDerived("all"); setCondition("all"); setStatus("draft"); }} />
-            <div className="ml-auto flex items-center gap-2 relative">
-              {/* Add Filter — opens a popover with toggle filters */}
-              <div className="relative">
-                <button
-                  onClick={() => { setFilterMenuOpen((v) => !v); setSortMenuOpen(false); }}
-                  className={`h-8 px-3 rounded-full border border-dashed text-xs font-semibold inline-flex items-center gap-1 transition-colors ${filterMenuOpen ? "border-blue-500 bg-blue-50 text-blue-700" : "border-border bg-card text-foreground hover:bg-muted"}`}
-                >
-                  <Plus className="w-3.5 h-3.5 text-blue-600" /> Add Filter
-                  {(status !== "all" || condition !== "all" || derived !== "all") && (
-                    <span className="ml-1 min-w-[16px] h-4 px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold inline-flex items-center justify-center">
-                      {(status !== "all" ? 1 : 0) + (condition !== "all" ? 1 : 0) + (derived !== "all" ? 1 : 0)}
-                    </span>
-                  )}
-                </button>
-                {filterMenuOpen && (
-                  <div className="absolute right-0 top-full mt-1 w-64 rounded-xl border border-border bg-popover shadow-lg z-20 p-3 space-y-2.5">
-                    <div>
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Status</label>
-                      <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className="mt-1 w-full h-8 rounded-lg border border-border bg-background text-xs px-2">
-                        <option value="all">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Condition</label>
-                      <select value={condition} onChange={(e) => setCondition(e.target.value as ConditionFilter)} className="mt-1 w-full h-8 rounded-lg border border-border bg-background text-xs px-2">
-                        <option value="all">New &amp; used</option><option value="new">New</option><option value="used">Used</option><option value="cpo">CPO</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Attention</label>
-                      <select value={derived} onChange={(e) => setDerived(e.target.value as DerivedFilter)} className="mt-1 w-full h-8 rounded-lg border border-border bg-background text-xs px-2">
-                        <option value="all">All</option>
-                        <option value="needs-sticker">Needs Sticker</option>
-                        <option value="missing-addendum">Missing Addendum</option>
-                        <option value="price-verify">Price Verification</option>
-                        <option value="open-recalls">Open Recalls</option>
-                        <option value="needs-attention">Needs Attention</option>
-                      </select>
-                    </div>
-                    <div className="flex justify-between pt-1">
-                      <button onClick={() => { setStatus("all"); setCondition("all"); setDerived("all"); }} className="text-[11px] font-semibold text-muted-foreground hover:text-foreground">Clear all</button>
-                      <button onClick={() => setFilterMenuOpen(false)} className="text-[11px] font-semibold text-blue-600 hover:text-blue-700">Done</button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Sort dropdown */}
-              <div className="relative">
-                <button
-                  onClick={() => { setSortMenuOpen((v) => !v); setFilterMenuOpen(false); }}
-                  className={`h-8 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${sortMenuOpen ? "border-blue-500 bg-blue-50 text-blue-700" : "border-border bg-card text-foreground hover:bg-muted"}`}
-                >
-                  Sort: {SORT_LABEL[sortKey]}
-                  <ChevronRight className="w-3.5 h-3.5 rotate-90 text-muted-foreground" />
-                </button>
-                {sortMenuOpen && (
-                  <div className="absolute right-0 top-full mt-1 w-56 rounded-xl border border-border bg-popover shadow-lg z-20 p-1">
-                    {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
-                      <button
-                        key={k}
-                        onClick={() => { setSortKey(k); setSortMenuOpen(false); }}
-                        className={`w-full text-left px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${k === sortKey ? "bg-blue-50 text-blue-700" : "text-foreground hover:bg-muted"}`}
-                      >
-                        {SORT_LABEL[k]}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* List / Grid toggle */}
-              <div className="h-8 inline-flex items-center rounded-lg border border-border bg-card overflow-hidden">
-                <button
-                  onClick={() => setViewMode("list")}
-                  className={`w-8 h-8 inline-flex items-center justify-center transition-colors ${viewMode === "list" ? "bg-blue-50 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}
-                  title="List view"
-                ><ClipboardList className="w-4 h-4" /></button>
-                <button
-                  onClick={() => setViewMode("grid")}
-                  className={`w-8 h-8 inline-flex items-center justify-center transition-colors ${viewMode === "grid" ? "bg-blue-50 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}
-                  title="Grid view"
-                ><Building2 className="w-4 h-4" /></button>
-              </div>
-            </div>
-          </div>
-
-          {/* List */}
-          {loading ? (
-            <InventorySkeleton />
-          ) : filtered.length === 0 ? (
-            <EmptyState onAdd={() => setShowAdd(true)} total={rows.length} />
-          ) : (
-            <>
-              {/* Table view (tablet/desktop only when list mode) */}
-              <div className={`${viewMode === "list" ? "hidden md:block" : "hidden"} rounded-2xl border border-border bg-card shadow-sm overflow-x-auto`}>
-                <table className="w-full text-sm min-w-[760px]">
-                  <thead className="bg-muted/40 text-[11px] uppercase tracking-wide text-muted-foreground">
-                    <tr>
-                      <th className="text-left font-semibold px-4 py-2.5">Vehicle</th>
-                      <th className="text-left font-semibold px-3 py-2.5">Status</th>
-                      <th className="text-left font-semibold px-3 py-2.5">Readiness</th>
-                      <th className="text-left font-semibold px-3 py-2.5">Compliance</th>
-                      <th className="text-left font-semibold px-3 py-2.5">Advertised Price</th>
-                      <th className="text-left font-semibold px-3 py-2.5">Publishing</th>
-                      <th className="text-left font-semibold px-3 py-2.5">Updated</th>
-                      <th className="text-right font-semibold px-3 py-2.5">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {pageRows.map((r) => (
-                      <tr key={r.id} className="group hover:bg-muted/30 cursor-pointer transition-colors" onClick={() => navigate(`/vehicle-file/${r.id}`)}>
-                        <td className="px-4 py-2 align-middle">
-                          <div className="flex items-center gap-3">
-                            <Thumb r={r} />
-                            <div className="min-w-0 leading-tight">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-semibold text-foreground truncate">{r.ymm || "(needs decode)"}</span>
-                                {r.condition && <CondBadge condition={r.condition} />}
-                              </div>
-                              {r.trim && <p className="text-xs text-muted-foreground truncate mt-px">{r.trim}</p>}
-                              <p className="text-[11px] text-muted-foreground/90 font-mono truncate mt-0.5">
-                                Stock {r.stock_number ? `#${r.stock_number}` : "—"} • VIN …{(r.vin || "").slice(-6)}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 align-middle"><SimpleStatusPill status={r.status} /></td>
-                        <td className="px-3 py-2 align-middle">
-                          <ReadinessCell r={r} signal={signalFor(r)} pct={rowReadiness(r)} />
-                        </td>
-                        <td className="px-3 py-2 align-middle">
-                          <ComplianceCell ymm={r.ymm} row={r} />
-                        </td>
-                        <td className="px-3 py-2 align-middle">
-                          <PriceCell price={r.price} docFee={settings.doc_fee_amount} ap={byVin.get((r.vin || "").toUpperCase())} position={r.market_position} value={r.market_value} />
-                        </td>
-                        <td className="px-3 py-2 align-middle" onClick={(e) => e.stopPropagation()}>
-                          <PortalChip status={r.status} />
-                        </td>
-                        <td className="px-3 py-2 align-middle">{r.updated_at ? <UpdatedCell iso={r.updated_at} /> : <span className="text-xs text-muted-foreground">—</span>}</td>
-                        <td className="px-3 py-2 text-right align-middle" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex justify-end items-center gap-1">
-                            <div className="hidden md:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <HoverBtn title="Open vehicle" onClick={() => navigate(`/vehicle-file/${r.id}`)}><ExternalLink className="w-3.5 h-3.5" /></HoverBtn>
-                              <HoverBtn title="Generate sticker" onClick={() => navigate(`${r.condition === "new" ? "/new-car-sticker" : "/used-car-sticker"}?vehicleId=${r.id}`)}><Printer className="w-3.5 h-3.5" /></HoverBtn>
-                              {r.status === "published" && <HoverBtn title="View customer packet" onClick={() => window.open(`/v3/${r.slug}`, "_blank", "noopener")}><Eye className="w-3.5 h-3.5" /></HoverBtn>}
-                              <HoverBtn title="Quick recall check" onClick={() => quickRecall(r.vin)}><ShieldCheck className="w-3.5 h-3.5" /></HoverBtn>
-                            </div>
-                            <KebabMenu items={rowActions(r)} />
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Cards — always on mobile, and on desktop when Grid view is selected */}
-              <div className={`${viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5" : "md:hidden space-y-2.5"}`}>
-                {pageRows.map((r) => (
-                  <VehicleCard
-                    key={r.id}
-                    r={r}
-                    signal={signalFor(r)}
-                    readiness={rowReadiness(r)}
-                    onOpen={() => navigate(`/vehicle-file/${r.id}`)}
-                    onSticker={() => navigate(`${r.condition === "new" ? "/new-car-sticker" : "/used-car-sticker"}?vehicleId=${r.id}`)}
-                    onView={() => window.open(`/v3/${r.slug}`, "_blank", "noopener")}
-                    items={rowActions(r)}
-                  />
-                ))}
-              </div>
-
-              <Pagination page={safePage} pageCount={pageCount} total={filtered.length} pageSize={perPage} onPage={setPage} onPageSize={setPerPage} />
-            </>
-          )}
+          </InlineNote>
         </div>
+      </PageBody>
+    );
+  }
 
-        {/* Sidebar */}
-        <aside className="xl:w-[300px] shrink-0 space-y-4">
-          <div className="rounded-[20px] border border-[#EAECEF] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.04)] p-4">
-            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground mb-3">Quick Actions</h3>
-            <div className="space-y-2">
-              <QuickAction icon={Plus} label="Add Vehicle" onClick={() => setShowAdd(true)} />
-              <QuickAction icon={ScanLine} label="Scan VIN" onClick={openScan} />
-              <QuickAction icon={Printer} label="OEM Window Sticker" onClick={() => navigate("/window-sticker-studio")} />
-              <QuickAction icon={FileSignature} label="New Addendum" onClick={() => navigate("/addendum")} />
-              <QuickAction icon={ShieldCheck} label="Check Recalls" onClick={runRecallBatch} />
-              <QuickAction
-                icon={CircleDollarSign}
-                label="Check Market Prices"
-                onClick={runMarketBatch}
-                disabled
-                title={MARKET_BATCH_NOTICE}
-              />
-              <span id="market-batch-notice" className="sr-only">{MARKET_BATCH_NOTICE}</span>
-              {settings.feature_price_verification && <QuickAction icon={RefreshCw} label={scraping ? "Verifying…" : "Verify Prices"} onClick={runPriceScrape} />}
-              <QuickAction icon={Upload} label="CSV Import" onClick={() => setShowImport(true)} />
+  return (
+    <PageBody width="wide">
+      <PageHeader
+        title="Inventory"
+        description="All vehicles in your inventory with status, pricing and next steps."
+        actions={
+          <>
+            <DealershipSelector
+              access={group.access} stores={group.stores} selectedIds={group.selectedIds} primaryOnly={group.primaryOnly}
+              liveCounts={combinedView && !busy && !groupError ? countByStore(rows.map((r) => r.gv!.display)) : undefined}
+              loading={groupLoading} onSelect={group.select} onSelectAll={group.selectAll} onPrimaryOnly={group.selectPrimaryOnly}
+            />
+            <ActionsMenu items={moreActions} />
+            <Button variant="primary" onClick={() => setShowAdd(true)} title={primaryName ? `Adds to ${primaryName}` : undefined}><Plus className="w-4 h-4" /> Add vehicle</Button>
+          </>
+        }
+      />
+      <span id="market-batch-notice" className="sr-only">{MARKET_BATCH_NOTICE}</span>
+
+      <section className="flex flex-col gap-3" aria-label="Vehicles">
+        <LocalTabs tabs={conditionTabs} label="Condition" />
+        {spyAllowed && spyCaps && <AutospyPricingSwitch caps={spyCaps} active={spyView} />}
+        {spyView && spyCaps ? null : <>
+
+        {combinedView && !groupError && !groupLoading && (
+          <DealershipSummaryLine stores={group.stores} selectedIds={group.selectedIds} total={rows.length} />
+        )}
+        {!combinedView && accessNote && (
+          <p className="text-[13px] leading-[18px] text-adm-muted" data-testid="dealership-note">{accessNote}</p>
+        )}
+
+        {scopeNotice && !combinedView && (
+          <p className="text-[13px] leading-[18px] text-adm-muted" data-testid="inventory-scope">
+            Showing the primary dealership, {scopeNotice.primaryName}.{" "}
+            {scopeNotice.children > 0 && <>{scopeNotice.children} child {scopeNotice.children === 1 ? "store is" : "stores are"} kept separate{scopeNotice.childVehicles ? ` (${scopeNotice.childVehicles} vehicles)` : ""}. </>}
+            {scopeNotice.review > 0 && <>{scopeNotice.review} {scopeNotice.review === 1 ? "listing needs" : "listings need"} rooftop review. </>}
+            <Link to={STORE_INVENTORY_PATH} className="font-semibold text-adm-primary hover:underline">Inventory by store</Link>
+          </p>
+        )}
+
+        <MetricStrip
+          label="Inventory summary"
+          allBars
+          metrics={[
+            { label: "Active", value: busy || groupError ? null : counts.total, loading: busy, tone: "info" },
+            { label: "Checklist complete", value: busy || groupError ? null : counts.checklistComplete, loading: busy, tone: counts.checklistComplete > 0 ? "success" : "neutral" },
+            { label: "Needs attention", value: busy || groupError ? null : counts.needsAttention, loading: busy, tone: counts.needsAttention > 0 ? "warning" : "neutral" },
+            { label: "Published", value: busy || groupError ? null : counts.published, loading: busy, tone: "info" },
+          ]}
+        />
+
+        {(showFilters || status !== "all" || derived !== "all" || q) && (
+          <>
+            <p className="text-[12px] leading-[18px] text-adm-muted">
+              <button type="button" className="underline hover:text-adm-ink" onClick={runMarketBatch} disabled title={MARKET_BATCH_NOTICE} aria-describedby="market-batch-notice">
+                Average market position ${Math.abs(below).toLocaleString()} {below >= 0 ? "below" : "above"}
+              </button>
+            </p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="relative flex-1 min-w-[200px] max-w-md">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-5 h-5 text-adm-muted" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search inventory" placeholder="Search VIN, stock #, year, make, model, trim" className="w-full min-h-[36px] pl-9 pr-3 rounded-md border border-adm-border bg-adm-surface text-[14px]" />
+              </div>
+              <FilterSelect label="Filter by status" value={status} onChange={(v) => setStatus(v as StatusFilter)}
+                options={[
+                  { value: "all", label: "All statuses" }, { value: "draft", label: `Draft (${counts.draft})` }, { value: "published", label: `Published (${counts.published})` }, { value: "archived", label: "Archived" },
+                  ...(combinedView ? [{ value: "feed_only", label: `Feed only (${counts.feedOnly})` }, { value: "missing_from_feed", label: "Missing from feed" }, { value: "review", label: "Needs review" }] : []),
+                ]} />
+              <FilterSelect label="Filter by attention" value={derived} onChange={(v) => setDerived(v as DerivedFilter)}
+                options={[
+                  { value: "all", label: "All vehicles" },
+                  { value: "needs-sticker", label: `Needs sticker (${counts.needsSticker})` },
+                  { value: "missing-addendum", label: `Missing addendum (${counts.missingAddendum})` },
+                  { value: "price-verify", label: `Price verification (${counts.priceVerify})` },
+                  { value: "open-recalls", label: `Recall reported (${counts.openRecallVehicles})` },
+                  { value: "needs-attention", label: `Needs attention (${counts.needsAttention})` },
+                ]} />
+              <FilterSelect label="Sort vehicles" value={sortKey} onChange={(v) => setSortKey(v as SortKey)} className="min-w-[200px]"
+                options={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ value: k, label: `Sort: ${SORT_LABEL[k]}` }))} />
+              {(status !== "all" || condition !== "all" || derived !== "all" || q) && (
+                <Button size="sm" variant="ghost" onClick={() => { setStatus("all"); setCondition("all"); setDerived("all"); setQ(""); }}>Clear filters</Button>
+              )}
+              <div className="ml-auto inline-flex items-center rounded-md border border-adm-border bg-adm-surface overflow-hidden">
+                <button
+                  onClick={() => setViewMode("list")} aria-pressed={viewMode === "list"}
+                  className={`w-9 h-9 inline-flex items-center justify-center ${viewMode === "list" ? "bg-adm-selected text-adm-primary" : "text-adm-muted hover:bg-adm-workspace"}`}
+                  title="List view" aria-label="List view"
+                ><ClipboardList className="w-5 h-5" /></button>
+                <button
+                  onClick={() => setViewMode("grid")} aria-pressed={viewMode === "grid"}
+                  className={`w-9 h-9 inline-flex items-center justify-center ${viewMode === "grid" ? "bg-adm-selected text-adm-primary" : "text-adm-muted hover:bg-adm-workspace"}`}
+                  title="Grid view" aria-label="Grid view"
+                ><Building2 className="w-5 h-5" /></button>
+              </div>
             </div>
+          </>
+        )}
+
+        {picked.size > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[6px] border border-adm-border bg-adm-surface px-4 py-2 text-[14px]">
+            <span className="font-semibold text-adm-ink">{picked.size} selected</span>
+            {(settings as unknown as Record<string, unknown>)?.lot_addendums_pilot === true && (
+              <button type="button" className="font-semibold text-adm-primary hover:underline"
+                onClick={() => navigate(`/lot-addendums?review=${encodeURIComponent(rows.filter((r) => picked.has(r.id) && !r.gv?.feedOnly).map((r) => r.id).join(","))}`)}>
+                Review addendums
+              </button>
+            )}
+            <button type="button" className="font-semibold text-adm-primary hover:underline" onClick={exportPicked}>Export CSV</button>
+            <button type="button" className="text-adm-muted hover:underline" onClick={() => setPicked(new Set())}>Clear selection</button>
+            {rows.some((r) => picked.has(r.id) && r.gv?.feedOnly) && (
+              <span className="text-[13px] text-adm-muted">Includes feed-only vehicles: they can be exported, not published or edited.</span>
+            )}
           </div>
+        )}
 
-          <SideCard title="Inventory Insights">
-            <ul className="space-y-3">
-              <InsightStat icon={Car} value={counts.total} label="Total Vehicles" iconTone="blue" onClick={() => onHealthMetric("total")} />
-              <InsightStat icon={CheckCircle2} value={counts.vinDecoded} label="VIN Decoded" iconTone="emerald" badge={counts.total ? `${Math.round((counts.vinDecoded / counts.total) * 100)}%` : undefined} />
-              <InsightStat icon={Printer} value={counts.needsSticker} label="Missing Stickers" iconTone="amber" onClick={() => onHealthMetric("needs-sticker")} />
-              <InsightStat icon={FileText} value={counts.missingAddendum} label="Missing Addendums" iconTone="orange" onClick={() => onHealthMetric("missing-addendum")} />
-              <InsightStat icon={ShieldCheck} value={counts.openRecallVehicles} label="Open Recalls" iconTone="red" onClick={() => onHealthMetric("open-recalls")} />
-              <InsightStat icon={Tag} value={counts.priceVerify} label="Price Reviews" iconTone="violet" onClick={() => onHealthMetric("price-reviews")} />
-            </ul>
-            <div className="mt-4 pt-3 border-t border-border">
-              <button onClick={() => navigate("/admin?tab=analytics")} className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 transition-colors">View full insights →</button>
+        {/* List */}
+        {groupError ? (
+          <div data-testid="dealership-view-error">
+            <InlineNote tone="danger" title={groupFailureOf(groupError).title}>
+              <p>{groupFailureOf(groupError).detail} No vehicle has been moved, changed or removed.</p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Button variant="primary" onClick={() => { group.retry(); load(); }}>Retry</Button>
+                <Button onClick={group.selectPrimaryOnly}>Show primary dealership only</Button>
+              </div>
+            </InlineNote>
+          </div>
+        ) : busy ? (
+          <InventorySkeleton />
+        ) : filtered.length === 0 ? (
+          <EmptyState onAdd={() => setShowAdd(true)} total={rows.length} />
+        ) : (
+          <>
+            <div className={`${viewMode === "list" ? "hidden md:block" : "hidden"} rounded-[4px] border border-adm-border bg-adm-surface`}>
+              <WorkTable caption="Inventory vehicles" minWidth={combinedView ? 1060 : 900}>
+                <thead>
+                  <tr>
+                    <Th className="w-10">
+                      <input type="checkbox" aria-label="Select all vehicles on this page" className="h-4 w-4 accent-[#2457D6]"
+                        checked={pageRows.length > 0 && pageRows.every((x) => picked.has(x.id))}
+                        onChange={(e) => setPicked((prev) => { const n = new Set(prev); pageRows.forEach((x) => (e.target.checked ? n.add(x.id) : n.delete(x.id))); return n; })} />
+                    </Th>
+                    <Th>Vehicle</Th>
+                    {combinedView && <Th>Dealership</Th>}
+                    <Th>Stock / VIN</Th>
+                    <Th>Condition</Th>
+                    <Th>State</Th>
+                    <Th align="right">Price</Th>
+                    <Th>Next action</Th>
+                    <Th align="right"><span className="sr-only">Actions</span></Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageRows.map((r) => {
+                    const feedOnly = !!r.gv?.feedOnly;
+                    const sg = signalFor(r);
+                    const next = feedOnly ? "View feed details"
+                      : deriveRecallView(r).riskSignalled ? "Resolve recall"
+                      : r.status === "draft" ? "Publish listing"
+                      : !sg.hasAddendum ? "Create addendum"
+                      : sg.needsPriceVerify ? "Review price"
+                      : !sg.stickerDone ? "Generate sticker"
+                      : "Open vehicle";
+                    return (
+                      <tr key={r.id} className="h-14 group hover:bg-adm-workspace cursor-pointer" onClick={() => (feedOnly ? setDetailRow(r.gv!.display) : navigate(`/vehicle-file/${r.id}`))}>
+                        <Td className="w-10">
+                          <input type="checkbox" onClick={(e) => e.stopPropagation()} aria-label={`Select ${r.ymm || r.vin}`} className="h-4 w-4 accent-[#2457D6]" checked={picked.has(r.id)}
+                            onChange={(e) => setPicked((prev) => { const n = new Set(prev); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />
+                        </Td>
+                        <Td className="py-1.5 max-w-[280px]">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-14 shrink-0 overflow-hidden rounded-[4px] bg-adm-workspace">
+                              {r.hero_image_url ? <img src={r.hero_image_url} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
+                            </div>
+                            <span className="min-w-0 truncate font-semibold text-adm-ink">{r.ymm || (feedOnly ? "Not decoded in feed" : "Needs VIN decode")}</span>
+                          </div>
+                        </Td>
+                        {combinedView && <Td className="max-w-[200px]"><DealershipChip name={r.gv!.storeName} /></Td>}
+                        <Td className="font-mono text-[13px] text-adm-muted whitespace-nowrap">
+                          {r.stock_number || "Unknown"} / ...{(r.vin || "").slice(-6)}
+                        </Td>
+                        <Td className="capitalize">{r.condition ? (r.condition === "cpo" ? "CPO" : r.condition) : "Unknown"}</Td>
+                        <Td>{r.gv && (feedOnly || r.gv.status === "review") ? <DealershipStatusBadge status={r.gv.status} /> : <SimpleStatusPill status={r.status} />}</Td>
+                        <Td align="right" className="tabular-nums">{r.price != null ? `$${Number(r.price).toLocaleString("en-US")}` : <span className="text-adm-muted">Unknown</span>}</Td>
+                        <Td className="whitespace-nowrap"><span className="font-semibold text-adm-primary">{next}</span></Td>
+                        <Td align="right" className="py-2">
+                          <div className="flex justify-end items-center" onClick={(e) => e.stopPropagation()}>
+                            {feedOnly
+                              ? <Button size="sm" onClick={() => setDetailRow(r.gv!.display)} aria-label={`Feed details for ${r.ymm || r.vin}`}>Details</Button>
+                              : <KebabMenu items={rowActions(r)} />}
+                          </div>
+                        </Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </WorkTable>
             </div>
-          </SideCard>
-        </aside>
-      </div>
+
+            {/* Cards: always on mobile, and on desktop when Grid view is selected */}
+            <div className={`${viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5" : "md:hidden space-y-2.5"}`}>
+              {pageRows.map((r) => (
+                <VehicleCard
+                  key={r.id}
+                  r={r}
+                  storeLine={combinedView ? r.gv?.storeName : undefined}
+                  onDetails={r.gv?.feedOnly ? () => setDetailRow(r.gv!.display) : undefined}
+                  signal={signalFor(r)}
+                  readiness={rowReadiness(r)}
+                  onOpen={() => navigate(`/vehicle-file/${r.id}`)}
+                  onSticker={() => navigate(`${r.condition === "new" ? "/new-car-sticker" : "/used-car-sticker"}?vehicleId=${r.id}`)}
+                  onView={() => window.open(`/v3/${r.slug}`, "_blank", "noopener")}
+                  items={rowActions(r)}
+                />
+              ))}
+            </div>
+
+            <Pagination page={safePage} pageCount={pageCount} total={filtered.length} pageSize={perPage} onPage={setPage} onPageSize={setPerPage} />
+          </>
+        )}
+        </>}
+      </section>
+
+      <FeedVehicleSheet row={detailRow} onClose={() => setDetailRow(null)} />
 
       {/* Modals */}
       {showAdd && (
-        <AddVehicleModal tenantId={tenant?.id || null} userId={user?.id || null} onClose={() => setShowAdd(false)} onCreated={(id) => { setShowAdd(false); navigate(`/vehicle-file/${id}`); }} />
+        <AddVehicleModal tenantId={tenant?.id || null} userId={user?.id || null} owningStoreId={primaryStoreId} onClose={() => setShowAdd(false)} onCreated={(id) => { setShowAdd(false); navigate(`/vehicle-file/${id}`); }} />
       )}
       {showImport && (
-        <CsvImportModal tenantId={tenant?.id || null} userId={user?.id || null} onClose={() => setShowImport(false)} onImported={() => { setShowImport(false); load(); }} />
+        <CsvImportModal tenantId={tenant?.id || null} userId={user?.id || null} owningStoreId={primaryStoreId} onClose={() => setShowImport(false)} onImported={() => { setShowImport(false); load(); }} />
       )}
-    </div>
+    </PageBody>
   );
 };
 
@@ -844,83 +958,20 @@ const MiniRing = ({ pct, size = 40 }: { pct: number; size?: number }) => {
 // scroll never clips it).
 const ReadinessCell = ({ r, signal, pct }: { r: VehicleRow; signal: RowSignal; pct: number }) => {
   const checks = [
-    { label: "Vehicle created", short: "vehicle", ok: true },
-    { label: "VIN decoded", short: "VIN decode", ok: !!r.ymm },
-    { label: "Sticker generated", short: "sticker", ok: signal.stickerDone },
-    { label: "Addendum complete", short: "addendum", ok: signal.hasAddendum },
-    { label: "Price verified", short: "price", ok: !r.price || signal.priceVerified },
+    { label: "Vehicle created", ok: true },
+    { label: "VIN decoded", ok: !!r.ymm },
+    { label: "Sticker generated", ok: signal.stickerDone },
+    { label: "Addendum complete", ok: signal.hasAddendum },
+    { label: "Price verified", ok: !r.price || signal.priceVerified },
   ];
-  const missing = checks.filter((c) => !c.ok).length;
-  const label = pct >= 100 ? "Ready" : pct >= 80 ? "Almost Ready" : missing <= 1 ? "Missing Items" : "Several Missing";
-  const labelTone = pct >= 100 ? "text-emerald-700" : pct >= 80 ? "text-blue-700" : missing <= 1 ? "text-amber-700" : "text-red-600";
-  const title = `${pct}% readiness\n` + checks.map((c) => `${c.ok ? "✓" : "✗"} ${c.label}`).join("\n");
-  const shortLabel = pct >= 100 ? "Ready" : label;
+  const passed = checks.filter((c) => c.ok).length;
+  const tone: Tone = passed === checks.length ? "success" : passed >= 4 ? "info" : "warning";
+  const title = `${passed} of ${checks.length} checks pass\n` + checks.map((c) => `${c.ok ? "Pass" : "Open"}: ${c.label}`).join("\n");
   return (
-    <div className="flex items-center gap-2 cursor-help" title={title}>
-      <MiniRing pct={pct} />
-      <div className="min-w-0 leading-tight">
-        <p className={`text-xs font-semibold tracking-tight ${labelTone}`}>{shortLabel}</p>
-        {missing > 0 && <p className="text-[11px] font-semibold text-blue-600 mt-0.5">{missing} {missing === 1 ? "Task" : "Tasks"}</p>}
-      </div>
+    <div className="leading-tight cursor-help" title={title}>
+      <StatusText tone={tone}>{passed} of {checks.length} checks</StatusText>
+      <p className="mt-0.5 text-[12px] leading-[18px] text-adm-muted tabular-nums">{pct}% complete</p>
     </div>
-  );
-};
-
-// ── Sidebar primitives ─────────────────────────────────────────
-const SideCard = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="rounded-2xl border border-border bg-card shadow-sm p-4">
-    <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground mb-3">{title}</h3>
-    {children}
-  </div>
-);
-
-// Premium navigation pill — matches the reference Quick Actions card exactly:
-// 58px full-pill rows, a 40px soft-blue icon circle, 16px label, right chevron.
-const QuickAction = ({ icon: Icon, label, onClick, disabled, title }: {
-  icon: typeof Car; label: string; onClick: () => void; disabled?: boolean; title?: string;
-}) => (
-  <button
-    onClick={onClick}
-    disabled={disabled}
-    title={title}
-    aria-disabled={disabled ? true : undefined}
-    aria-describedby={disabled ? "market-batch-notice" : undefined}
-    className={`w-full flex items-center gap-2.5 pl-2 pr-3.5 h-[46px] rounded-full border border-[#E8EDF4] bg-[#F8FAFC] transition-all duration-200 text-left ${
-      disabled
-        ? "opacity-60 cursor-not-allowed"
-        : "hover:bg-white hover:border-blue-500 hover:shadow-sm"
-    }`}
-  >
-    <span className="w-8 h-8 rounded-full bg-[#EAF2FF] text-blue-600 flex items-center justify-center shrink-0">
-      <Icon className="w-4 h-4" strokeWidth={2} />
-    </span>
-    <span className="flex-1 text-sm font-semibold text-[#111827] truncate">{label}</span>
-    <ChevronRight className="w-4 h-4 text-[#6B7280] shrink-0" />
-  </button>
-);
-
-// Insight row for the rail — icon square + prominent number over a label,
-// with an optional right-aligned percentage badge.
-const InsightStat = ({ icon: Icon, value, label, iconTone, badge, onClick }: { icon: typeof Car; value: number | string; label: string; iconTone: "blue" | "emerald" | "amber" | "orange" | "red" | "violet"; badge?: string; onClick?: () => void }) => {
-  const ibg = {
-    blue: "bg-blue-600/10 text-blue-600",
-    emerald: "bg-emerald-100 text-emerald-600",
-    amber: "bg-amber-100 text-amber-600",
-    orange: "bg-orange-100 text-orange-600",
-    red: "bg-red-100 text-red-600",
-    violet: "bg-violet-100 text-violet-600",
-  }[iconTone];
-  return (
-    <li>
-      <button onClick={onClick} disabled={!onClick} className="w-full flex items-center gap-3 text-left disabled:cursor-default group/i">
-        <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${ibg}`}><Icon className="w-4 h-4" strokeWidth={2} /></span>
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-lg font-semibold tabular-nums leading-none text-foreground">{typeof value === "number" ? value.toLocaleString() : value}</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5 group-enabled/i:group-hover/i:text-foreground transition-colors">{label}</p>
-        </div>
-        {badge && <span className="text-[11px] font-bold text-emerald-600 shrink-0">{badge}</span>}
-      </button>
-    </li>
   );
 };
 
@@ -937,123 +988,23 @@ const Sparkline = ({ values }: { values: number[] }) => {
   );
 };
 
-// ── Executive KPI strip ────────────────────────────────────────
-const BigRing = ({ pct }: { pct: number }) => {
-  const tone = pct >= 80 ? "#10B981" : pct >= 50 ? "#2563EB" : pct >= 30 ? "#F59E0B" : "#EF4444";
-  const r = 17; const c = 2 * Math.PI * r;
-  return (
-    <div className="relative w-[88px] h-[88px] shrink-0">
-      <svg className="w-[88px] h-[88px] -rotate-90" viewBox="0 0 40 40">
-        <circle cx="20" cy="20" r={r} fill="none" stroke="currentColor" strokeWidth="4" className="text-muted" />
-        <circle cx="20" cy="20" r={r} fill="none" stroke={tone} strokeWidth="4" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (c * pct) / 100} />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[22px] font-bold tabular-nums text-foreground tracking-tight">{pct}%</span>
-    </div>
-  );
-};
-
-const ExecKpi = ({ label, value, sub, icon: Icon, tone, onClick, link }: { label: string; value: string | number; sub: string; icon: typeof Car; tone?: "emerald" | "amber" | "red" | "violet"; onClick: () => void; link?: string }) => {
-  const numCls =
-    tone === "emerald" ? "text-emerald-600" :
-    tone === "amber"   ? "text-amber-600" :
-    tone === "red"     ? "text-red-600" :
-    tone === "violet"  ? "text-violet-600" :
-                         "text-foreground";
-  const ibg =
-    tone === "emerald" ? "bg-emerald-50 text-emerald-600" :
-    tone === "amber"   ? "bg-amber-50 text-amber-600" :
-    tone === "red"     ? "bg-red-50 text-red-600" :
-    tone === "violet"  ? "bg-violet-50 text-violet-600" :
-                         "bg-muted text-muted-foreground";
-  return (
-    <button onClick={onClick} className="group/k shrink-0 min-w-[170px] lg:min-w-0 h-full text-left rounded-2xl border border-border bg-card shadow-sm p-4 hover:shadow-md hover:border-foreground/15 transition-all flex flex-col">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground leading-tight">{label}</p>
-        <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${ibg}`}><Icon className="w-3.5 h-3.5" strokeWidth={2} /></span>
-      </div>
-      <p className={`font-display text-[32px] font-bold tabular-nums leading-none mt-3 ${numCls}`}>{typeof value === "number" ? value.toLocaleString() : value}</p>
-      <p className="text-[11px] mt-2 text-muted-foreground truncate">{sub}</p>
-      {link && <p className="text-[11px] font-semibold text-blue-600 mt-auto pt-2 group-hover/k:underline">{link} →</p>}
-    </button>
-  );
-};
-
-interface KpiCounts {
-  health: number; avgReadiness: number; total: number; readyToPublish: number; newCount: number; usedCount: number;
-  published: number; needsAttention: number; openRecallVehicles: number; priceVerify: number; avgBelowMarket: number;
-}
-const ExecKpiStrip = ({ counts, onMetric, onMarket }: { counts: KpiCounts; onMetric: (k: string) => void; onMarket: () => void }) => {
-  const below = counts.avgBelowMarket;
-  const pct = counts.avgReadiness;
-  const ringTone = pct >= 80 ? "#10B981" : pct >= 50 ? "#2563EB" : pct >= 30 ? "#F59E0B" : "#EF4444";
-  const barTone = pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-blue-500" : pct >= 30 ? "bg-amber-500" : "bg-red-500";
-  const accentDot = pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-blue-500" : pct >= 30 ? "bg-amber-500" : "bg-red-500";
-  return (
-    <div className="grid gap-3 xl:grid-cols-[1.6fr_repeat(6,1fr)]">
-      {/* Premium readiness rectangle */}
-      <button
-        onClick={() => onMetric("ready")}
-        className="group/r text-left rounded-2xl border border-[#E6EAF2] bg-gradient-to-br from-white via-white to-[#F4F8FF] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_24px_-12px_rgba(37,99,235,0.18)] p-4 hover:shadow-[0_2px_4px_rgba(16,24,40,0.06),0_12px_28px_-12px_rgba(37,99,235,0.25)] hover:border-blue-200 transition-all flex flex-col h-full"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-            <span className={`h-1.5 w-1.5 rounded-full ${accentDot}`} />
-            Inventory Readiness
-          </p>
-          <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-blue-600/80">Live</span>
-        </div>
-        <div className="mt-3 flex items-center gap-4 flex-1">
-          <BigRing pct={pct} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-2">
-              <p className="font-display text-2xl font-bold text-foreground leading-none tabular-nums">{counts.readyToPublish}</p>
-              <p className="text-xs font-semibold text-muted-foreground">of {counts.total} ready to publish</p>
-            </div>
-            <div className="mt-2.5 h-1.5 w-full rounded-full bg-muted overflow-hidden">
-              <div className={`h-full rounded-full ${barTone} transition-all`} style={{ width: `${Math.max(2, pct)}%`, boxShadow: `0 0 8px ${ringTone}66` }} />
-            </div>
-          </div>
-        </div>
-        <p className="text-[11px] font-semibold text-blue-600 mt-auto pt-2 group-hover/r:underline">View readiness details →</p>
-      </button>
-      <ExecKpi label="Total Vehicles" value={counts.total} sub={`${counts.newCount} new • ${counts.usedCount} used`} icon={Car} onClick={() => onMetric("total")} link="View all vehicles" />
-      <ExecKpi label="Published" value={counts.published} sub="live on portal" icon={CheckCircle2} tone="emerald" onClick={() => onMetric("published")} link="View published" />
-      <ExecKpi label="Needs Attention" value={counts.needsAttention} sub="require action" icon={AlertCircle} tone="amber" onClick={() => onMetric("needs-attention")} link="View list" />
-      <ExecKpi label="Open Recalls" value={counts.openRecallVehicles} sub="vehicles" icon={ShieldAlert} tone={counts.openRecallVehicles ? "red" : "emerald"} onClick={() => onMetric("open-recalls")} link="View recalls" />
-      <ExecKpi label="Price Reviews" value={counts.priceVerify} sub="require review" icon={Tag} tone="violet" onClick={() => onMetric("price-reviews")} link="View price reviews" />
-      <ExecKpi label="Avg Market Position" value={`$${Math.abs(below).toLocaleString()}`} sub={below >= 0 ? "below market" : "above market"} icon={TrendingUp} tone={below >= 0 ? "emerald" : "amber"} onClick={onMarket} link="View market report" />
-    </div>
-  );
-};
-
-const Pill = ({ label, count, active, tone, onClick }: { label: string; count: number; active: boolean; tone?: "amber" | "red" | "emerald"; onClick: () => void }) => {
-  const activeCls = "bg-blue-600 text-white border-blue-600";
-  const idleCls = "bg-card text-foreground border-border hover:bg-muted";
-  const countTone = active ? "bg-white/20 text-white" : tone === "amber" ? "bg-amber-100 text-amber-700" : tone === "red" ? "bg-red-100 text-red-700" : tone === "emerald" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground";
-  return (
-    <button onClick={onClick} className={`h-8 pl-3 pr-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${active ? activeCls : idleCls}`}>
-      {label}
-      <span className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums ${countTone}`}>{count}</span>
-    </button>
-  );
-};
-
 // ── Mobile vehicle card ────────────────────────────────────────
 interface RowSignal { stickerDone: boolean; hasAddendum: boolean; priceVerified: boolean; needsPriceVerify: boolean; }
 
-const VehicleCard = ({ r, signal, readiness, onOpen, onSticker, onView, items }: { r: VehicleRow; signal: RowSignal; readiness: number; onOpen: () => void; onSticker: () => void; onView: () => void; items: KebabItem[] }) => {
+const VehicleCard = ({ r, signal, readiness, onOpen, onSticker, onView, items, storeLine, onDetails }: { r: VehicleRow; signal: RowSignal; readiness: number; onOpen: () => void; onSticker: () => void; onView: () => void; items: KebabItem[]; storeLine?: string; onDetails?: () => void }) => {
   const thumbTint = r.condition === "new" ? "from-blue-500/15 to-blue-600/5 text-blue-600" : r.condition === "cpo" ? "from-violet-500/15 to-violet-600/5 text-violet-600" : "from-slate-400/15 to-slate-500/5 text-muted-foreground";
   return (
-    <div onClick={onOpen} className="group rounded-2xl border border-border bg-card shadow-sm hover:shadow-md transition-all cursor-pointer p-3">
+    <div onClick={onDetails ?? onOpen} className="group rounded-2xl border border-border bg-card shadow-sm hover:shadow-md transition-all cursor-pointer p-3">
       <div className="flex items-start gap-3">
         <div className={`w-[110px] h-[74px] rounded-xl bg-gradient-to-br ${thumbTint} flex items-center justify-center shrink-0 overflow-hidden`}>
           {r.hero_image_url ? <img src={r.hero_image_url} alt={r.ymm || "vehicle"} loading="lazy" className="w-full h-full object-cover" /> : <Car className="w-7 h-7" strokeWidth={1.5} />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <h3 className="font-display font-semibold text-foreground truncate">{r.ymm || "(needs decode)"}</h3>
+            <h3 className="font-display font-semibold text-foreground truncate">{r.ymm || (onDetails ? "Not decoded in feed" : "(needs decode)")}</h3>
             {r.condition && <CondBadge condition={r.condition} />}
           </div>
+          {storeLine && <DealershipChip name={storeLine} className="mt-0.5 max-w-full" />}
           {r.trim && <p className="text-xs text-muted-foreground truncate">{r.trim}</p>}
           <div className="flex items-center gap-x-3 gap-y-0.5 flex-wrap text-[11px] text-muted-foreground mt-1">
             <span className="font-mono">{r.stock_number || "—"}</span>
@@ -1062,21 +1013,25 @@ const VehicleCard = ({ r, signal, readiness, onOpen, onSticker, onView, items }:
             <span className="font-semibold text-foreground">{r.price ? `$${r.price.toLocaleString()}` : "—"}</span>
           </div>
         </div>
-        <div className="flex flex-col items-center gap-0.5 shrink-0">
-          <MiniRing pct={readiness} size={60} />
-        </div>
+        {!onDetails && (
+          <div className="flex flex-col items-center gap-0.5 shrink-0">
+            <MiniRing pct={readiness} size={60} />
+          </div>
+        )}
       </div>
       <div className="flex items-center gap-1.5 mt-2.5 flex-wrap" onClick={(e) => e.stopPropagation()}>
-        <StatusPill status={r.status} signal={signal} />
-        <RecallChip row={r} />
-        {!signal.hasAddendum && <span className="text-[11px] font-semibold px-2 py-1 rounded-lg bg-red-100 text-red-700">Addendum Missing</span>}
+        {r.gv && (onDetails || r.gv.status === "review") ? <DealershipStatusBadge status={r.gv.status} /> : <StatusPill status={r.status} signal={signal} />}
+        {!onDetails && <RecallChip row={r} />}
+        {!onDetails && !signal.hasAddendum && <span className="text-[11px] font-semibold px-2 py-1 rounded-lg bg-red-100 text-red-700">Addendum Missing</span>}
         <div className="ml-auto flex items-center gap-1.5">
-          {r.status === "published" ? (
+          {onDetails ? (
+            <button onClick={onDetails} className="h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold hover:bg-muted">Details</button>
+          ) : r.status === "published" ? (
             <button onClick={onView} className="h-9 px-3 rounded-xl bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5"><Eye className="w-3.5 h-3.5" /> View</button>
           ) : (
             <button onClick={onSticker} className="h-9 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1.5"><Printer className="w-3.5 h-3.5" /> Sticker</button>
           )}
-          <KebabMenu items={items} />
+          {!onDetails && <KebabMenu items={items} />}
         </div>
       </div>
     </div>
@@ -1113,32 +1068,30 @@ const RecallChip = ({ row }: { row: RecallRowInput }) => {
   return <span className="inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Recall Pending</span>;
 };
 
-const PortalChip = ({ status }: { status: VehicleRow["status"] }) => {
-  const cfg = status === "published"
-    ? { dot: "bg-emerald-500", text: "text-emerald-700", label: "Live" }
-    : status === "archived"
-      ? { dot: "bg-slate-400", text: "text-muted-foreground", label: "Archived" }
-      : { dot: "bg-slate-300", text: "text-muted-foreground", label: "Not Live" };
+// Customer page column. The inventory row knows the listing's publish status
+// and its recall reading; it does not know what a given public surface serves.
+// So this says "Published" (the status) rather than "Live", and names a
+// reported recall beside it instead of leaving a bare green mark. Serving
+// policy itself is unchanged and enforced elsewhere.
+const PortalChip = ({ status, row }: { status: VehicleRow["status"]; row: RecallRowInput }) => {
+  const v = deriveRecallView(row);
+  if (status === "archived") return <StatusText tone="neutral">Archived</StatusText>;
+  if (status !== "published") return <StatusText tone="neutral">Not published</StatusText>;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${cfg.text}`}>
-      <span className={`w-2 h-2 rounded-full ${cfg.dot}`} />{cfg.label}
-    </span>
+    <div className="flex flex-col items-start gap-1">
+      <StatusText tone={v.riskSignalled ? "warning" : "success"}>Published</StatusText>
+      {v.riskSignalled && (
+        <span className="text-[12px] leading-[18px] text-adm-danger">{v.doNotDrive ? "Do-not-drive recall reported" : "Recall reported"}</span>
+      )}
+    </div>
   );
 };
 
 // Simple status pill — clean dot + label, no oval background.
-const SimpleStatusPill = ({ status }: { status: VehicleRow["status"] }) => {
-  const cfg = status === "published"
-    ? { dot: "bg-emerald-500", text: "text-emerald-700", label: "Published" }
-    : status === "archived"
-      ? { dot: "bg-slate-400", text: "text-muted-foreground", label: "Archived" }
-      : { dot: "bg-amber-500", text: "text-amber-700", label: "Draft" };
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${cfg.text}`}>
-      <span className={`w-2 h-2 rounded-full ${cfg.dot}`} />{cfg.label}
-    </span>
-  );
-};
+const SimpleStatusPill = ({ status }: { status: VehicleRow["status"] }) =>
+  status === "published" ? <StatusText tone="success">Published</StatusText>
+    : status === "archived" ? <StatusText tone="neutral">Archived</StatusText>
+    : <StatusText tone="warning">Draft</StatusText>;
 
 // Compliance cell — two status badges (VIN decode + recall), icon + label.
 const ComplianceBadge = ({ tone, icon: Icon, label }: { tone: "green" | "amber" | "red" | "muted"; icon: typeof CheckCircle2; label: string }) => {
@@ -1226,7 +1179,7 @@ const StatusPill = ({ status, signal }: { status: VehicleRow["status"]; signal?:
   );
 };
 
-interface KebabItem { label: string; icon: typeof Car; onClick: () => void; danger?: boolean; }
+interface KebabItem { label: string; icon: typeof Car; onClick: () => void; danger?: boolean; disabled?: boolean; title?: string; }
 
 const HoverBtn = ({ title, onClick, children }: { title: string; onClick: () => void; children: React.ReactNode }) => (
   <button title={title} onClick={onClick} className="w-7 h-7 rounded-lg border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center transition-colors">{children}</button>
@@ -1243,13 +1196,41 @@ const KebabMenu = ({ items }: { items: KebabItem[] }) => {
   }, [open]);
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((v) => !v)} aria-label="More actions" className="w-9 h-9 rounded-xl border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center transition-colors">
-        <MoreVertical className="w-4 h-4" />
+      <button onClick={() => setOpen((v) => !v)} aria-label="More actions" className="w-9 h-9 rounded-[6px] text-adm-muted hover:bg-adm-workspace hover:text-adm-ink inline-flex items-center justify-center transition-colors">
+        <MoreVertical className="w-5 h-5" />
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-1 w-52 rounded-xl border border-border bg-popover shadow-lg z-20 p-1">
           {items.map((it, i) => (
-            <button key={i} onClick={() => { setOpen(false); it.onClick(); }} className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-left transition-colors ${it.danger ? "text-red-600 hover:bg-red-50" : "text-foreground hover:bg-muted"}`}>
+            <button key={i} disabled={it.disabled} title={it.title} aria-describedby={it.disabled ? "market-batch-notice" : undefined} onClick={() => { setOpen(false); it.onClick(); }} className={`disabled:opacity-50 disabled:cursor-not-allowed w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-left transition-colors ${it.danger ? "text-red-600 hover:bg-red-50" : "text-foreground hover:bg-muted"}`}>
+              <it.icon className="w-4 h-4 shrink-0" />{it.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Header secondary actions, in one menu instead of a fixed side column.
+const ActionsMenu = ({ items }: { items: KebabItem[] }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [open]);
+  return (
+    <div className="relative" ref={ref}>
+      <Button aria-label="More actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="w-10 px-0">
+        <MoreHorizontal className="w-5 h-5" />
+      </Button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full mt-1 w-56 rounded-[6px] border border-adm-border bg-adm-surface z-20 p-1">
+          {items.map((it, i) => (
+            <button key={i} role="menuitem" disabled={it.disabled} title={it.title} aria-describedby={it.disabled ? "market-batch-notice" : undefined} onClick={() => { setOpen(false); it.onClick(); }} className="w-full min-h-[36px] flex items-center gap-2.5 px-2.5 rounded-[4px] text-[14px] text-left text-adm-ink hover:bg-adm-workspace disabled:opacity-50 disabled:cursor-not-allowed">
               <it.icon className="w-4 h-4 shrink-0" />{it.label}
             </button>
           ))}
@@ -1321,7 +1302,7 @@ const EmptyState = ({ onAdd, total }: { onAdd: () => void; total: number }) => (
   />
 );
 
-interface AddProps { tenantId: string | null; userId: string | null; onClose: () => void; onCreated: (id: string) => void }
+interface AddProps { tenantId: string | null; userId: string | null; owningStoreId: string | null; onClose: () => void; onCreated: (id: string) => void }
 
 const makeSlug = (seed: string) => {
   const clean = seed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 24);
@@ -1329,7 +1310,7 @@ const makeSlug = (seed: string) => {
   return `${clean || "veh"}-${rand}`;
 };
 
-const AddVehicleModal = ({ tenantId, userId, onClose, onCreated }: AddProps) => {
+const AddVehicleModal = ({ tenantId, userId, owningStoreId, onClose, onCreated }: AddProps) => {
   const { decode, decoding } = useVinDecode();
   const [vin, setVin] = useState("");
   const [stock, setStock] = useState("");
@@ -1363,6 +1344,8 @@ const AddVehicleModal = ({ tenantId, userId, onClose, onCreated }: AddProps) => 
       .from("vehicle_listings")
       .insert({
         store_id: tenantId, tenant_id: tenantId, vin: vin.trim().toUpperCase(), slug, ymm,
+        // Added from the primary dealership's inventory: the dealer attests the rooftop.
+        ...(owningStoreId ? { owning_store_id: owningStoreId } : {}),
         trim: decoded?.trim || null,
         mileage: mileage ? parseInt(mileage.replace(/[^0-9]/g, ""), 10) : null,
         condition, price: price ? parseFloat(price.replace(/[^0-9.]/g, "")) : null,
@@ -1426,9 +1409,9 @@ const AddVehicleModal = ({ tenantId, userId, onClose, onCreated }: AddProps) => 
   );
 };
 
-interface ImportProps { tenantId: string | null; userId: string | null; onClose: () => void; onImported: () => void }
+interface ImportProps { tenantId: string | null; userId: string | null; owningStoreId: string | null; onClose: () => void; onImported: () => void }
 
-const CsvImportModal = ({ tenantId, userId, onClose, onImported }: ImportProps) => {
+const CsvImportModal = ({ tenantId, userId, owningStoreId, onClose, onImported }: ImportProps) => {
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -1456,6 +1439,7 @@ const CsvImportModal = ({ tenantId, userId, onClose, onImported }: ImportProps) 
       const ymm = [year, make, model].filter(Boolean).join(" ");
       return {
         store_id: tenantId, tenant_id: tenantId, vin, slug: vin, ymm: ymm || null,
+        ...(owningStoreId ? { owning_store_id: owningStoreId } : {}),
         trim: idx.trim >= 0 ? cells[idx.trim] : null,
         mileage: idx.mileage >= 0 && cells[idx.mileage] ? parseInt(cells[idx.mileage].replace(/[^0-9]/g, ""), 10) : null,
         price: idx.price >= 0 && cells[idx.price] ? parseFloat(cells[idx.price].replace(/[^0-9.]/g, "")) : null,

@@ -74,24 +74,27 @@ export default {
           active: "hsl(var(--al-shell-active))",
           accent: "hsl(var(--al-shell-accent))",
         },
-        // Administration V2 surface tokens (reference design/tokens.json).
-        // Scoped to the Admin area by usage; never applied to customer pages.
+        // Administration surface tokens. Values live in src/index.css as
+        // --adm-* channels: the V2 values at :root (used across the dealer
+        // app) and the V3 values inside [data-admin-v3] (Administration only).
         adm: {
-          sidebar: "#142338",
-          workspace: "#F4F7FB",
-          surface: "#FFFFFF",
-          primary: "#2457D6",
-          "primary-hover": "#1D46AE",
-          ink: "#17263C",
-          muted: "#596A80",
-          border: "#D6DFEA",
-          selected: "#EAF0FF",
-          success: "#167347",
-          "success-bg": "#E8F5EE",
-          warning: "#946000",
-          "warning-bg": "#FFF4D8",
-          danger: "#B42318",
-          "danger-bg": "#FEECEC",
+          sidebar: "rgb(var(--adm-sidebar) / <alpha-value>)",
+          workspace: "rgb(var(--adm-workspace) / <alpha-value>)",
+          surface: "rgb(var(--adm-surface) / <alpha-value>)",
+          primary: "rgb(var(--adm-primary) / <alpha-value>)",
+          "primary-hover": "rgb(var(--adm-primary-hover) / <alpha-value>)",
+          ink: "rgb(var(--adm-ink) / <alpha-value>)",
+          muted: "rgb(var(--adm-muted) / <alpha-value>)",
+          border: "rgb(var(--adm-border) / <alpha-value>)",
+          divider: "rgb(var(--adm-divider) / <alpha-value>)",
+          preview: "rgb(var(--adm-preview) / <alpha-value>)",
+          selected: "rgb(var(--adm-selected) / <alpha-value>)",
+          success: "rgb(var(--adm-success) / <alpha-value>)",
+          "success-bg": "rgb(var(--adm-success-bg) / <alpha-value>)",
+          warning: "rgb(var(--adm-warning) / <alpha-value>)",
+          "warning-bg": "rgb(var(--adm-warning-bg) / <alpha-value>)",
+          danger: "rgb(var(--adm-danger) / <alpha-value>)",
+          "danger-bg": "rgb(var(--adm-danger-bg) / <alpha-value>)",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
@@ -105,12 +108,17 @@ export default {
         },
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        // Each step reads an --al-r-* override first. Only the dealer and
+        // platform surfaces set those (src/styles/national-product.css), so
+        // customer, public and printed pages keep the ladder below.
+        lg: "var(--al-r-lg, var(--radius))",
+        md: "var(--al-r-md, calc(var(--radius) - 2px))",
+        sm: "var(--al-r-sm, calc(var(--radius) - 4px))",
         // Wave 2 scale — Apple/Tesla radius ladder
-        "xl": "24px",
-        "hero": "28px",
+        "xl": "var(--al-r-xl, 24px)",
+        "2xl": "var(--al-r-2xl, 1rem)",
+        "3xl": "var(--al-r-3xl, 1.5rem)",
+        "hero": "var(--al-r-hero, 28px)",
       },
       transitionDuration: {
         press: "var(--al-motion-press)",

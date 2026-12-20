@@ -20,6 +20,10 @@ const score = (n: number | null, applicable = true): VehicleScoreResult => ({
   label: n == null ? null : n >= 90 ? "Outstanding" : n >= 80 ? "Excellent" : n >= 70 ? "Good" : n >= 55 ? "Fair" : "Caution",
   domains: [],
   applicable,
+  publication: !applicable ? "not_applicable" : n == null ? "insufficient_evidence" : "eligible",
+  assessedWeightPct: n == null ? 0 : 100,
+  missingDomains: [],
+  policyVersion: "public-score-policy-v1",
   reasons: [],
 });
 
@@ -170,6 +174,12 @@ describe("insufficient evidence", () => {
     expect(missing.state).toBe("NOT_ENOUGH_VERIFIED_INFORMATION");
   });
 
+  it("a provisional score below the public evidence minimum cannot carry a recommendation, however high", () => {
+    const r = buildBuyerRecommendation({ ...strong(), vehicleScore: { ...score(99), label: null, publication: "provisional", assessedWeightPct: 35, missingDomains: ["integrity", "condition"] } });
+    expect(r.state).toBe("NOT_ENOUGH_VERIFIED_INFORMATION");
+    expect(r.reasons[0]).toMatch(/provisional/);
+  });
+
   it("a score that is not applicable counts as no score", () => {
     expect(buildBuyerRecommendation({ ...strong(), vehicleScore: score(94, false) }).state).toBe("NOT_ENOUGH_VERIFIED_INFORMATION");
   });
@@ -262,5 +272,28 @@ describe("new vehicles", () => {
     expect(r.applicable).toBe(false);
     expect(r.state).toBe("NOT_ENOUGH_VERIFIED_INFORMATION");
     expect(r.hardGates).toEqual([]);
+  });
+});
+
+describe("a title review that is only missing evidence", () => {
+  const gapOnly = (): TitleOdometerSummary => ({
+    ...title("REVIEW_REQUIRED", "not_checked"),
+    reasons: ["report_missing_odometer", "odometer_no_readings"],
+  });
+
+  it("is not treated as an unresolved title brand", () => {
+    expect(evaluateHardGates({ ...strong(), titleOdometer: gapOnly() })).not.toContain("unresolved_title_brand");
+  });
+
+  it("caps like an unverified title rather than blocking", () => {
+    const r = buildBuyerRecommendation({ ...strong(), titleOdometer: gapOnly() });
+    const unverified = buildBuyerRecommendation({ ...strong(), titleOdometer: title("NOT_VERIFIED", "not_checked") });
+    expect(r.state).toBe(unverified.state);
+    expect(r.hardGates).toEqual([]);
+  });
+
+  it("a review with a substantive reason still gates", () => {
+    const t = { ...title("REVIEW_REQUIRED"), reasons: ["report_missing_odometer", "title_brand_unclear"] };
+    expect(evaluateHardGates({ ...strong(), titleOdometer: t })).toContain("unresolved_title_brand");
   });
 });

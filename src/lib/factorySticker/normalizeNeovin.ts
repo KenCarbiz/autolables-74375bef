@@ -9,7 +9,8 @@ import type {
 } from "./types.ts";
 import { vinNormalize } from "./validate.ts";
 import { buildEquipment, type RawOptionInput, type RawPackageInput, type RawStandardItem } from "./equipment.ts";
-import { derivePriceStatus, reconcileMsrp } from "./pricing.ts";
+import { REFERENCE_TOTAL_LABELS, comboComponentIndexes, derivePriceStatus, reconcileMsrp, type PricedComponent } from "./pricing.ts";
+import { originalWarrantyTerms } from "./warrantyTerms.ts";
 
 export class VinMismatchError extends Error {
   readonly listingVin: string;
@@ -72,11 +73,6 @@ const posNum = (v: unknown): number | undefined => {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 };
 
-const numAny = (v: unknown): number | undefined => {
-  const n = typeof v === "string" && v.trim() !== "" ? Number(v) : typeof v === "number" ? v : NaN;
-  return Number.isFinite(n) ? n : undefined;
-};
-
 // One parser, not two. This module used to carry its own copy that knew
 // five multi-word makes and no sub-brand remap, so the same ymm could
 // resolve to a different make here than in the renderer.
@@ -107,6 +103,7 @@ interface RawSheetItem {
   name?: unknown;
   msrp?: unknown;
   price?: unknown;
+  sale_price?: unknown;
   contents?: unknown;
   included?: unknown;
   price_status?: unknown;
@@ -114,17 +111,36 @@ interface RawSheetItem {
   oem_credit?: unknown;
   code?: unknown;
   description?: unknown;
+  verified?: unknown;
+  kind?: unknown;
+  provider_type?: unknown;
+  dealer_installed?: unknown;
+  dio?: unknown;
 }
 
+/** A price as supplied: "" / absent → undefined (unknown); "0" → 0; "-500" → -500. */
+const amountOf = (v: unknown): number | undefined => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : undefined;
+  if (typeof v !== "string") return undefined;
+  const s = v.replace(/[,$\s]/g, "");
+  return s && Number.isFinite(Number(s)) ? Number(s) : undefined;
+};
+
 const toPricedFields = (item: RawSheetItem) => {
-  const price = numAny(item.msrp ?? item.price);
+  const price = amountOf(item.msrp ?? item.price);
   return derivePriceStatus({
     price,
     explicitIncluded: item.included === true || String(item.price_status ?? "").toLowerCase() === "included",
     explicitNoCharge: item.no_charge === true || String(item.price_status ?? "").toLowerCase() === "no_charge",
-    oemCredit: item.oem_credit === true,
+    oemCredit: item.oem_credit === true || String(item.kind ?? "") === "credit",
   });
 };
+
+const isUnverified = (item: RawSheetItem): boolean => item.verified === false || item.verified === "false";
+const isDealerInstalled = (item: RawSheetItem): boolean => item.dealer_installed === true || item.dio === true;
+
+const objOf = (v: unknown): Record<string, unknown> | null =>
+  v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : null;
 
 export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData {
   const { listing, dealer, document } = input;
@@ -141,6 +157,14 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
   if (!ymm) throw new NeovinNormalizeError("listing.ymm is required to establish vehicle identity");
   const { year, make, model } = parseYmmStrict(ymm);
 
+  // Factory and mechanical facts belong to the decode; the inventory sync
+  // rewrites the top-level copies from its feed, so decoded_facts reads first.
+  const decoded = objOf(mc.decoded_facts);
+  const fact = (key: string): unknown => {
+    const d = decoded?.[key];
+    return d !== null && d !== undefined && String(d).trim() !== "" ? d : mc[key];
+  };
+
   const sheet = (mc.build_sheet && typeof mc.build_sheet === "object" ? mc.build_sheet : null) as
     | ({ packages?: unknown; options?: unknown; key_features?: unknown; standard?: unknown; generic?: unknown; source?: unknown } & Record<string, unknown>)
     | null;
@@ -151,11 +175,27 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
   const packages: RawPackageInput[] = [];
   const options: RawOptionInput[] = [];
   const standard: RawStandardItem[] = [];
+  // Listed for the MSRP audit, never printed as installed: options the decode
+  // did not verify on this VIN, and dealer-installed items.
+  const unverifiedItems: PricedComponent[] = [];
+  const dealerInstalledItems: PricedComponent[] = [];
+  const setAside = (raw: RawSheetItem, name: string): boolean => {
+    const bucket = isUnverified(raw) ? unverifiedItems : isDealerInstalled(raw) ? dealerInstalledItems : null;
+    if (!bucket) return false;
+    bucket.push({ name, ...(str(raw.code) ? { code: str(raw.code) } : {}), ...toPricedFields(raw) });
+    return true;
+  };
+  // buildEquipment re-cases names, so the side tables key on the bare letters and digits.
+  const itemKey = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const saleOf = new Map<string, number>();
+  const kindOf = new Map<string, string>();
 
   if (sheet) {
     for (const raw of (Array.isArray(sheet.packages) ? sheet.packages : []) as RawSheetItem[]) {
       const name = str(raw?.name);
-      if (!name) continue;
+      if (!name || setAside(raw, name)) continue;
+      const sale = amountOf(raw.sale_price);
+      if (sale !== undefined) saleOf.set(itemKey(name), sale);
       packages.push({
         ...(str(raw?.code) !== undefined ? { code: str(raw?.code) } : {}),
         name,
@@ -166,7 +206,11 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
     }
     for (const raw of (Array.isArray(sheet.options) ? sheet.options : []) as RawSheetItem[]) {
       const name = str(raw?.name);
-      if (!name) continue;
+      if (!name || setAside(raw, name)) continue;
+      const sale = amountOf(raw.sale_price);
+      if (sale !== undefined) saleOf.set(itemKey(name), sale);
+      const kind = str(raw.kind) ?? str(raw.provider_type);
+      if (kind) kindOf.set(itemKey(name), kind);
       options.push({
         ...(str(raw?.code) !== undefined ? { code: str(raw?.code) } : {}),
         name,
@@ -189,7 +233,11 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
     for (const name of nameList(listing.features)) standard.push({ name });
   }
 
-  const equipmentResult = buildEquipment({ standard, packages, options, make });
+  // A combined option and its listed parts are one charge (see comboComponentIndexes).
+  const comboIdx = comboComponentIndexes(options.map((o) => ({ name: o.name, msrp: typeof o.price === "number" ? o.price : null })));
+  const equipmentResult = buildEquipment({
+    standard, packages, options: comboIdx.size ? options.filter((_, i) => !comboIdx.has(i)) : options, make,
+  });
 
   // marketcheck-specs extracts Monroney pricing into `build_sheet.pricing`,
   // while this normalizer historically read only the top level of
@@ -199,6 +247,26 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
   const sheetPricing = (sheet?.pricing && typeof sheet.pricing === "object"
     ? sheet.pricing
     : {}) as Record<string, unknown>;
+
+  // The audit's other inputs: the canonical extraction where the sheet has
+  // one, else the legacy lifted copies. Each keeps the provider's own label.
+  const canonical = objOf(sheet?.canonical);
+  const cPricing = objOf(canonical?.pricing) ?? {};
+  const variants = objOf(cPricing.variants) ?? objOf(sheet?.msrp_variants) ?? objOf(mc.msrp_variants) ?? {};
+  const referenceTotals = Object.fromEntries(
+    REFERENCE_TOTAL_LABELS.flatMap((label) => (posNum(variants[label]) !== undefined ? [[label, posNum(variants[label])]] : [])),
+  ) as Record<string, number>;
+  const providerOptionsTotal = canonical && "installed_options_msrp" in cPricing
+    ? amountOf(cPricing.installed_options_msrp)
+    : amountOf(sheet?.installed_options_msrp ?? mc.installed_options_msrp);
+  const colors = objOf(sheet?.colors);
+  const completeness = objOf(canonical?.completeness) ?? {};
+  const recordSource = str(objOf(canonical?.coverage)?.record_source) ?? str(objOf(sheet?.taxonomy)?.record_source)
+    ?? str(objOf(mc.taxonomy)?.record_source);
+  const canonicalItems = (Array.isArray(canonical?.installed) ? canonical!.installed : []) as Array<Record<string, unknown>>;
+  const taxes = (objOf(cPricing.taxes) ?? {}) as Record<string, number>;
+  const guzzler = Object.entries(taxes).filter(([k, v]) => /guzzler/i.test(k) && Number(v) > 0)
+    .reduce((s, [, v]) => s + Number(v), 0);
 
   const pricing = reconcileMsrp({
     // `mc.msrp` is deliberately absent here. It is the feed's current
@@ -210,14 +278,35 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
     baseMsrp: posNum(mc.base_msrp ?? sheetPricing.base_msrp),
     destinationCharge: posNum(mc.delivery_charges ?? mc.destination_charge ?? sheetPricing.destination_charge),
     sourceReportedTotalMsrp: posNum(mc.total_msrp ?? mc.sticker_total_msrp ?? sheetPricing.total_msrp),
+    ...(guzzler > 0 ? { gasGuzzlerTax: guzzler } : {}),
     // A negative price can only have survived derivePriceStatus via an explicit
     // oem_credit flag, so re-flag it for the reconciler.
     packages: equipmentResult.packages.map((p) => ({
       name: p.name, price: p.price, priceStatus: p.priceStatus, oemCredit: (p.price ?? 0) < 0,
+      ...(p.code ? { code: p.code } : {}), contents: p.features,
+      ...(saleOf.has(itemKey(p.name)) ? { salePrice: saleOf.get(itemKey(p.name)) } : {}),
     })),
     options: equipmentResult.options.map((o) => ({
       name: o.name, price: o.price, priceStatus: o.priceStatus, oemCredit: (o.price ?? 0) < 0,
+      ...(o.code ? { code: o.code } : {}),
+      ...(saleOf.has(itemKey(o.name)) ? { salePrice: saleOf.get(itemKey(o.name)) } : {}),
+      ...(kindOf.has(itemKey(o.name)) ? { kind: kindOf.get(itemKey(o.name)) } : {}),
     })),
+    unverifiedItems,
+    dealerInstalledItems,
+    ...(providerOptionsTotal !== undefined ? { providerOptionsTotal } : {}),
+    referenceTotals,
+    ...(str(cPricing.msrp_label) ?? str(sheet?.msrp_label) ? { msrpLabel: str(cPricing.msrp_label) ?? str(sheet?.msrp_label) } : {}),
+    ...(amountOf(objOf(colors?.exterior)?.msrp) !== undefined ? { exteriorColorMsrp: amountOf(objOf(colors?.exterior)?.msrp) } : {}),
+    codesWithoutDetail: nameList(completeness.codes_without_detail),
+    conflictedItems: canonicalItems
+      .filter((i) => (Array.isArray(i.conflicts) ? i.conflicts as Array<{ field?: unknown }> : [])
+        .some((c) => ["msrp", "sale_price", "name", "verified", "provider_type"].includes(String(c.field))))
+      .map((i) => [str(i.code), str(i.name)].filter(Boolean).join(" ")),
+    recordPartial: objOf(canonical?.coverage)?.partial === true || /^partial/i.test(recordSource ?? ""),
+    recordCountry: str(canonical?.record_country) ?? null,
+    otherTaxes: Object.fromEntries(Object.entries(taxes).filter(([k]) => !/guzzler/i.test(k))),
+    discounts: (objOf(cPricing.discounts) ?? {}) as Record<string, number>,
   });
 
   let sourceClassification: SourceClassification;
@@ -234,9 +323,9 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
   }
   const verificationStatus: VerificationStatus = confidence === "HIGH" ? "AUTO_VERIFIED" : "REVIEW_REQUIRED";
 
-  const cityMpg = posNum(mc.city_mpg);
-  const highwayMpg = posNum(mc.highway_mpg);
-  const combinedMpg = posNum(mc.combined_mpg);
+  const cityMpg = posNum(fact("city_mpg"));
+  const highwayMpg = posNum(fact("highway_mpg"));
+  const combinedMpg = posNum(fact("combined_mpg"));
   const hasEpa = cityMpg !== undefined || highwayMpg !== undefined || combinedMpg !== undefined;
 
   const w = (listing.warranty_info ?? {}) as Record<string, unknown>;
@@ -248,6 +337,11 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
     emissions: str(w.emissions),
   };
   const hasWarranty = Object.values(warrantyFields).some((v) => v !== undefined);
+  // Without listing-level terms, the decode's original factory terms (from a
+  // VIN-specific sheet only) stand in; they are provider-sourced, so verified.
+  const decodedTerms = hasWarranty || sheetGeneric
+    ? null
+    : originalWarrantyTerms(sheet?.warranty ?? canonical?.warranty ?? mc.factory_warranty);
   const warranty: StickerWarranty | undefined = hasWarranty
     ? {
         ...(warrantyFields.basic !== undefined ? { basic: warrantyFields.basic } : {}),
@@ -257,7 +351,7 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
         ...(warrantyFields.emissions !== undefined ? { emissions: warrantyFields.emissions } : {}),
         sourceVerified: w.source_verified === true || w.verified === true,
       }
-    : undefined;
+    : decodedTerms ? { ...decodedTerms, sourceVerified: true } : undefined;
 
   const optional = <T>(key: string, value: T | undefined): Record<string, T> =>
     value === undefined ? ({} as Record<string, T>) : ({ [key]: value } as Record<string, T>);
@@ -270,17 +364,17 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
       model,
       ...optional("trim", str(listing.trim) ?? str(mc.trim)),
       ...optional("series", str(mc.series)),
-      ...optional("bodyStyle", str(mc.body_type)),
+      ...optional("bodyStyle", str(fact("body_type"))),
       ...optional("stockNumber", str(mc.stock_no)),
       condition: mapCondition(listing.condition),
       ...optional("exteriorColor", str(mc.exterior_color) ?? str(mc.base_ext_color)),
       ...optional("exteriorColorCode", str(mc.ext_color_code)),
       ...optional("interiorColor", str(mc.interior_color) ?? str(mc.base_int_color)),
       ...optional("interiorColorCode", str(mc.int_color_code)),
-      ...optional("engine", str(mc.engine)),
-      ...optional("transmission", str(mc.transmission)),
-      ...optional("drivetrain", str(mc.drivetrain)),
-      ...optional("fuelType", str(mc.fuel_type)),
+      ...optional("engine", str(fact("engine"))),
+      ...optional("transmission", str(fact("transmission"))),
+      ...optional("drivetrain", str(fact("drivetrain"))),
+      ...optional("fuelType", str(fact("fuel_type"))),
     },
     equipment: {
       standard: equipmentResult.standard,
@@ -298,6 +392,7 @@ export function normalizeNeovin(input: NormalizeNeovinInput): FactoryStickerData
       ...optional("sourceReportedTotalMsrp", pricing.sourceReportedTotalMsrp),
       ...optional("reconciliationDifference", pricing.reconciliationDifference),
       reconciliationStatus: pricing.reconciliationStatus,
+      ...optional("reconciliationReasons", pricing.reconciliationReasons),
     },
     regulatory: {
       epaStatus: hasEpa ? "VERIFIED" : "UNAVAILABLE",

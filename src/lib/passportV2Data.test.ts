@@ -67,12 +67,12 @@ describe("Demand & Velocity — skewed avg_dom governance", () => {
 
   it("still cites the average when it sits in a credible band", () => {
     const lines = demandEvidence({ dom: 17, avg_dom: 40 });
-    expect(lines.some((l) => l.includes("17 days listed vs a 40-day market average"))).toBe(true);
+    expect(lines.some((l) => l.includes("17 days listed vs a 40-day average for comparable listings"))).toBe(true);
   });
 
   it("boundary: an average exactly at the credibility ceiling is usable", () => {
     const lines = demandEvidence({ dom: 20, avg_dom: CREDIBLE_AVG_DOM_MAX });
-    expect(lines.some((l) => l.includes(`${CREDIBLE_AVG_DOM_MAX}-day market average`))).toBe(true);
+    expect(lines.some((l) => l.includes(`${CREDIBLE_AVG_DOM_MAX}-day average for comparable listings`))).toBe(true);
   });
 
   it("skewed average with a not-fresh listing yields no fabricated benchmark line", () => {
@@ -202,5 +202,30 @@ describe("Market verdict basis governance", () => {
     });
     const price = deriveRating(l, derivePassport(l)).factors.find((f) => f.key === "price");
     expect((price?.evidence ?? []).some((e) => e.includes("recently sold"))).toBe(false);
+  });
+});
+
+describe("EPA figures belong to this car", () => {
+  const lightning = { vehicleId: 44420, matchedOption: "2022 Ford F-150 Lightning 4WD — Auto (A1)", city: 76, highway: 61, combined: 68, fuelType: "Electricity", rangeMiles: 230 };
+  const car = (mc: Record<string, unknown>, epa: unknown, trim = "XLT") =>
+    ({ ymm: "2022 Ford F-150", trim, mc_attributes: mc, epa_economy: epa } as unknown as VehicleListing);
+
+  it("hides electric figures stored on a gas F-150", () => {
+    const d = derivePassport(car({ powertrain_type: "Combustion", engine: "2.7L V6", drivetrain: "4WD" }, lightning));
+    expect(d.epa).toBeNull();
+  });
+
+  it("hides electric figures when the decode is silent and the name does not say Lightning", () => {
+    expect(derivePassport(car({}, lightning, "Lariat")).epa).toBeNull();
+  });
+
+  it("keeps figures that agree with the car", () => {
+    const ok = { vehicleId: 44306, matchedOption: "2022 Ford F150 Pickup 4WD — Auto 10-spd, 6 cyl, 2.7 L, Turbo", city: 19, highway: 24, combined: 21, fuelType: "Regular" };
+    expect(derivePassport(car({ powertrain_type: "Combustion", engine: "2.7L V6", drivetrain: "4WD" }, ok)).epa?.combined).toBe(21);
+  });
+
+  it("hides figures that do not name the EPA vehicle record they came from", () => {
+    const untraceable = { matchedOption: "2022 Ford F150 Pickup 4WD — Auto 10-spd, 6 cyl, 2.7 L, Turbo", city: 19, highway: 24, combined: 21, fuelType: "Regular" };
+    expect(derivePassport(car({ powertrain_type: "Combustion", engine: "2.7L V6", drivetrain: "4WD" }, untraceable)).epa).toBeNull();
   });
 });

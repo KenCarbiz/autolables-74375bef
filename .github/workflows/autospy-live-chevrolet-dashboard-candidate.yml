@@ -1,0 +1,238 @@
+name: AutoSpy live Chevrolet dashboard candidate
+on:
+  push:
+    branches: [claude/autospy-main-reconciliation-20261213, claude/project-thread-t3w74y, autospy/live-chevrolet-dashboard, autospy/chevrolet-final-controls-20261213, autospy/chevrolet-morning-reports-20261213, autospy/chevrolet-notification-inbox-20261213, autospy/strategic-dealer-consolidated]
+permissions:
+  contents: read
+concurrency:
+  group: autospy-live-chevrolet-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  runtime-permission-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: scratch_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: scratch_only
+      TEST_DB: autospy_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Preflight, install twice, fixtures under runtime roles, rollback twice
+        run: bash scripts/test-autospy-runtime-boundary.sh
+      - name: Demo Studio backend contracts (campaigns, setup claims) install twice and certify
+        run: |
+          P="psql -X -q -v ON_ERROR_STOP=1 -d autospy_test"
+          $P -f supabase/proposed/autospy_studio_onboarding.sql
+          for f in autospy_studio_campaigns autospy_studio_setup_claims; do $P -f supabase/proposed/$f.sql; $P -f supabase/proposed/$f.sql; done
+          $P -f supabase/tests/autospy/studio_campaigns.sql 2>&1 | tee /tmp/campaigns.log
+          grep -q "ok studio campaigns" /tmp/campaigns.log
+          $P -f supabase/tests/autospy/studio_setup_claims.sql 2>&1 | tee /tmp/claims.log
+          grep -q "ok studio setup claims" /tmp/claims.log
+  authenticated-dashboard-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit
+      - run: bun run test src/lib/autospy/oemRuntime.test.ts
+      - run: bun run test src/lib/autospy/liveChevroletDashboardCandidate.test.ts src/lib/autospy/liveChevroletDashboardRequest.test.ts src/components/autospy/LiveChevroletDashboardCandidate.test.tsx src/lib/autospy/liveInventoryEvidenceBridge.test.ts src/lib/autospy/inventoryPositionReportV2.test.ts src/lib/autospy/strategicPriceOptimizerV2.test.ts src/lib/autospy/inventoryPortfolioStrategyV2.test.ts src/components/autospyDealer/ChevroletDailyPositionPanel.test.tsx src/lib/autospy/collectionInvocationV2.test.ts src/lib/autospy/scopedCollectionV2.test.ts src/lib/factorySticker/edgeLibSync.test.ts src/lib/autospy/edgeMirror.test.ts
+      - run: bun run test src/lib/autospy/morningReportPublicationV2.test.ts src/lib/autospy/morningReportsV2.test.ts src/components/autospy/MorningReportsV2.test.tsx supabase/tests/edgeShared/functionAuth.test.ts
+      - run: bun run test src/lib/autospy/morningNotificationsV2.test.ts src/lib/autospy/morningNotificationsV2Release.test.ts src/components/autospy/MorningNotificationsV2.test.tsx src/pages/autospy/AutospyMorningNotificationsV2.test.tsx src/pages/autospy/AutospyMorningReportsV2.test.tsx
+      - run: bun run build
+  live-entrypoint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check --no-lock supabase/functions/autospy/index.ts
+      - run: deno check --no-lock supabase/functions/autospy-live-chevrolet/index.ts
+      - run: deno check --no-lock supabase/functions/autospy-jobs/index.ts
+      - run: deno check --no-lock supabase/functions/autospy-morning-reports/index.ts
+      - run: deno check --no-lock supabase/functions/autospy-morning-notifications/index.ts
+  inbox-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/autospy-inbox-browser" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/autospy-inbox-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify actual inbox and direct report components in Chromium
+        env:
+          NODE_PATH: ${{ runner.temp }}/autospy-inbox-browser/node_modules
+        run: node scripts/autospy-inbox-browser.mjs "$RUNNER_TEMP/autospy-inbox-captures"
+      - name: Retain synthetic inbox browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autospy-inbox-captures-${{ github.sha }}
+          path: ${{ runner.temp }}/autospy-inbox-captures
+          if-no-files-found: warn
+          retention-days: 7
+  collector-to-authenticated-report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: scratch_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: scratch_only
+      TEST_DB: autospy_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: bash scripts/test-autospy-sql.sh
+      - name: Apply and replay proposed read bridge and lease in scratch only
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_accountability/foundation.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_accountability/ledger_foundation.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_accountability_authority.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_oem_runtime_certification.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_oem_runtime_certification.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_inventory_bridge.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_dashboard_lease.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_inventory_bridge.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_dashboard_lease.sql
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Apply proposed syndication economics (contract rate, verified rooftop ids, page ledger) in scratch only
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_economics/fixture_owner_evidence.sql
+      - name: Certify scoped collection, inventory projection and response authorization
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/combined_live_chevrolet_fixture.ts
+      - name: Apply and replay proposed first-baseline advancement in scratch only
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+      - name: Certify pending onboarding, subsequent fresh evidence and scoped rollback
+        id: baseline-contract
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/pending_baseline_fixture.ts
+      # These three suites share the certified foundation but are independent.
+      # Keep each failure fatal while collecting the other suites' evidence.
+      - name: Apply and replay proposed own-price receipt admission in scratch only
+        id: price-proposal
+        if: ${{ !cancelled() && steps.baseline-contract.outcome == 'success' }}
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_own_price_receipt_admission.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_own_price_receipt_admission.sql
+      - name: Certify source receipts, observation time, supersession and refusal
+        if: ${{ !cancelled() && steps.price-proposal.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy/own_price_receipt_admission.sql
+      - name: Apply and replay proposed employee-grant lifecycle in scratch only
+        id: grant-proposal
+        if: ${{ !cancelled() && steps.baseline-contract.outcome == 'success' }}
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_management_grant_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_management_grant_lifecycle.sql
+      - name: Certify permanent grant invalidation, history and concurrent commands
+        if: ${{ !cancelled() && steps.grant-proposal.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_accountability/management_grant_lifecycle.sql
+      - name: Certify nightly controls with synthetic cron, HTTP queue and Vault
+        if: ${{ !cancelled() && steps.baseline-contract.outcome == 'success' }}
+        run: bash scripts/test-autospy-nightly-candidate.sh
+      - name: Apply and replay proposed V2 morning reports in scratch only
+        id: morning-proposal
+        if: ${{ !cancelled() && steps.price-proposal.outcome == 'success' && steps.grant-proposal.outcome == 'success' }}
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_morning_reports_v2.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_morning_reports_v2.sql
+      - name: Seed isolated real morning publication fixture
+        id: morning-scene
+        if: ${{ !cancelled() && steps.morning-proposal.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_morning/fixture_setup.sql
+      - name: Certify publication history, authority, retention and held intents
+        if: ${{ !cancelled() && steps.morning-scene.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_morning/morning_contract.sql
+      - name: Certify actual concurrent publication and policy commands
+        if: ${{ !cancelled() && steps.morning-scene.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_morning/concurrency.sql
+      - name: Certify actual SQL publication through TypeScript read and lease adapters
+        if: ${{ !cancelled() && steps.morning-scene.outcome == 'success' }}
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy_morning/adapter_fixture.ts
+      - name: Apply and replay proposed V2 in-app inbox in scratch only
+        id: inbox-proposal
+        if: ${{ !cancelled() && steps.morning-proposal.outcome == 'success' }}
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_morning_inbox_v2.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_morning_inbox_v2.sql
+      - name: Seed isolated due notification with prior explicit delivery control
+        id: inbox-scene
+        if: ${{ !cancelled() && steps.inbox-proposal.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_inbox/fixture_setup.sql
+      - name: Certify recipient binding, due windows, seen history and delivery stops
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_inbox/morning_inbox.sql
+      - name: Certify concurrent acknowledgements and delivery revisions
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_inbox/concurrency.sql
+      - name: Certify actual SQL inbox and acknowledgement through TypeScript adapters
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy_inbox/adapter_fixture.ts
+      - name: Certify OEM runtime boundary (INFINITI needs its own certification; Chevrolet unchanged)
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/oem_runtime_infiniti_fixture.ts
+      - name: Install scratch feed stand-in and the existing-dealer readiness read twice
+        id: readiness-install
+        if: ${{ !cancelled() && steps.inbox-scene.outcome == 'success' }}
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy/existing_dealer_feed_stub.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_existing_dealer_readiness_read.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_existing_dealer_readiness_read.sql
+      - name: Certify existing-dealer readiness read (exact store, real records, nothing invented)
+        if: ${{ !cancelled() && steps.readiness-install.outcome == 'success' }}
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/existing_dealer_readiness_fixture.ts

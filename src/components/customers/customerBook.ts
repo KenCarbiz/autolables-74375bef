@@ -145,6 +145,7 @@ export interface ListingRow {
   ymm: string | null;
   slug: string | null;
   stock_number?: string | null;
+  hero_image_url?: string | null;
 }
 
 export interface AgentRow {
@@ -177,6 +178,7 @@ export interface VehicleOfInterest {
   stock: string | null;
   listingId: string | null;
   slug: string | null;
+  photo?: string | null;
   sources: string[];
 }
 
@@ -209,6 +211,10 @@ export interface DealEntry {
   customerName: string | null;
   customerId: string | null;
   amount: number | null;
+  sellingPrice: number | null;
+  customerEmail: string | null;
+  customerSignedAt: string | null;
+  employeeSignedAt: string | null;
   state: DealState;
   stateLabel: string;
   stateDetail: string;
@@ -611,6 +617,10 @@ export function buildCustomerBook(input: CustomerBookInput): CustomerBook {
       customerName: norm(d.customer_name) || null,
       customerId: identityKey(d.customer_email, d.customer_name, d.vehicle_vin),
       amount: typeof d.total_with_optional === "number" ? d.total_with_optional : d.selling_price,
+      sellingPrice: d.selling_price,
+      customerEmail: norm(d.customer_email) || null,
+      customerSignedAt: d.customer_signed_at,
+      employeeSignedAt: d.employee_signed_at,
       state,
       stateLabel: label,
       stateDetail: detail,
@@ -779,6 +789,7 @@ function finishCustomer(
       stock: stock || listing?.stock_number || null,
       listingId: listing?.id || null,
       slug: listing?.slug || vin,
+      photo: listing?.hero_image_url || null,
       sources: [source],
     });
   };

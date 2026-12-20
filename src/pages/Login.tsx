@@ -4,8 +4,10 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import Seo from "@/components/Seo";
+import { LEGAL_LINKS, LEGAL_CONTACTS } from "@/components/legal/legalLinks";
 import "@/styles/login.css";
 import LoginHero from "@/components/login/LoginHero";
+import { safeNext } from "@/lib/auth/loginRedirect";
 import {
   IconEmail,
   IconLock,
@@ -17,7 +19,7 @@ import {
   IconSpinner,
 } from "@/components/login/LoginIcons";
 
-const SUPPORT_EMAIL = "hello@autolabels.io";
+const SUPPORT_EMAIL = LEGAL_CONTACTS.support;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Client-side throttle. The Supabase auth endpoint has its own rate
@@ -26,13 +28,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // forcing from a single tab.
 const MAX_ATTEMPTS = 5;
 const COOLDOWN_MS = 30_000;
-
-const safeNext = (raw: string | null): string => {
-  // Only allow same-origin paths; otherwise default to /dashboard.
-  if (!raw) return "/dashboard";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
-  return raw;
-};
 
 type AuthErrorKind = "credentials" | "ratelimit" | "network";
 
@@ -78,9 +73,7 @@ const Login = () => {
     (location.state as { expired?: boolean } | null)?.expired === true;
   // Admins default to /admin, dealers to /dashboard. Same-origin
   // ?next= overrides.
-  const resolveNext = () =>
-    explicitNext ? safeNext(explicitNext) : isAdmin ? "/admin" : "/dashboard";
-  const nextPath = resolveNext();
+  const nextPath = safeNext(explicitNext, isAdmin ? "/admin" : "/dashboard");
 
   const [email, setEmail] = useState(invitedEmail);
   const [password, setPassword] = useState("");
@@ -208,9 +201,9 @@ const Login = () => {
 
       <div className="login-auth">
         <p className="login-auth-eyebrow">
-          Trusted by dealerships
+          Dealer sign-in
           <br />
-          Nationwide
+          AutoLabels
         </p>
 
         <form ref={formRef} onSubmit={handleSubmit} noValidate className="login-card">
@@ -394,7 +387,7 @@ const Login = () => {
               <div className="login-secure">
                 <span className="login-secure-inner">
                   <IconLock />
-                  Secure dealership access
+                  Dealer sign-in only
                 </span>
               </div>
               <p className="login-access">
@@ -412,10 +405,9 @@ const Login = () => {
 
         <div className="login-auth-footer">
           <nav className="login-legal" aria-label="Legal">
-            <Link to="/privacy">Privacy</Link>
-            <span className="login-legal-sep" aria-hidden="true">|</span>
-            <Link to="/terms">Terms</Link>
-            <span className="login-legal-sep" aria-hidden="true">|</span>
+            {LEGAL_LINKS.map((l) => (
+              <Link key={l.path} to={l.path}>{l.label}</Link>
+            ))}
             <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("AutoLabels support")}`}>
               Support
             </a>

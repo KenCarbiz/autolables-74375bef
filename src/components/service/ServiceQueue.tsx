@@ -7,7 +7,6 @@ import { useTenant } from "@/contexts/TenantContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { hasDealerCapability } from "@/lib/permissions/dealerRoleCapabilities";
-import { useVinScan } from "@/contexts/VinScanContext";
 import { useDealerSettings } from "@/contexts/DealerSettingsContext";
 import { deriveServiceStatus } from "@/lib/service/serviceStatus";
 import { deriveServicePriority, compareServicePriority, type ServicePriority } from "@/lib/service/priority";
@@ -20,9 +19,10 @@ import {
 } from "@/components/command/CommandPrimitives";
 import {
   ClipboardList, ShieldCheck, AlertTriangle, CheckCircle2, Clock, XCircle,
-  Search, QrCode, ChevronRight, CircleDot, Circle, Wrench, ArrowUp, ArrowDown, Minus, FileText, X,
+  Search, ChevronRight, CircleDot, Circle, Wrench, ArrowUp, ArrowDown, Minus, FileText, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MetricStrip, FilterSelect, StatusText, Th, Td, WorkTable, type Tone } from "@/components/product";
 
 // ──────────────────────────────────────────────────────────────
 // Service Desk queue — "Vehicles Requiring Service Action" (desktop comp).
@@ -67,6 +67,7 @@ interface Row {
   ageHours: number;
   openFailures: number;
   readySince: string | null;
+  roNumber: string | null;
 }
 
 const isToday = (iso?: string | null) => {
@@ -108,29 +109,28 @@ const TABS: { key: string; label: string }[] = [
   { key: "done", label: "Completed" },
 ];
 
-const GR_CHIP: Record<Row["grState"], { label: string; cls: string; Icon: typeof Circle }> = {
-  not_started: { label: "Not started", cls: "text-muted-foreground", Icon: Circle },
-  in_progress: { label: "In progress", cls: "text-blue-600", Icon: CircleDot },
-  complete: { label: "Work complete", cls: "text-emerald-600", Icon: CheckCircle2 },
-  failed: { label: "Failed items", cls: "text-red-600", Icon: XCircle },
+const GR_CHIP: Record<Row["grState"], { label: string; cls: string; tone: Tone; Icon: typeof Circle }> = {
+  not_started: { label: "Not started", cls: "text-adm-muted", tone: "neutral", Icon: Circle },
+  in_progress: { label: "In progress", cls: "text-adm-primary", tone: "info", Icon: CircleDot },
+  complete: { label: "Work complete", cls: "text-adm-success", tone: "success", Icon: CheckCircle2 },
+  failed: { label: "Failed items", cls: "text-adm-danger", tone: "danger", Icon: XCircle },
 };
-const K208_CHIP: Record<Row["k208State"], { label: string; cls: string; Icon: typeof Circle }> = {
-  waiting: { label: "Waiting", cls: "text-muted-foreground", Icon: Clock },
-  ready: { label: "Ready to certify", cls: "text-blue-600", Icon: Clock },
-  blocked: { label: "Blocked", cls: "text-red-600", Icon: AlertTriangle },
-  executed: { label: "Executed", cls: "text-emerald-600", Icon: CheckCircle2 },
+const K208_CHIP: Record<Row["k208State"], { label: string; cls: string; tone: Tone; Icon: typeof Circle }> = {
+  waiting: { label: "Waiting", cls: "text-adm-muted", tone: "neutral", Icon: Clock },
+  ready: { label: "Ready to certify", cls: "text-adm-primary", tone: "info", Icon: Clock },
+  blocked: { label: "Blocked", cls: "text-adm-danger", tone: "danger", Icon: AlertTriangle },
+  executed: { label: "Executed", cls: "text-adm-success", tone: "success", Icon: CheckCircle2 },
   // "superseded" is deliberately unbuilt: nothing in this repo writes it yet.
-  voided: { label: "Voided", cls: "text-muted-foreground", Icon: XCircle },
+  voided: { label: "Voided", cls: "text-adm-muted", tone: "neutral", Icon: XCircle },
 };
 
 const PRIORITY_ICON = { High: ArrowUp, Medium: Minus, Low: ArrowDown } as const;
-const PRIORITY_CLS = { High: "text-red-600", Medium: "text-amber-600", Low: "text-muted-foreground" } as const;
+const PRIORITY_CLS = { High: "text-adm-danger", Medium: "text-adm-warning", Low: "text-adm-muted" } as const;
 
-export default function ServiceQueue({ mode = "desk" }: { mode?: "my_work" | "desk" }) {
+export default function ServiceQueue({ mode = "desk", onCounts }: { mode?: "my_work" | "desk"; onCounts?: (c: { mine: number; desk: number }) => void }) {
   const { tenant } = useTenant();
   const { user, isAdmin } = useAuth();
   const { member } = useEntitlements();
-  const { openScan } = useVinScan();
   const { settings } = useDealerSettings();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
@@ -163,7 +163,7 @@ export default function ServiceQueue({ mode = "desk" }: { mode?: "my_work" | "de
       const vins = vs.map((v) => v.vin).filter(Boolean);
       const empty = Promise.resolve({ data: [] });
       const [grRes, siRes, srRes, failRes, clrRes, memRes, vfRes] = await Promise.all([
-        vins.length ? sb().from("get_ready_records").select("vin, status, items, get_ready_complete_date, delivery_target").eq("tenant_id", tenant.id).in("vin", vins) : empty,
+        vins.length ? sb().from("get_ready_records").select("vin, status, items, get_ready_complete_date, delivery_target, ro_number").eq("tenant_id", tenant.id).in("vin", vins) : empty,
         // `id` is load-bearing: failure counts are scoped by inspection_id
         // against the newest signed row — without it every failure is skipped.
         vins.length ? sb().from("safety_inspections").select("id, vin, status, result, inspection_state, assigned_to, licensee_certified_at, signed_at, created_at").eq("tenant_id", tenant.id).in("vin", vins).order("created_at", { ascending: false }) : empty,
@@ -309,6 +309,7 @@ export default function ServiceQueue({ mode = "desk" }: { mode?: "my_work" | "de
           grState: s.grState, k208State: s.k208State, inspectionState,
           delivery: s.blocked ? "Delivery blocked" : s.cleared ? "Cleared" : v.status === "published" ? "In stock" : "Draft",
           deliveryTarget: (gr?.delivery_target as string) || null,
+          roNumber: (gr?.ro_number as string) || null,
           clearanceState: clr?.state ?? null,
           clearanceReasons: clr?.reason_codes ?? [],
           next: { label: s.nextLabel, tone: s.nextTone },
@@ -405,271 +406,186 @@ export default function ServiceQueue({ mode = "desk" }: { mode?: "my_work" | "de
     });
   }, [rows, tab, q, techFilter, urgencyFilter]);
 
+  useEffect(() => {
+    if (!onCounts || loading) return;
+    const live = (r: Row) => !r.cleared && r.k208State !== "executed";
+    const mine = rows.filter((r) => (live(r) && r.assignedTo === uid && r.k208State !== "voided") || (r.assignedTo === uid && r.k208State === "voided") || (live(r) && !r.assignedTo && r.k208State === "waiting")).length;
+    onCounts({ mine, desk: rows.filter(live).length });
+  }, [rows, uid, loading, onCounts]);
+
   if (loading) return <div className="space-y-4"><LoadingCard rows={2} /><LoadingCard rows={6} /></div>;
   if (loadError) {
     return <ErrorCard message="We could not load the Service Desk. Your existing inspection work has not been changed." detail={loadError} onRetry={() => void load()} />;
   }
 
-  // My Service Work: the technician's default. Five queues, tablet-sized
-  // cards, one context-aware action each — never the 300-row backlog.
-  if (mode === "my_work") {
-    const active = (r: Row) => !r.cleared && r.k208State !== "executed";
-    const term = q.trim().toLowerCase();
-    const match = (r: Row) => !term || `${r.ymm} ${r.vin} ${r.stock}`.toLowerCase().includes(term);
-    const inLoop = (r: Row) => r.requestStatus != null;
-    const inProgressMine = rows.filter((r) => match(r) && active(r) && !inLoop(r) && r.assignedTo === uid && r.inspectionState === "in_progress");
-    const assignedMine = rows.filter((r) => match(r) && active(r) && !inLoop(r) && r.assignedTo === uid && r.k208State !== "voided" && r.inspectionState !== "in_progress");
-    const returnedMine = rows.filter((r) => match(r) && r.assignedTo === uid && r.k208State === "voided");
-    const unassigned = rows.filter((r) => match(r) && active(r) && !r.assignedTo && r.k208State === "waiting");
-    const doneTodayMine = rows.filter((r) => match(r) && r.completedToday && r.assignedTo === uid);
-    const waitingManagerMine = rows.filter((r) => match(r) && r.assignedTo === uid && r.requestStatus === "pending");
-    const clarifyMine = rows.filter((r) => match(r) && r.assignedTo === uid && r.requestStatus === "clarify");
-    const authorizedMine = rows.filter((r) => match(r) && !r.cleared && r.assignedTo === uid && r.requestStatus === "approved");
-    const sections: { title: string; hint: string; items: Row[] }[] = [
-      { title: "Assigned to me", hint: "Vehicles waiting on you to start", items: assignedMine },
-      { title: "In progress", hint: "Inspections you have started", items: inProgressMine },
-      { title: "Waiting for manager", hint: "Your authorization requests awaiting a decision", items: waitingManagerMine },
-      { title: "Authorized work", hint: "Approved repairs to complete and verify", items: authorizedMine },
-      { title: "Returned for clarification", hint: "The manager needs more information from you", items: clarifyMine },
-      { title: "Returned to me", hint: "Voided inspections that must be corrected", items: returnedMine },
-      { title: "Unassigned & available", hint: "No technician yet — first to start takes it", items: unassigned },
-      { title: "Completed today", hint: "Certified today", items: doneTodayMine },
-    ];
-    const total = sections.reduce((n, s) => n + s.items.length, 0);
-    return (
-      <div className="space-y-5">
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative flex-1 min-w-[220px]">
-            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search VIN or stock #"
-              aria-label="Search VIN or stock number"
-              className="w-full h-11 pl-9 pr-3 rounded-lg border border-border bg-background text-sm" />
-          </div>
-          <button onClick={openScan} className="h-11 px-4 rounded-lg border border-border text-sm font-semibold inline-flex items-center gap-2 hover:bg-muted">
-            <QrCode className="w-4 h-4" aria-hidden="true" /> Scan Service QR
-          </button>
-        </div>
-        {total === 0 ? (
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <EmptyState Icon={CheckCircle2} title="No work in your queues"
-              detail="Nothing is assigned to you and no unassigned vehicles are waiting. Scan a Service QR or switch to the full desk." />
-          </div>
-        ) : sections.map((s) => s.items.length > 0 && (
-          <section key={s.title} aria-label={s.title}>
-            <div className="flex items-baseline gap-2 mb-2.5">
-              <h2 className="text-body font-bold text-foreground">{s.title}</h2>
-              <span className="text-xs font-semibold text-muted-foreground">{s.items.length}</span>
-              <span className="text-[11px] text-muted-foreground hidden sm:inline">· {s.hint}</span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {s.items.map((r) => (
-                <MobileVehicleCard key={r.id} r={r} onOpen={() => setDrawer(r)} onPrimary={() => openWorkspace(r)} />
-              ))}
+  const active = (r: Row) => !r.cleared && r.k208State !== "executed";
+  const term = q.trim().toLowerCase();
+  const match = (r: Row) => !term || `${r.ymm} ${r.vin} ${r.stock}`.toLowerCase().includes(term);
+  const inLoop = (r: Row) => r.requestStatus != null;
+  const inProgressMine = rows.filter((r) => match(r) && active(r) && !inLoop(r) && r.assignedTo === uid && r.inspectionState === "in_progress");
+  const assignedMine = rows.filter((r) => match(r) && active(r) && !inLoop(r) && r.assignedTo === uid && r.k208State !== "voided" && r.inspectionState !== "in_progress");
+  const returnedMine = rows.filter((r) => match(r) && r.assignedTo === uid && r.k208State === "voided");
+  const unassigned = rows.filter((r) => match(r) && active(r) && !r.assignedTo && r.k208State === "waiting");
+  const doneTodayMine = rows.filter((r) => match(r) && r.completedToday && r.assignedTo === uid);
+  const waitingManagerMine = rows.filter((r) => match(r) && r.assignedTo === uid && r.requestStatus === "pending");
+  const clarifyMine = rows.filter((r) => match(r) && r.assignedTo === uid && r.requestStatus === "clarify");
+  const authorizedMine = rows.filter((r) => match(r) && !r.cleared && r.assignedTo === uid && r.requestStatus === "approved");
+  const sections: { title: string; hint: string; items: Row[] }[] = [
+    { title: "Assigned to me", hint: "Vehicles waiting on you to start", items: assignedMine },
+    { title: "In progress", hint: "Inspections you have started", items: inProgressMine },
+    { title: "Waiting for manager", hint: "Your authorization requests awaiting a decision", items: waitingManagerMine },
+    { title: "Authorized work", hint: "Approved repairs to complete and verify", items: authorizedMine },
+    { title: "Returned for clarification", hint: "The manager needs more information from you", items: clarifyMine },
+    { title: "Returned to me", hint: "Voided inspections that must be corrected", items: returnedMine },
+    { title: "Unassigned & available", hint: "No technician yet, first to start takes it", items: unassigned },
+    { title: "Completed today", hint: "Certified today", items: doneTodayMine },
+  ];
+  const myWorkRows = Array.from(new Map(sections.filter((x) => x.title !== "Completed today").flatMap((x) => x.items).map((r) => [r.id, r])).values());
+  const myTotal = sections.reduce((n, x) => n + x.items.length, 0);
+  const tableRows = mode === "my_work" ? myWorkRows : visible;
+  const dueToday = tableRows.filter((r) => isToday(r.deliveryTarget)).length;
+  const overdueCount = tableRows.filter((r) => r.overdue).length;
+  const awaitingCount = tableRows.filter((r) => r.awaiting || r.requestStatus === "pending").length;
+
+  const toolbar = (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-[220px] flex-1">
+        <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-adm-muted" aria-hidden="true" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search VIN or stock #"
+          aria-label="Search VIN or stock number"
+          className="h-10 w-full rounded-[6px] border border-adm-border bg-adm-surface pl-10 pr-3 text-[14px]" />
+      </div>
+      {mode === "desk" && (
+        <>
+          <FilterSelect label="Filter by status" value={tab} onChange={setTab}
+            options={TABS.map((f) => ({ value: f.key, label: f.key === "all" ? "Status: all" : f.label }))} />
+          <FilterSelect label="Filter by technician" value={techFilter} onChange={setTechFilter}
+            options={[{ value: "any", label: "Technician: any" }, { value: "unassigned", label: "Unassigned" }, ...technicians.map(([id, name]) => ({ value: id, label: name }))]} />
+          <FilterSelect label="Filter by delivery urgency" value={urgencyFilter} onChange={setUrgencyFilter}
+            options={[{ value: "any", label: "Delivery: any" }, { value: "today", label: "Delivery today" }, { value: "scheduled", label: "Delivery scheduled" }, { value: "unscheduled", label: "No delivery scheduled" }]} />
+        </>
+      )}
+    </div>
+  );
+
+  const strip = mode === "my_work" ? (
+    <MetricStrip numberFirst noBars label="My work" metrics={[
+      { label: "In my queue", value: myWorkRows.length, hint: "Matches the My work tab" },
+      { label: "Due today", value: dueToday, hint: "Delivery target today" },
+      { label: "Overdue", value: overdueCount, hint: "Past the service window", tone: overdueCount > 0 ? "danger" : "neutral" },
+      { label: "Awaiting approval", value: awaitingCount, hint: "Manager decision needed", tone: awaitingCount > 0 ? "warning" : "neutral" },
+    ]} />
+  ) : (
+    <MetricStrip numberFirst noBars label="Service desk totals" metrics={[
+      { label: "Pending work", value: stats.pending, tone: "info", hint: stats.pendingSub },
+      { label: "Awaiting certification", value: stats.ready, tone: "success", hint: stats.readySub },
+      { label: "Blocked / exceptions", value: stats.blocked, tone: stats.blocked > 0 ? "danger" : "neutral", hint: stats.blockedSub },
+      { label: "Completed today", value: stats.doneToday, hint: stats.doneSub },
+    ]} />
+  );
+
+  const mobileCards = (list: Row[]) => (
+    <div className="space-y-3 lg:hidden">
+      {mode === "my_work" ? (
+        sections.map((x) => x.items.length > 0 && (
+          <section key={x.title} aria-label={x.title}>
+            <h2 className="mb-2 text-[14px] font-semibold text-adm-ink">{x.title} <span className="text-adm-muted">({x.items.length})</span></h2>
+            <div className="space-y-3">
+              {x.items.map((r) => <MobileVehicleCard key={r.id} r={r} onOpen={() => setDrawer(r)} onPrimary={() => openWorkspace(r)} />)}
             </div>
           </section>
-        ))}
-        {drawer && (
-          <RowDrawer r={drawer} members={members} canAssign={canAssign} onAssigned={() => void load()}
-            onClose={() => setDrawer(null)} onOpenWorkspace={() => { openWorkspace(drawer); setDrawer(null); }} />
-        )}
-      </div>
-    );
-  }
+        ))
+      ) : (
+        list.map((r) => <MobileVehicleCard key={r.id} r={r} onOpen={() => setDrawer(r)} onPrimary={() => openWorkspace(r)} />)
+      )}
+    </div>
+  );
+
+  const emptyDetail = mode === "my_work"
+    ? "Nothing is assigned to you and no unassigned vehicles are waiting. Scan a Service QR or switch to the full desk."
+    : "No vehicles in this view. Change the filters, scan a Service QR, or search a VIN.";
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search VIN or stock #"
-            aria-label="Search VIN or stock number"
-            className="w-full h-11 pl-9 pr-3 rounded-lg border border-border bg-background text-sm" />
-        </div>
-        <button onClick={openScan} className="h-11 px-4 rounded-lg border border-border text-sm font-semibold inline-flex items-center gap-2 hover:bg-muted">
-          <QrCode className="w-4 h-4" aria-hidden="true" /> Scan Service QR
-        </button>
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <CommandStatCard label="Pending work" value={stats.pending} sub={stats.pendingSub} Icon={ClipboardList} tone="blue" onClick={() => setTab("pending")} />
-        <CommandStatCard label="Awaiting certification" value={stats.ready} sub={stats.readySub} Icon={ShieldCheck} tone="emerald" onClick={() => setTab("ready_to_sign")} />
-        <CommandStatCard label="Blocked / exceptions" value={stats.blocked} sub={stats.blockedSub} Icon={AlertTriangle} tone="red" onClick={() => setTab("failed")} />
-        <CommandStatCard label="Completed today" value={stats.doneToday} sub={stats.doneSub} Icon={CheckCircle2} tone="slate" onClick={() => setTab("done")} />
-      </div>
-
-      {attention.length > 0 && (
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Needs attention</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {attention.map((r) => (
-              <div key={r.id} className="flex items-center gap-3 rounded-xl border border-border p-3">
-                <VehThumb r={r} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-foreground truncate">{r.ymm}</p>
-                  <p className="text-xs font-semibold text-red-600">{r.priority.label}</p>
-                </div>
-                <button onClick={() => openWorkspace(r)} className="min-h-[44px] px-3 rounded-lg bg-primary text-primary-foreground text-xs font-semibold shrink-0">
-                  {r.next.label}
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Mobile (<lg): stacked vehicle cards under a sticky filter row —
-          never the squeezed 1020px table. */}
-      <div className="lg:hidden">
-        <div className="sticky top-0 z-20 -mx-4 px-4 py-2 bg-background/95 backdrop-blur border-b border-border space-y-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto" aria-label="Queue status filters">
-            {TABS.map((f) => (
-              <button key={f.key} onClick={() => setTab(f.key)} aria-pressed={tab === f.key}
-                className={cn("h-11 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0",
-                  tab === f.key ? "bg-primary text-primary-foreground" : "text-muted-foreground bg-muted/60")}>
-                {f.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <select value={techFilter} onChange={(e) => setTechFilter(e.target.value)} aria-label="Filter by technician"
-              className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-xs">
-              <option value="any">Technician: any</option>
-              <option value="unassigned">Unassigned</option>
-              {technicians.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
-            <select value={urgencyFilter} onChange={(e) => setUrgencyFilter(e.target.value)} aria-label="Filter by delivery urgency"
-              className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-xs">
-              <option value="any">Delivery: any</option>
-              <option value="today">Delivery today</option>
-              <option value="scheduled">Delivery scheduled</option>
-              <option value="unscheduled">No delivery scheduled</option>
-            </select>
-          </div>
-        </div>
-        <div className="mt-3 space-y-3">
-          {visible.map((r) => (
-            <MobileVehicleCard key={r.id} r={r} onOpen={() => setDrawer(r)} onPrimary={() => openWorkspace(r)} />
-          ))}
-          {visible.length === 0 && (
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <EmptyState Icon={CheckCircle2} title="All caught up"
-                detail="No vehicles in this view. Change the filters, scan a Service QR, or search a VIN." />
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="hidden lg:block rounded-2xl border border-border bg-card overflow-hidden">
-        <div className="px-4 pt-4 flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="text-body font-bold text-foreground">Vehicles requiring service action</h2>
-          <div className="flex items-center gap-2 flex-wrap">
-            <select value={techFilter} onChange={(e) => setTechFilter(e.target.value)} aria-label="Filter by technician"
-              className="h-11 rounded-lg border border-border bg-background px-2 text-xs">
-              <option value="any">Technician: any</option>
-              <option value="unassigned">Unassigned</option>
-              {technicians.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
-            <select value={urgencyFilter} onChange={(e) => setUrgencyFilter(e.target.value)} aria-label="Filter by delivery urgency"
-              className="h-11 rounded-lg border border-border bg-background px-2 text-xs">
-              <option value="any">Delivery: any</option>
-              <option value="today">Delivery today</option>
-              <option value="scheduled">Delivery scheduled</option>
-              <option value="unscheduled">No delivery scheduled</option>
-            </select>
-          </div>
-        </div>
-        <div className="px-4 pt-3 flex items-center gap-1.5 overflow-x-auto">
-          {TABS.map((f) => (
-            <button key={f.key} onClick={() => setTab(f.key)} aria-pressed={tab === f.key}
-              className={cn("h-11 px-3 rounded-full text-xs font-semibold whitespace-nowrap",
-                tab === f.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>
-              {f.label}
-            </button>
-          ))}
-        </div>
-        <div className="mt-3 overflow-auto max-h-[600px]">
-          <table className="w-full text-sm min-w-[1020px]">
-            <thead>
-              <tr className="text-al-meta uppercase tracking-wide text-muted-foreground border-b border-border">
-                {["Priority", "Vehicle", "Stock / VIN", "Age (since intake)", "Assigned to", "Get Ready", "K-208", "Delivery"].map((h) => (
-                  <th key={h} className="text-left font-semibold px-4 py-2.5 sticky top-0 bg-card z-10">{h}</th>
-                ))}
-                <th className="text-right font-semibold px-4 py-2.5 sticky top-0 bg-card z-10">Next action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              {visible.map((r) => {
-                const G = GR_CHIP[r.grState]; const K = K208_CHIP[r.k208State];
-                const P = PRIORITY_ICON[r.priority.level];
-                // Never role="button" on the tr: nesting the real action
-                // buttons inside an interactive row destroys table semantics.
-                // The vehicle-name button is the accessible opener; the row's
-                // onClick is a mouse convenience only.
-                return (
-                  <tr
-                    key={r.id}
-                    className="hover:bg-muted/40 cursor-pointer"
-                    onClick={() => setDrawer(r)}
-                  >
-                    <td className="px-4 py-2.5">
-                      <span className={cn("inline-flex items-center gap-1 text-xs font-bold", PRIORITY_CLS[r.priority.level])}>
-                        <P className="w-3.5 h-3.5" aria-hidden="true" /> {r.priority.level}
+    <div className="space-y-4">
+      {strip}
+      {toolbar}
+      {mobileCards(tableRows)}
+      <div className="hidden lg:block overflow-hidden rounded-[6px] border border-adm-border bg-adm-surface">
+        <WorkTable className="[&_th]:px-1.5 [&_td]:px-1.5" caption={mode === "my_work" ? "My service work" : "Vehicles requiring service action"}>
+          <thead>
+            <tr>
+              {mode === "my_work" ? <Th>Due</Th> : <Th>Priority</Th>}
+              <Th>Status</Th>
+              {mode === "my_work" && <Th className="whitespace-nowrap">RO #</Th>}
+              <Th>Vehicle</Th>
+              <Th>{mode === "my_work" ? "Task" : "Age"}</Th>
+              {mode === "desk" && <Th>Assigned to</Th>}
+              {mode === "desk" && <Th>K-208</Th>}
+              <Th align="right">Next action</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {tableRows.map((r) => {
+              const G = GR_CHIP[r.grState]; const K = K208_CHIP[r.k208State];
+              const P = PRIORITY_ICON[r.priority.level];
+              return (
+                <tr key={r.id} className="cursor-pointer hover:bg-adm-workspace" onClick={() => setDrawer(r)}>
+                  <Td className="whitespace-nowrap">
+                    {mode === "my_work" ? (
+                      <span className={cn("text-[14px]", r.overdue ? "font-semibold text-adm-danger" : "text-adm-muted")}>
+                        {r.deliveryTarget ? formatCommandDateTime(r.deliveryTarget) : r.overdue ? "Overdue" : "No date"}
                       </span>
-                      <p className="text-[10.5px] text-muted-foreground">{r.priority.label}</p>
-                    </td>
-                    <td className="px-4 py-2.5"><div className="flex items-center gap-2.5 min-w-0"><VehThumb r={r} /><div className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); setDrawer(r); }}
-                        aria-label={`Open service preview for ${r.ymm}`}
-                        className="block max-w-full font-semibold text-foreground truncate text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-sm"
-                      >
-                        {r.ymm}
-                      </button>
-                      <p className="text-[11px] text-muted-foreground">{r.condition}{r.trim ? ` · ${r.trim}` : ""}</p>
-                    </div></div></td>
-                    <td className="px-4 py-2.5"><p className="font-mono text-[12px] text-foreground">{r.stock || "—"}</p><p className="font-mono text-[11px] text-muted-foreground">…{r.vin.slice(-6)}</p></td>
-                    <td className="px-4 py-2.5">
-                      <span className={cn("text-xs font-semibold tabular-nums", r.overdue ? "text-red-600" : "text-foreground")}>{ageDisplay(r)}</span>
-                      {r.overdue && <p className="text-[10px] text-muted-foreground">{ageLabel(r.ageHours)} since intake</p>}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {r.assignedName ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
-                          <span className="w-6 h-6 rounded-full bg-primary/10 text-primary grid place-items-center text-[10px] font-black">{r.assignedName.slice(0, 2).toUpperCase()}</span>
-                          {r.assignedName}
-                        </span>
-                      ) : <span className="text-xs text-muted-foreground">Unassigned</span>}
-                    </td>
-                    <td className="px-4 py-2.5">{r.awaiting
-                      ? <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600"><AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> Awaiting approval</span>
-                      : <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", G.cls)}><G.Icon className="w-3.5 h-3.5" aria-hidden="true" /> {G.label}{r.openFailures > 0 ? ` (${r.openFailures})` : ""}</span>}</td>
-                    <td className="px-4 py-2.5"><span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", K.cls)}><K.Icon className="w-3.5 h-3.5" aria-hidden="true" /> {K.label}</span></td>
-                    <td className="px-4 py-2.5">
-                      <span className={cn("text-xs font-medium", r.delivery === "Delivery blocked" ? "text-red-600" : r.delivery === "Cleared" ? "text-emerald-600" : "text-muted-foreground")}>{r.delivery}</span>
-                      {r.deliveryTarget && <p className="text-[10px] text-muted-foreground">{formatCommandDateTime(r.deliveryTarget)}</p>}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <button onClick={(e) => { e.stopPropagation(); openWorkspace(r); }}
-                        className={cn("min-h-[40px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1",
-                          r.next.tone === "danger" ? "bg-red-600 text-white" : r.next.tone === "ghost" ? "border border-border text-foreground hover:bg-muted" : "bg-primary text-primary-foreground")}>
-                        {r.next.tone === "ghost" ? null : <Wrench className="w-3.5 h-3.5" aria-hidden="true" />} {r.next.label} <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-              {visible.length === 0 && (
-                <tr><td colSpan={9} className="px-4 py-6">
-                  <EmptyState Icon={CheckCircle2} title="All caught up"
-                    detail="No vehicles in this view. Change the filters, scan a Service QR, or search a VIN." />
-                </td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                    ) : (
+                      <span className={cn("inline-flex items-center gap-1 text-[14px] font-semibold", PRIORITY_CLS[r.priority.level])}>
+                        <P className="h-5 w-5" aria-hidden="true" /> {r.priority.level}
+                      </span>
+                    )}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {r.awaiting
+                      ? <StatusText tone="warning">Awaiting approval</StatusText>
+                      : <StatusText tone={G.tone}>{G.label}{r.openFailures > 0 ? ` (${r.openFailures})` : ""}</StatusText>}
+                  </Td>
+                  {mode === "my_work" && <Td className="whitespace-nowrap tabular-nums text-adm-muted">{r.roNumber || "Unknown"}</Td>}
+                  <Td className="max-w-[220px]" title={`${r.stock ? `Stock ${r.stock}` : "No stock number"} - ${r.vin.slice(-6)}`}>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setDrawer(r); }}
+                      aria-label={`Open service preview for ${r.ymm}`}
+                      className="block max-w-full truncate text-left text-[14px] font-semibold text-adm-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      {r.ymm}
+                    </button>
+                  </Td>
+                  <Td className={cn(mode === "desk" && "whitespace-nowrap")}>
+                    {mode === "my_work"
+                      ? <span className="line-clamp-2 min-w-[120px] max-w-[180px] break-words" title={r.nextTask}>{r.nextTask}</span>
+                      : <span className={cn("tabular-nums", r.overdue ? "font-semibold text-adm-danger" : "text-adm-ink")}>{ageDisplay(r)}</span>}
+                  </Td>
+                  {mode === "desk" && (
+                    <Td className="whitespace-nowrap">{r.assignedName ?? <span className="text-adm-muted">Unassigned</span>}</Td>
+                  )}
+                  {mode === "desk" && <Td className="whitespace-nowrap"><StatusText tone={K.tone}>{K.label}</StatusText></Td>}
+                  <Td align="right" className="whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); openWorkspace(r); }}
+                      className={cn("text-[14px] font-semibold hover:underline", r.next.tone === "danger" ? "text-adm-danger" : "text-adm-primary")}
+                    >
+                      {r.next.label}
+                    </button>
+                  </Td>
+                </tr>
+              );
+            })}
+            {tableRows.length === 0 && (
+              <tr><td colSpan={8} className="px-4 py-6">
+                <EmptyState Icon={CheckCircle2} title={mode === "my_work" && myTotal === 0 ? "No work in your queues" : "All caught up"} detail={emptyDetail} />
+              </td></tr>
+            )}
+          </tbody>
+        </WorkTable>
       </div>
-
       {drawer && (
         <RowDrawer r={drawer} members={members} canAssign={canAssign} onAssigned={() => void load()}
           onClose={() => setDrawer(null)} onOpenWorkspace={() => { openWorkspace(drawer); setDrawer(null); }} />
@@ -687,12 +603,12 @@ function MobileVehicleCard({ r, onOpen, onPrimary }: { r: Row; onOpen: () => voi
   const G = GR_CHIP[r.grState]; const K = K208_CHIP[r.k208State];
   const P = PRIORITY_ICON[r.priority.level];
   return (
-    <article className="rounded-2xl border border-border bg-card p-3.5 space-y-2.5">
+    <article className="rounded-2xl border border-adm-border bg-adm-surface p-3.5 space-y-2.5">
       <div className="flex items-start gap-3">
         <VehThumb r={r} />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-foreground truncate">{r.ymm}</p>
-          <p className="font-mono text-[11px] text-muted-foreground">Stock {r.stock || "—"} · …{r.vin.slice(-6)} · {r.condition}</p>
+          <p className="text-sm font-bold text-adm-ink truncate">{r.ymm}</p>
+          <p className="font-mono text-[11px] text-adm-muted">Stock {r.stock || "—"} · …{r.vin.slice(-6)} · {r.condition}</p>
         </div>
         <span className={cn("inline-flex items-center gap-1 text-[11px] font-bold shrink-0", PRIORITY_CLS[r.priority.level])}>
           <P className="w-3.5 h-3.5" aria-hidden="true" /> {r.priority.level}
@@ -705,22 +621,22 @@ function MobileVehicleCard({ r, onOpen, onPrimary }: { r: Row; onOpen: () => voi
         <span className={cn("inline-flex items-center gap-1 font-semibold", K.cls)}>
           <K.Icon className="w-3.5 h-3.5" aria-hidden="true" /> K-208: {K.label}
         </span>
-        <span className={cn("font-medium", r.delivery === "Delivery blocked" ? "text-red-600" : r.delivery === "Cleared" ? "text-emerald-600" : "text-muted-foreground")}>
+        <span className={cn("font-medium", r.delivery === "Delivery blocked" ? "text-adm-danger" : r.delivery === "Cleared" ? "text-adm-success" : "text-adm-muted")}>
           {r.delivery}{r.deliveryTarget ? ` · ${formatCommandDateTime(r.deliveryTarget)}` : ""}
         </span>
-        <span className={cn("tabular-nums", r.overdue ? "text-red-600 font-semibold" : "text-muted-foreground")}>
+        <span className={cn("tabular-nums", r.overdue ? "text-adm-danger font-semibold" : "text-adm-muted")}>
           {ageDisplay(r)}
         </span>
-        <span className="text-muted-foreground">{r.assignedName ?? "Unassigned"}</span>
+        <span className="text-adm-muted">{r.assignedName ?? "Unassigned"}</span>
         {r.sold && <StatusPill tone="blue">Sold</StatusPill>}
       </div>
-      <p className="text-[11.5px] text-muted-foreground">{r.priority.label}</p>
+      <p className="text-[11.5px] text-adm-muted">{r.priority.label}</p>
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={onPrimary}
           className={cn("flex-1 min-h-[44px] rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5",
-            r.next.tone === "danger" ? "bg-red-600 text-white" : r.next.tone === "ghost" ? "border border-border text-foreground" : "bg-primary text-primary-foreground")}
+            r.next.tone === "danger" ? "bg-red-600 text-white" : r.next.tone === "ghost" ? "border border-adm-border text-adm-ink" : "bg-primary text-primary-foreground")}
         >
           {r.next.label} <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -728,7 +644,7 @@ function MobileVehicleCard({ r, onOpen, onPrimary }: { r: Row; onOpen: () => voi
           type="button"
           onClick={onOpen}
           aria-label={`Open service preview for ${r.ymm}`}
-          className="min-h-[44px] px-3.5 rounded-xl border border-border text-sm font-semibold text-foreground shrink-0"
+          className="min-h-[44px] px-3.5 rounded-xl border border-adm-border text-sm font-semibold text-adm-ink shrink-0"
         >
           Details
         </button>
@@ -799,17 +715,17 @@ function RowDrawer({ r, members, canAssign, onAssigned, onClose, onOpenWorkspace
     <>
       <div className="fixed inset-0 z-40 bg-black/30" onClick={onClose} aria-hidden />
       <aside ref={asideRef} role="dialog" aria-modal="true" aria-label={`${r.ymm} service preview`}
-        className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-[400px] bg-card border-l border-border shadow-xl overflow-y-auto">
-        <div className="flex items-center justify-between p-4 border-b border-border sticky top-0 bg-card z-10">
-          <h3 className="text-sm font-bold text-foreground">Service preview</h3>
-          <button ref={closeRef} onClick={onClose} aria-label="Close preview" className="w-11 h-11 grid place-items-center text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
+        className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-[400px] bg-adm-surface border-l border-adm-border shadow-xl overflow-y-auto">
+        <div className="flex items-center justify-between p-4 border-b border-adm-border sticky top-0 bg-adm-surface z-10">
+          <h3 className="text-sm font-bold text-adm-ink">Service preview</h3>
+          <button ref={closeRef} onClick={onClose} aria-label="Close preview" className="w-11 h-11 grid place-items-center text-adm-muted hover:text-adm-ink"><X className="w-4 h-4" /></button>
         </div>
         <div className="p-4 space-y-4">
           <div className="flex items-center gap-3">
             <VehThumb r={r} />
             <div className="min-w-0">
-              <p className="font-bold text-foreground truncate">{r.ymm}</p>
-              <p className="font-mono text-[11px] text-muted-foreground">Stock {r.stock || "—"} · …{r.vin.slice(-6)}</p>
+              <p className="font-bold text-adm-ink truncate">{r.ymm}</p>
+              <p className="font-mono text-[11px] text-adm-muted">Stock {r.stock || "—"} · …{r.vin.slice(-6)}</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -818,15 +734,15 @@ function RowDrawer({ r, members, canAssign, onAssigned, onClose, onOpenWorkspace
             {r.sold && <StatusPill tone="blue">Sold</StatusPill>}
           </div>
 
-          <div className="rounded-xl border border-border bg-muted/30 p-3.5 space-y-2.5">
+          <div className="rounded-xl border border-adm-border bg-adm-workspace p-3.5 space-y-2.5">
             <div>
-              <p className="text-al-meta font-bold uppercase tracking-wider text-muted-foreground">Next required task</p>
-              <p className="text-sm font-bold text-foreground mt-0.5">{r.nextTask}</p>
+              <p className="text-[12px] leading-[18px] font-bold uppercase tracking-wider text-adm-muted">Next required task</p>
+              <p className="text-sm font-bold text-adm-ink mt-0.5">{r.nextTask}</p>
             </div>
             {r.nextWhy && (
               <div>
-                <p className="text-al-meta font-bold uppercase tracking-wider text-muted-foreground">Why it is waiting</p>
-                <p className="text-[12.5px] text-foreground mt-0.5">{r.nextWhy}</p>
+                <p className="text-[12px] leading-[18px] font-bold uppercase tracking-wider text-adm-muted">Why it is waiting</p>
+                <p className="text-[12.5px] text-adm-ink mt-0.5">{r.nextWhy}</p>
               </div>
             )}
             <button onClick={onOpenWorkspace} className={cn(BTN_PRIMARY, "w-full")}>
@@ -837,15 +753,15 @@ function RowDrawer({ r, members, canAssign, onAssigned, onClose, onOpenWorkspace
           <dl className="space-y-1.5 text-[12.5px]">
             <DrawerRow label="K-208" value={<span className={cn("inline-flex items-center gap-1 font-semibold", K.cls)}><K.Icon className="w-3.5 h-3.5" aria-hidden="true" /> {K.label}</span>} />
             <DrawerRow label="Get Ready" value={<span className={cn("inline-flex items-center gap-1 font-semibold", G.cls)}><G.Icon className="w-3.5 h-3.5" aria-hidden="true" /> {G.label}</span>} />
-            <DrawerRow label="Failed items open" value={<span className={r.openFailures ? "text-red-700 font-semibold" : ""}>{r.openFailures}</span>} />
+            <DrawerRow label="Failed items open" value={<span className={r.openFailures ? "text-adm-danger font-semibold" : ""}>{r.openFailures}</span>} />
             <DrawerRow label="Assigned to" value={r.assignedName ?? "Unassigned"} />
             <DrawerRow label="Time in service" value={ageLabel(r.ageHours)} />
             <DrawerRow label="Delivery target" value={r.deliveryTarget ? formatCommandDateTime(r.deliveryTarget) : "Not scheduled"} />
           </dl>
           {r.clearanceReasons.length > 0 && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3">
-              <p className="text-[11px] font-bold text-red-800 uppercase tracking-wide mb-1">Delivery blockers</p>
-              <ul className="text-[11.5px] text-red-700 list-disc pl-4 space-y-0.5">
+            <div className="rounded-xl border border-adm-border bg-adm-danger-bg p-3">
+              <p className="text-[11px] font-bold text-adm-danger uppercase tracking-wide mb-1">Delivery blockers</p>
+              <ul className="text-[11.5px] text-adm-danger list-disc pl-4 space-y-0.5">
                 {r.clearanceReasons.map((code) => <li key={code}>{clearanceReasonLabel(code)}</li>)}
               </ul>
             </div>
@@ -858,8 +774,8 @@ function RowDrawer({ r, members, canAssign, onAssigned, onClose, onOpenWorkspace
               </button>
             )}
             {canReassign && assigning && (
-              <div className="rounded-xl border border-border p-3 space-y-2">
-                <label className="block text-al-meta font-bold uppercase tracking-wide text-muted-foreground" htmlFor="drawer-assign">
+              <div className="rounded-xl border border-adm-border p-3 space-y-2">
+                <label className="block text-[12px] leading-[18px] font-bold uppercase tracking-wide text-adm-muted" htmlFor="drawer-assign">
                   Assign to
                 </label>
                 <select
@@ -867,7 +783,7 @@ function RowDrawer({ r, members, canAssign, onAssigned, onClose, onOpenWorkspace
                   defaultValue={r.assignedTo ?? ""}
                   disabled={assignBusy}
                   onChange={(e) => void assign(e.target.value || null)}
-                  className="w-full h-11 rounded-lg border border-border bg-background px-2 text-sm"
+                  className="w-full h-11 rounded-lg border border-adm-border bg-adm-surface px-2 text-sm"
                 >
                   <option value="">Unassigned</option>
                   {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -887,14 +803,14 @@ function RowDrawer({ r, members, canAssign, onAssigned, onClose, onOpenWorkspace
 function DrawerRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-foreground">{value}</dd>
+      <dt className="text-adm-muted">{label}</dt>
+      <dd className="text-adm-ink">{value}</dd>
     </div>
   );
 }
 
 function VehThumb({ r }: { r: Pick<Row, "photo"> }) {
   return r.photo
-    ? <img src={r.photo} alt="" className="w-12 h-9 rounded-md object-cover border border-border shrink-0" />
-    : <span className="w-12 h-9 rounded-md bg-muted grid place-items-center text-muted-foreground shrink-0"><Wrench className="w-4 h-4" aria-hidden="true" /></span>;
+    ? <img src={r.photo} alt="" className="w-12 h-9 rounded-md object-cover border border-adm-border shrink-0" />
+    : <span className="w-12 h-9 rounded-md bg-adm-workspace grid place-items-center text-adm-muted shrink-0"><Wrench className="w-4 h-4" aria-hidden="true" /></span>;
 }

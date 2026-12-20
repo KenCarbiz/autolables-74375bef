@@ -1,0 +1,17 @@
+name: AutoSpy compact pricing candidate
+on:
+  push:
+    branches: [autospy/one-tap-rank-moves]
+permissions:
+  contents: read
+jobs:
+  pricing-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run test src/lib/autospyDealer/sampleRankMoves.test.ts src/lib/autospyDealer/samplePricing.test.ts src/components/autospyDealer/SampleRankControls.test.tsx src/components/autospyDealer/DealerInventoryPricingFixture.test.tsx src/components/autospyDealer/DealerAssignmentPresentationFixture.test.tsx

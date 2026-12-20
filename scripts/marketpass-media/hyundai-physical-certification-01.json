@@ -1,0 +1,173 @@
+{
+  "schema": "mp-retail-physical-review-v1",
+  "review_date": "2026-12-11",
+  "surface": "retail-inventory",
+  "oem": "hyundai",
+  "prior_evidence": "scripts/marketpass-media/hyundai-gdsi-pilot-evidence-01.json",
+  "prior_evidence_commit": "0cd71b30eec804d46b36bb0e3c783a78557a7e3e",
+  "status": "rejected-composite-master-on-hold",
+  "original_bytes_committed": false,
+  "remote_bytes_verified": false,
+  "production_eligible": false,
+  "approved": false,
+  "source_modified": false,
+  "records": [
+    {
+      "role": "plate",
+      "source_filename": "a_crisp_ultra_realistic_wide_centered_architect.png",
+      "sha256": "d294495a42c2f339346fbb9ef2cf19b5bd7c9f2c96ca24b185c3c53b1672c8ee",
+      "byte_count": 2608473,
+      "width": 1536,
+      "height": 1024,
+      "format": "PNG",
+      "mode": "RGB",
+      "orientation": 1,
+      "decode_verified": true,
+      "metadata_keys": []
+    },
+    {
+      "role": "composite",
+      "source_filename": "a_crisp_ultra_realistic_high_detail_wide_strai.png",
+      "sha256": "3c79ede48e34cc0f20df883665c0872adbf2a9ce2a1f113d97621c9ab65fd39c",
+      "byte_count": 2635181,
+      "width": 1536,
+      "height": 1024,
+      "format": "PNG",
+      "mode": "RGB",
+      "orientation": 1,
+      "decode_verified": true,
+      "metadata_keys": []
+    }
+  ],
+  "background_comparison": {
+    "method": "Independent local native RGB pixel comparison, any channel difference counts as changed; arithmetic mean absolute channel delta. No resizing or registration. Overlapping sample regions are not combined.",
+    "regions": {
+      "upper_facade": {
+        "box_px": [
+          25,
+          170,
+          1500,
+          280
+        ],
+        "pixel_count": 162250,
+        "changed_pixels": 162238,
+        "changed_percent": 99.9926,
+        "mean_absolute_channel_delta": 29.6932,
+        "pixels_any_channel_delta_gt_10_percent": 62.2484
+      },
+      "sky": {
+        "box_px": [
+          0,
+          0,
+          1536,
+          120
+        ],
+        "pixel_count": 184320,
+        "changed_pixels": 184320,
+        "changed_percent": 100,
+        "mean_absolute_channel_delta": 23.6633,
+        "pixels_any_channel_delta_gt_10_percent": 86.8755
+      },
+      "left_unoccluded": {
+        "box_px": [
+          30,
+          340,
+          300,
+          525
+        ],
+        "pixel_count": 49950,
+        "changed_pixels": 49950,
+        "changed_percent": 100,
+        "mean_absolute_channel_delta": 56.3934,
+        "pixels_any_channel_delta_gt_10_percent": 98.9169
+      },
+      "right_unoccluded": {
+        "box_px": [
+          1300,
+          340,
+          1500,
+          525
+        ],
+        "pixel_count": 37000,
+        "changed_pixels": 37000,
+        "changed_percent": 100,
+        "mean_absolute_channel_delta": 70.9719,
+        "pixels_any_channel_delta_gt_10_percent": 98.7405
+      },
+      "upper_scene": {
+        "box_px": [
+          0,
+          0,
+          1536,
+          480
+        ],
+        "pixel_count": 737280,
+        "changed_pixels": 737268,
+        "changed_percent": 99.9984,
+        "mean_absolute_channel_delta": 49.4525,
+        "pixels_any_channel_delta_gt_10_percent": 87.0132
+      }
+    },
+    "sampled_regions_unchanged": false
+  },
+  "architecture_reference": {
+    "program": "Hyundai GDSI 2.0, bronze Shaped Sky",
+    "sources": [
+      {
+        "url": "https://cdn.3acompositesusa.com/downloads/Brand%20Identity%20Brochure06Nov2023Print.pdf#page=5",
+        "role": "material supplier description of transition from blue/white to proprietary bronze; facility standards manual exists; visual PDF screenshot retrieval failed"
+      },
+      {
+        "url": "https://www.rockwall.com/pz/Planning/Development%20Case%20Log/2021/Z2021-049.pdf#page=7",
+        "role": "Kline Hardin sheet A4.01, November 16 2021, Clay Cooley Hyundai Rockwall project-specific draft exterior elevations; extracted document description only, PDF screenshot failed",
+        "project_only_dimensions": {
+          "overall_top_dimension_ft": 115,
+          "emblem_in": 32,
+          "letters_in": 23
+        },
+        "material_notes": "Bronze panels with shaped pattern over dark backing; bronze entry cladding and glass curtain wall. Project-specific values are not universal OEM criteria."
+      }
+    ],
+    "exact_factory_dimensions_verified": false,
+    "facade_rights_verified": false,
+    "visual_findings": [
+      "Empty plate uses intended bronze color and geometric panel theme, with frontal glazing and entry portal; building proportion and pattern remain unverified.",
+      "Composite changes roofline height, canopy and doorway placement, glazing grid and landscaping; includes unverified signage. Reject."
+    ]
+  },
+  "vehicle_pilot_target": {
+    "designation": "2026 Hyundai Tucson SEL AWD, Hampton Gray, single-tone target",
+    "status": "proposed-reference-target-not-certified",
+    "selection_note": "Chosen as a specific calibration target, not an actual VIN or inferred identity of the rejected image.",
+    "sources": [
+      "https://www.hyundaiusa.com/us/en/vehicles/tucson/sel",
+      "https://www.hyundaiusa.com/us/en/vehicles/tucson/compare-specs",
+      "https://www.hyundaiusa.com/us/en/vehicles/tucson/gallery"
+    ],
+    "published_dimensions_inches": {
+      "wheelbase": 108.5,
+      "length": 182.7,
+      "width_excluding_mirrors": 73.4,
+      "awd_height": 66.3
+    },
+    "wheel_diameter_inches": 18,
+    "engine": "2.5L four-cylinder",
+    "paint_display_name": "Hampton Gray",
+    "paint_code": null,
+    "wheel_code": null,
+    "appearance_package_code": null,
+    "oem_configuration_code": null,
+    "source_image_license_verified": false,
+    "exact_identity_verified": false,
+    "visual_findings": "Rejected hero does not establish exact Tucson model family or trim. Do not use in an inventory listing."
+  },
+  "required_next": [
+    "Authorized dimensioned facility elevation or licensed generic OEM-inspired master reference",
+    "Native 1920x1280 master plate meeting unchanged production geometry requirements; do not upscale existing originals",
+    "Verified exact OEM reference image and authoritative configuration codes",
+    "Separate full-canvas vehicle and shadow layers matched to the selected master and light profile",
+    "Run locked compositor, catalog resolver, photometry and independent reviewer checks",
+    "Verified original-byte transfer and readback"
+  ],
+  "fallback": "original-dealer-photography"
+}

@@ -55,7 +55,7 @@ const BTN_BASE =
   "inline-flex items-center justify-center gap-2 rounded-xl min-h-[44px] px-4 text-[13px] font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none";
 // Exported so the page agents share one recipe. Keeping these private is what
 // let three parallel builders drift into three different button treatments.
-export const BTN_PRIMARY = cn(BTN_BASE, "bg-primary text-primary-foreground hover:opacity-90");
+export const BTN_PRIMARY = cn(BTN_BASE, "bg-adm-primary text-white hover:bg-adm-primary-hover");
 export const BTN_SECONDARY = cn(BTN_BASE, "border border-border bg-card text-foreground hover:border-primary hover:bg-muted");
 // The one in-table / in-card text link. Same disabled treatment as the buttons
 // so a dead link never invents its own opacity.
@@ -1174,6 +1174,18 @@ export function EmptyState({
       {detail ? <p className="text-[11.5px] text-muted-foreground max-w-sm">{detail}</p> : null}
       {action ? <div className={cn("mt-2 justify-center", ACTION_GROUP)}>{action}</div> : null}
     </div>
+  );
+}
+
+/** Empty state for a list that keeps its table header: one muted row, no icon halo. */
+export function TableEmptyRow({ colSpan, title, detail }: { colSpan: number; title: string; detail?: string }) {
+  return (
+    <tr>
+      <td colSpan={colSpan} className="px-3 py-6 text-center text-[14px] leading-[20px] text-adm-muted">
+        <span className="font-medium text-adm-ink">{title}</span>
+        {detail ? <span className="block text-[13px] leading-[18px]">{detail}</span> : null}
+      </td>
+    </tr>
   );
 }
 

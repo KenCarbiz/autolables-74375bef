@@ -1,4 +1,4 @@
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import AddendumIcon from "@/components/addendum-icons/AddendumIcon";
 import { getAddendumIconComponent } from "@/components/addendum-icons/iconRegistry";
 import Logo from "@/components/brand/Logo";
@@ -125,7 +125,7 @@ export default function AddendumLabel({ data }: { data: AddendumLabelData }) {
         </div>
         <div className="shrink-0 text-center" style={{ width: "1.15in" }}>
           <div className="border-2 rounded-md p-1 inline-block" style={{ borderColor: BLUE }}>
-            <QRCodeSVG value={data.passportUrl} size={86} level="Q" />
+            <PrintQr value={data.passportUrl} size={86} level="Q" />
           </div>
           <p className="font-extrabold leading-tight" style={{ fontSize: "6.5px", color: BLUE, marginTop: "2px" }}>SCAN TO VIEW<br />VEHICLE PASSPORT</p>
           {data.passportModules.length > 0 && (

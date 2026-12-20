@@ -1,0 +1,80 @@
+12 Inventory feed - remaining differences from the reference
+ACCEPTED 2026-10-29 (owner): individually accepted with the listed exceptions
+at 92.22% (masked, 2.80% of the frame), implementation 2fe74e3, evidence
+4958ce9, classification f23762a. Appearance only; not a 94% or 95% pass. Phone
+layout visually reviewed separately, no score claimed. Visual direction
+frozen. Register: scripts/admin-parity/acceptance.json; readiness 10.19.
+Implementation 2fe74e3 (includes the b278995 table fix and the 2fe74e3 tab
+fix). Evidence 4958ce9 (annotated-2fe74e3/12-*.png); the 1586x992, 1366x768
+and 390x844 captures are byte-identical to those committed in 0536e10.
+Classification revised after 4958ce9 (documentation only: no new capture, no
+pixel change, no protocol or mask change).
+
+Score: protocol v2 content 92.22%, scored WITH the v2 masks (2.80% of the
+1586x992 frame excluded from both images). Below 94%: accepted individually
+with the listed exceptions on 2026-10-29 (header above). The b278995 fix did not change
+the score because the 1586 layout is unchanged. Landmarks 11 of 12: only
+childTabs fails, which is the owner-decided heading placement (item 1).
+
+Numbers match the badges in annotated-2fe74e3/12-desktop.png (1-10) and
+12-phone.png (11-12).
+
+USABILITY DEFECT CORRECTED (b278995; kept)
+ Before (12-laptop-1366x768-BEFORE-bf89227-historical*.png, code bf89227):
+ - Recent attempts at 1366x768: the fixed reference columns left Details
+   about 26px wide; its text could be read only by scrolling the table 57px
+   sideways.
+ - Refresh status: "On schedule" ran past the card's right edge.
+ - At 768x1024 the table scrolled 2px sideways.
+ After (12-laptop-1366x768-AFTER-2fe74e3*.png): the fixed column widths
+ apply from 1536px only; below that columns size by content and wrap; phone
+ minimum table width 700px. No sideways scroll at 1366 or 768. Phones still
+ scroll the table sideways by design (labelled, focusable region).
+
+APPROVED (cited owner decision)
+ 1. "Integrations & Data" sits under the child tabs (mock: above them).
+    Citation: owner decision "no heading above the 12 tabs" (readiness 10.7,
+    owner decisions; 10.6 item 4). This is the failing childTabs landmark.
+ 4. The Time column has no sort arrow (mock draws one); the table does not
+    sort. Citation: owner, 2026-10-29: "Do not add a sorting arrow".
+
+PROPOSED EXCEPTION: behaviour / truthful content (not approved)
+ 2. A fifth child tab, "Jobs & Pipelines": a real view the mock predates.
+ 3. Truthful states and copy:
+    - "Previously validated" (mock "Verified");
+    - the banner adds "Last successful pull 2 days ago";
+    - Schedule reads "Every 24 hours, 06:00 UTC";
+    - "Do not clear identity on provider rate limits or errors" (wraps to
+      two lines).
+
+PROPOSED EXCEPTION: geometry / design choice (not approved)
+ 6. Page margin: shell gutter 24px against the mock's 31px; left-anchored
+    edges and icons sit 6-7px in.
+10. Tab row dimensions: section tabs 14px labels in a 38px row, child tabs
+    14px in a 40px row, 36px gaps (measured at 2fe74e3); the mock's labels
+    and rows are slightly larger.
+
+ASSET SUBSTITUTION (not approved)
+ 5. The standard icon set (lucide) replaces the mock's car, database, globe
+    and clock drawings.
+
+RENDERING DIFFERENCES
+ 7. Font rasterization in the banner, tiles and table; the mock's banner
+    button has a resampled 2px edge.
+
+FIXTURE DATA, MASKED UNDER V2 (excluded from the score on both images)
+ 8. Run timestamps (tile values and attempt times), provider domain,
+    rooftop pin and the pager count. Mask selectors in masks.json "12".
+
+MOCK-ONLY ANNOTATIONS
+ 9. The mock's DESIGN CONCEPT chip (top right) is NOT masked on 12, so the
+    chip counts against this score. (It is masked on 02, 03, 06, 07, 09 and
+    13.) Recorded as found; the masks were not changed.
+ -  Footer caption: masked.
+
+PHONE 390x844 (no phone reference; not scored; not approved)
+11. The active child tab is scrolled into view, clear of the fade.
+12. The banner's action wraps under the text.
+
+UNRESOLVED (decision or defect)
+ None open. Shared tab fix in 2fe74e3: see 01.

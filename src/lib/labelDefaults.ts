@@ -48,10 +48,12 @@ export const conditionOf = (raw: string | null | undefined): LabelCondition =>
   String(raw || "").toLowerCase() === "new" ? "new" : "used";
 
 // Platform defaults when the dealer hasn't picked anything: the classic
-// builders for window stickers; no implied default for addendum strips.
+// builders for window stickers and the Factory Clean MarketPASS addendum.
 const PLATFORM_DEFAULTS: LabelDefaults = {
   window_used: "builder:used-car-sticker",
   window_new: "builder:new-car-sticker",
+  addendum_used: "studio:addendum-factory-clean",
+  addendum_new: "studio:addendum-factory-clean",
 };
 
 // Resolve the in-effect ref for a slot: explicit dealer setting → legacy

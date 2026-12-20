@@ -1,0 +1,29 @@
+{
+ "schema": "mp-hosted-oem-evidence-snapshot-v1",
+ "captured": "2026-12-15T19:40Z",
+ "method": "read-only SELECT aggregates on the hosted AutoLabels project (vehicle_listings, factory_sticker_records, storage.objects bucket oem-stickers); nothing written",
+ "by_model": {
+  "infiniti-2027-QX60": {
+   "new_listings": 65, "active_listings": 41, "provider_decoded_vins": 29,
+   "record_kind": "REGENERATED_RECORD from neovin, verification_status PROVIDER_DECODED",
+   "oem_sticker_objects_in_storage": 0, "oem_sticker_url_on_listing": 0,
+   "provider_decoded_grades": {"AUTOGRAPH": 7, "LUXE": 12, "PURE": 1, "SPORT": 9},
+   "provider_decoded_paints": {"DAT": "Deep Emerald", "GAQ": "Graphite Shadow/Black Roof", "GAT": "Mineral Black", "KAD": "Graphite Shadow", "KBY": "Harbor Gray",
+                               "KCG": "Moonbow Blue", "QBE": "Radiant White", "RCI": "Grand Blue", "XKJ": "Radiant White/Black Roof"},
+   "pilot_candidates": [
+    {"vin": "5N1AL1F83VC332112", "grade": "LUXE", "paint": "QBE Radiant White", "why": "single-tone; matches the paint of the historical QX60 references"},
+    {"vin": "5N1AL1F96VC330170", "grade": "SPORT", "paint": "KAD Graphite Shadow", "why": "SPORT dark exterior trim exercises grade-specific appearance"},
+    {"vin": "5N1AL1HZ6VC346379", "grade": "AUTOGRAPH", "paint": "XKJ Radiant White/Black Roof", "why": "two-tone roof exercises the roof paint code"}
+   ],
+   "note": "the decoder reports the same grades as AWD on some VINs and 4WD on others"
+  },
+  "hyundai-2026-Tucson": {
+   "new_listings": 14, "active_listings": 0, "provider_decoded_vins": 3,
+   "record_kind": "REGENERATED_RECORD from neovin, verification_status PROVIDER_DECODED",
+   "oem_sticker_objects_in_storage": 0, "oem_sticker_url_on_listing": 0,
+   "provider_decoded_grades": {"SEL": 2, "XRT": 1},
+   "provider_decoded_paints": {"NT2": "Hampton Gray Metallic", "PE2": "Ecotronic Gray Metallic", "TB2": "Atlantis Blue Metallic"},
+   "pilot_candidates": []
+  }
+ }
+}

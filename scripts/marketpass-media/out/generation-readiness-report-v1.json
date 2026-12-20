@@ -1,0 +1,1319 @@
+{
+ "blockers_by_owner": {
+  "chatgpt": [
+   "C10-oem-scoped-steering-calibration-authority",
+   "C7-master-visual-authority-sheet",
+   "C8-super-admin-coverage-integration",
+   "C9-customer-room-per-layout-camera-profile-in-sql"
+  ],
+  "claude": [],
+  "external-evidence": [
+   "C1-every-layout-generation-eligible",
+   "C2-verified-configuration-per-model",
+   "C3-model-catalogs-pinned",
+   "C4-emblem-licence",
+   "C6-completed-coverage-computed-from-approved-outputs",
+   "L-G1-every-photographic-parameter-at-production-authority",
+   "L-G10-distinct-measurement-evidence",
+   "L-G3-geometry-measured-for-this-oem",
+   "L-G4-steering-measured-on-matching-profile",
+   "L-G5-shadow-reflection-ground-plane-certified",
+   "L-G7-primary-reference-is-a-pinned-non-historical-original",
+   "L-G8-infiniti-inventory-calibration-slots-reviewed",
+   "L-G9-authenticated-infiniti-visual-authority-bound",
+   "S1-historical-fingerprint-coverage-complete",
+   "S5-provider-price-confirmed"
+  ],
+  "ken": [
+   "C5-every-layout-deliverable",
+   "L-G2-native-dimensions-pinned",
+   "S2-reviewer-generator-owner-accounts-provisioned",
+   "S4-owner-spend-authorization"
+  ]
+ },
+ "full_catalog": {
+  "blocked_by": [
+   "C1-every-layout-generation-eligible",
+   "C10-oem-scoped-steering-calibration-authority",
+   "C2-verified-configuration-per-model",
+   "C3-model-catalogs-pinned",
+   "C4-emblem-licence",
+   "C5-every-layout-deliverable",
+   "C6-completed-coverage-computed-from-approved-outputs",
+   "C7-master-visual-authority-sheet",
+   "C8-super-admin-coverage-integration",
+   "C9-customer-room-per-layout-camera-profile-in-sql",
+   "L-G1-every-photographic-parameter-at-production-authority",
+   "L-G10-distinct-measurement-evidence",
+   "L-G2-native-dimensions-pinned",
+   "L-G3-geometry-measured-for-this-oem",
+   "L-G4-steering-measured-on-matching-profile",
+   "L-G5-shadow-reflection-ground-plane-certified",
+   "L-G7-primary-reference-is-a-pinned-non-historical-original",
+   "L-G8-infiniti-inventory-calibration-slots-reviewed",
+   "L-G9-authenticated-infiniti-visual-authority-bound",
+   "S1-historical-fingerprint-coverage-complete",
+   "S2-reviewer-generator-owner-accounts-provisioned",
+   "S4-owner-spend-authorization",
+   "S5-provider-price-confirmed"
+  ],
+  "permitted": false,
+  "requirements": [
+   {
+    "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
+    "id": "S1-historical-fingerprint-coverage-complete",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
+    "id": "S2-reviewer-generator-owner-accounts-provisioned",
+    "owner": "ken",
+    "status": "blocked"
+   },
+   {
+    "id": "S3-worker-lineage-gate-required",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
+    "id": "S4-owner-spend-authorization",
+    "owner": "ken",
+    "status": "blocked"
+   },
+   {
+    "blocking": "provider price is an unconfirmed estimate",
+    "id": "S5-provider-price-confirmed",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-P1-specifications-present",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P2-destination-and-background-family",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P3-original-reference-recorded-and-pinned",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P4-placement-and-steering-profile-authorized",
+    "owner": "ken",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+    "id": "L-G1-every-photographic-parameter-at-production-authority",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G2-native-dimensions-pinned",
+    "owner": "ken",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-G3-geometry-measured-for-this-oem",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-G4-steering-measured-on-matching-profile",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight",
+    "id": "L-G5-shadow-reflection-ground-plane-certified",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G6-destination-isolation",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+    "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-G8-single-standardized-marketpass-camera",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P1-specifications-present",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P2-destination-and-background-family",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P3-original-reference-recorded-and-pinned",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P4-placement-and-steering-profile-authorized",
+    "owner": "ken",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+    "id": "L-G1-every-photographic-parameter-at-production-authority",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G2-native-dimensions-pinned",
+    "owner": "ken",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-G3-geometry-measured-for-this-oem",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-G4-steering-measured-on-matching-profile",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight",
+    "id": "L-G5-shadow-reflection-ground-plane-certified",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G6-destination-isolation",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+    "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-G8-single-standardized-marketpass-camera",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P1-specifications-present",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P2-destination-and-background-family",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P3-original-reference-recorded-and-pinned",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P4-placement-and-steering-profile-authorized",
+    "owner": "ken",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+    "id": "L-G1-every-photographic-parameter-at-production-authority",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G2-native-dimensions-pinned",
+    "owner": "ken",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "G3-geometry-measured-for-this-oem",
+    "id": "L-G3-geometry-measured-for-this-oem",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "G4-steering-measured-on-matching-profile",
+    "id": "L-G4-steering-measured-on-matching-profile",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight,tyre_contact_points_aligned_to_ground_plane:sport-turned",
+    "id": "L-G5-shadow-reflection-ground-plane-certified",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G6-destination-isolation",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+    "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+    "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "unmet slots: inv-infiniti-frontal-signature-straight,inv-infiniti-frontal-sport-turned",
+    "id": "L-G8-infiniti-inventory-calibration-slots-reviewed",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-P1-specifications-present",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P2-destination-and-background-family",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P3-original-reference-recorded-and-pinned",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P4-placement-and-steering-profile-authorized",
+    "owner": "ken",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+    "id": "L-G1-every-photographic-parameter-at-production-authority",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G2-native-dimensions-pinned",
+    "owner": "ken",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "G3-geometry-measured-for-this-oem",
+    "id": "L-G3-geometry-measured-for-this-oem",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "G4-steering-measured-on-matching-profile",
+    "id": "L-G4-steering-measured-on-matching-profile",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight,tyre_contact_points_aligned_to_ground_plane:sport-turned",
+    "id": "L-G5-shadow-reflection-ground-plane-certified",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G6-destination-isolation",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+    "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+    "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "unmet slots: inv-infiniti-off-angle-signature-straight,inv-infiniti-off-angle-sport-turned",
+    "id": "L-G8-infiniti-inventory-calibration-slots-reviewed",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-P1-specifications-present",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P2-destination-and-background-family",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P3-original-reference-recorded-and-pinned",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P4-placement-and-steering-profile-authorized",
+    "owner": "ken",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,native_canvas_safe_areas,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+    "id": "L-G1-every-photographic-parameter-at-production-authority",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "G2-native-dimensions-pinned",
+    "id": "L-G2-native-dimensions-pinned",
+    "owner": "ken",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G3-geometry-measured-for-this-oem",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-G4-steering-measured-on-matching-profile",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:single",
+    "id": "L-G5-shadow-reflection-ground-plane-certified",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G6-destination-isolation",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+    "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-G8-distinct-original-reference-evidence",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "measurement record and the reference it was marked on must each differ from the other Customer Room layout",
+    "id": "L-G10-distinct-measurement-evidence",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-P1-specifications-present",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P2-destination-and-background-family",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P3-original-reference-recorded-and-pinned",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-P4-placement-and-steering-profile-authorized",
+    "owner": "ken",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,native_canvas_safe_areas,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+    "id": "L-G1-every-photographic-parameter-at-production-authority",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "G2-native-dimensions-pinned",
+    "id": "L-G2-native-dimensions-pinned",
+    "owner": "ken",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G3-geometry-measured-for-this-oem",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-G4-steering-measured-on-matching-profile",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:single",
+    "id": "L-G5-shadow-reflection-ground-plane-certified",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G6-destination-isolation",
+    "owner": "claude",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+    "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "id": "L-G8-distinct-original-reference-evidence",
+    "owner": "external-evidence",
+    "status": "satisfied"
+   },
+   {
+    "blocking": "measurement record and the reference it was marked on must each differ from the other Customer Room layout",
+    "id": "L-G10-distinct-measurement-evidence",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "MP-G01,MP-G02,RI-G01,RI-G02,CR-G01,CR-G02 not generation_eligible",
+    "id": "C1-every-layout-generation-eligible",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "verified configurations: none; each needs an OEM document, a reviewed transcription and a pinned catalog",
+    "id": "C2-verified-configuration-per-model",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "2027 QX60; 2027 QX65; 2027 QX80; 2027 QX80; QX60",
+    "id": "C3-model-catalogs-pinned",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "authorized INFINITI emblem and model-lettering artwork",
+    "id": "C4-emblem-licence",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "independent approval, destination activation and delivery are not recorded for any layout",
+    "id": "C5-every-layout-deliverable",
+    "owner": "ken",
+    "status": "blocked"
+   },
+   {
+    "blocking": "completed coverage is 0",
+    "id": "C6-completed-coverage-computed-from-approved-outputs",
+    "owner": "external-evidence",
+    "status": "blocked"
+   },
+   {
+    "blocking": "the master visual authority sheet is owned by ChatGPT and is not in this branch",
+    "id": "C7-master-visual-authority-sheet",
+    "owner": "chatgpt",
+    "status": "blocked"
+   },
+   {
+    "blocking": "Super Admin coverage and final integration of the proposed SQL are owned by ChatGPT",
+    "id": "C8-super-admin-coverage-integration",
+    "owner": "chatgpt",
+    "status": "blocked"
+   },
+   {
+    "blocking": "the proposed photographic design SQL accepts only cr-independent for Customer Room compositions; cr-g01-dusk and cr-g02-daylight need SQL support",
+    "id": "C9-customer-room-per-layout-camera-profile-in-sql",
+    "owner": "chatgpt",
+    "status": "blocked"
+   },
+   {
+    "blocking": "the proposed SQL accepts Sport steering of 12, 15, 20 or 22 deg from one global list; the owner's INFINITI Sport target (18 deg) needs a proposed OEM-specific steering calibration authority scoped by oem, vehicle_configuration, photographic_profile, calibration_revision, approved_evidence (independently approved), not an 18 deg entry in the global list",
+    "id": "C10-oem-scoped-steering-calibration-authority",
+    "owner": "chatgpt",
+    "status": "blocked"
+   }
+  ]
+ },
+ "generation_authorized": false,
+ "historical_fingerprint_coverage": {
+  "bytes_not_received": 210,
+  "computed": 0,
+  "fail_closed": true,
+  "required": 716
+ },
+ "layouts": {
+  "CR-G01": {
+   "first_background_generation": {
+    "blocked_by": [
+     "S1-historical-fingerprint-coverage-complete",
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G2-native-dimensions-pinned",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original",
+     "L-G10-distinct-measurement-evidence"
+    ],
+    "permitted": false,
+    "requirements": [
+     {
+      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
+      "id": "S1-historical-fingerprint-coverage-complete",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
+      "id": "S2-reviewer-generator-owner-accounts-provisioned",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "id": "S3-worker-lineage-gate-required",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
+      "id": "S4-owner-spend-authorization",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "blocking": "provider price is an unconfirmed estimate",
+      "id": "S5-provider-price-confirmed",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-P1-specifications-present",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P2-destination-and-background-family",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P3-original-reference-recorded-and-pinned",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P4-placement-and-steering-profile-authorized",
+      "owner": "ken",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,native_canvas_safe_areas,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+      "id": "L-G1-every-photographic-parameter-at-production-authority",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "G2-native-dimensions-pinned",
+      "id": "L-G2-native-dimensions-pinned",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G3-geometry-measured-for-this-oem",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-G4-steering-measured-on-matching-profile",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:single",
+      "id": "L-G5-shadow-reflection-ground-plane-certified",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G6-destination-isolation",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+      "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-G8-distinct-original-reference-evidence",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "measurement record and the reference it was marked on must each differ from the other Customer Room layout",
+      "id": "L-G10-distinct-measurement-evidence",
+      "owner": "external-evidence",
+      "status": "blocked"
+     }
+    ]
+   },
+   "virtual_calibration_counts_toward_generation": false,
+   "virtual_calibration_render_eligible": false
+  },
+  "CR-G02": {
+   "first_background_generation": {
+    "blocked_by": [
+     "S1-historical-fingerprint-coverage-complete",
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G2-native-dimensions-pinned",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original",
+     "L-G10-distinct-measurement-evidence"
+    ],
+    "permitted": false,
+    "requirements": [
+     {
+      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
+      "id": "S1-historical-fingerprint-coverage-complete",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
+      "id": "S2-reviewer-generator-owner-accounts-provisioned",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "id": "S3-worker-lineage-gate-required",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
+      "id": "S4-owner-spend-authorization",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "blocking": "provider price is an unconfirmed estimate",
+      "id": "S5-provider-price-confirmed",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-P1-specifications-present",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P2-destination-and-background-family",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P3-original-reference-recorded-and-pinned",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P4-placement-and-steering-profile-authorized",
+      "owner": "ken",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,native_canvas_safe_areas,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+      "id": "L-G1-every-photographic-parameter-at-production-authority",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "G2-native-dimensions-pinned",
+      "id": "L-G2-native-dimensions-pinned",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G3-geometry-measured-for-this-oem",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-G4-steering-measured-on-matching-profile",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:single",
+      "id": "L-G5-shadow-reflection-ground-plane-certified",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G6-destination-isolation",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+      "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-G8-distinct-original-reference-evidence",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "measurement record and the reference it was marked on must each differ from the other Customer Room layout",
+      "id": "L-G10-distinct-measurement-evidence",
+      "owner": "external-evidence",
+      "status": "blocked"
+     }
+    ]
+   },
+   "virtual_calibration_counts_toward_generation": false,
+   "virtual_calibration_render_eligible": false
+  },
+  "MP-G01": {
+   "first_background_generation": {
+    "blocked_by": [
+     "S1-historical-fingerprint-coverage-complete",
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original"
+    ],
+    "permitted": false,
+    "requirements": [
+     {
+      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
+      "id": "S1-historical-fingerprint-coverage-complete",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
+      "id": "S2-reviewer-generator-owner-accounts-provisioned",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "id": "S3-worker-lineage-gate-required",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
+      "id": "S4-owner-spend-authorization",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "blocking": "provider price is an unconfirmed estimate",
+      "id": "S5-provider-price-confirmed",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-P1-specifications-present",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P2-destination-and-background-family",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P3-original-reference-recorded-and-pinned",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P4-placement-and-steering-profile-authorized",
+      "owner": "ken",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+      "id": "L-G1-every-photographic-parameter-at-production-authority",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G2-native-dimensions-pinned",
+      "owner": "ken",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-G3-geometry-measured-for-this-oem",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-G4-steering-measured-on-matching-profile",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight",
+      "id": "L-G5-shadow-reflection-ground-plane-certified",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G6-destination-isolation",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+      "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-G8-single-standardized-marketpass-camera",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     }
+    ]
+   },
+   "virtual_calibration_counts_toward_generation": false,
+   "virtual_calibration_render_eligible": false
+  },
+  "MP-G02": {
+   "first_background_generation": {
+    "blocked_by": [
+     "S1-historical-fingerprint-coverage-complete",
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original"
+    ],
+    "permitted": false,
+    "requirements": [
+     {
+      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
+      "id": "S1-historical-fingerprint-coverage-complete",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
+      "id": "S2-reviewer-generator-owner-accounts-provisioned",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "id": "S3-worker-lineage-gate-required",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
+      "id": "S4-owner-spend-authorization",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "blocking": "provider price is an unconfirmed estimate",
+      "id": "S5-provider-price-confirmed",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-P1-specifications-present",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P2-destination-and-background-family",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P3-original-reference-recorded-and-pinned",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P4-placement-and-steering-profile-authorized",
+      "owner": "ken",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+      "id": "L-G1-every-photographic-parameter-at-production-authority",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G2-native-dimensions-pinned",
+      "owner": "ken",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-G3-geometry-measured-for-this-oem",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-G4-steering-measured-on-matching-profile",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight",
+      "id": "L-G5-shadow-reflection-ground-plane-certified",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G6-destination-isolation",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+      "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-G8-single-standardized-marketpass-camera",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     }
+    ]
+   },
+   "virtual_calibration_counts_toward_generation": false,
+   "virtual_calibration_render_eligible": false
+  },
+  "RI-G01": {
+   "first_background_generation": {
+    "blocked_by": [
+     "S1-historical-fingerprint-coverage-complete",
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G3-geometry-measured-for-this-oem",
+     "L-G4-steering-measured-on-matching-profile",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original",
+     "L-G9-authenticated-infiniti-visual-authority-bound",
+     "L-G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "permitted": false,
+    "requirements": [
+     {
+      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
+      "id": "S1-historical-fingerprint-coverage-complete",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
+      "id": "S2-reviewer-generator-owner-accounts-provisioned",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "id": "S3-worker-lineage-gate-required",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
+      "id": "S4-owner-spend-authorization",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "blocking": "provider price is an unconfirmed estimate",
+      "id": "S5-provider-price-confirmed",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-P1-specifications-present",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P2-destination-and-background-family",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P3-original-reference-recorded-and-pinned",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P4-placement-and-steering-profile-authorized",
+      "owner": "ken",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+      "id": "L-G1-every-photographic-parameter-at-production-authority",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G2-native-dimensions-pinned",
+      "owner": "ken",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "G3-geometry-measured-for-this-oem",
+      "id": "L-G3-geometry-measured-for-this-oem",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "G4-steering-measured-on-matching-profile",
+      "id": "L-G4-steering-measured-on-matching-profile",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight,tyre_contact_points_aligned_to_ground_plane:sport-turned",
+      "id": "L-G5-shadow-reflection-ground-plane-certified",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G6-destination-isolation",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+      "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+      "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "unmet slots: inv-infiniti-frontal-signature-straight,inv-infiniti-frontal-sport-turned",
+      "id": "L-G8-infiniti-inventory-calibration-slots-reviewed",
+      "owner": "external-evidence",
+      "status": "blocked"
+     }
+    ]
+   },
+   "virtual_calibration_counts_toward_generation": false,
+   "virtual_calibration_render_eligible": false
+  },
+  "RI-G02": {
+   "first_background_generation": {
+    "blocked_by": [
+     "S1-historical-fingerprint-coverage-complete",
+     "S2-reviewer-generator-owner-accounts-provisioned",
+     "S4-owner-spend-authorization",
+     "S5-provider-price-confirmed",
+     "L-G1-every-photographic-parameter-at-production-authority",
+     "L-G3-geometry-measured-for-this-oem",
+     "L-G4-steering-measured-on-matching-profile",
+     "L-G5-shadow-reflection-ground-plane-certified",
+     "L-G7-primary-reference-is-a-pinned-non-historical-original",
+     "L-G9-authenticated-infiniti-visual-authority-bound",
+     "L-G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "permitted": false,
+    "requirements": [
+     {
+      "blocking": "0 of 716 historical assets fingerprinted from stored bytes; 210 assets have no bytes received and the private artwork repository must be read server-side; coverage fails closed until every pinned digest has a fingerprint",
+      "id": "S1-historical-fingerprint-coverage-complete",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "0 registered accounts; generator and owner-approval ids must be distinct registered active accounts (reviewer-registry-v1.json is an unverified mirror of mp_reviewer_grants)",
+      "id": "S2-reviewer-generator-owner-accounts-provisioned",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "id": "S3-worker-lineage-gate-required",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "no owner authorization record (mp_generation_authorize, seven days at most) for this generation; the pilot ceiling is $60",
+      "id": "S4-owner-spend-authorization",
+      "owner": "ken",
+      "status": "blocked"
+     },
+     {
+      "blocking": "provider price is an unconfirmed estimate",
+      "id": "S5-provider-price-confirmed",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-P1-specifications-present",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P2-destination-and-background-family",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P3-original-reference-recorded-and-pinned",
+      "owner": "external-evidence",
+      "status": "satisfied"
+     },
+     {
+      "id": "L-P4-placement-and-steering-profile-authorized",
+      "owner": "ken",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+      "id": "L-G1-every-photographic-parameter-at-production-authority",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G2-native-dimensions-pinned",
+      "owner": "ken",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "G3-geometry-measured-for-this-oem",
+      "id": "L-G3-geometry-measured-for-this-oem",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "G4-steering-measured-on-matching-profile",
+      "id": "L-G4-steering-measured-on-matching-profile",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight,tyre_contact_points_aligned_to_ground_plane:sport-turned",
+      "id": "L-G5-shadow-reflection-ground-plane-certified",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "id": "L-G6-destination-isolation",
+      "owner": "claude",
+      "status": "satisfied"
+     },
+     {
+      "blocking": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+      "id": "L-G7-primary-reference-is-a-pinned-non-historical-original",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+      "id": "L-G9-authenticated-infiniti-visual-authority-bound",
+      "owner": "external-evidence",
+      "status": "blocked"
+     },
+     {
+      "blocking": "unmet slots: inv-infiniti-off-angle-signature-straight,inv-infiniti-off-angle-sport-turned",
+      "id": "L-G8-infiniti-inventory-calibration-slots-reviewed",
+      "owner": "external-evidence",
+      "status": "blocked"
+     }
+    ]
+   },
+   "virtual_calibration_counts_toward_generation": false,
+   "virtual_calibration_render_eligible": false
+  }
+ },
+ "report_sha256": "f422f5eafbe7b6ebdccee71545ea930532eedb5932599960870c16910d368b2a",
+ "schema": "mp-generation-readiness-report-v1",
+ "standing": "readiness only; generation stays impossible while any blocker exists, and generation_authorized is false in this build regardless"
+}

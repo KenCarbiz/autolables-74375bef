@@ -1,3 +1,4 @@
+import { formatSyncRunId } from "@/lib/approvedFields/syncRunId";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -109,6 +110,9 @@ export default function SyncRunPage() {
     };
   }, [run]);
 
+  const runSucceeded = !!model && (model.outcome === "success" || model.outcome === "partial") && !!run;
+  const lastSuccessAt = data?.lastSuccessAt ?? (runSucceeded && run ? run.finished_at ?? run.started_at : null);
+
   const crumbs = [
     { label: "Administration", href: "/admin" },
     { label: "Integrations", href: adminTabHref("inventory-feed") },
@@ -142,6 +146,7 @@ export default function SyncRunPage() {
   const refusal = outcome === "provider_rate_limited" || outcome === "provider_auth_failed" || outcome === "provider_error" || outcome === "transport_error";
   const badgeTone: HealthTone = refusal ? "danger" : meta.tone;
   const writes = inventoryWrites(impact);
+  const nothingToRetry = outcome === "success";
   const pinRetained = meta.inventoryPreserved === true;
   const zone = zoneLabel(viewer.timeZone, now);
   const DiagnosisIcon = DIAGNOSIS_ICON[diagnosis.tone];
@@ -158,7 +163,7 @@ export default function SyncRunPage() {
           {BADGE_LABEL[outcome] ?? meta.label}
         </StatusChip>
       }
-      subtitle={<>{formatAt(run.started_at, { withYear: true, withZone: true })} · Run {run.id.slice(0, 8)}</>}
+      subtitle={<>{formatAt(run.started_at, { withYear: true, withZone: true })} · <span title={run.id}>{formatSyncRunId(run.id)}</span></>}
     >
       <div>
         <AdminCard id="run-summary" flush>
@@ -170,8 +175,8 @@ export default function SyncRunPage() {
           </dl>
         </AdminCard>
 
-        <div className="mt-5 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_561px] gap-4 xl:gap-x-[23px] items-start">
-          <AdminCard id="run-diagnosis" className={cn("xl:min-h-[209px]", DIAGNOSIS_PANEL[diagnosis.tone])} bodyClassName="px-[22px] pt-[22px] pb-6">
+        <div className="mt-5 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_561px] gap-4 xl:gap-x-[23px] items-stretch">
+          <AdminCard id="run-diagnosis" className={cn(diagnosis.tone !== "success" && "xl:min-h-[209px]", DIAGNOSIS_PANEL[diagnosis.tone])} bodyClassName="px-[22px] pt-[22px] pb-6">
             <div className="flex items-start gap-[15px]">
               <DiagnosisIcon className={cn("w-[34px] h-[34px] flex-shrink-0", DIAGNOSIS_COLOR[diagnosis.tone])} aria-hidden="true" />
               <div className="min-w-0">
@@ -193,8 +198,8 @@ export default function SyncRunPage() {
             <div className="mt-[14px] grid grid-cols-1 sm:grid-cols-[1.18fr_1fr] xl:grid-cols-[259px_minmax(0,1fr)] divide-y sm:divide-y-0 sm:divide-x divide-[#C5D4F7] border-t border-[#C5D4F7] pt-[10px]">
               <div className="min-w-0 pb-2.5 sm:pb-0 sm:pr-6">
                 <p className="text-[14px] leading-[20px] text-adm-muted">Last successful run</p>
-                {data.lastSuccessAt ? (
-                  <p data-parity="timestamp" className="mt-0.5 text-[16px] leading-[22px] font-semibold text-adm-ink" title={describeAge(data.lastSuccessAt, now)}>{formatAt(data.lastSuccessAt, { withYear: true, withZone: true })}</p>
+                {lastSuccessAt ? (
+                  <p data-parity="timestamp" className="mt-0.5 text-[16px] leading-[22px] font-semibold text-adm-ink" title={describeAge(lastSuccessAt, now)}>{formatAt(lastSuccessAt, { withYear: true, withZone: true })}</p>
                 ) : (
                   <p className="mt-0.5 text-[16px] leading-[22px] font-semibold text-adm-muted">None recorded</p>
                 )}
@@ -333,14 +338,14 @@ export default function SyncRunPage() {
               </div>
               <div className={INSET_RULE} aria-hidden="true" />
               <div className="pl-[18px] pr-[22px] pt-[14px] pb-[19px]">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className={cn("grid grid-cols-1 gap-3", !nothingToRetry && "sm:grid-cols-2")}>
                   <AdminLinkButton to={feedHref} variant="outline" className="min-h-[44px] sm:min-h-[44px] text-[15px] font-medium gap-3">
                     <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                     Back to feed
                   </AdminLinkButton>
-                  <AdminButton variant="primary" className="min-h-[44px] sm:min-h-[44px] text-[15px]" onClick={() => setRetryOpen((o) => !o)} aria-expanded={retryOpen}>Review retry options</AdminButton>
+                  {!nothingToRetry && <AdminButton variant={meta.retryable ? "primary" : "outline"} className="min-h-[44px] sm:min-h-[44px] text-[15px]" onClick={() => setRetryOpen((o) => !o)} aria-expanded={retryOpen}>Review retry options</AdminButton>}
                 </div>
-                {retryOpen && (
+                {retryOpen && !nothingToRetry && (
                   <InlineNote tone="info" title="Retry options" className="mt-3">
                     {meta.retryable
                       ? "The next scheduled run retries automatically. A manual run can be started from the Inventory feed tab by a settings manager after a confirmation that states its cost; it is disabled while the provider is rate limiting."

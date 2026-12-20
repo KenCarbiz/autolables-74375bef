@@ -10,8 +10,11 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
-      // Deno-free shared edge-function modules are unit-tested here too.
+      // Deno-free shared edge-function modules are unit-tested here too. Their
+      // tests live in supabase/tests, outside the folder Lovable uploads with
+      // every function, so they do not count against the per-function size.
       "supabase/functions/_shared/**/*.{test,spec}.ts",
+      "supabase/tests/edgeShared/**/*.{test,spec}.ts",
     ],
   },
   resolve: {
@@ -28,7 +31,7 @@ export default defineConfig({
       { find: "https://esm.sh/pdf-lib@1.17.1", replacement: "pdf-lib" },
       // Same idea for the Signal House SDK, which edge functions pin with an
       // npm: specifier Vite cannot resolve on its own.
-      { find: "npm:@signalhousellc/sdk@1.0.66", replacement: "@signalhousellc/sdk" },
+      { find: /^npm:@signalhousellc\/sdk@[0-9.]+$/, replacement: "@signalhousellc/sdk" },
       {
         find: "@/integrations/supabase/client",
         replacement: path.resolve(__dirname, "./src/lib/supabaseClient.ts"),

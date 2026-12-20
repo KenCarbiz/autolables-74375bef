@@ -19,7 +19,7 @@ import {
   type MarketValueV3, type ProvenanceSummary, type RecallSummary, type TitleOdometerSummary,
 } from "./contracts.ts";
 
-export const AUTOCURB_CONTRACT_VERSION = "autocurb-handoff-1.0.0";
+export const AUTOCURB_CONTRACT_VERSION = "autocurb-handoff-1.1.0";
 
 export const AUTOCURB_RESERVED = ["marketmatch", "marketmatch_dealers", "auction", "fsbo"] as const;
 export type AutocurbReservedCapability = (typeof AUTOCURB_RESERVED)[number];
@@ -214,6 +214,75 @@ export interface ProviderTimestamps {
   title: string | null;
 }
 
+export type ReconEstimateState = "none" | "estimated" | "approved" | "completed";
+export type ReconEstimateSource = "none" | "get_ready_estimate" | "service_mpi";
+export type ReconApprovalStatus = "submitted" | "partially_approved" | "approved" | "declined" | "completed";
+
+/** Which estimate this is among the estimates written for the same inventory
+ *  instance. A reacquired vehicle starts again at revision 1: an earlier
+ *  instance's estimates are never counted or compared. */
+export interface ReconRevision {
+  number: number;
+  priorCount: number;
+  previousEstimatedCents: number | null;
+  previousApprovedCents: number | null;
+  previousEstimatedAt: string | null;
+}
+
+/** The dealer's own reconditioning numbers for this vehicle, in integer cents,
+ *  with where they came from and what they assume. The acquisition decision and
+ *  any appraiser override stay with AutoCurb. */
+export interface ReconEstimateSummary {
+  state: ReconEstimateState;
+  source: ReconEstimateSource;
+  estimatedCents: number | null;
+  approvedCents: number | null;
+  completedCents: number | null;
+  estimatedAt: string | null;
+  mileageAtEstimate: number | null;
+  trim: string | null;
+  confidence: "low" | "medium" | "high" | null;
+  assumptions: string[];
+  lines: { total: number; approved: number; deferred: number; declined: number } | null;
+  freshness: Freshness;
+  /** Present whenever state is not "none": the AutoLabels estimate row and the
+   *  inventory instance (custody episode) it belongs to. */
+  estimateId?: string | null;
+  vehicleInstanceId?: string | null;
+  approvalStatus?: ReconApprovalStatus | null;
+  /** How the estimate was written: "ingest" (system seed), "service_writer", or the dealer's own label. */
+  origin?: string | null;
+  revision?: ReconRevision | null;
+}
+
+export const NO_RECON_ESTIMATE = (freshness: Freshness): ReconEstimateSummary => ({
+  state: "none", source: "none", estimatedCents: null, approvedCents: null, completedCents: null,
+  estimatedAt: null, mileageAtEstimate: null, trim: null, confidence: null, assumptions: [], lines: null, freshness,
+});
+
+function reconProblems(r: ReconEstimateSummary | undefined): string[] {
+  if (!r) return [];
+  const out: string[] = [];
+  const cents = (v: number | null) => v === null || (Number.isInteger(v) && v >= 0);
+  if (![r.estimatedCents, r.approvedCents, r.completedCents].every(cents)) out.push("recon_amount_not_cents");
+  if (r.state === "none") {
+    if (r.source !== "none" || r.estimatedCents !== null) out.push("recon_none_with_values");
+    return out;
+  }
+  if (r.source === "none") out.push("recon_source_missing");
+  if (!r.estimatedAt) out.push("recon_estimated_at_missing");
+  if (r.estimatedCents !== null && !r.confidence) out.push("recon_confidence_missing");
+  if (r.state !== "estimated" && r.approvedCents === null) out.push("recon_approved_amount_missing");
+  if (r.state === "completed" && r.completedCents === null) out.push("recon_completed_amount_missing");
+  if (!r.estimateId) out.push("recon_estimate_id_missing");
+  if (!r.vehicleInstanceId) out.push("recon_instance_missing");
+  if (!r.approvalStatus) out.push("recon_approval_status_missing");
+  const rv = r.revision;
+  if (!rv || !Number.isInteger(rv.number) || rv.number < 1 || rv.priorCount !== rv.number - 1) out.push("recon_revision_invalid");
+  else if (![rv.previousEstimatedCents, rv.previousApprovedCents].every(cents)) out.push("recon_amount_not_cents");
+  return out;
+}
+
 export interface AutocurbHandoffParts {
   vin: string;
   identity: IdentitySummary;
@@ -228,6 +297,7 @@ export interface AutocurbHandoffParts {
   trend: TrendSummary;
   recall: RecallSummary;
   providerTimestamps: ProviderTimestamps;
+  reconEstimate?: ReconEstimateSummary;
 }
 
 export interface AutocurbHandoff extends AutocurbHandoffParts {
@@ -282,5 +352,6 @@ export function validateAutocurbHandoff(h: AutocurbHandoff): HandoffValidation {
     if (Object.prototype.hasOwnProperty.call(h, cap)) problems.push(`reserved_data_present_${cap}`);
   }
   if (h.salesStats.wording !== "inferred_sold") problems.push("sales_stats_wording");
+  problems.push(...reconProblems(h.reconEstimate));
   return { ok: problems.length === 0, problems };
 }

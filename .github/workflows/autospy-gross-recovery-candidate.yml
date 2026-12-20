@@ -1,0 +1,17 @@
+name: AutoSpy gross recovery candidate
+on:
+  push:
+    branches: [autospy/gross-recovery-foundation]
+permissions:
+  contents: read
+jobs:
+  recovery-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run test src/lib/autospyDealer/grossRecovery.test.ts src/lib/autospyDealer/marketLeadership.test.ts src/lib/autospyDealer/inventoryAge.test.ts src/lib/autospyDealer/historicalSellThrough.test.ts src/lib/autospyDealer/sampleRankMoves.test.ts

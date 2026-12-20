@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { useDealerSettings } from "@/contexts/DealerSettingsContext";
-import { useOperatingMetrics } from "@/hooks/useOperatingMetrics";
 import { compareServicePriority, deriveServicePriority, type ServicePriority } from "@/lib/service/priority";
 import { clearanceReasonLabel } from "@/lib/service/workspaceStatus";
 import {
-  BTN_SECONDARY, EM_DASH, EmptyState, ErrorCard, LoadingCard, StatusPill,
+  EM_DASH, ErrorCard, LoadingCard, TableEmptyRow,
   formatCommandDate, type Tone,
 } from "@/components/command/CommandPrimitives";
-import { ChevronDown, ChevronRight, ClipboardList, Headset } from "lucide-react";
+import { LinkButton, LocalTabs, MetricStrip, PageBody, PageHeader, StatusText, Td, Th, WorkTable, type LocalTab, type Tone as ProductTone } from "@/components/product";
 import { cn } from "@/lib/utils";
 import { SERVICE_FLOOR_STATES, stateLabel, type ServiceFloorState } from "@/lib/lifecycle/states";
 
@@ -73,31 +72,34 @@ const NEXT_ACTION: Record<ServiceFloorState, string> = {
 const DESK_STATES = new Set<string>(SERVICE_FLOOR_STATES);
 
 type TabKey =
-  | "all" | "unassigned" | "inspection" | "waiting" | "authorized"
+  | "all" | "unassigned" | "inspection" | "waiting"
   | "in_repair" | "reinspect" | "k208" | "completed";
 
 const TAB_STATES: Record<Exclude<TabKey, "all">, string[]> = {
   unassigned: ["SERVICE_UNASSIGNED"],
   inspection: ["AUTHORIZED_FOR_GET_READY", "K208_IN_PROGRESS"],
   waiting: ["WAITING_FOR_MANAGER_DECISION", "SERVICE_FINDINGS_RECORDED", "RETURNED_FOR_CLARIFICATION"],
-  authorized: ["WORK_AUTHORIZED"],
-  in_repair: ["REPAIR_IN_PROGRESS"],
+  in_repair: ["WORK_AUTHORIZED", "REPAIR_IN_PROGRESS"],
   reinspect: ["REPAIR_VERIFICATION_REQUIRED"],
   k208: ["K208_READY_TO_CERTIFY", "K208_FINALIZED"],
   completed: ["DETAIL_PENDING", "DETAIL_IN_PROGRESS", "FINAL_READY_VERIFICATION", "K208_FINALIZED"],
 };
 
 const TABS: { key: TabKey; label: string }[] = [
-  { key: "all", label: "All" },
   { key: "unassigned", label: "Unassigned" },
   { key: "inspection", label: "Inspection" },
   { key: "waiting", label: "Waiting" },
-  { key: "authorized", label: "Authorized" },
   { key: "in_repair", label: "In repair" },
   { key: "reinspect", label: "Reinspect" },
   { key: "k208", label: "K-208" },
   { key: "completed", label: "Completed" },
+  { key: "all", label: "All" },
 ];
+
+const stageWord = (state: string): string | null => {
+  const hit = TABS.find((t) => t.key !== "all" && TAB_STATES[t.key].includes(state));
+  return hit ? hit.label : null;
+};
 
 const TAB_EMPTY: Record<TabKey, { title: string; detail: string }> = {
   all: {
@@ -116,13 +118,9 @@ const TAB_EMPTY: Record<TabKey, { title: string; detail: string }> = {
     title: "Nothing is waiting on a manager.",
     detail: "Recorded findings, pending estimates and anything a manager sent back for clarification land here.",
   },
-  authorized: {
-    title: "No approved work is waiting to start.",
-    detail: "A vehicle arrives here when a manager approves the estimate and the repair has not begun.",
-  },
   in_repair: {
     title: "No repairs are open on the floor.",
-    detail: "Authorized work moves here once a technician starts it.",
+    detail: "Approved work and repairs in progress appear here.",
   },
   reinspect: {
     title: "Nothing is waiting for reinspection.",
@@ -163,6 +161,7 @@ interface DeskRow {
   vin: string;
   ymm: string;
   stockNumber: string | null;
+  photo: string | null;
   state: string;
   ageHours: number;
   overdue: boolean;
@@ -178,13 +177,14 @@ export default function ServiceWriterDesk() {
   const { tenant } = useTenant();
   const { settings } = useDealerSettings();
   const tenantId = tenant?.id && tenant.id !== "house" ? tenant.id : null;
-  const { metrics, loading: metricsLoading, error: metricsError, reload: reloadMetrics } = useOperatingMetrics(tenantId);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const [rows, setRows] = useState<DeskRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabKey>("all");
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : "unassigned";
 
   const overdueHours = settings.service_overdue_hours || 24;
 
@@ -215,7 +215,7 @@ export default function ServiceWriterDesk() {
       const [vRes, siRes, grRes, clrRes, reqRes, memRes] = await Promise.all([
         ids.length
           ? sb().from("vehicle_listings")
-            .select("id, ymm, status, deal_processed_at")
+            .select("id, ymm, status, deal_processed_at, hero_image_url")
             .eq("tenant_id", tenantId).in("id", ids).neq("status", "archived")
           : none,
         vins.length
@@ -245,11 +245,12 @@ export default function ServiceWriterDesk() {
         sb().rpc("list_tenant_members", { p_tenant_id: tenantId }),
       ]);
 
-      const vehicleById = new Map<string, { ymm: string; sold: boolean }>();
+      const vehicleById = new Map<string, { ymm: string; sold: boolean; photo: string | null }>();
       for (const v of (((vRes.data as Record<string, unknown>[]) || []))) {
         vehicleById.set(String(v.id || ""), {
           ymm: String(v.ymm || "Vehicle"),
           sold: v.deal_processed_at != null || String(v.status || "") === "sold",
+          photo: (v.hero_image_url as string) || null,
         });
       }
 
@@ -319,6 +320,7 @@ export default function ServiceWriterDesk() {
           vin: r.vin,
           ymm: v?.ymm || "Vehicle",
           stockNumber: inspection?.stockNumber || getReady?.stockNumber || null,
+          photo: v?.photo ?? null,
           state: r.state,
           ageHours,
           overdue,
@@ -369,7 +371,7 @@ export default function ServiceWriterDesk() {
 
   if (!tenantId) return null;
 
-  if (loading || metricsLoading) {
+  if (loading) {
     return (
       <div className="max-w-[1200px] mx-auto p-4 md:p-6 space-y-4">
         <LoadingCard rows={2} />
@@ -378,199 +380,107 @@ export default function ServiceWriterDesk() {
     );
   }
 
-  if (loadError || metricsError) {
+  if (loadError) {
     return (
       <div className="max-w-[1200px] mx-auto p-4 md:p-6">
         <ErrorCard
           message="We could not load the service desk."
-          detail={loadError || metricsError}
-          onRetry={() => { void load(); void reloadMetrics(); }}
+          detail={loadError}
+          onRetry={() => { void load(); }}
         />
       </div>
     );
   }
 
+  const tabs = TABS.map((t): LocalTab => ({ key: t.key, label: t.label, to: `/service-desk?tab=${t.key}`, count: counts[t.key], active: t.key === tab }));
+  const PRODUCT_TONE: Record<StatusKey, ProductTone> = { WAITING: "warning", IN_PROGRESS: "info", AUTHORIZED: "info", NEEDS_REVIEW: "warning", COMPLETED: "success" };
+
   return (
-    <div className="max-w-[1200px] mx-auto p-4 md:p-6 space-y-5">
-      <header>
-        <div className="flex items-center gap-2">
-          <Headset className="w-5 h-5 text-primary" aria-hidden="true" />
-          <h1 className="text-al-page font-display text-foreground">Service writer desk</h1>
-        </div>
-        <p className="text-al-body text-muted-foreground mt-0.5">
-          {rows.length} {rows.length === 1 ? "vehicle" : "vehicles"} in the service pipeline &middot;{" "}
-          {metrics.inGetReady} inside get ready &middot; {metrics.retailReady} retail ready.
-        </p>
-      </header>
+    <PageBody width="wide">
+      <PageHeader
+        title="Service Writer Desk"
+        actions={
+          visible.length > 0 ? (
+            <LinkButton variant="primary" to={`/service/vehicle/${encodeURIComponent((visible.find((r) => picked.has(r.vehicleId)) ?? visible.find((r) => !r.assignedName) ?? visible[0]).vin)}`}>
+              Assign to technician
+            </LinkButton>
+          ) : undefined
+        }
+      />
 
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            aria-pressed={tab === t.key}
-            onClick={() => { setTab(t.key); setExpanded(null); }}
-            className={cn(
-              "min-h-[40px] shrink-0 rounded-xl border px-3 text-al-meta font-bold uppercase tracking-[0.08em] transition-colors",
-              tab === t.key
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-muted",
-            )}
-          >
-            {t.label}
-            <span className="ml-2 tabular-nums">{counts[t.key]}</span>
-          </button>
-        ))}
-      </div>
+      <LocalTabs label="Service pipeline stages" tabs={tabs} />
 
-      <p className="text-al-meta text-muted-foreground">
-        K-208 is shown here for visibility only. Certification authority comes from the store&apos;s K-208 policy and is
-        enforced by the server &mdash; it is never granted by a job title, and nothing on this desk certifies a vehicle.
-      </p>
+      <MetricStrip
+        numberFirst
+        noBars
+        label="Service pipeline summary"
+        metrics={[
+          { label: "Unassigned", value: counts.unassigned, hint: "Needs a writer", tone: counts.unassigned > 0 ? "warning" : "neutral" },
+          { label: "In inspection", value: counts.inspection, hint: "Initial multi-point" },
+          { label: "In repair", value: counts.in_repair, hint: "Active work" },
+          { label: "K-208", value: counts.k208, hint: `of ${rows.length} in the pipeline` },
+        ]}
+      />
 
-      {visible.length === 0 ? (
-        <EmptyState Icon={ClipboardList} title={TAB_EMPTY[tab].title} detail={TAB_EMPTY[tab].detail} />
-      ) : (
-        <section className="rounded-2xl border border-border bg-card p-2 md:p-4">
-          <table className="w-full table-fixed text-al-body">
-            <caption className="sr-only">Vehicles in the service pipeline, highest priority first</caption>
-            <colgroup>
-              <col className="w-[34%] md:w-[26%]" />
-              <col className="w-[30%] md:w-[20%]" />
-              <col className="hidden md:table-column md:w-[12%]" />
-              <col className="hidden md:table-column md:w-[9%]" />
-              <col className="hidden md:table-column md:w-[13%]" />
-              <col className="w-[36%] md:w-[20%]" />
-            </colgroup>
+      <div>
+          <div className="overflow-hidden rounded-md border border-adm-border bg-white">
+          <WorkTable caption="Vehicles in the service pipeline, highest priority first" minWidth={960}>
             <thead>
-              <tr className="text-al-meta uppercase tracking-[0.12em] text-muted-foreground border-b border-border">
-                <th scope="col" className="text-left font-bold py-2 pr-2">Vehicle</th>
-                <th scope="col" className="text-left font-bold py-2 pr-2">Current state</th>
-                <th scope="col" className="hidden md:table-cell text-left font-bold py-2 pr-2">Assigned to</th>
-                <th scope="col" className="hidden md:table-cell text-left font-bold py-2 pr-2">Age</th>
-                <th scope="col" className="hidden md:table-cell text-left font-bold py-2 pr-2">Delivery target</th>
-                <th scope="col" className="text-right font-bold py-2">Next action</th>
+              <tr>
+                <Th className="w-8">
+                  <input type="checkbox" aria-label="Select all vehicles" className="h-4 w-4 accent-[#2457D6]"
+                    checked={visible.length > 0 && visible.slice(0, 100).every((r) => picked.has(r.vehicleId))}
+                    onChange={(e) => setPicked(e.target.checked ? new Set(visible.slice(0, 100).map((r) => r.vehicleId)) : new Set())} />
+                </Th>
+                <Th>Vehicle</Th>
+                <Th>Stage</Th>
+                <Th>Technician</Th>
+                <Th align="right">Age</Th>
+                <Th className="whitespace-nowrap">Delivery target</Th>
+                <Th>Next action</Th>
+                <Th align="right">Action</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
-              {visible.slice(0, 100).map((r) => {
-                const open = expanded === r.vehicleId;
-                return [
-                  <tr key={r.vehicleId}>
-                    <td className="py-2.5 pr-2 align-top">
-                      <button
-                        type="button"
-                        aria-expanded={open}
-                        onClick={() => setExpanded(open ? null : r.vehicleId)}
-                        className="flex items-start gap-1.5 text-left min-h-[44px] w-full"
-                      >
-                        {open
-                          ? <ChevronDown className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          : <ChevronRight className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                        <span className="min-w-0">
-                          <span className="block text-foreground font-semibold truncate">{r.ymm}</span>
-                          <span className="block font-mono text-al-meta text-muted-foreground">
-                            &hellip;{r.vin.slice(-8)}
-                          </span>
-                        </span>
-                      </button>
-                    </td>
-                    <td className="py-2.5 pr-2 align-top">
-                      <span className="block text-foreground">{stateLabel(r.state)}</span>
-                      <span className="mt-1 inline-block">
-                        <StatusPill tone={STATUS_TONE[STATE_STATUS[r.state as ServiceFloorState] || "WAITING"]}>
-                          {(STATE_STATUS[r.state as ServiceFloorState] || "WAITING").replace("_", " ")}
-                        </StatusPill>
-                      </span>
-                    </td>
-                    <td className="hidden md:table-cell py-2.5 pr-2 align-top text-muted-foreground truncate">
-                      {r.assignedName ?? "Unassigned"}
-                    </td>
-                    <td className="hidden md:table-cell py-2.5 pr-2 align-top tabular-nums text-foreground whitespace-nowrap">
-                      {durationLabel(r.ageHours)}
-                    </td>
-                    <td className="hidden md:table-cell py-2.5 pr-2 align-top text-muted-foreground whitespace-nowrap">
-                      {formatCommandDate(r.deliveryTarget) ?? EM_DASH}
-                    </td>
-                    <td className="py-2.5 align-top text-right">
-                      <Link
-                        to={`/service/vehicle/${encodeURIComponent(r.vin)}`}
-                        className={cn(BTN_SECONDARY, "whitespace-nowrap")}
-                      >
-                        {NEXT_ACTION[r.state as ServiceFloorState] || "Open file"}
-                      </Link>
-                    </td>
-                  </tr>,
-                  open ? (
-                    <tr key={`${r.vehicleId}-detail`} className="bg-muted">
-                      <td colSpan={6} className="p-3">
-                        <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3">
-                          <div>
-                            <dt className="text-al-meta text-muted-foreground">Stock</dt>
-                            <dd className="text-al-body text-foreground">{r.stockNumber || EM_DASH}</dd>
-                          </div>
-                          <div>
-                            <dt className="text-al-meta text-muted-foreground">VIN</dt>
-                            <dd className="text-al-body text-foreground font-mono break-all">{r.vin}</dd>
-                          </div>
-                          <div className="md:hidden">
-                            <dt className="text-al-meta text-muted-foreground">Assigned to</dt>
-                            <dd className="text-al-body text-foreground">{r.assignedName ?? "Unassigned"}</dd>
-                          </div>
-                          <div className="md:hidden">
-                            <dt className="text-al-meta text-muted-foreground">Age in state</dt>
-                            <dd className="text-al-body text-foreground tabular-nums">{durationLabel(r.ageHours)}</dd>
-                          </div>
-                          <div className="md:hidden">
-                            <dt className="text-al-meta text-muted-foreground">Delivery target</dt>
-                            <dd className="text-al-body text-foreground">
-                              {formatCommandDate(r.deliveryTarget) ?? EM_DASH}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-al-meta text-muted-foreground">Priority</dt>
-                            <dd className="text-al-body text-foreground flex flex-wrap items-center gap-1.5">
-                              <StatusPill tone={PRIORITY_TONE[r.priority.level]}>{r.priority.level}</StatusPill>
-                              <span className="text-al-meta text-muted-foreground">{r.priority.label}</span>
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-al-meta text-muted-foreground">Overdue</dt>
-                            <dd className="text-al-body text-foreground">
-                              {r.overdue ? `Past ${durationLabel(overdueHours)} in this stage` : "Within the store threshold"}
-                            </dd>
-                          </div>
-                          <div className="col-span-2">
-                            <dt className="text-al-meta text-muted-foreground">Delivery clearance</dt>
-                            <dd className="text-al-body text-foreground">
-                              {r.blocked
-                                ? (r.clearanceReasons.length
-                                  ? r.clearanceReasons.map(clearanceReasonLabel).join(" · ")
-                                  : "Blocked")
-                                : "No stored blocker"}
-                            </dd>
-                          </div>
-                          <div className="col-span-2 md:col-span-4">
-                            <dt className="text-al-meta text-muted-foreground">Open request</dt>
-                            <dd className="text-al-body text-foreground">
-                              {r.openRequest ?? "No estimate is waiting on a manager."}
-                            </dd>
-                          </div>
-                        </dl>
-                      </td>
-                    </tr>
-                  ) : null,
-                ];
-              })}
+            <tbody>
+              {visible.length === 0 ? <TableEmptyRow colSpan={8} title={TAB_EMPTY[tab].title} detail={TAB_EMPTY[tab].detail} /> : null}
+              {visible.slice(0, 100).map((r) => (
+                <tr key={r.vehicleId} className="h-14 hover:bg-adm-workspace">
+                  <Td className="w-8">
+                    <input type="checkbox" aria-label={`Select ${r.ymm}`} className="h-4 w-4 accent-[#2457D6]" checked={picked.has(r.vehicleId)}
+                      onChange={(e) => setPicked((prev) => { const n = new Set(prev); if (e.target.checked) n.add(r.vehicleId); else n.delete(r.vehicleId); return n; })} />
+                  </Td>
+                  <Td className="max-w-[300px]">
+                    <div className="flex items-center gap-3">
+                      {r.photo
+                        ? <img src={r.photo} alt="" className="h-10 w-14 shrink-0 rounded-[4px] border border-adm-border object-cover" />
+                        : <span className="h-10 w-14 shrink-0 rounded-[4px] bg-adm-workspace" aria-hidden="true" />}
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-adm-ink" title={r.ymm}>{r.ymm}</p>
+                        <p className="truncate font-mono text-[12px] leading-[18px] text-adm-muted">{r.stockNumber ? `${r.stockNumber} / ` : ""}{r.vin}</p>
+                      </div>
+                    </div>
+                  </Td>
+                  <Td className="whitespace-nowrap" title={stateLabel(r.state)}>
+                    <StatusText tone={r.state === "SERVICE_UNASSIGNED" ? "neutral" : PRODUCT_TONE[STATE_STATUS[r.state as ServiceFloorState] || "WAITING"]} >{stageWord(r.state) ?? stateLabel(r.state)}</StatusText>
+                  </Td>
+                  <Td className="text-adm-muted">{r.assignedName ?? "Unassigned"}</Td>
+                  <Td align="right" className="tabular-nums whitespace-nowrap">{durationLabel(r.ageHours)}</Td>
+                  <Td className="text-adm-muted whitespace-nowrap">{formatCommandDate(r.deliveryTarget) ?? EM_DASH}</Td>
+                  <Td className="whitespace-nowrap">{NEXT_ACTION[r.state as ServiceFloorState] || "Open file"}</Td>
+                  <Td align="right">
+                    <Link className="text-[14px] font-medium text-adm-primary hover:underline" to={`/service/vehicle/${encodeURIComponent(r.vin)}`}>{r.assignedName ? "View" : "Assign"}</Link>
+                  </Td>
+                </tr>
+              ))}
             </tbody>
-          </table>
+          </WorkTable>
+          </div>
           {visible.length > 100 ? (
-            <p className="text-al-meta text-muted-foreground pt-3">
+            <p className="text-[12px] leading-[18px] text-adm-muted pt-3">
               Showing the 100 highest-priority of {visible.length}.
             </p>
           ) : null}
-        </section>
-      )}
-    </div>
+      </div>
+    </PageBody>
   );
 }

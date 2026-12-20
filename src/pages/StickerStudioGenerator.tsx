@@ -961,7 +961,7 @@ const StickerStudioGeneratorInner = ({ baseTemplate }: { baseTemplate: StudioTem
                 )}
                 {cfg.supportsQr && (
                   <span className={`inline-flex items-center gap-1 ${assets.qr === "ready" ? "text-emerald-600" : assets.qrBlocking ? "text-rose-600" : "text-muted-foreground"}`}>
-                    <QrIcon className="w-3 h-3" /> QR: {assets.qr === "ready" ? "ready" : assets.qrBlocking ? "required — missing" : "open this from a vehicle"}
+                    <QrIcon className="w-3 h-3" /> QR: {assets.qr === "ready" ? `passes scan check (version ${assets.qrVersion})` : assets.qrProblem === "payload_too_long" ? "link too long to scan" : assets.qrProblem ? "link is not a usable https address" : assets.qrBlocking ? "required — missing" : "open this from a vehicle"}
                   </span>
                 )}
               </div>

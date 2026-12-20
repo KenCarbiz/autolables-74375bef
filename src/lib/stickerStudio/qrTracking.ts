@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { buildPersistenceContext, recordPassportViewed } from "@/lib/ctMvp/productionHooks";
+import { isGlobalPrivacyControlOn } from "@/lib/privacy/privacySignals";
+import { redactReferrer } from "../../../supabase/functions/record-engagement/privateUrlRedaction";
 
 // QR tracking: a stable /q/:token per vehicle + sticker type that logs a scan
 // then redirects to the Vehicle Passport. Resilient — if the qr_codes table
@@ -100,13 +102,17 @@ export function browserName(ua: string): string {
 // Log a scan via the public RPC and return the destination URL.
 export async function logScan(token: string): Promise<string | null> {
   try {
+    const gpc = isGlobalPrivacyControlOn();
     const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+    const referrer = !gpc && typeof document !== "undefined"
+      ? redactReferrer(document.referrer, typeof window !== "undefined" ? window.location.host : null)
+      : null;
     const { data } = await sb().rpc("log_qr_scan", {
       _token: token,
       _device: deviceCategory(ua),
       _browser: browserName(ua),
-      _referrer: typeof document !== "undefined" ? document.referrer || null : null,
-      _ua: ua || null,
+      _referrer: referrer,
+      _ua: gpc ? null : ua || null,
     });
 
     // Best-effort CT MVP audit event. The QR RPC remains source of truth for
@@ -126,7 +132,7 @@ export async function logScan(token: string): Promise<string | null> {
         destinationUrl: qr?.target_url,
         device: deviceCategory(ua),
         browser: browserName(ua),
-        referrer: typeof document !== "undefined" ? document.referrer || null : null,
+        referrer,
       });
     } catch { /* lifecycle proof is best-effort */ }
 

@@ -12,7 +12,8 @@ import { hasDealerCapability } from "@/lib/permissions/dealerRoleCapabilities";
 import { useViewFixture } from "@/lib/admin/dataSource";
 import { ADMIN_SECTIONS, adminTabHref, firstVisibleTab, resolveAdminTab, visibleSections, visibleTabs, type AdminVisibilityContext } from "@/lib/admin/sections";
 import { canApply, initialReviewApply, newIdempotencyKey, reviewApplyReducer, type ImpactSnapshot, type ReviewApplyEvent, type ReviewApplyState } from "@/lib/admin/reviewApply";
-import { feeChangeDiff, feeDraftFromSettings, feeDraftWarnings, fmtMoney, validateFeeDraft, type FeeDraft } from "@/lib/admin/pricing/feePolicy";
+import { feeChangeDiff, feeDraftFromSettings, feeDraftWarnings, fmtMoney, validateFeeDraft, type FeeDraft, type FeeImpactSample } from "@/lib/admin/pricing/feePolicy";
+import { describeFeeBasis, resolveFeeBasis, type FeeBasis } from "@/lib/admin/pricing/feeBasis";
 import { STATE_DOC_FEES } from "@/data/docFees";
 import type { PriceDisplayMode } from "@/lib/priceModel";
 import { AdminPageContainer, AdminShell } from "@/components/admin/v2/AdminShell";
@@ -35,6 +36,8 @@ export interface FeeReviewFixture {
   before: FeeDraft;
   after: FeeDraft;
   mode: PriceDisplayMode;
+  /** The dealership's fee basis; defaults to the one its display mode implies. */
+  basis?: FeeBasis;
   scope: FeeScope;
   version: PolicyVersion;
   preview: FeePreviewResult;
@@ -103,7 +106,7 @@ const StepItem = ({ n, label, status, trailing = false, className }: { n: number
 // Reference tile: a 48px circle with a 26px glyph, a 24px count, a 14px
 // label and a 13px hint, 112px tall.
 const Tile = ({ icon: Icon, tone, value, label, hint, filled = false }: { icon: typeof CarFront; tone: "success" | "neutral"; value: string; label: string; hint: string; filled?: boolean }) => (
-  <div data-landmark="fee-impact-tile" className="flex items-start gap-5 rounded-[8px] border border-adm-border bg-adm-workspace pl-[17px] pr-4 pt-[14px] pb-[11px] min-h-[112px]">
+  <div data-landmark="fee-impact-tile" className="flex items-start gap-5 rounded-[6px] border border-adm-border bg-adm-workspace pl-[17px] pr-4 pt-[14px] pb-[11px] min-h-[112px]">
     <span aria-hidden="true" className={cn("-mt-[2px] w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0", tone === "success" ? "bg-adm-success-bg text-adm-success" : "bg-adm-border/50 text-adm-muted")}>
       <Icon className={cn("w-[26px] h-[26px]", filled && "fill-current")} />
     </span>
@@ -114,6 +117,20 @@ const Tile = ({ icon: Icon, tone, value, label, hint, filled = false }: { icon: 
     </div>
   </div>
 );
+
+const MISMATCH_NOTE = "The stored sale price differs from this total; its source is not verified and it is kept for review.";
+
+// The vehicle price before the fee. On a fee-inclusive basis it is the part
+// of the kept total that the fee does not take, so it moves when the fee does.
+const SellingChange = ({ s }: { s: FeeImpactSample }) =>
+  s.sellingBefore != null && Math.round(s.sellingBefore * 100) !== Math.round(s.sellingPrice * 100) ? (
+    <Change before={s.sellingBefore} after={s.sellingPrice} neutral />
+  ) : (
+    <>
+      <p className="text-[14px] leading-[20px] text-adm-ink tabular-nums">{fmtMoney(s.sellingPrice)}</p>
+      <p className="text-[13px] leading-[18px] text-adm-muted">No change</p>
+    </>
+  );
 
 const Thumb = () => (
   <span aria-hidden="true" className="w-[65px] h-10 rounded-md bg-adm-workspace flex-shrink-0 inline-flex items-center justify-center">
@@ -127,7 +144,7 @@ const DeltaMark = ({ down = false }: { down?: boolean }) => (
   </svg>
 );
 
-const Change = ({ before, after }: { before: number | null; after: number }) => {
+const Change = ({ before, after, neutral = false }: { before: number | null; after: number; neutral?: boolean }) => {
   const d = before == null ? null : after - before;
   const up = d != null && d > 0.005;
   const down = d != null && d < -0.005;
@@ -138,7 +155,7 @@ const Change = ({ before, after }: { before: number | null; after: number }) => 
         <MoveRight className="w-[17px] h-[17px] text-adm-muted flex-shrink-0" aria-hidden="true" />
         <span>{fmtMoney(after)}</span>
       </p>
-      <p className={cn("mt-0 flex items-center gap-1.5 text-[13px] leading-[18px] tabular-nums", up ? "text-adm-danger" : down ? "text-adm-success" : "text-adm-muted")}>
+      <p className={cn("mt-0 flex items-center gap-1.5 text-[13px] leading-[18px] tabular-nums", neutral ? "text-adm-muted" : up ? "text-adm-danger" : down ? "text-adm-success" : "text-adm-muted")}>
         {d == null ? "Previous total unknown" : up || down ? (
           <>
             <DeltaMark down={down} />
@@ -179,7 +196,7 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
   const { user, isAdmin } = useAuth();
   const { member } = useEntitlements();
   const { tenant } = useTenant();
-  const { settings, updateSettings, reload } = useDealerSettings();
+  const { settings, reload } = useDealerSettings();
   const audit = useAudit();
   const tenantId = tenantIdOf(tenant);
   const live = !fixture;
@@ -199,13 +216,14 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
     return parsed.provided ? reduce(s, { type: "edit", draft: parsed.draft }) : s;
   });
   const mode: PriceDisplayMode = fixture?.mode ?? settings.price_display_mode ?? "advertised_before_doc";
+  const basis: FeeBasis = fixture?.basis ?? resolveFeeBasis(fixture ? { price_display_mode: fixture.mode } : settings).basis;
 
   const role = member?.role;
   const roleAllowed = isAdmin || APPLY_ROLES.has(`${role ?? ""}`.trim().toLowerCase());
   const canManage = fixture ? fixture.canManage : roleAllowed && hasDealerCapability(role, "can_manage_settings", isAdmin);
 
   const previewing = state.phase === "validating" || state.phase === "reviewing" || state.phase === "applying";
-  const preview = useFeePreview({ tenantId, draft: state.draft, includeArchived: scope === "all", enabled: live && previewing });
+  const preview = useFeePreview({ tenantId, draft: state.draft, includeArchived: scope === "all", basis, enabled: live && previewing });
   const version = usePolicyVersion(tenantId, live && previewing);
 
   useEffect(() => {
@@ -259,14 +277,17 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
   const unchanged = state.draft.enabled === state.original.enabled && state.draft.amount === state.original.amount && state.draft.stateCode === state.original.stateCode;
   const versionKnown = state.impact?.version != null;
   const gate = canApply(state);
+  const blocked = previewResult?.blocked ?? null;
   const applyReason = !canManage
     ? "Your role cannot apply pricing changes. Ask an owner, general manager or GSM."
+    : blocked
+      ? blocked
     : !versionKnown
       ? "The policy version could not be read, so the change cannot be applied safely."
       : gate.ok
         ? null
         : gate.reason ?? null;
-  const applyEnabled = state.phase === "reviewing" && canManage && versionKnown && gate.ok && (fixture ? true : !!tenantId);
+  const applyEnabled = state.phase === "reviewing" && canManage && !blocked && versionKnown && gate.ok && (fixture ? true : !!tenantId);
 
   const startReview = () => {
     const errs = validateFeeDraft(state.draft);
@@ -289,31 +310,11 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
       expectedVersion: state.impact.version,
       idempotencyKey: state.idempotencyKey,
       includeArchived: scope === "all",
-      updateSettings: (patch) => updateSettings(patch),
     });
     if (outcome.kind === "conflict") { dispatch({ type: "conflict", changedFields: ["doc_fee"] }); return; }
-    if (outcome.path === "fallback" && outcome.result.status !== "failed") {
-      audit.log({
-        store_id: tenantId,
-        user_id: user?.id ?? "",
-        action: "settings_updated",
-        entity_type: "doc_fee_policy",
-        entity_id: tenantId,
-        details: {
-          before: state.original,
-          after: state.draft,
-          scope,
-          idempotency_key: state.idempotencyKey,
-          expected_version: state.impact.version,
-          affected: outcome.result.affected,
-          path: "recalc_tenant_doc_fee",
-          status: outcome.result.status,
-        },
-      });
-    }
     dispatch({ type: "result", result: outcome.result });
     qc.invalidateQueries({ queryKey: ["admin-v2"] });
-    if (outcome.path === "server") void reload?.();
+    void reload?.();
   };
 
   const ctx = useMemo<AdminVisibilityContext>(() => ({ role, isAdmin, features: { feature_product_rules: settings.feature_product_rules, feature_invoicing: settings.feature_invoicing, feature_warranty: settings.feature_warranty } }), [role, isAdmin, settings.feature_product_rules, settings.feature_invoicing, settings.feature_warranty]);
@@ -335,7 +336,7 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
           </AdminShell>
         )}
       </div>
-      <div className="absolute max-md:fixed inset-0 z-40 bg-[#626A75]/[0.64]" onClick={close} aria-hidden="true" />
+      <div className="fixed inset-0 z-[55] bg-[#626A75]/[0.64]" onClick={close} aria-hidden="true" />
       {/* The reference draws the review 18px left of the content column centre on desktop; narrow widths centre it. */}
       <div aria-hidden="true" data-landmark="fee-review-top" className="absolute inset-x-0 top-0 h-[123px] pointer-events-none" />
       <div
@@ -345,7 +346,7 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
         aria-labelledby="fee-review-title"
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="z-50 rounded-[12px] border border-adm-border bg-adm-surface shadow-2xl outline-none text-adm-ink md:absolute md:top-[123px] md:left-1/2 md:-translate-x-1/2 lg:left-[calc(50%-18px)] md:w-[min(907px,calc(100%-32px))] md:px-[26px] md:pt-[22px] md:pb-6 max-md:fixed max-md:inset-x-3 max-md:top-3 max-md:max-h-[calc(100dvh-24px)] max-md:flex max-md:flex-col max-md:overflow-hidden"
+        className="z-[60] rounded-[8px] border border-adm-border bg-adm-surface shadow-2xl outline-none text-adm-ink md:absolute md:top-[123px] md:left-1/2 md:-translate-x-1/2 lg:left-[calc(50%-18px)] md:w-[min(907px,calc(100%-32px))] md:px-[26px] md:pt-[22px] md:pb-6 max-md:fixed max-md:inset-x-3 max-md:top-3 max-md:max-h-[calc(100dvh-24px)] max-md:flex max-md:flex-col max-md:overflow-hidden"
       >
         <header className="flex items-start justify-between gap-4 max-md:flex-shrink-0 max-md:px-4 max-md:pt-4 max-md:pb-3 max-md:border-b max-md:border-adm-border">
           <div className="min-w-0">
@@ -412,7 +413,7 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
             <div className={cn("grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_312px] gap-7 items-start", state.phase === "conflict" || state.phase === "invalidated" || (state.error && state.phase === "reviewing") ? "mt-5" : "mt-7")}>
               <section aria-labelledby="fee-change-summary" data-landmark="fee-change-summary">
                 <h3 id="fee-change-summary" className="text-[16px] leading-[22px] font-semibold text-adm-ink">Change summary</h3>
-                <div className="mt-3 rounded-[8px] border border-adm-border overflow-hidden">
+                <div className="mt-3 rounded-[6px] border border-adm-border overflow-hidden">
                   <AdminTable caption="Before and after" className={cn(TABLE_CLASS, "[&_td]:py-[10px]")}>
                     <thead>
                       <tr>
@@ -437,7 +438,7 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
               <section aria-labelledby="fee-expected-impact">
                 <h3 id="fee-expected-impact" className="text-[16px] leading-[22px] font-semibold text-adm-ink">Expected impact</h3>
                 <div className="mt-3.5 space-y-2">
-                  <Tile icon={CarFront} filled tone="success" value={eligibleCount == null ? "Unknown" : eligibleCount.toLocaleString()} label={`${eligibleLabel} eligible`} hint="Rows will be updated only when values differ" />
+                  <Tile icon={CarFront} filled tone="success" value={eligibleCount == null ? "Unknown" : eligibleCount.toLocaleString()} label={`${eligibleLabel} eligible`} hint={(impact?.basis ?? basis) === "includes_fee" ? "Totals stay; the fee comes out of the vehicle price" : "Rows will be updated only when values differ"} />
                   {scope === "all" ? (
                     <Tile icon={Archive} tone="neutral" value={impact ? impact.includedArchived.toLocaleString() : "Unknown"} label="archived vehicles included" hint="Archived records will be recalculated too" />
                   ) : (
@@ -454,7 +455,7 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
                 <>
                 <ul className="md:hidden mt-[11px] space-y-2" aria-label="Example vehicles">
                   {impact.samples.map((s) => (
-                    <li key={s.vinSuffix} className="rounded-[8px] border border-adm-border px-3 pt-3 pb-1">
+                    <li key={s.vinSuffix} className="rounded-[6px] border border-adm-border px-3 pt-3 pb-1">
                       <div className="flex items-center gap-3">
                         <Thumb />
                         <div className="min-w-0">
@@ -465,10 +466,7 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
                       <dl className="mt-2 divide-y divide-adm-border">
                         <div className="flex items-start justify-between gap-3 py-2">
                           <dt className="text-[13px] leading-[20px] font-semibold text-adm-ink">Selling price</dt>
-                          <dd className="flex flex-col items-end">
-                            <p className="text-[14px] leading-[20px] text-adm-ink tabular-nums">{fmtMoney(s.sellingPrice)}</p>
-                            <p className="text-[13px] leading-[18px] text-adm-muted">No change</p>
-                          </dd>
+                          <dd className="flex flex-col items-end"><SellingChange s={s} /></dd>
                         </div>
                         <div className="flex items-start justify-between gap-3 py-2">
                           <dt className="text-[13px] leading-[20px] font-semibold text-adm-ink">Document fee</dt>
@@ -479,10 +477,11 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
                           <dd className="flex flex-col items-end"><Change before={s.totalBefore} after={s.totalAfter} /></dd>
                         </div>
                       </dl>
+                      {s.sourceMismatch && <p className="pb-2 text-[12px] leading-[18px] text-adm-warning">{MISMATCH_NOTE}</p>}
                     </li>
                   ))}
                 </ul>
-                <div className="max-md:hidden mt-[11px] rounded-[8px] border border-adm-border overflow-hidden">
+                <div className="max-md:hidden mt-[11px] rounded-[6px] border border-adm-border overflow-hidden">
                   <AdminTable caption="Example vehicles" className={cn(TABLE_CLASS, "[&_th]:pt-[9px] [&_td]:py-[11px]")}>
                     <thead>
                       <tr>
@@ -504,12 +503,12 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
                               </div>
                             </div>
                           </Td>
-                          <Td>
-                            <p className="text-[14px] leading-[20px] text-adm-ink tabular-nums">{fmtMoney(s.sellingPrice)}</p>
-                            <p className="text-[13px] leading-[18px] text-adm-muted">No change</p>
-                          </Td>
+                          <Td><SellingChange s={s} /></Td>
                           <Td><Change before={s.feeBefore} after={s.feeAfter} /></Td>
-                          <Td><Change before={s.totalBefore} after={s.totalAfter} /></Td>
+                          <Td>
+                            <Change before={s.totalBefore} after={s.totalAfter} />
+                            {s.sourceMismatch && <p className="text-[12px] leading-[18px] text-adm-warning">{MISMATCH_NOTE}</p>}
+                          </Td>
                         </tr>
                       ))}
                     </tbody>
@@ -522,16 +521,15 @@ function FeeReviewDialog({ fixture }: { fixture: FeeReviewFixture | null }) {
             </section>
 
             <div className="mt-[19px] space-y-[9px] [&>div]:py-[7.5px] [&>div>svg]:w-6 [&>div>svg]:h-6">
-              {previewResult?.source === "client" ? (
-                <InlineNote tone="warning">Until the dedicated routine is installed, applying uses the existing recalculation, which also updates archived vehicles and refreshes each recalculated vehicle's verification stamp.</InlineNote>
-              ) : (
+              {previewResult?.source === "client" ? null : (
                 <InlineNote tone="warning" className="border-[#FCE3B6]">Source verification dates and mismatch flags will be preserved.</InlineNote>
               )}
+              {blocked && <InlineNote tone="danger" title="This change cannot be applied yet.">{blocked}</InlineNote>}
               {scope === "active" && <InlineNote tone="neutral">Archived records require a separate authorized action.</InlineNote>}
-              {impact?.warnings.map((w) => (
+              {impact?.warnings.filter((w) => w !== describeFeeBasis("includes_fee") && w !== describeFeeBasis("before_fee")).map((w) => (
                 <InlineNote key={w} tone="warning">{w}</InlineNote>
               ))}
-              {previewResult?.notes.filter((n) => !/existing recalculation/.test(n)).map((n) => (
+              {previewResult?.notes.map((n) => (
                 <InlineNote key={n} tone="info">{n}</InlineNote>
               ))}
               {impact?.exclusions.filter((x) => !/^Archived records/.test(x)).map((x) => (

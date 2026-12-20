@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {classifyArtwork} from "./classify-artwork.mjs";
+const sha256="a".repeat(64);
+const item={id:"x",file:"hero.webp",sha256,width:1200,height:675,kind:"ai-hero-draft"};
+const emptyRoom={records:[]},emptyBg={entries:[]};
+assert.equal(classifyArtwork([item],emptyRoom,emptyBg).eligible,0);
+assert.equal(classifyArtwork([item,{...item,id:"y"}],emptyRoom,emptyBg).duplicateDigestGroups.length,1);
+assert.throws(()=>classifyArtwork([item,item],emptyRoom,emptyBg));
+assert.throws(()=>classifyArtwork([{...item,file:"../hero.webp"}],emptyRoom,emptyBg));
+assert.throws(()=>classifyArtwork([{...item,sha256:"bad"}],emptyRoom,emptyBg));
+assert.throws(()=>classifyArtwork([{...item,width:0}],emptyRoom,emptyBg));
+assert.equal(classifyArtwork([{...item,kind:"oem-reference"}],emptyRoom,emptyBg).counts["oem-reference"],1);
+console.log("7 classification checks passed");

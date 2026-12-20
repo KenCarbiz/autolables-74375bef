@@ -1,0 +1,8 @@
+import {describe,it,expect} from "vitest";
+import {inventoryDaysAsOf,ageMembership,marketAgeBenchmark} from "./inventoryAge";
+import {summarizeLeadership,evaluateLeadershipPolicies,type LeadershipVehicle} from "./marketLeadership";
+describe("inventory aging strategy",()=>{
+ it("uses calendar age, rejects invalid and future dates",()=>{expect(inventoryDaysAsOf("2026-10-31","2026-11-02")).toBe(2);expect(inventoryDaysAsOf("2026-02-30","2026-03-02")).toBeNull();expect(inventoryDaysAsOf("2026-12-02","2026-12-01")).toBeNull();expect(ageMembership(undefined,60)).toBe("unknown");});
+ it("supports independent age goals and preserves unknown membership",()=>{const rows:LeadershipVehicle[]=[{id:"a",model:"M",trim:"T",daysInInventory:90,evidence:"win"},{id:"b",model:"M",trim:"T",daysInInventory:30,evidence:"other"},{id:"c",model:"M",trim:"T",evidence:"unknown"}];const scope={kind:"inventory"} as const;expect(summarizeLeadership(rows,scope,{scope,minimum:1,percent:null,minimumAgeDays:60})).toMatchObject({total:1,wins:1,unknownAge:1,status:"classification-incomplete"});expect(evaluateLeadershipPolicies(rows,[{scope,minimum:1,percent:null},{scope,minimum:1,percent:null,minimumAgeDays:60}]).total).toBe(2);});
+ it("benchmarks only complete distinct comparable listing ages with opt-in",()=>{const rows=[{id:"a",advertisedDays:30},{id:"b",advertisedDays:42},{id:"c",advertisedDays:54}];expect(marketAgeBenchmark(false,87,rows).state).toBe("disabled");expect(marketAgeBenchmark(true,87,rows)).toMatchObject({state:"available",mean:42,median:42,count:3,delta:45});expect(marketAgeBenchmark(true,87,[rows[0],rows[0],rows[1]]).state).toBe("unavailable");expect(marketAgeBenchmark(true,87,[...rows,{id:"d",advertisedDays:null}]).state).toBe("unavailable");});
+});

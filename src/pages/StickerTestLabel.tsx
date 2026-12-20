@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { buildPrintCss, normalizeCalibration, PAPER, type PrintCalibration } from "@/lib/stickerStudio/printConfig";
 import { PrintGuides } from "@/lib/stickerStudio/PrintGuides";
 import type { StickerType } from "@/lib/stickerStudio/templates";
@@ -50,6 +50,7 @@ const StickerTestLabel = () => {
   }, [payload, cal]);
 
   if (!payload) return null;
+  const manualPrint = payload.autoprint === false;
   const paper = PAPER[payload.size];
   const dark = cal.labelMode === "black";
   const ink = dark ? "#f5f7fa" : "#0f172a";
@@ -59,6 +60,13 @@ const StickerTestLabel = () => {
 
   return (
     <div className="min-h-screen flex items-start justify-center p-0" style={{ background: dark ? "#1f2937" : "#ffffff" }}>
+      {manualPrint && (
+        <div className="print:hidden fixed top-3 right-3 z-10 max-w-xs rounded-lg border border-slate-300 bg-white p-3 text-slate-900 shadow-lg" style={{ fontSize: 14, lineHeight: "20px" }}>
+          <p style={{ fontWeight: 600 }}>Test sheet</p>
+          <p style={{ marginTop: 4 }}>In the print dialog choose the same printer, set Scale to Actual size (100%), and turn off Headers and footers.</p>
+          <button type="button" onClick={() => window.print()} className="mt-3 min-h-[44px] w-full rounded-md bg-blue-700 px-4 font-semibold text-white">Print this sheet</button>
+        </div>
+      )}
       <div
         className="sticker-print-sheet"
         style={{ position: "relative", width: `${paper.widthIn}in`, height: `${paper.heightIn}in`, background: sheetBg, color: ink }}
@@ -90,7 +98,7 @@ const StickerTestLabel = () => {
             <div style={{ textAlign: "center" }}>
               {/* QR always sits in a white quiet-zone box, even on black stock */}
               <div style={{ background: "#fff", padding: "0.16in", border: `1px solid ${border}` }}>
-                <QRCodeSVG value="https://autolabels.io/print-test" size={92} level="M" />
+                <PrintQr value="https://autolabels.io/print-test" size={92} level="M" />
               </div>
               <p style={{ fontSize: 8, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: sub, marginTop: 2 }}>Scan test</p>
             </div>

@@ -1,0 +1,3172 @@
+{
+ "evidence_sources": {
+  "accounts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "framework": "6f27fd04ad958186bef2a4f60a8cc1e79005c06ffe040efb43eddc506bf7dfbd",
+  "inventory_framework_sha256": "5c732078c6780e25b6165e9c6651d08f65835e49e3bf8c045553a35235c09c1b",
+  "reference_annotations_sha256": "70f2725aa2f8ba18793fd2009cb4d0f7f65bc38768a38213b46d68b8e7764107",
+  "reference_fingerprints_sha256": "95f2831fdeac3549aa87c98dc46c15f2ae3e186ed12649f171ff6b1be5fa0192",
+  "roles": "6cf3642fd7b7b8a84765398969e6e1c2159849d7e9396d744ffb1a011ced2728",
+  "surface": "e705e4f7598c57cf529f4a4ac1a372224d76ab0d5522024ac7a4a074b2034028",
+  "surface_acceptance_spec_sha256": "2f77f38098c7589202b505fa6f83d05f4bf2fb6c8fcbe59ca9124522d865ddc7",
+  "visual": "351ac67d53daa5dab768a3f8d534d085a05e99f47d3a4d7669a0599216e78cad"
+ },
+ "findings": [
+  {
+   "composition": "CR-01",
+   "detail": "cr-original-3x1",
+   "kind": "incorrect-native-dimensions",
+   "layout": "CR-G01"
+  },
+  {
+   "composition": "CR-01",
+   "detail": "historical artwork is secondary, measurement-only evidence and can never be the primary reference",
+   "kind": "reference-is-historical-artwork",
+   "layout": "CR-G01"
+  },
+  {
+   "composition": "CR-02",
+   "detail": "cr-original-3x1",
+   "kind": "incorrect-native-dimensions",
+   "layout": "CR-G02"
+  },
+  {
+   "composition": "CR-02",
+   "detail": "historical artwork is secondary, measurement-only evidence and can never be the primary reference",
+   "kind": "reference-is-historical-artwork",
+   "layout": "CR-G02"
+  },
+  {
+   "composition": "MP-01",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "MP-G01"
+  },
+  {
+   "composition": "MP-02",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "MP-G01"
+  },
+  {
+   "composition": "MP-03",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "MP-G02"
+  },
+  {
+   "composition": "MP-04",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "MP-G02"
+  },
+  {
+   "composition": "RI-01",
+   "detail": "signature-straight geometry measured on a turned-wheel reference (tucson)",
+   "kind": "steering-measured-on-other-profile",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-01",
+   "detail": "slot inv-infiniti-frontal-signature-straight is not independently reviewed",
+   "kind": "inventory-geometry-not-from-reviewed-framework",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-01",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-02",
+   "detail": "slot inv-infiniti-frontal-sport-turned is not independently reviewed",
+   "kind": "inventory-geometry-not-from-reviewed-framework",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-02",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "RI-G01"
+  },
+  {
+   "composition": "RI-03",
+   "detail": "signature-straight geometry measured on a turned-wheel reference (tucson)",
+   "kind": "steering-measured-on-other-profile",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-03",
+   "detail": "slot inv-infiniti-off-angle-signature-straight is not independently reviewed",
+   "kind": "inventory-geometry-not-from-reviewed-framework",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-03",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-04",
+   "detail": "slot inv-infiniti-off-angle-sport-turned is not independently reviewed",
+   "kind": "inventory-geometry-not-from-reviewed-framework",
+   "layout": "RI-G02"
+  },
+  {
+   "composition": "RI-04",
+   "detail": "the approved reference digest is an annotated illustration in the registry, not an original photograph",
+   "kind": "reference-is-registry-illustration",
+   "layout": "RI-G02"
+  },
+  {
+   "detail": "CR-01 and CR-02 share one reference image and one measurement",
+   "kind": "customer-room-layouts-not-independent",
+   "layout": "CR-G02"
+  },
+  {
+   "detail": "MP-01 and MP-02 keep the daylight sheet as their measurement record so the single standardized camera record is unchanged; visual authority is the dusk sheet",
+   "kind": "marketpass-dusk-specification-measured-on-daylight-sheet",
+   "layout": "MP-G01"
+  },
+  {
+   "detail": "allowed as a measurement reference only; never a generation input or coverage",
+   "kind": "historical-artwork-as-measurement-reference"
+  },
+  {
+   "detail": [
+    "CR-G01"
+   ],
+   "kind": "geometry-shared-with-other-layout",
+   "layout": "CR-G02",
+   "owner_direction": null
+  },
+  {
+   "detail": [
+    "CR-G02"
+   ],
+   "kind": "geometry-shared-with-other-layout",
+   "layout": "CR-G01",
+   "owner_direction": null
+  },
+  {
+   "detail": [
+    "MP-G01"
+   ],
+   "kind": "geometry-shared-with-other-layout",
+   "layout": "MP-G02",
+   "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37"
+  },
+  {
+   "detail": [
+    "MP-G02"
+   ],
+   "kind": "geometry-shared-with-other-layout",
+   "layout": "MP-G01",
+   "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37"
+  },
+  {
+   "detail": [
+    "filename",
+    "sha256",
+    "registry-id",
+    "measurement-record"
+   ],
+   "kind": "customer-room-reference-not-distinct",
+   "layout": "CR-G01",
+   "rule": "CR-G01 and CR-G02 each need their own original file, SHA-256 and measurement record"
+  },
+  {
+   "detail": [
+    "filename",
+    "sha256",
+    "registry-id",
+    "measurement-record"
+   ],
+   "kind": "customer-room-reference-not-distinct",
+   "layout": "CR-G02",
+   "rule": "CR-G01 and CR-G02 each need their own original file, SHA-256 and measurement record"
+  }
+ ],
+ "generation_authorized": false,
+ "governing_contract_sha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
+ "layouts": [
+  {
+   "compositions": {
+    "MP-01": {
+     "camera_profile": "mp-locked-straight",
+     "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37",
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 8.0
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 68.87
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 0.65
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 490
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "dusk"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1080"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 20.66421
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 38.0
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "mp-daylight",
+      "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
+     },
+     "steering_profile": "signature-straight"
+    },
+    "MP-02": {
+     "camera_profile": "mp-locked-straight",
+     "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37",
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 8.0
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 68.87
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 0.65
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 490
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "dusk"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1080"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 20.66421
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "right"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 38.0
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "right",
+     "reference": {
+      "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "mp-daylight",
+      "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
+     },
+     "steering_profile": "signature-straight"
+    }
+   },
+   "destination": "marketpass",
+   "held_at": "generation_eligible",
+   "id": "MP-G01",
+   "lighting": "dusk",
+   "name": "MarketPASS cinematic dusk",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": true,
+     "independently_approved": false,
+     "planned": true
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    }
+   },
+   "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "detail": "reference-is-registry-illustration",
+       "id": "D3-no-blocking-finding",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": true
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": true
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": true
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
+       "met": false
+      },
+      {
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": true
+      },
+      {
+       "id": "G8-single-standardized-marketpass-camera",
+       "met": true
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G7-primary-reference-is-a-pinned-non-historical-original"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded-and-pinned",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
+   "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "vehicle_profiles": {
+    "signature-straight": [
+     "centered",
+     "right"
+    ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-grid-a#MP-G01",
+     "ref-grid-b#MP-G01"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-mp-dusk",
+     "lighting": "dusk",
+     "sha256": "4109e2ca24fccd76b038d5c45ddef2139c86b975c8dc650c96a2df4fa104db9e",
+     "tile": "whole",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
+   },
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "image-space-estimate",
+    "building_perspective_angle": "reproduced-virtual",
+    "camera_height_position": "proposed-design",
+    "ground_plane_geometry": "proposed-design",
+    "horizon_vanishing_points": "image-space-estimate",
+    "lens_focal_length": "proposed-design",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "pinned-reviewed",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "proposed-design",
+    "wheel_steering": "proposed-design"
+   }
+  },
+  {
+   "compositions": {
+    "MP-03": {
+     "camera_profile": "mp-locked-straight",
+     "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37",
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 8.0
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 68.87
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 0.65
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 490
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1080"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 20.66421
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 38.0
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "mp-daylight",
+      "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
+     },
+     "steering_profile": "signature-straight"
+    },
+    "MP-04": {
+     "camera_profile": "mp-locked-straight",
+     "owner_direction": "Owner design direction (owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18): one standardized MarketPASS Signature camera, 0.65 m, 70 mm, yaw 38 deg, straight wheels; supersedes 0.61 m of Ken 2026-12-15 11:37",
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 8.0
+      },
+      "building_perspective_angle": {
+       "class": "reproduced-virtual",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 68.87
+      },
+      "camera_height_position": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 0.65
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 490
+      },
+      "lens_focal_length": {
+       "class": "proposed-design",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 70
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1080"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "reproduced-virtual",
+       "note": "scale from third-party published vehicle dimensions, not OEM data",
+       "source": "evidence.4.camera.distance_m",
+       "value": 20.66421
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "right"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "proposed-design",
+       "matches_illustrated_value": true,
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 38.0
+      },
+      "wheel_steering": {
+       "class": "proposed-design",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "right",
+     "reference": {
+      "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "mp-daylight",
+      "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
+     },
+     "steering_profile": "signature-straight"
+    }
+   },
+   "destination": "marketpass",
+   "held_at": "generation_eligible",
+   "id": "MP-G02",
+   "lighting": "daylight",
+   "name": "MarketPASS daylight",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": true,
+     "independently_approved": false,
+     "planned": true
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    }
+   },
+   "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "detail": "reference-is-registry-illustration",
+       "id": "D3-no-blocking-finding",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": true
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": true
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": true
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
+       "met": false
+      },
+      {
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": true
+      },
+      {
+       "id": "G8-single-standardized-marketpass-camera",
+       "met": true
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G7-primary-reference-is-a-pinned-non-historical-original"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded-and-pinned",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
+   "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "vehicle_profiles": {
+    "signature-straight": [
+     "centered",
+     "right"
+    ]
+   },
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-grid-b#MP-G02"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-mp-daylight",
+     "lighting": "daylight",
+     "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+     "tile": "whole",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
+   },
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "image-space-estimate",
+    "building_perspective_angle": "reproduced-virtual",
+    "camera_height_position": "proposed-design",
+    "ground_plane_geometry": "proposed-design",
+    "horizon_vanishing_points": "image-space-estimate",
+    "lens_focal_length": "proposed-design",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "pinned-reviewed",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "reproduced-virtual",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "proposed-design",
+    "wheel_steering": "proposed-design"
+   }
+  },
+  {
+   "compositions": {
+    "RI-01": {
+     "camera_profile": "ri-signature-straight",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "missing",
+       "source": null
+      },
+      "building_perspective_angle": {
+       "class": "missing",
+       "source": null
+      },
+      "camera_height_position": {
+       "class": "missing",
+       "source": null
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "missing",
+       "source": null
+      },
+      "lens_focal_length": {
+       "class": "missing",
+       "source": null
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral",
+       "source": "spec.lighting_profile",
+       "value": "neutral-daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1280"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "missing",
+       "source": null
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "missing",
+       "source": null
+      },
+      "wheel_steering": {
+       "class": "missing",
+       "source": null
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "ri-frontal",
+      "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+     },
+     "steering_profile": "signature-straight"
+    },
+    "RI-02": {
+     "camera_profile": "ri-sport-turned",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "missing",
+       "source": null
+      },
+      "building_perspective_angle": {
+       "class": "missing",
+       "source": null
+      },
+      "camera_height_position": {
+       "class": "missing",
+       "source": null
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "missing",
+       "source": null
+      },
+      "lens_focal_length": {
+       "class": "missing",
+       "source": null
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral",
+       "source": "spec.lighting_profile",
+       "value": "neutral-daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1280"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "missing",
+       "source": null
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "missing",
+       "source": null
+      },
+      "wheel_steering": {
+       "class": "missing",
+       "source": null
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "ri-frontal",
+      "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+     },
+     "steering_profile": "sport-turned"
+    }
+   },
+   "destination": "inventory",
+   "held_at": "generation_eligible",
+   "id": "RI-G01",
+   "lighting": "neutral-daylight",
+   "name": "Inventory frontal dealership",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": true,
+     "independently_approved": false,
+     "planned": true
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    }
+   },
+   "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "detail": "inventory-geometry-not-from-reviewed-framework,reference-is-registry-illustration,steering-measured-on-other-profile",
+       "id": "D3-no-blocking-finding",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": true
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": false
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": false
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight,tyre_contact_points_aligned_to_ground_plane:sport-turned",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
+       "met": false
+      },
+      {
+       "detail": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": false
+      },
+      {
+       "detail": "unmet slots: inv-infiniti-frontal-signature-straight,inv-infiniti-frontal-sport-turned",
+       "id": "G8-infiniti-inventory-calibration-slots-reviewed",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G3-geometry-measured-for-this-oem",
+      "G4-steering-measured-on-matching-profile",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G7-primary-reference-is-a-pinned-non-historical-original",
+      "G9-authenticated-infiniti-visual-authority-bound",
+      "G8-infiniti-inventory-calibration-slots-reviewed"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded-and-pinned",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
+   "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "vehicle_profiles": {
+    "signature-straight": [
+     "centered"
+    ],
+    "sport-turned": [
+     "centered"
+    ]
+   },
+   "visual_authority": {
+    "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+    "bound": false,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": null,
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
+   },
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "missing",
+    "building_perspective_angle": "missing",
+    "camera_height_position": "missing",
+    "ground_plane_geometry": "proposed-design",
+    "horizon_vanishing_points": "missing",
+    "lens_focal_length": "missing",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "pinned-reviewed",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "missing",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "missing",
+    "wheel_steering": "missing"
+   }
+  },
+  {
+   "compositions": {
+    "RI-03": {
+     "camera_profile": "ri-signature-straight",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "missing",
+       "source": null
+      },
+      "building_perspective_angle": {
+       "class": "missing",
+       "source": null
+      },
+      "camera_height_position": {
+       "class": "missing",
+       "source": null
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "missing",
+       "source": null
+      },
+      "lens_focal_length": {
+       "class": "missing",
+       "source": null
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral",
+       "source": "spec.lighting_profile",
+       "value": "neutral-daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1280"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "missing",
+       "source": null
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "missing",
+       "source": null
+      },
+      "wheel_steering": {
+       "class": "missing",
+       "source": null
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "ri-offangle",
+      "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+     },
+     "steering_profile": "signature-straight"
+    },
+    "RI-04": {
+     "camera_profile": "ri-sport-turned",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "missing",
+       "source": null
+      },
+      "building_perspective_angle": {
+       "class": "missing",
+       "source": null
+      },
+      "camera_height_position": {
+       "class": "missing",
+       "source": null
+      },
+      "ground_plane_geometry": {
+       "class": "proposed-design",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "missing",
+       "source": null
+      },
+      "lens_focal_length": {
+       "class": "missing",
+       "source": null
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral",
+       "source": "spec.lighting_profile",
+       "value": "neutral-daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "pinned-reviewed",
+       "note": "dimensions pinned; safe areas are proposals",
+       "source": "native-screen-profiles r2",
+       "value": "1920x1280"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "missing",
+       "source": null
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "centered"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "class": "missing",
+       "source": null
+      },
+      "wheel_steering": {
+       "class": "missing",
+       "source": null
+      }
+     },
+     "placement": "centered",
+     "reference": {
+      "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+      "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+      "measurement": "ri-offangle",
+      "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+     },
+     "steering_profile": "sport-turned"
+    }
+   },
+   "destination": "inventory",
+   "held_at": "generation_eligible",
+   "id": "RI-G02",
+   "lighting": "neutral-daylight",
+   "name": "Inventory off-angle dealership",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": true,
+     "independently_approved": false,
+     "planned": true
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    }
+   },
+   "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "detail": "inventory-geometry-not-from-reviewed-framework,reference-is-registry-illustration,steering-measured-on-other-profile",
+       "id": "D3-no-blocking-finding",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": true
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": false
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": false
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:signature-straight,tyre_contact_points_aligned_to_ground_plane:sport-turned",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
+       "met": false
+      },
+      {
+       "detail": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": false
+      },
+      {
+       "detail": "unmet slots: inv-infiniti-off-angle-signature-straight,inv-infiniti-off-angle-sport-turned",
+       "id": "G8-infiniti-inventory-calibration-slots-reviewed",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G3-geometry-measured-for-this-oem",
+      "G4-steering-measured-on-matching-profile",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G7-primary-reference-is-a-pinned-non-historical-original",
+      "G9-authenticated-infiniti-visual-authority-bound",
+      "G8-infiniti-inventory-calibration-slots-reviewed"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded-and-pinned",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
+   "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "vehicle_profiles": {
+    "signature-straight": [
+     "centered"
+    ],
+    "sport-turned": [
+     "centered"
+    ]
+   },
+   "visual_authority": {
+    "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+    "bound": false,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": null,
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
+   },
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "missing",
+    "building_perspective_angle": "missing",
+    "camera_height_position": "missing",
+    "ground_plane_geometry": "proposed-design",
+    "horizon_vanishing_points": "missing",
+    "lens_focal_length": "missing",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "pinned-reviewed",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "missing",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "missing",
+    "wheel_steering": "missing"
+   }
+  },
+  {
+   "compositions": {
+    "CR-01": {
+     "camera_profile": "cr-g01-dusk",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 7.99
+      },
+      "building_perspective_angle": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 75.23
+      },
+      "camera_height_position": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 1.25
+      },
+      "ground_plane_geometry": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 428.4
+      },
+      "lens_focal_length": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 55.0
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "dusk"
+      },
+      "native_canvas_safe_areas": {
+       "class": "missing",
+       "note": "canvas is not a profile in the pinned native matrix",
+       "source": "spec.native_screen_profile",
+       "value": "cr-original-3x1"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "missing",
+       "source": null
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "reference-right"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 30.0
+      },
+      "wheel_steering": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "reference-right",
+     "reference": {
+      "file": "originals/customer-room-signature/infiniti/unknown/qx60/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx60-white-dealership.webp",
+      "kind": "original approved artwork (pinned private repository)",
+      "measurement": "m-orig-cr-qx60-white-dealership",
+      "sha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f"
+     },
+     "steering_profile": "signature-straight"
+    }
+   },
+   "design_target": {
+    "class": "visual-design-target",
+    "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+    "standing": "design direction for implementation planning; not a measurement and not authorization to generate",
+    "values": {
+     "camera_height_m": 1.25,
+     "focal_mm": 55.0,
+     "lighting": "dusk",
+     "pitch_deg": 0.6,
+     "roll_deg": 0.0,
+     "vehicle_frame_width_pct": 72.0,
+     "vehicle_frame_width_profile": "cr-mobile",
+     "vehicle_frame_width_tolerance_pct": 5.0,
+     "vehicle_yaw_deg": 30.0
+    },
+    "visual_reference": "ref-grid-a#CR-G01"
+   },
+   "destination": "customer-room",
+   "held_at": "generation_eligible",
+   "id": "CR-G01",
+   "lighting": "dusk",
+   "name": "Customer Room first independent composition",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    }
+   },
+   "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "detail": "customer-room-reference-not-distinct,geometry-shared-with-other-layout,incorrect-native-dimensions,reference-is-historical-artwork",
+       "id": "D3-no-blocking-finding",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,native_canvas_safe_areas,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": false
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": true
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": true
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:single",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
+       "met": false
+      },
+      {
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": true
+      },
+      {
+       "detail": "registry id, file digest, canonical pixel digest and perceptual hash must each differ from the other Customer Room layout",
+       "id": "G8-distinct-original-reference-evidence",
+       "met": true
+      },
+      {
+       "detail": "measurement record and the reference it was marked on must each differ from the other Customer Room layout",
+       "id": "G10-distinct-measurement-evidence",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G2-native-dimensions-pinned",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G7-primary-reference-is-a-pinned-non-historical-original",
+      "G10-distinct-measurement-evidence"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      },
+      {
+       "id": "A4-own-reference-and-measurement-not-shared",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "A4-own-reference-and-measurement-not-shared",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded-and-pinned",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
+   "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G10-distinct-measurement-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "vehicle_profiles": {},
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [
+     "ref-cr-calibration-4#whole",
+     "ref-grid-b#CR-G01"
+    ],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-grid-a",
+     "lighting": "dusk",
+     "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca",
+     "tile": "CR-G01",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": [
+     {
+      "image": "ref-cr-calibration-3",
+      "reason": "owner decision 2026-12-17 20:01: it composes like MarketPASS (0.65 m, 70 mm, yaw 38 deg, building right), which conflicts with Customer Room independence; CR-G01 follows the independent grid-a CR-G01 tile",
+      "tile": "whole"
+     }
+    ]
+   },
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "image-space-estimate",
+    "building_perspective_angle": "image-space-estimate",
+    "camera_height_position": "image-space-estimate",
+    "ground_plane_geometry": "image-space-estimate",
+    "horizon_vanishing_points": "image-space-estimate",
+    "lens_focal_length": "image-space-estimate",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "missing",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "missing",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "image-space-estimate",
+    "wheel_steering": "image-space-estimate"
+   }
+  },
+  {
+   "compositions": {
+    "CR-02": {
+     "camera_profile": "cr-g02-daylight",
+     "owner_direction": null,
+     "parameters": {
+      "architectural_proportions": {
+       "class": "image-space-estimate",
+       "note": "assumed facade height; no survey or architectural drawing",
+       "source": "evidence.4.building_fit.building_height_m",
+       "value": 7.99
+      },
+      "building_perspective_angle": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "note": "fitted to image-space points marked by eye",
+       "source": "evidence.4.building_fit",
+       "value": 75.23
+      },
+      "camera_height_position": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "note": "virtual design pairing; reproduced distance and shift are fitted estimates",
+       "source": "evidence.3.camera_height_m",
+       "value": 1.15
+      },
+      "ground_plane_geometry": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "note": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+       "source": "spec.ground_plane"
+      },
+      "horizon_vanishing_points": {
+       "class": "image-space-estimate",
+       "note": "marked by eye; estimate",
+       "source": "evidence.2.horizon_y_px",
+       "value": 428.4
+      },
+      "lens_focal_length": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "source": "evidence.3.lens_equivalent_mm",
+       "value": 50.0
+      },
+      "lighting_seasonal": {
+       "class": "visual-direction",
+       "note": "neutral-fallback (seasonal variants by rooftop climate rules)",
+       "source": "spec.lighting_profile",
+       "value": "daylight"
+      },
+      "native_canvas_safe_areas": {
+       "class": "missing",
+       "note": "canvas is not a profile in the pinned native matrix",
+       "source": "spec.native_screen_profile",
+       "value": "cr-original-3x1"
+      },
+      "shadows_reflections": {
+       "class": "missing",
+       "note": "no shadow, reflection or contact-shadow evidence in any spec",
+       "source": null
+      },
+      "vehicle_distance_scale": {
+       "class": "missing",
+       "source": null
+      },
+      "vehicle_placement": {
+       "class": "visual-direction",
+       "note": "owner composition choice 2026-12-11; anchors are image-space proposals",
+       "source": "spec.vehicle_placement",
+       "value": "reference-right"
+      },
+      "vehicle_yaw_pitch_orientation": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "source": "evidence.3.vehicle_yaw_deg",
+       "value": 24.0
+      },
+      "wheel_steering": {
+       "capped_by": "historical-artwork-is-secondary-measurement-evidence",
+       "class": "image-space-estimate",
+       "source": "evidence.3.steering_candidate_deg",
+       "value": 0
+      }
+     },
+     "placement": "reference-right",
+     "reference": {
+      "file": "originals/customer-room-signature/infiniti/unknown/qx60/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx60-white-dealership.webp",
+      "kind": "original approved artwork (pinned private repository)",
+      "measurement": "m-orig-cr-qx60-white-dealership",
+      "sha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f"
+     },
+     "steering_profile": "signature-straight"
+    }
+   },
+   "design_target": {
+    "class": "visual-design-target",
+    "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+    "standing": "design direction for implementation planning; not a measurement and not authorization to generate",
+    "values": {
+     "camera_height_m": 1.15,
+     "focal_mm": 50.0,
+     "lighting": "daylight",
+     "pitch_deg": 0.4,
+     "roll_deg": 0.0,
+     "vehicle_frame_width_pct": 70.0,
+     "vehicle_frame_width_profile": "cr-mobile",
+     "vehicle_frame_width_tolerance_pct": 5.0,
+     "vehicle_yaw_deg": 24.0
+    },
+    "visual_reference": "ref-grid-a#CR-G02"
+   },
+   "destination": "customer-room",
+   "held_at": "generation_eligible",
+   "id": "CR-G02",
+   "lighting": "daylight",
+   "name": "Customer Room second independent composition",
+   "parameter_readiness": {
+    "architectural_proportions": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "building_perspective_angle": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "camera_height_position": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "ground_plane_geometry": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "horizon_vanishing_points": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lens_focal_length": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "lighting_seasonal": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "native_canvas_safe_areas": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "shadows_reflections": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_distance_scale": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": false
+    },
+    "vehicle_placement": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "vehicle_yaw_pitch_orientation": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    },
+    "wheel_steering": {
+     "deliverable": false,
+     "deliverable_note": "evaluated at layout level only",
+     "generation_eligible": false,
+     "independently_approved": false,
+     "planned": true
+    }
+   },
+   "production_authority": false,
+   "readiness": {
+    "deliverable": {
+     "achieved": false,
+     "prerequisite": "independently_approved",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "detail": "an accepted output needs a generator, an independent reviewer and an owner approval that are three different registered account ids",
+       "id": "D1-reviewed-generated-output-exists",
+       "met": false
+      },
+      {
+       "id": "D2-destination-activation-recorded",
+       "met": false
+      },
+      {
+       "detail": "customer-room-layouts-not-independent,customer-room-reference-not-distinct,geometry-shared-with-other-layout,incorrect-native-dimensions,reference-is-historical-artwork",
+       "id": "D3-no-blocking-finding",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "D1-reviewed-generated-output-exists",
+      "D2-destination-activation-recorded",
+      "D3-no-blocking-finding",
+      "prerequisite:independently_approved"
+     ]
+    },
+    "generation_eligible": {
+     "achieved": false,
+     "prerequisite": "planned",
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "detail": "below production authority: architectural_proportions,building_perspective_angle,camera_height_position,ground_plane_geometry,horizon_vanishing_points,lens_focal_length,lighting_seasonal,native_canvas_safe_areas,shadows_reflections,vehicle_distance_scale,vehicle_placement,vehicle_yaw_pitch_orientation,wheel_steering",
+       "id": "G1-every-photographic-parameter-at-production-authority",
+       "met": false
+      },
+      {
+       "id": "G2-native-dimensions-pinned",
+       "met": false
+      },
+      {
+       "id": "G3-geometry-measured-for-this-oem",
+       "met": true
+      },
+      {
+       "id": "G4-steering-measured-on-matching-profile",
+       "met": true
+      },
+      {
+       "detail": "unmet: body_reflection_matches_environment,contact_shadow_under_every_tyre,glass_reflection_horizon_consistent,ground_plane_shared_by_vehicle_and_building,ground_reflection_matches_surface,horizon_at_camera_eye_level,shadow_direction_matches_lighting,shadow_softness_matches_lighting,surface_texture_perspective_scale,tyre_contact_points_aligned_to_ground_plane:single",
+       "id": "G5-shadow-reflection-ground-plane-certified",
+       "met": false
+      },
+      {
+       "id": "G6-destination-isolation",
+       "met": true
+      },
+      {
+       "detail": "the primary reference digest must be a pinned original that is neither an annotated illustration nor historical artwork",
+       "id": "G7-primary-reference-is-a-pinned-non-historical-original",
+       "met": false
+      },
+      {
+       "id": "G9-authenticated-infiniti-visual-authority-bound",
+       "met": true
+      },
+      {
+       "detail": "registry id, file digest, canonical pixel digest and perceptual hash must each differ from the other Customer Room layout",
+       "id": "G8-distinct-original-reference-evidence",
+       "met": true
+      },
+      {
+       "detail": "measurement record and the reference it was marked on must each differ from the other Customer Room layout",
+       "id": "G10-distinct-measurement-evidence",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "G1-every-photographic-parameter-at-production-authority",
+      "G2-native-dimensions-pinned",
+      "G5-shadow-reflection-ground-plane-certified",
+      "G7-primary-reference-is-a-pinned-non-historical-original",
+      "G10-distinct-measurement-evidence"
+     ]
+    },
+    "independently_approved": {
+     "achieved": false,
+     "prerequisite": "generation_eligible",
+     "prerequisite_achieved": false,
+     "requirements": [
+      {
+       "id": "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+       "met": false
+      },
+      {
+       "detail": "the generator, the independent reviewer and the owner approval must be three different registered account ids",
+       "id": "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+       "met": false
+      },
+      {
+       "id": "A2-approver-separate-from-measurer",
+       "met": false
+      },
+      {
+       "id": "A3-approval-evidence-not-shared-with-another-layout",
+       "met": false
+      },
+      {
+       "id": "A4-own-reference-and-measurement-not-shared",
+       "met": false
+      }
+     ],
+     "requirements_met": false,
+     "unmet": [
+      "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+      "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+      "A2-approver-separate-from-measurer",
+      "A3-approval-evidence-not-shared-with-another-layout",
+      "A4-own-reference-and-measurement-not-shared",
+      "prerequisite:generation_eligible"
+     ]
+    },
+    "planned": {
+     "achieved": true,
+     "prerequisite": null,
+     "prerequisite_achieved": true,
+     "requirements": [
+      {
+       "id": "P1-specifications-present",
+       "met": true
+      },
+      {
+       "id": "P2-destination-and-background-family",
+       "met": true
+      },
+      {
+       "id": "P3-original-reference-recorded-and-pinned",
+       "met": true
+      },
+      {
+       "id": "P4-placement-and-steering-profile-authorized",
+       "met": true
+      }
+     ],
+     "requirements_met": true,
+     "unmet": []
+    }
+   },
+   "status": "held",
+   "unmet": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding",
+     "prerequisite:independently_approved"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G10-distinct-measurement-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared",
+     "prerequisite:generation_eligible"
+    ]
+   },
+   "vehicle_profiles": {},
+   "visual_authority": {
+    "blocker": null,
+    "bound": true,
+    "corroborating": [],
+    "evidence_class": "visual-direction",
+    "primary": {
+     "image": "ref-grid-a",
+     "lighting": "daylight",
+     "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca",
+     "tile": "CR-G02",
+     "vehicle": "infiniti"
+    },
+    "standing": "appearance and composition only; an annotated illustration never satisfies G7 or surface certification",
+    "superseded": []
+   },
+   "weakest_class_by_parameter": {
+    "architectural_proportions": "image-space-estimate",
+    "building_perspective_angle": "image-space-estimate",
+    "camera_height_position": "image-space-estimate",
+    "ground_plane_geometry": "image-space-estimate",
+    "horizon_vanishing_points": "image-space-estimate",
+    "lens_focal_length": "image-space-estimate",
+    "lighting_seasonal": "visual-direction",
+    "native_canvas_safe_areas": "missing",
+    "shadows_reflections": "missing",
+    "vehicle_distance_scale": "missing",
+    "vehicle_placement": "visual-direction",
+    "vehicle_yaw_pitch_orientation": "image-space-estimate",
+    "wheel_steering": "image-space-estimate"
+   }
+  }
+ ],
+ "ledger_sha256": "dfe9a1474ab31f839159f507d2a766e6304ff0208ce4493d68369c3f41a465da",
+ "marketpass_camera": {
+  "bound": [
+   "MP-01",
+   "MP-02",
+   "MP-03",
+   "MP-04"
+  ],
+  "design_target": {
+   "class": "proposed virtual design target; not a measurement",
+   "current": {
+    "sources": [
+     "owner final photographic handoff 2026-12-17 22:13",
+     "owner directive 2026-12-18"
+    ],
+    "values": {
+     "camera_height_m": 0.65,
+     "lens_equivalent_mm": 70,
+     "roll_deg": 0,
+     "wheel_steering_deg": 0,
+     "yaw_deg_from_head_on": 38
+    }
+   },
+   "problems": [],
+   "rule": "a changed owner target is recorded as an attributed supersession; the earlier value is kept, never overwritten",
+   "superseded": [
+    {
+     "recorded_in_contract_history": true,
+     "sources": [
+      "Ken 2026-12-15 11:37"
+     ],
+     "superseded_by_sources": [
+      "owner final photographic handoff 2026-12-17 22:13",
+      "owner directive 2026-12-18"
+     ],
+     "superseded_by_values": {
+      "camera_height_m": 0.65,
+      "lens_equivalent_mm": 70,
+      "roll_deg": 0,
+      "wheel_steering_deg": 0,
+      "yaw_deg_from_head_on": 38
+     },
+     "values": {
+      "camera_height_m": 0.61,
+      "lens_equivalent_mm": 70,
+      "roll_deg": 0,
+      "wheel_steering_deg": 0,
+      "yaw_deg_from_head_on": 38
+     }
+    }
+   ]
+  },
+  "divergences": [],
+  "lighting_profiles": [
+   "daylight",
+   "dusk"
+  ],
+  "standard": {
+   "digest": "e2af1f142ea6cf80d0220882d7281b5227652fa75d8b5c4326d4296853a6799f",
+   "id": "mp-locked-straight",
+   "reference_composition": "MP-01"
+  },
+  "uniform": true
+ },
+ "production_authority": false,
+ "requirement_set": {
+  "by_layout": {
+   "CR-G01": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-distinct-original-reference-evidence",
+     "G10-distinct-measurement-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded-and-pinned",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   },
+   "CR-G02": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-distinct-original-reference-evidence",
+     "G10-distinct-measurement-evidence"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout",
+     "A4-own-reference-and-measurement-not-shared"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded-and-pinned",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   },
+   "MP-G01": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-single-standardized-marketpass-camera"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded-and-pinned",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   },
+   "MP-G02": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-single-standardized-marketpass-camera"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded-and-pinned",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   },
+   "RI-G01": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded-and-pinned",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   },
+   "RI-G02": {
+    "deliverable": [
+     "D1-reviewed-generated-output-exists",
+     "D2-destination-activation-recorded",
+     "D3-no-blocking-finding"
+    ],
+    "generation_eligible": [
+     "G1-every-photographic-parameter-at-production-authority",
+     "G2-native-dimensions-pinned",
+     "G3-geometry-measured-for-this-oem",
+     "G4-steering-measured-on-matching-profile",
+     "G5-shadow-reflection-ground-plane-certified",
+     "G6-destination-isolation",
+     "G7-primary-reference-is-a-pinned-non-historical-original",
+     "G9-authenticated-infiniti-visual-authority-bound",
+     "G8-infiniti-inventory-calibration-slots-reviewed"
+    ],
+    "independently_approved": [
+     "A1-recorded-approval-with-digest-and-reviewer-per-composition",
+     "A5-generator-reviewer-owner-three-distinct-registered-accounts",
+     "A2-approver-separate-from-measurer",
+     "A3-approval-evidence-not-shared-with-another-layout"
+    ],
+    "planned": [
+     "P1-specifications-present",
+     "P2-destination-and-background-family",
+     "P3-original-reference-recorded-and-pinned",
+     "P4-placement-and-steering-profile-authorized"
+    ]
+   }
+  },
+  "digest": "2e49865d56d2d511027e0f31bb1eb3cb41b51a853fd5de5914f21977869f0135",
+  "rule": "requirement ids are defined in readiness_states.py; a ledger whose set differs from a fresh derivation is refused"
+ },
+ "schema": "mp-six-layout-photographic-authority-v1",
+ "standing": "derived ledger; nothing measured, certified, registered or generated",
+ "terminology": {
+  "chain": "deliverable needs independently_approved, which needs generation_eligible, which needs planned",
+  "rule": "each state is evaluated on its own requirements; no state is implied by another state's label or by a recorded approval",
+  "states": [
+   "planned",
+   "generation_eligible",
+   "independently_approved",
+   "deliverable"
+  ]
+ }
+}

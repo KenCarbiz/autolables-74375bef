@@ -8,10 +8,10 @@
 
 export const AUTOCURB_BRAND = {
   name: "AutoLabels.io",
-  tagline: "Clear. Compliant. Consistent.",
+  tagline: "Clear. Consistent. Compliant.",
   shortTagline: "The dealer label platform.",
   description:
-    "Clear, compliant, consistent labels for every vehicle on the lot. Scan a VIN, build a sticker, capture a lead, sign a deal.",
+    "Clear, consistent, compliant labels for every vehicle on the lot. Scan a VIN, build a sticker, capture a lead, sign a deal.",
 
   // Brand positioning
   positioning: "The modern dealer's label & compliance platform.",
@@ -41,7 +41,7 @@ export const AUTOCURB_BRAND = {
 
   // Taglines (ranked)
   taglines: {
-    primary: "Clear. Compliant. Consistent.",
+    primary: "Clear. Consistent. Compliant.",
     secondary: [
       "Every label. Every vehicle. Every deal.",
       "Labels that sell. Compliance that sticks.",
@@ -135,9 +135,9 @@ export const AUTOCURB_BRAND = {
 
   // Sample copy
   sampleCopy: {
-    hero: "Clear. Compliant. Consistent.",
+    hero: "Clear. Consistent. Compliant.",
     subhero: "The dealer label platform that powers every sticker, addendum, and signature.",
-    emailSignature: "AutoLabels.io — clear, compliant, consistent.",
+    emailSignature: "AutoLabels.io — clear, consistent, compliant.",
     good: [
       "Build a sticker. Print it. Stick it. Get a lead. Close a deal.",
       "Your F&I menu shouldn't take longer than a test drive.",
@@ -153,7 +153,7 @@ export const AUTOCURB_BRAND = {
   // Social / contact
   contact: {
     website: "https://autolabels.io",
-    email: "hello@autolabels.io",
+    email: "sales@autocurb.io",
   },
 } as const;
 

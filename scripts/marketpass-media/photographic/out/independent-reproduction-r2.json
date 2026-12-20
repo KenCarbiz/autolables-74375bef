@@ -1,0 +1,28 @@
+{
+ "schema": "mp-independent-reproduction-v1",
+ "round": 2,
+ "date": "2026-12-15",
+ "reviewer": "separate reviewer agent; did not write the implementation; marked its own landmarks and wrote its own solver before opening the author's outputs",
+ "standing": "reproduction evidence only; nothing verified, certified or registered",
+ "reproduced": {
+  "marketpass_common_70mm": {"author": {"yaw_deg": 37.96, "height_m": 0.609, "rms_px": 29.5}, "reviewer": {"yaw_deg": 37.1, "height_m": 0.59, "rms_px": 21.6}},
+  "marketpass_focal_sweep_height_m": {"author": [0.50, 0.61, 0.69, 0.80, 0.955], "reviewer": [0.47, 0.59, 0.69, 0.81, 0.99], "focal_mm": [50, 70, 85, 105, 135]},
+  "marketpass_per_image_yaw_spread_deg": {"author": [34.6, 43.5], "reviewer": [33.5, 42.3]},
+  "marketpass_incompatible": {"author": ["orig-qx65-luxe-radiant-white", "orig-qx80-pure-radiant-white"], "reviewer": ["orig-qx65-luxe-radiant-white", "orig-qx80-pure-radiant-white"], "reviewer_borderline": ["orig-qx80-autograph-radiant-white"]},
+  "marketpass_vehicle_type_offset": "reviewer: QX65-only about 39.6 deg vs QX80-only about 34.8 deg at 70 mm",
+  "customer_room_yaw_deg": {"author": 28.3, "reviewer": 28.3},
+  "customer_room_height": "not pinned: author 0.73 m with building horizon near rows 430-445, reviewer 0.96 m with horizon near 400-410; vehicle-only about 1.6-1.7 m",
+  "customer_room_qx65_building": "both: different massing (two-facade corner with stone block); vehicle-only evidence",
+  "qx65_error_cause": "both: camera yaw; joint +/-10% on wheelbase, track and tyre radius improves at most about 20 px of about 100 px",
+  "steering": "reviewer recomputed Ackermann inner angles within 0.01-0.03 deg; right-turn sense, outer = driver side, turn centre on the rear axle line confirmed"
+ },
+ "findings_fixed_in_follow_up": [
+  "Customer Room hold was case-sensitive and composition subjects accepted any slug: composition subjects are now limited to the ten IDs",
+  "no INSERT guard: rows now start as proposals, consecutive revisions, digest matches spec, restore link must copy a certified revision exactly; service_role revoked",
+  "evidence digest not bound: certifier must name the exact spec digest and evidence cannot be the proposal's own digest or proof",
+  "composition could name another family's building: building family now part of the dependency check",
+  "pure helper functions executable by anon: revoked",
+  "rear-wheel check was tautological: replaced by a pixel comparison of rendered rear wheels in the tests"
+ ],
+ "not_a_finding": "test assertions do fail the run: the harness exits non-zero when any line contains FAILED"
+}

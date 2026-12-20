@@ -1,0 +1,809 @@
+{
+ "schema": "mp-approved-visual-references-v1",
+ "revision": "2026-12-15-r1",
+ "status": "image-space measurements by eye on Ken's design illustrations; estimates, not certified measurements",
+ "governing_contract": {
+  "repository": "KenCarbiz/marketpass-artwork",
+  "commit": "9fa920f588501a066151f4467d9970898c1a6c1a",
+  "path": "manifests/composition-calibration-v1.json",
+  "sha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1"
+ },
+ "directive": {
+  "file": "MASTER DEVELOPMENT DIRECTIVE (Ken, 2026-12-15)",
+  "sha256": "fd4fb05bb353161d71964857967453bbc5b73b825d0e742ed2d949a8af093326"
+ },
+ "rule": "The visual references set the target appearance. Their printed numbers (angles, heights, distances, vanishing points, widths) are illustrative and internally inconsistent; they are recorded under illustrated_values and never used as parameters. Geometry is reproduced from image-space positions, and every fitted value stays an estimate.",
+ "references": [
+  {
+   "id": "ref-grid-a",
+   "file": "AutoFilm_MarketPASS_Calibration_Grid-2.png",
+   "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca",
+   "size": [
+    1536,
+    1024
+   ],
+   "role": "six-composition overview (MP-G01/02, CR-G01/02, RI-G01/02); orientation only"
+  },
+  {
+   "id": "ref-grid-b",
+   "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+   "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+   "size": [
+    1536,
+    1024
+   ],
+   "role": "six-composition overview; source of the Hyundai frontal (RI-G01) and off-angle (RI-G02) tiles"
+  },
+  {
+   "id": "ref-inventory-blueprint",
+   "file": "Inventory_Geometry_Calibration_Blueprint-6.png",
+   "sha256": "72cc2b1589d738479b79ef24b94c59bc26b21f4bf0ee27afa7e3832db06fc4dc",
+   "size": [
+    1672,
+    941
+   ],
+   "role": "superseded for Inventory off-angle: it shows the MarketPASS rear-right building, which the directive forbids reusing for Inventory"
+  },
+  {
+   "id": "ref-cr-calibration-4",
+   "file": "Customer_Room_Geometry_Calibration-4.png",
+   "sha256": "9b04feb0c638199dfaf7c4c39fcf84ecb79102fa8be50d5b9590b0ac4abcba1f",
+   "size": [
+    1672,
+    941
+   ],
+   "role": "Customer Room proposal (illustration)"
+  },
+  {
+   "id": "ref-cr-calibration-3",
+   "file": "Architectural_Geometry_Calibration__INFINITI_QX60-3.png",
+   "sha256": "e75d316881134d7ddbf402b33488e87eb2f561fcb69a4ecc6d7a44deeef690e6",
+   "size": [
+    1672,
+    941
+   ],
+   "role": "Customer Room CR-01 proposal (illustration)"
+  },
+  {
+   "id": "ref-mp-daylight",
+   "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+   "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+   "size": [
+    1672,
+    941
+   ],
+   "role": "MarketPASS default angled building, daylight"
+  },
+  {
+   "id": "ref-mp-dusk",
+   "file": "MarketPASS_Dealership_Geometry_Calibration-1.png",
+   "sha256": "4109e2ca24fccd76b038d5c45ddef2139c86b975c8dc650c96a2df4fa104db9e",
+   "size": [
+    1672,
+    941
+   ],
+   "role": "MarketPASS default angled building, dusk"
+  },
+  {
+   "id": "ref-qx65-approved",
+   "file": "marketpass-artwork originals/.../master-2027-qx65-autograph-deep-emerald-showroom-master-v4.webp",
+   "sha256": "83a32bc6422e5acc750acb230a54c8a93d2182130dc851776105b28eff3468b2",
+   "size": [
+    1536,
+    1024
+   ],
+   "role": "approved vehicle appearance (historical; visual reference only, never a generation input)"
+  }
+ ],
+ "measurements": [
+  {
+   "id": "mp-dusk",
+   "reference": "ref-mp-dusk",
+   "family": "marketpass-default",
+   "vehicle": "qx60",
+   "canvas": [
+    0,
+    0,
+    1672,
+    941
+   ],
+   "horizon_y": 472,
+   "steering": "straight",
+   "vehicle_points": {
+    "front_driver_contact": [
+     920,
+     738
+    ],
+    "rear_driver_contact": [
+     1203,
+     698
+    ],
+    "front_passenger_contact": [
+     585,
+     712
+    ],
+    "front_driver_wheel_centre": [
+     922,
+     650
+    ],
+    "rear_driver_wheel_centre": [
+     1200,
+     616
+    ]
+   },
+   "building_points": {
+    "near_roof": [
+     1640,
+     75
+    ],
+    "far_roof": [
+     455,
+     375
+    ],
+    "far_base": [
+     458,
+     612
+    ],
+    "near_base": [
+     1500,
+     610
+    ]
+   },
+   "building_features": {
+    "entrance": [
+     1300,
+     420,
+     1420,
+     590
+    ],
+    "signage": [
+     960,
+     160,
+     1500,
+     330
+    ],
+    "sky_above_far_end": true
+   },
+   "illustrated_values": {
+    "roofline_deg": 7.8,
+    "facade_recession_deg": 38.0,
+    "horizon": 0.558,
+    "vehicle_width": 0.56,
+    "facade_height_m": 7.6,
+    "distance_m": 16.18
+   },
+   "observed_inconsistency": "the roofline converges to a left vanishing point near the horizon, but the facade base is drawn almost level; no single facade plane satisfies both"
+  },
+  {
+   "id": "mp-daylight",
+   "reference": "ref-mp-daylight",
+   "family": "marketpass-default",
+   "vehicle": "qx60",
+   "canvas": [
+    0,
+    0,
+    1672,
+    941
+   ],
+   "horizon_y": 490,
+   "steering": "straight",
+   "vehicle_points": {
+    "front_driver_contact": [
+     1025,
+     690
+    ],
+    "rear_driver_contact": [
+     1243,
+     668
+    ],
+    "front_passenger_contact": [
+     745,
+     678
+    ],
+    "front_driver_wheel_centre": [
+     1020,
+     620
+    ],
+    "rear_driver_wheel_centre": [
+     1240,
+     600
+    ]
+   },
+   "building_points": {
+    "near_roof": [
+     1630,
+     15
+    ],
+    "far_roof": [
+     440,
+     335
+    ],
+    "far_base": [
+     440,
+     495
+    ],
+    "near_base": [
+     1640,
+     600
+    ]
+   },
+   "building_features": {
+    "entrance": [
+     1380,
+     380,
+     1530,
+     590
+    ],
+    "signage": [
+     1090,
+     70,
+     1590,
+     290
+    ]
+   },
+   "illustrated_values": {
+    "roofline_deg": 10.2,
+    "building_perspective_deg": 38.0,
+    "horizon": 0.556,
+    "vehicle_width": 0.56,
+    "distance_m": 16.176,
+    "camera_height_m": 0.65
+   }
+  },
+  {
+   "id": "ri-frontal",
+   "reference": "ref-grid-b",
+   "tile": [
+    0,
+    685,
+    766,
+    1024
+   ],
+   "family": "inventory-frontal",
+   "vehicle": "tucson",
+   "canvas": [
+    0,
+    0,
+    766,
+    339
+   ],
+   "horizon_y": 175,
+   "steering": "turned",
+   "vehicle_points": {
+    "front_driver_contact": [
+     512,
+     290
+    ],
+    "rear_driver_contact": [
+     607,
+     262
+    ],
+    "front_passenger_contact": [
+     367,
+     277
+    ],
+    "front_driver_wheel_centre": [
+     512,
+     257
+    ],
+    "rear_driver_wheel_centre": [
+     607,
+     240
+    ]
+   },
+   "building_points": {
+    "left_roof": [
+     237,
+     48
+    ],
+    "right_roof": [
+     720,
+     48
+    ],
+    "left_base": [
+     237,
+     210
+    ],
+    "right_base": [
+     720,
+     210
+    ]
+   },
+   "illustrated_values": {
+    "building_yaw_deg": 0.0,
+    "roofline_deg": 0.0,
+    "vehicle_yaw_deg": 38.0,
+    "wheel_steer_deg": 12.0,
+    "horizon": 0.62,
+    "camera_height_m": 0.65,
+    "distance_m": 7.5
+   }
+  },
+  {
+   "id": "ri-offangle",
+   "reference": "ref-grid-b",
+   "tile": [
+    770,
+    685,
+    1536,
+    1024
+   ],
+   "family": "inventory-off-angle",
+   "vehicle": "tucson",
+   "canvas": [
+    0,
+    0,
+    766,
+    339
+   ],
+   "horizon_y": 182,
+   "steering": "turned",
+   "vehicle_points": {
+    "front_driver_contact": [
+     517,
+     292
+    ],
+    "rear_driver_contact": [
+     620,
+     262
+    ],
+    "front_passenger_contact": [
+     370,
+     277
+    ],
+    "front_driver_wheel_centre": [
+     515,
+     257
+    ],
+    "rear_driver_wheel_centre": [
+     620,
+     240
+    ]
+   },
+   "building_points": {
+    "corner_roof": [
+     320,
+     26
+    ],
+    "corner_base": [
+     320,
+     205
+    ],
+    "main_far_roof": [
+     665,
+     78
+    ],
+    "main_far_base": [
+     650,
+     198
+    ],
+    "side_far_roof": [
+     248,
+     80
+    ]
+   },
+   "building_features": {
+    "service_wing": [
+     660,
+     100,
+     766,
+     210
+    ]
+   },
+   "illustrated_values": {
+    "building_yaw_deg": 38.0,
+    "roofline_deg": 6.9,
+    "vehicle_yaw_deg": 38.0,
+    "wheel_steer_deg": 15.0,
+    "horizon": 0.618,
+    "camera_height_m": 0.65,
+    "distance_m": 7.6
+   }
+  },
+  {
+   "id": "cr-dusk",
+   "reference": "ref-cr-calibration-3",
+   "family": "customer-room-default",
+   "vehicle": "qx60",
+   "canvas": [
+    5,
+    70,
+    1668,
+    860
+   ],
+   "horizon_y": 452,
+   "steering": "straight",
+   "vehicle_points": {
+    "front_driver_contact": [
+     1185,
+     690
+    ],
+    "rear_driver_contact": [
+     1435,
+     650
+    ],
+    "front_passenger_contact": [
+     860,
+     688
+    ],
+    "front_driver_wheel_centre": [
+     1182,
+     625
+    ],
+    "rear_driver_wheel_centre": [
+     1432,
+     590
+    ]
+   },
+   "building_points": {
+    "near_roof": [
+     1548,
+     84
+    ],
+    "far_roof": [
+     607,
+     338
+    ],
+    "far_base": [
+     607,
+     576
+    ],
+    "near_base": [
+     1548,
+     588
+    ]
+   },
+   "illustrated_values": {
+    "camera_height_m": 0.65,
+    "focal_mm": 70,
+    "distance_m": 16.2,
+    "roofline_deg": 10.6,
+    "facade_deg": 38.0,
+    "horizon": 0.297,
+    "vehicle_width": 0.72
+   },
+   "observed_inconsistency": "printed horizon 29.7% contradicts the drawn horizon near 48%; facade base drawn level against a steep roofline"
+  }
+ ],
+ "vehicles": {
+  "qx60": {
+   "model": "2026 INFINITI QX60",
+   "wheelbase_m": 2.901,
+   "length_m": 5.034,
+   "width_m": 1.981,
+   "height_m": 1.77,
+   "track_m": 1.699,
+   "front_overhang_m": 0.97,
+   "tyre_radius_m": 0.381,
+   "sources": {
+    "wheelbase_m": "third-party 114.2 in",
+    "length_m": "third-party 198.2 in",
+    "height_m": "third-party 69.7 in",
+    "width_m": "third-party 78 in without mirrors",
+    "track_m": "third-party 66.9 in",
+    "front_overhang_m": "estimated",
+    "tyre_radius_m": "estimated from 20 in wheel"
+   }
+  },
+  "tucson": {
+   "model": "2026 Hyundai Tucson",
+   "wheelbase_m": 2.756,
+   "length_m": 4.641,
+   "width_m": 1.864,
+   "height_m": 1.666,
+   "track_m": 1.621,
+   "front_overhang_m": 0.92,
+   "tyre_radius_m": 0.37,
+   "sources": {
+    "wheelbase_m": "third-party 108.5 in",
+    "length_m": "third-party 182.7 in",
+    "height_m": "third-party 65.6 in",
+    "width_m": "third-party 73.4 in",
+    "track_m": "third-party 63.8 in front",
+    "front_overhang_m": "estimated",
+    "tyre_radius_m": "estimated from 235/60R18"
+   }
+  },
+  "qx65": {
+   "model": "2027 INFINITI QX65",
+   "wheelbase_m": 2.9,
+   "length_m": 5.042,
+   "width_m": 1.981,
+   "height_m": 1.77,
+   "track_m": 1.699,
+   "front_overhang_m": 0.95,
+   "tyre_radius_m": 0.38,
+   "sources": {
+    "all": "scripts/marketpass-media/calibration-pilot-qx65-v1.json vehicle block (third-party published dimensions; overhang and tyre radius estimated); not verified"
+   }
+  },
+  "qx80": {
+   "model": "2025+ INFINITI QX80",
+   "wheelbase_m": 3.075,
+   "length_m": 5.355,
+   "width_m": 2.03,
+   "height_m": 1.945,
+   "track_m": 1.74,
+   "front_overhang_m": 1.0,
+   "tyre_radius_m": 0.39,
+   "sources": {
+    "wheelbase_m": "published 121.1 in (third-party, not verified)",
+    "length_m": "published ~210.8 in (third-party, not verified)",
+    "width_m": "estimated",
+    "height_m": "estimated",
+    "track_m": "estimated",
+    "front_overhang_m": "estimated",
+    "tyre_radius_m": "estimated from 22 in wheel"
+   }
+  }
+ },
+ "original_photographic_references": {
+  "rule": "Original approved artwork from KenCarbiz/marketpass-artwork, read server-side at the pinned commit and checked against the pinned manifest digest. Used only as a measurement reference; never a generation input, never copied into this repository, never a deliverable. These outrank the annotated illustrations whenever the two disagree.",
+  "repository": "KenCarbiz/marketpass-artwork",
+  "commit": "48be5ade1ee711666b77e89a953b2ec308f1454a",
+  "items": [
+   {
+    "id": "orig-qx65-autograph-deep-emerald",
+    "repo_path": "originals/marketpass-signature/infiniti/2027/qx65/autograph/deep-emerald/unknown/unknown/showroom/composite-hero/master-2027-qx65-autograph-deep-emerald-showroom-master-v4.webp",
+    "sha256": "83a32bc6422e5acc750acb230a54c8a93d2182130dc851776105b28eff3468b2",
+    "kind": "marketpass-signature vehicle master (cut-out; no building, no visible horizon)"
+   },
+   {
+    "id": "orig-qx65-sport-grand-blue",
+    "repo_path": "originals/marketpass-signature/infiniti/2027/qx65/sport/grand-blue/unknown/unknown/showroom/composite-hero/master-2027-qx65-sport-grand-blue-showroom-master-v4.webp",
+    "sha256": "26bee72748cc9f4811ffee9a55524bff294558e0a084afa89e8805ab4fc2cbe5",
+    "kind": "marketpass-signature vehicle master (cut-out; no building, no visible horizon)"
+   },
+   {
+    "id": "orig-qx65-luxe-radiant-white",
+    "repo_path": "originals/marketpass-signature/infiniti/2027/qx65/luxe/radiant-white/unknown/unknown/showroom/composite-hero/master-2027-qx65-luxe-radiant-white-showroom-master-v4.webp",
+    "sha256": "2d9a09692d83bc643a5144675f76c3367e6d007a43ccf47e4483266732005122",
+    "kind": "marketpass-signature vehicle master (cut-out; no building, no visible horizon)"
+   },
+   {
+    "id": "orig-cr-qx60-white-dealership",
+    "repo_path": "originals/customer-room-signature/infiniti/unknown/qx60/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx60-white-dealership.webp",
+    "sha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f",
+    "kind": "customer-room dealership composite master (vehicle and building)"
+   },
+   {
+    "id": "orig-cr-qx80-white-dealership",
+    "repo_path": "originals/customer-room-signature/infiniti/unknown/qx80/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx80-white-dealership.webp",
+    "sha256": "9cfb1f58ec3f67cb73b0e6fea84dca6c16952efc3510aa79f9656b7907a77458",
+    "kind": "customer-room dealership composite master (vehicle and building)"
+   }
+  ]
+ },
+ "original_measurements": [
+  {
+   "id": "m-orig-qx65-autograph-deep-emerald",
+   "reference": "orig-qx65-autograph-deep-emerald",
+   "family": "marketpass-signature-vehicle",
+   "vehicle": "qx65",
+   "canvas": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "horizon_y": null,
+   "steering": "straight",
+   "evidence_class": "image-space-measurement-on-original",
+   "vehicle_points": {
+    "front_driver_contact": [
+     712,
+     832
+    ],
+    "rear_driver_contact": [
+     1340,
+     800
+    ],
+    "front_passenger_contact": [
+     240,
+     795
+    ],
+    "front_driver_wheel_centre": [
+     742,
+     690
+    ],
+    "rear_driver_wheel_centre": [
+     1345,
+     652
+    ]
+   },
+   "method": "marked by eye on a 25/50 px grid; contacts are where the tyre meets the ground or shadow; estimate, not verified"
+  },
+  {
+   "id": "m-orig-qx65-sport-grand-blue",
+   "reference": "orig-qx65-sport-grand-blue",
+   "family": "marketpass-signature-vehicle",
+   "vehicle": "qx65",
+   "canvas": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "horizon_y": null,
+   "steering": "straight",
+   "evidence_class": "image-space-measurement-on-original",
+   "vehicle_points": {
+    "front_driver_contact": [
+     708,
+     843
+    ],
+    "rear_driver_contact": [
+     1350,
+     792
+    ],
+    "front_passenger_contact": [
+     205,
+     795
+    ],
+    "front_driver_wheel_centre": [
+     708,
+     695
+    ],
+    "rear_driver_wheel_centre": [
+     1345,
+     655
+    ]
+   },
+   "method": "marked by eye on a 25/50 px grid; contacts are where the tyre meets the ground or shadow; estimate, not verified"
+  },
+  {
+   "id": "m-orig-qx65-luxe-radiant-white",
+   "reference": "orig-qx65-luxe-radiant-white",
+   "family": "marketpass-signature-vehicle",
+   "vehicle": "qx65",
+   "canvas": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "horizon_y": null,
+   "steering": "straight",
+   "evidence_class": "image-space-measurement-on-original",
+   "vehicle_points": {
+    "front_driver_contact": [
+     675,
+     838
+    ],
+    "rear_driver_contact": [
+     1325,
+     795
+    ],
+    "front_passenger_contact": [
+     265,
+     790
+    ],
+    "front_driver_wheel_centre": [
+     672,
+     697
+    ],
+    "rear_driver_wheel_centre": [
+     1322,
+     665
+    ]
+   },
+   "method": "marked by eye on a 25/50 px grid; contacts are where the tyre meets the ground or shadow; estimate, not verified"
+  },
+  {
+   "id": "m-orig-cr-qx60-white-dealership",
+   "reference": "orig-cr-qx60-white-dealership",
+   "family": "customer-room",
+   "vehicle": "qx60",
+   "canvas": [
+    0,
+    0,
+    2172,
+    724
+   ],
+   "horizon_y": 428.4,
+   "steering": "straight",
+   "evidence_class": "image-space-measurement-on-original",
+   "vehicle_points": {
+    "front_driver_contact": [
+     1582,
+     525
+    ],
+    "rear_driver_contact": [
+     1745,
+     510
+    ],
+    "front_passenger_contact": [
+     1390,
+     520
+    ],
+    "front_driver_wheel_centre": [
+     1582,
+     480
+    ],
+    "rear_driver_wheel_centre": [
+     1745,
+     468
+    ]
+   },
+   "building_points": {
+    "near_roof": [
+     2145,
+     160
+    ],
+    "far_roof": [
+     1152,
+     318
+    ],
+    "far_base": [
+     1152,
+     440
+    ],
+    "near_base": [
+     2140,
+     455
+    ]
+   },
+   "building_kind": "receding",
+   "method": "marked by eye on a 25/50 px grid; contacts are where the tyre meets the ground or shadow; estimate, not verified",
+   "horizon_method": "row of the concurrency-tested facade vanishing point (horizon_vp.py r2: pairwise proposals, 1.5 px end-point inliers, bootstrap); replaces r1 (410.2/433.8), which mixed non-concurrent wing and main-fascia lines"
+  },
+  {
+   "id": "m-orig-cr-qx80-white-dealership",
+   "reference": "orig-cr-qx80-white-dealership",
+   "family": "customer-room",
+   "vehicle": "qx80",
+   "canvas": [
+    0,
+    0,
+    2172,
+    724
+   ],
+   "horizon_y": 440.4,
+   "steering": "straight",
+   "evidence_class": "image-space-measurement-on-original",
+   "vehicle_points": {
+    "front_driver_contact": [
+     1595,
+     528
+    ],
+    "rear_driver_contact": [
+     1758,
+     513
+    ],
+    "front_passenger_contact": [
+     1410,
+     518
+    ],
+    "front_driver_wheel_centre": [
+     1593,
+     480
+    ],
+    "rear_driver_wheel_centre": [
+     1758,
+     472
+    ]
+   },
+   "building_points": {
+    "near_roof": [
+     2100,
+     150
+    ],
+    "far_roof": [
+     1230,
+     300
+    ],
+    "far_base": [
+     1230,
+     445
+    ],
+    "near_base": [
+     2100,
+     450
+    ]
+   },
+   "building_kind": "receding",
+   "method": "marked by eye on a 25/50 px grid; contacts are where the tyre meets the ground or shadow; estimate, not verified",
+   "horizon_method": "row of the concurrency-tested facade vanishing point (horizon_vp.py r2: pairwise proposals, 1.5 px end-point inliers, bootstrap); replaces r1 (410.2/433.8), which mixed non-concurrent wing and main-fascia lines"
+  }
+ ]
+}

@@ -8,6 +8,7 @@ import { countDisplay, HEALTH_META, needsAttention, RUN_OUTCOME_META, type Healt
 import { deriveFeedSnapshot, isProviderErrorOutcome, pageSlice, pageWindow, type FeedConfigRow } from "@/lib/admin/integrations/feed";
 import { detailsLabel, httpLabel, inventoryChangesLabel, outcomeForRun, type SyncRunRow } from "@/lib/admin/integrations/runs";
 import { clearFeedScope, loadFeedConfig, loadInventoryCounts, loadLedgerHeads, loadRunsPage, type InventoryCounts } from "@/lib/admin/integrations/queries";
+import { Disclosure } from "@/components/product";
 import { AdminButton, AdminCard, AdminLinkButton, AdminTable, InlineNote, KeyValueList, SkeletonBlock, StatusChip, Td, Th } from "@/components/admin/v2/primitives";
 import { cn } from "@/lib/utils";
 import FeedSettingsCard from "./FeedSettingsCard";
@@ -117,9 +118,36 @@ export default function InventoryFeedView() {
   const identityChipTone = source.identity === "verified" ? "success" : source.identity === "needs_review" ? "warning" : source.identity === "unknown" ? "neutral" : "info";
   const banner = needsAttention(snapshot.health.state) ? snapshot.health : null;
 
+  const feedSettingsSummary = configLoadFailed
+    ? "Settings could not be read"
+    : config?.allowed === false
+      ? "Not granted on this plan"
+      : config
+        ? [config.enabled ? "Scheduled pull on" : "Scheduled pull off", config.source].filter(Boolean).join(", ")
+        : "Not configured";
+
   return (
     <div className="space-y-4">
-      <h2 className="pb-1 text-[28px] leading-[36px] font-bold text-adm-ink">Integrations &amp; Data</h2>
+      {viewer.isAdmin && (
+        <AdminCard>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[16px] leading-6 font-semibold text-adm-ink">Files.com inventory network</h2>
+              <p className="mt-1 text-[13px] leading-5 text-adm-muted">Manage store assignments, feed mapping and import runs. The MarketCheck sync details are below.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+            <AdminLinkButton to="/admin/integrations/inventory-network" variant="outline">
+              <Database className="h-4 w-4" aria-hidden="true" />
+              Open inventory network
+            </AdminLinkButton>
+            <AdminLinkButton to="/admin/integrations/marketcheck/launch-control" variant="outline">
+              <Database className="w-5 h-5" aria-hidden="true" />
+              MarketCheck Launch Control
+            </AdminLinkButton>
+            </div>
+          </div>
+        </AdminCard>
+      )}
       {banner && (
         <FeedBanner
           verdict={banner}
@@ -148,12 +176,13 @@ export default function InventoryFeedView() {
           ) : (
             <>
               {/* Rows alternate 46 and 47px to land on the reference's 46.5px rhythm; the heights are minimums. */}
-              <AdminTable caption="Recent inventory feed attempts" minWidth={720} className="xl:[&_table]:table-fixed [&_tbody_td]:py-0 [&_tbody_tr]:h-[46px] [&_tbody_tr:first-child]:h-[45px] [&_tbody_tr:nth-child(2)]:h-[47px] [&_tbody_tr:last-child>td]:border-b-0">
+              {/* The fixed reference columns apply from 1536px; narrower desktops lay the columns out by content so Details keeps room to wrap. */}
+              <AdminTable caption="Recent inventory feed attempts" minWidth={700} className="min-[1536px]:[&_table]:table-fixed [&_tbody_td]:py-0 [&_tbody_tr]:h-[46px] [&_tbody_tr:first-child]:h-[45px] [&_tbody_tr:nth-child(2)]:h-[47px] [&_tbody_tr:last-child>td]:border-b-0">
                 <colgroup>
-                  <col className="w-[177px]" />
-                  <col className="w-[196px]" />
-                  <col className="w-[106px]" />
-                  <col className="w-[199px]" />
+                  <col className="min-[1536px]:w-[177px]" />
+                  <col className="min-[1536px]:w-[196px]" />
+                  <col className="min-[1536px]:w-[106px]" />
+                  <col className="min-[1536px]:w-[199px]" />
                   <col />
                 </colgroup>
                 <thead>
@@ -209,7 +238,7 @@ export default function InventoryFeedView() {
             <RefreshCw className="w-[22px] h-[22px] text-adm-primary flex-shrink-0" aria-hidden="true" />
             Refresh status
           </h3>
-          <div className="mt-[14px] grid grid-cols-1 gap-y-3 divide-adm-border sm:grid-cols-[192px_auto_minmax(0,1fr)] sm:gap-y-0 sm:divide-x">
+          <div className="mt-[14px] grid grid-cols-1 gap-y-3 divide-adm-border sm:grid-cols-3 min-[1536px]:grid-cols-[192px_auto_minmax(0,1fr)] sm:gap-y-0 sm:divide-x">
             <RefreshFact label="Scope" value={refresh.scope} />
             <RefreshFact label="Schedule" value={refresh.schedule} />
             <RefreshFact label="Status" value={refresh.statusLabel} />
@@ -217,17 +246,20 @@ export default function InventoryFeedView() {
         </AdminCard>
       </div>
 
-      <FeedSettingsCard
-        key={config ? `${config.updated_at ?? ""}:${config.source ?? ""}:${config.enabled}:${config.frequency}:${config.run_hour}:${config.max_vehicles}` : "none"}
-        tenantId={tenantId}
-        config={config}
-        configLoadFailed={configLoadFailed}
-        activeVehicles={counts.active}
-        viewer={viewer}
-        outcome={snapshot.outcome}
-        now={now}
-        onChanged={refetch}
-      />
+      <Disclosure title="Feed settings" summary={feedSettingsSummary} defaultOpen={configLoadFailed || config?.allowed === false} keepMounted>
+        <FeedSettingsCard
+          embedded
+          key={config ? `${config.updated_at ?? ""}:${config.source ?? ""}:${config.enabled}:${config.frequency}:${config.run_hour}:${config.max_vehicles}` : "none"}
+          tenantId={tenantId}
+          config={config}
+          configLoadFailed={configLoadFailed}
+          activeVehicles={counts.active}
+          viewer={viewer}
+          outcome={snapshot.outcome}
+          now={now}
+          onChanged={refetch}
+        />
+      </Disclosure>
     </div>
   );
 }
@@ -248,7 +280,7 @@ const FeedBanner = ({ verdict, action }: { verdict: HealthVerdict; action?: Reac
   const tone = HEALTH_META[verdict.state].tone;
   const Icon = BANNER_ICON[tone];
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cn("flex flex-wrap items-start gap-x-[18px] gap-y-3 rounded-[10px] border-2 pl-4 pr-[18px] pt-3 pb-[15px]", BANNER_TONE[tone])}>
+    <div role={tone === "danger" ? "alert" : "status"} className={cn("flex flex-wrap items-start gap-x-[18px] gap-y-3 rounded-[6px] border-2 pl-4 pr-[18px] pt-3 pb-[15px]", BANNER_TONE[tone])}>
       <Icon className={cn("mt-px w-8 h-8 flex-shrink-0", BANNER_ICON_COLOR[tone])} aria-hidden="true" />
       <div className="min-w-0 flex-1 basis-[200px]">
         <p className="text-[18px] leading-[24px] font-semibold">{verdict.headline}</p>
@@ -274,7 +306,7 @@ const FeedTile = ({ icon: Icon, iconClassName, label, value, tone, href, ariaLab
       </span>
     </>
   );
-  const cls = "flex items-start gap-[23px] rounded-[10px] border border-adm-border bg-adm-surface px-5 pt-[21px] pb-3 min-h-[91px]";
+  const cls = "flex items-start gap-[23px] rounded-[6px] border border-adm-border bg-adm-surface px-5 pt-[21px] pb-3 min-h-[91px]";
   return href ? (
     <Link to={href} data-parity="tile" className={cn(cls, "hover:border-adm-primary/60 focus-visible:outline-2 focus-visible:outline-adm-primary")} aria-label={ariaLabel ?? `${label}: ${value}`}>
       {body}
@@ -308,7 +340,7 @@ const CoverageStat = ({ label, value }: { label: string; value: string }) => (
 const RefreshFact = ({ label, value }: { label: string; value: string }) => (
   <div className="min-w-0 sm:pr-3 sm:[&:not(:first-child)]:pl-[19px]">
     <p className="text-[13px] leading-[18px] text-adm-muted">{label}</p>
-    <p className="mt-[3px] text-[15px] leading-[22px] text-adm-ink sm:whitespace-nowrap">{value}</p>
+    <p className="mt-[3px] text-[15px] leading-[22px] text-adm-ink min-[1536px]:whitespace-nowrap">{value}</p>
   </div>
 );
 
@@ -353,9 +385,11 @@ const SourceCard = ({
       ) : (
         <p className="mt-0.5 text-[20px] leading-[26px] font-bold text-adm-muted">Not pinned</p>
       )}
-      <p className={cn("mt-2 -ml-px flex items-center gap-[7px] text-[14px] leading-[20px] font-semibold", source.identity === "needs_review" ? "text-adm-warning" : "text-adm-success")}>
+      <p className={cn("mt-2 -ml-px flex items-center gap-[7px] text-[14px] leading-[20px] font-semibold", source.identity === "needs_review" ? "text-adm-warning" : source.pinValue ? "text-adm-success" : "text-adm-muted")}>
         {source.identity === "needs_review" ? (
           <CircleAlert className="w-[26px] h-[26px] flex-shrink-0 text-white fill-adm-warning" aria-hidden="true" />
+        ) : !source.pinValue ? (
+          <CircleMinus className="w-[26px] h-[26px] flex-shrink-0 text-white fill-adm-muted" aria-hidden="true" />
         ) : (
           <CircleCheck className="w-[26px] h-[26px] flex-shrink-0 text-white fill-adm-success" aria-hidden="true" />
         )}
@@ -378,7 +412,7 @@ const SourceCard = ({
       </AdminButton>
       <p id="review-source-hint" className="mt-1.5 text-[12px] leading-[18px] text-adm-muted">{source.review.reason}</p>
       {open && source.review.enabled && (
-        <div className="mt-4 rounded-[10px] border border-adm-border bg-adm-workspace p-4 space-y-3" aria-label="Source identity review">
+        <div className="mt-4 rounded-[6px] border border-adm-border bg-adm-workspace p-4 space-y-3" aria-label="Source identity review">
           <KeyValueList rows={[
             { label: "Rooftop", value: source.rooftop.name ?? <span className="text-adm-muted">Not recorded</span> },
             { label: "Street", value: source.rooftop.street ?? <span className="text-adm-muted">Not recorded</span> },

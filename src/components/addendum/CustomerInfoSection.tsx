@@ -84,6 +84,7 @@ const PersonFields = ({
           <div className="col-span-1">
             <label className={labelCls}>Suffix</label>
             <select
+              aria-label={prefix === "buyer" ? "Buyer suffix" : "Co-buyer suffix"}
               value={info[k("suffix")]}
               onChange={(e) => update(k("suffix"), e.target.value)}
               className={`${inputCls} cursor-pointer`}

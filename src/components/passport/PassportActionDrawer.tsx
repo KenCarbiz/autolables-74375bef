@@ -10,6 +10,7 @@ import { formatPhone } from "@/components/addendum/CustomerInfoSection";
 import { trackLeadSubmitted, trackCustomerEngagement } from "@/lib/engagement/customerEngagement";
 import TestDriveExperience from "@/components/passport/TestDriveExperience";
 import TodaysPriceExperience from "@/components/passport/TodaysPriceExperience";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 // ──────────────────────────────────────────────────────────────────────
 // PassportActionDrawer — governed V3 action surface.
@@ -110,6 +111,7 @@ const ActionLeadForm = ({ listing, d, action, onClose }: { listing: VehicleListi
         {sending ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Send className="w-4 h-4" /> {meta.cta}</>}
       </button>
       <p className="text-[11px] text-slate-400 text-center mt-3">By submitting, you agree to be contacted by the dealership about this vehicle.</p>
+      <LegalNotice sms className="text-[11px] text-slate-400 text-center mt-1 leading-snug" />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { useDealerSettings } from "@/contexts/DealerSettingsContext";
@@ -176,7 +176,7 @@ export const GetReadySheet = ({
               ) : installUrl ? (
                 <>
                   <div className="border border-border p-1.5 inline-block bg-card">
-                    <QRCodeSVG value={installUrl} size={100} />
+                    <PrintQr value={installUrl} size={100} />
                   </div>
                   <p className="text-[8px] font-bold uppercase tracking-wider text-muted-foreground mt-0.5">Installer: scan to verify</p>
                 </>
@@ -300,7 +300,7 @@ export const GetReadySheet = ({
         </div>
 
         {/* Hidden QR source for the key-tag popup (serialized on print). */}
-        <div ref={keyTagQrRef} className="hidden">{installUrl && <QRCodeSVG value={installUrl} size={150} />}</div>
+        <div ref={keyTagQrRef} className="hidden">{installUrl && <PrintQr value={installUrl} size={150} />}</div>
 
         {/* Actions */}
         <div className="gr-noprint flex items-center justify-end gap-2 px-7 pb-6">

@@ -28,7 +28,7 @@ describe("billingProductForUrl", () => {
 
   it("returns unknown rather than guessing a price for a new endpoint", () => {
     expect(billingProductForUrl(`${B}/something/new`)).toBe("unknown");
-    expect(MC_CALL_PRICE_USD.unknown).toBe(0);
+    expect(MC_CALL_PRICE_USD.unknown).toBeUndefined();
   });
 });
 
@@ -91,5 +91,27 @@ describe("estimateCost", () => {
     expect(est.totalCalls).toBe(0);
     expect(est.estimatedUsd).toBe(0);
     expect(est.hasUnpricedCalls).toBe(false);
+  });
+});
+
+describe("2026-12-01 product identities", () => {
+  const B = "https://api.marketcheck.com/v2";
+  it("classifies the documented options-packages path as its own product, not NeoVIN", () => {
+    expect(billingProductForUrl(`${B}/decode/car/neovin/1N4AZ1CP0LC000001/options-packages?api_key=x`)).toBe("available_options_packages");
+    expect(billingProductForUrl(`${B}/decode/car/neovin/1N4AZ1CP0LC000001/specs`)).toBe("neovin");
+  });
+  it("tells Base, Premium and Premium Plus apart", () => {
+    expect(billingProductForUrl(`${B}/predict/car/us/marketcheck_price?vin=x`)).toBe("price_prediction");
+    expect(billingProductForUrl(`${B}/predict/car/us/marketcheck_price/comparables?vin=x`)).toBe("price_premium");
+    expect(billingProductForUrl(`${B}/predict/car/us/marketcheck_price/comparables/decode?vin=x`)).toBe("price_premium_plus");
+  });
+  it("never prices an unknown endpoint as free", () => {
+    const m = newCallMeter();
+    recordCall(m, `${B}/sold-vehicles/summary?x=1`);
+    recordCall(m, `${B}/listing/car/abc`);
+    const e = estimateCost(m);
+    expect(e.hasUnpricedCalls).toBe(true);
+    expect(e.unpricedProducts).toEqual(["unknown"]);
+    expect(MC_CALL_PRICE_USD.unknown).toBeUndefined();
   });
 });

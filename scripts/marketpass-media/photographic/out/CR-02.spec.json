@@ -1,0 +1,323 @@
+{
+ "schema": "mp-photographic-composition-spec-v1",
+ "revision": "2026-12-15-r1",
+ "composition_id": "CR-02",
+ "destination": "customer-room",
+ "oem": "infiniti",
+ "camera_profile_id": "cr-g02-daylight",
+ "camera_revision": null,
+ "building_profile_id": "customer-room:infiniti",
+ "building_revision": null,
+ "vehicle_orientation": "driver-side-front-three-quarter-nose-left",
+ "steering_profile": "straight",
+ "native_screen_profile": "cr-original-3x1",
+ "canvas": [
+  2172,
+  724
+ ],
+ "vehicle_placement": "reference-right",
+ "lighting_profile": "daylight",
+ "seasonal_profile": "neutral-fallback (seasonal variants by rooftop climate rules)",
+ "ground_plane": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+ "anchors_normalized": {
+  "vehicle_bbox_norm": [
+   0.6038,
+   0.4,
+   0.8379,
+   0.7222
+  ],
+  "vehicle_centre_norm": [
+   0.7208,
+   0.5611
+  ],
+  "building_anchor_norm": [
+   0.6633,
+   0.4944
+  ],
+  "building_bbox_norm": [
+   0.5304,
+   0.221,
+   0.9864,
+   0.6288
+  ],
+  "horizon_norm": 0.5915
+ },
+ "safe_areas_normalized": {
+  "left_info": [
+   0.0,
+   0.0,
+   0.34,
+   1.0
+  ],
+  "right_actions": [
+   0.76,
+   0.0,
+   1.0,
+   1.0
+  ],
+  "header": [
+   0.0,
+   0.0,
+   1.0,
+   0.12
+  ],
+  "controls": [
+   0.0,
+   0.88,
+   1.0,
+   1.0
+  ]
+ },
+ "proposed_tolerances": {
+  "vehicle_yaw_deg": 2.0,
+  "horizon_norm": 0.02,
+  "vehicle_width_norm": 0.04,
+  "roofline_deg": 1.5,
+  "status": "proposed, not certified"
+ },
+ "evidence": {
+  "1_original_approved_visual_reference": {
+   "kind": "original approved artwork (pinned private repository)",
+   "reference": "originals/customer-room-signature/infiniti/unknown/qx60/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx60-white-dealership.webp",
+   "sha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f",
+   "measurement_id": "m-orig-cr-qx60-white-dealership"
+  },
+  "2_image_space_measurement": {
+   "vehicle_points_px": {
+    "front_driver_contact": [
+     1582,
+     525
+    ],
+    "rear_driver_contact": [
+     1745,
+     510
+    ],
+    "front_passenger_contact": [
+     1390,
+     520
+    ],
+    "front_driver_wheel_centre": [
+     1582,
+     480
+    ],
+    "rear_driver_wheel_centre": [
+     1745,
+     468
+    ]
+   },
+   "building_points_px": {
+    "near_roof": [
+     2145,
+     160
+    ],
+    "far_roof": [
+     1152,
+     318
+    ],
+    "far_base": [
+     1152,
+     440
+    ],
+    "near_base": [
+     2140,
+     455
+    ]
+   },
+   "horizon_y_px": 428.4,
+   "method": "marked by eye; estimate"
+  },
+  "3_proposed_design_specification": {
+   "vehicle_yaw_deg": 24.0,
+   "camera_height_m": 1.15,
+   "lens_equivalent_mm": 50.0,
+   "roll_deg": 0.0,
+   "pitch_deg": 0.4,
+   "steering_candidate_deg": 0,
+   "vehicle_frame_width_pct": 70.0,
+   "vehicle_frame_width_tolerance_pct": 5.0,
+   "vehicle_frame_width_profile": "cr-mobile",
+   "pitch_convention": "upward",
+   "class": "visual-design-target",
+   "status": "visual-design-target: owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13; not a measurement and not authorization to generate",
+   "steering_candidates_deg": []
+  },
+  "4_reproduced_virtual_scene_parameter": {
+   "camera": {
+    "azimuth_deg": null,
+    "camera_height_m": null,
+    "focal_mm": null,
+    "pitch_deg": null,
+    "distance_m": null,
+    "shift_x": null,
+    "shift_y": null
+   },
+   "building_fit": {
+    "kind": "receding",
+    "rms_px": 1.800097,
+    "facade_yaw_deg_to_image_plane": 75.23,
+    "facade_yaw_deg_vehicle_frame": 223.07,
+    "projected_roofline_deg": 9.06,
+    "building_height_m": 7.99,
+    "vanishing_point_px": [
+     459.9,
+     428.3
+    ],
+    "vanishing_point_sigma_x_px": 24.0
+   },
+   "vehicle_fit_rms_px_on_reference": 4.32,
+   "framing": {
+    "vertical_shift_change": 0.0,
+    "sky_and_controls_compatible": true,
+    "note": "sky already sufficient"
+   },
+   "architecture_reconstruction": null,
+   "measured_on_proof": {
+    "vehicle_bbox_norm": [
+     0.6038,
+     0.4,
+     0.8379,
+     0.7222
+    ],
+    "vehicle_centre_norm": [
+     0.7208,
+     0.5611
+    ],
+    "building_anchor_norm": [
+     0.6633,
+     0.4944
+    ],
+    "building_bbox_norm": [
+     0.5304,
+     0.221,
+     0.9864,
+     0.6288
+    ],
+    "horizon_norm": 0.5915,
+    "projected_roofline_deg": 9.06,
+    "vanishing_point_px": [
+     459.9,
+     428.3
+    ],
+    "vehicle_width_norm": 0.2341,
+    "vehicle_height_norm": 0.3222,
+    "sky_norm": 0.221,
+    "sky_norm_unrounded": 0.221036926,
+    "sky_test": {
+     "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+     "value": 0.221036926,
+     "threshold": 0.18,
+     "passes": true,
+     "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
+    },
+    "sky_above_roofline_at_building_centre_norm": 0.3301,
+    "checks": {
+     "vehicle_inside_canvas": true,
+     "sky_at_least_18_percent": true,
+     "vehicle_above_controls_limit": true
+    },
+    "wheel_centres_px": {
+     "front_driver": [
+      1580.8,
+      473.5
+     ],
+     "front_passenger": [
+      1391.5,
+      472.4
+     ],
+     "rear_driver": [
+      1745.5,
+      470.2
+     ],
+     "rear_passenger": [
+      1565.9,
+      469.3
+     ]
+    },
+    "tyre_contacts_px": {
+     "front_driver": [
+      1580.8,
+      522.9
+     ],
+     "front_passenger": [
+      1391.5,
+      520.6
+     ],
+     "rear_driver": [
+      1745.5,
+      516.0
+     ],
+     "rear_passenger": [
+      1565.9,
+      514.0
+     ]
+    },
+    "steering_deg": {
+     "outer": 0.0,
+     "inner": 0.0
+    }
+   },
+   "note": "the superseded 0.73 m / 70 mm Customer Room fit is removed; no reproduction of the owner target exists yet"
+  },
+  "validation_against_originals": {
+   "owner_pairing": {
+    "yaw_deg": 28.3,
+    "camera_height_m": 0.73,
+    "focal_mm": 70.0
+   },
+   "rms_px_on_originals": 4.23,
+   "rms_fraction_of_width": 0.00194,
+   "per_reference_rms_px": {
+    "orig-cr-qx60-white-dealership": 4.57,
+    "orig-cr-qx80-white-dealership": 3.86
+   },
+   "reference_exceptions": [
+    "orig-cr-qx65-white-dealership (building)"
+   ]
+  },
+  "5_verified_physical_measurement": null,
+  "6_independently_approved_photographic_composition": null
+ },
+ "evidence_sha256": {
+  "proof_png": "f7c771da7ef76121d864ca427bc06ddbdc16b0c20649ab6da214e1616be34cb7"
+ },
+ "independent_reviewer": null,
+ "approval_status": "not-approved",
+ "production_eligible": false,
+ "holds": [
+  "G4 photographic reference approval",
+  "G5 calibration",
+  "G6 native visual acceptance",
+  "customer-room-held",
+  "historical-2172x724-canvas-is-not-a-pinned-native-profile",
+  "reproduction-of-owner-target-pending"
+ ],
+ "native_profile_reconciliation": {
+  "canvas": [
+   2172,
+   724
+  ],
+  "aspect": 3.0,
+  "in_pinned_matrix": false,
+  "matching_profiles": [],
+  "nearest_pinned_by_aspect": [
+   {
+    "id": "cr-tablet",
+    "canvas": [
+     1536,
+     486
+    ],
+    "aspect": 3.1605
+   },
+   {
+    "id": "cr-showroom",
+    "canvas": [
+     3440,
+     1440
+    ],
+    "aspect": 2.3889
+   }
+  ],
+  "outcome": "historical only: not in the pinned native matrix, so it is not an approved native production profile; nothing is cropped, stretched or resized from it, and each pinned profile is composed and calibrated on its own",
+  "registry": "native-screen-profiles-r2.pinned.json"
+ }
+}

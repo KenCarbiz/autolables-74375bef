@@ -65,6 +65,11 @@ export const DocumentUploads = ({ vehicle, onReload }: { vehicle: VehicleRow; on
       _vehicle_id: vehicle.id, _name: doc.name, _url: doc.url, _type: doc.type,
     });
     if (error) { toast.error("Failed to remove"); return; }
+    // An uploaded file is deleted with its entry, so the shared link stops working.
+    const stored = /\/object\/sign\/vehicle-docs\/([^?]+)/.exec(doc.url || "");
+    if (stored) {
+      await supabase.storage.from("vehicle-docs").remove([decodeURIComponent(stored[1])]);
+    }
     toast.success("Removed");
     onReload();
   };

@@ -5,7 +5,7 @@
 // Available Upgrades, weighted totals, trust badge band, dark branded
 // footer. All icons come from the AutoLabels Addendum Icon Library.
 
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import type { SaturdaySticker } from "./types";
 import { AddendumDealerMasthead, AddendumPoweredBy, addendumDealerName, mastheadShowsLogo } from "./AddendumBrandBlocks";
 import {
@@ -52,7 +52,7 @@ export const MidnightPremiumAddendum: React.FC<Props> = ({ data }) => {
   const accent = dealer.theme?.accentColor || "#0B6FEA";
   const accentSoft = `${accent}14`;
   const accentBorder = `${accent}40`;
-  const safeUrl = qrUrl && qrUrl.startsWith("http") ? qrUrl : qrUrl ? `https://${qrUrl}` : "https://autolabels.io";
+  const safeUrl = qrUrl && qrUrl.startsWith("http") ? qrUrl : qrUrl ? `https://${qrUrl}` : "";
   const num = (v: string | number) => Number(String(v).replace(/[^\d.]/g, "") || 0);
   const installedTotal = installed.reduce((s, l) => s + num(l.price), 0);
   const upgradesTotal = upgrades.reduce((s, l) => s + num(l.price), 0);
@@ -153,7 +153,7 @@ export const MidnightPremiumAddendum: React.FC<Props> = ({ data }) => {
         {/* QR block — a major engagement point in the upper third */}
         <section className="mt-2.5 grid grid-cols-[1in_1fr] items-center gap-3 rounded-[10px] border p-2.5" style={{ borderColor: accentBorder, background: accentSoft }}>
           <div className="rounded-[7px] bg-white p-1.5 border" style={{ borderColor: T.border }}>
-            <QRCodeSVG value={safeUrl} size={84} bgColor="#ffffff" fgColor={T.navy} level="M" style={{ width: "100%", height: "auto" }} />
+            <PrintQr value={safeUrl} size={84} bgColor="#ffffff" fgColor={T.navy} level="M" style={{ width: "100%", height: "auto" }} />
           </div>
           <div className="min-w-0">
             <div className="text-[12px] font-black uppercase leading-[1.15] tracking-wide" style={{ color: accent }}>Scan to View<br />Vehicle Passport</div>

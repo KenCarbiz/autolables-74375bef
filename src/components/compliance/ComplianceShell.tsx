@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
-import { AlertTriangle, RefreshCw, ShieldCheck } from "lucide-react";
+import { Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { Lock } from "lucide-react";
+import { Button, InlineNote, LocalTabs, PageBody, PageHeader, type LocalTab } from "@/components/product";
 import { useTenant } from "@/contexts/TenantContext";
-import { useDealerSettings } from "@/contexts/DealerSettingsContext";
-import { getStateCompliance } from "@/data/stateCompliance";
-import { resolveOperatingState } from "@/lib/dealerState";
 import { COMPLIANCE_SECTIONS, isComplianceSection, type ComplianceSectionId } from "./complianceData";
 import { useComplianceCenterData } from "./useComplianceCenterData";
+import { vinDefenseHref } from "./childLinks";
 import OverviewSection from "./OverviewSection";
 import IssuesSection from "./IssuesSection";
 import PriceIntegritySection from "./PriceIntegritySection";
@@ -24,14 +23,11 @@ import LibrarySection from "./LibrarySection";
 
 export const ComplianceShell = ({ defaultSection }: { defaultSection: ComplianceSectionId }) => {
   const [params, setParams] = useSearchParams();
-  const { tenant, currentStore } = useTenant();
-  const { settings } = useDealerSettings();
+  const { pathname } = useLocation();
+  const { tenant } = useTenant();
   const data = useComplianceCenterData();
 
   const tenantId = tenant?.id && tenant.id !== "house" ? tenant.id : null;
-  const dealerState = resolveOperatingState(settings, currentStore?.state);
-  const compliance = getStateCompliance(dealerState);
-  const storeName = currentStore?.name || settings.dealer_name || "Your dealership";
 
   const vinParam = (params.get("vin") || "").toUpperCase();
   const tabParam = params.get("tab");
@@ -46,16 +42,6 @@ export const ComplianceShell = ({ defaultSection }: { defaultSection: Compliance
       const q = new URLSearchParams(params);
       q.set("tab", next);
       if (next !== "vin-defense") q.delete("vin");
-      setParams(q, { replace: true });
-    },
-    [params, setParams],
-  );
-
-  const openVin = useCallback(
-    (vin: string) => {
-      const q = new URLSearchParams(params);
-      q.set("tab", "vin-defense");
-      q.set("vin", vin);
       setParams(q, { replace: true });
     },
     [params, setParams],
@@ -88,70 +74,52 @@ export const ComplianceShell = ({ defaultSection }: { defaultSection: Compliance
     return null;
   };
 
-  return (
-    <div className="mx-auto max-w-[1400px] space-y-6 p-4 lg:p-6">
-      <header className="space-y-2">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-foreground" strokeWidth={2} />
-          <h1 className="text-al-page font-display text-foreground">Compliance</h1>
-        </div>
-        <p className="max-w-3xl text-al-body text-muted-foreground">
-          {storeName}
-          {compliance.stateName ? ` · ${compliance.stateName}` : dealerState ? ` · ${dealerState}` : ""}
-          {" · "}
-          {compliance.docFeeTerminology}
-          {compliance.docFeeMaxCap !== null ? ` capped at $${compliance.docFeeMaxCap}` : ""}
-          {compliance.carsActState ? " · California SB 766 takes effect October 1, 2026" : ""}
-        </p>
-      </header>
+  const tabs: LocalTab[] = COMPLIANCE_SECTIONS.map((s) => {
+    const q = new URLSearchParams();
+    q.set("tab", s.id);
+    return {
+      key: s.id,
+      label: s.label,
+      to: `${pathname}?${q.toString()}`,
+      count: badgeFor(s.id) || null,
+      active: s.id === section,
+    };
+  });
 
-      <nav className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
-        {COMPLIANCE_SECTIONS.map((s) => {
-          const active = s.id === section;
-          const badge = badgeFor(s.id);
-          return (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setSection(s.id)}
-              title={s.blurb}
-              className={`inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-al-meta font-bold uppercase tracking-label transition-colors ${
-                active
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              {s.label}
-              {badge != null && badge > 0 && (
-                <span
-                  className={`rounded-full px-1.5 tabular-nums ${
-                    active ? "bg-background/20" : "bg-muted text-foreground"
-                  }`}
-                >
-                  {badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={data.refresh}
-          disabled={data.loading}
-          className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-al-meta font-bold text-foreground hover:bg-muted disabled:opacity-60"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${data.loading ? "animate-spin" : ""}`} /> Refresh
-        </button>
-      </nav>
+  if (section === "vin-defense" && vinParam.length >= 11) return <Navigate to={vinDefenseHref(vinParam)} replace />;
+
+  const own = section === "titles" || section === "audit" || section === "library";
+  const header = {
+    titles: { title: "Titles & MCO", description: "Track ownership documents and title status for in-stock vehicles." },
+    audit: { title: "Audit Log", description: "The immutable event record for this store." },
+    library: { title: "Compliance Library", description: "Requirements the platform builds into your documents, with the authority behind each. Reference material, not legal advice: verify against the official source before relying on a row." },
+  }[section as "titles" | "audit" | "library"];
+
+  return (
+    <PageBody width="wide">
+      <PageHeader
+                title={own ? header.title : "Compliance"}
+        description={section === "titles" ? header.description : own ? undefined : "Monitor deal readiness, identify blockers, and manage regulatory requirements."}
+        actions={
+          section === "titles" ? (
+            <div role="note" className="flex max-w-[420px] items-start gap-3 rounded-[6px] border border-[#F3B4AE] bg-adm-danger-bg px-4 py-2.5 text-[13px] leading-[18px] text-adm-danger">
+              <Lock className="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" />
+              <span>Internal use only. These are private ownership documents. Do not share outside the dealership.</span>
+            </div>
+          ) : undefined
+        }
+      />
+
+      {!own && <LocalTabs label="Compliance sections" tabs={tabs} />}
 
       {data.error && (
-        <div className="flex items-start gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
-          <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
-          <div>
-            <p className="text-al-card text-destructive">Compliance data could not be loaded</p>
-            <p className="text-al-body text-muted-foreground">{data.error}</p>
-          </div>
-        </div>
+        <InlineNote
+          tone="danger"
+          title="Compliance data could not be loaded"
+          action={<Button size="sm" onClick={data.refresh}>Retry</Button>}
+        >
+          {data.error}
+        </InlineNote>
       )}
 
       {section === "overview" && (
@@ -159,21 +127,19 @@ export const ComplianceShell = ({ defaultSection }: { defaultSection: Compliance
           overview={data.overview}
           issueRows={data.issueRows}
           loading={data.loading}
+          failed={!!data.error}
           onNavigate={setSection}
-          onOpenVin={openVin}
         />
       )}
       {section === "issues" && <IssuesSection rows={data.issueRows} loading={data.loading} />}
       {section === "price" && <PriceIntegritySection rows={data.priceRows} loading={data.loading} />}
-      {section === "vin-defense" && (
-        <VinDefenseSection initialVin={vinParam} tenantId={tenantId} tenantName={tenant?.name || null} />
-      )}
+      {section === "vin-defense" && <VinDefenseSection rows={data.issueRows} loading={data.loading} />}
       {section === "titles" && (
         <TitlesSection rows={data.titleRows} loading={data.loading} tenantId={tenantId} />
       )}
       {section === "audit" && <AuditLogSection tenantId={tenantId} />}
       {section === "library" && <LibrarySection />}
-    </div>
+    </PageBody>
   );
 };
 

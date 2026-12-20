@@ -1,4 +1,4 @@
-import type { ReactNode, ButtonHTMLAttributes, AnchorHTMLAttributes, CSSProperties } from "react";
+import { forwardRef, type ReactNode, type ButtonHTMLAttributes, type AnchorHTMLAttributes, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, Info, XCircle, ChevronRight } from "lucide-react";
 import { HEALTH_META, type HealthState, type HealthTone, type HealthVerdict, needsAttention } from "@/lib/admin/health";
@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { ScrollRegion } from "./ScrollRegion";
 
 // The Administration V2 surface vocabulary: cards, chips, tiles, tables and
-// notes drawn to the reference tokens (10px card radius, 1px #D6DFEA lines,
+// notes drawn to the reference tokens (6px panel radius, 1px #D6DFEA lines,
 // 24px card padding, 12px table cells). Status is always text; colour is
 // supplemental. No component here fetches anything.
 
@@ -30,14 +30,14 @@ export const ICON = {
 
 export const ICON_BOX = {
   square: "w-10 h-10 rounded-md",
-  squareLg: "w-11 h-11 rounded-[10px]",
+  squareLg: "w-11 h-11 rounded-[6px]",
   circle: "w-14 h-14 rounded-full",
   avatar: "w-12 h-12 rounded-full",
   avatarLg: "w-[52px] h-[52px] rounded-full",
 } as const;
 
 const TONE_CHIP: Record<Tone, string> = {
-  neutral: "bg-adm-workspace text-adm-muted border border-adm-border",
+  neutral: "bg-adm-workspace text-adm-muted",
   success: "bg-adm-success-bg text-adm-success",
   warning: "bg-adm-warning-bg text-adm-warning",
   danger: "bg-adm-danger-bg text-adm-danger",
@@ -55,7 +55,7 @@ const TONE_ICON: Record<Tone, typeof Info> = {
 export const StatusChip = ({ tone = "neutral", children, className, icon = false }: { tone?: Tone; children: ReactNode; className?: string; icon?: boolean }) => {
   const Icon = TONE_ICON[tone];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-[3px] text-[12px] leading-[18px] font-semibold whitespace-nowrap", TONE_CHIP[tone], className)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-[2px] px-2 py-[3px] text-[12px] leading-[18px] font-semibold whitespace-nowrap", TONE_CHIP[tone], className)}>
       {icon && <Icon className="w-4 h-4" aria-hidden="true" />}
       {children}
     </span>
@@ -63,7 +63,7 @@ export const StatusChip = ({ tone = "neutral", children, className, icon = false
 };
 
 export const HealthChip = ({ state, className }: { state: HealthState; className?: string }) => (
-  <StatusChip tone={HEALTH_META[state].tone} className={className} icon>
+  <StatusChip tone={HEALTH_META[state].tone} className={className}>
     {HEALTH_META[state].label}
   </StatusChip>
 );
@@ -106,7 +106,7 @@ export const AdminCard = ({
   const sm = inset === "sm";
   const padX = sm ? "px-4" : "px-6";
   return (
-    <section id={id} className={cn("rounded-[10px] border border-adm-border bg-adm-surface", className)}>
+    <section id={id} className={cn("rounded-[6px] border border-adm-border bg-adm-surface", className)}>
       {(title || action) && (
         <header className={cn("flex items-start justify-between gap-4", padX, sm ? "pt-3.5" : "pt-5", flush ? (sm ? "pb-3" : "pb-4") : "pb-0", headerClassName)}>
           <div className="min-w-0">
@@ -131,13 +131,22 @@ export const SectionTitle = ({ title, description, action, as: Tag = "h2" }: { t
   </div>
 );
 
+const STAT_ACCENT = {
+  blue: "bg-[#E8EFFD] text-[#2457D6]",
+  green: "bg-[#E3F5EB] text-[#1E8E4E]",
+  purple: "bg-[#EEE9FB] text-[#6B4FC9]",
+  red: "bg-[#FDE7E5] text-[#C62828]",
+} as const;
+
+export type StatAccent = keyof typeof STAT_ACCENT;
+
 export const StatTile = ({
   icon: Icon,
   label,
   value,
   hint,
   href,
-  tone = "neutral",
+  accent = "blue",
   ariaLabel,
 }: {
   icon?: typeof Info;
@@ -145,32 +154,25 @@ export const StatTile = ({
   value: ReactNode;
   hint?: ReactNode;
   href?: string;
-  tone?: Tone;
+  accent?: StatAccent;
   ariaLabel?: string;
 }) => {
-  const iconWrap: Record<Tone, string> = {
-    neutral: "bg-adm-workspace text-adm-muted",
-    success: "bg-adm-success-bg text-adm-success",
-    warning: "bg-adm-warning-bg text-adm-warning",
-    danger: "bg-adm-danger-bg text-adm-danger",
-    info: "bg-adm-selected text-adm-primary",
-  };
   const body = (
     <>
       {Icon && (
-        <span className={cn(ICON_BOX.circle, "flex items-center justify-center flex-shrink-0", iconWrap[tone])} aria-hidden="true">
-          <Icon className={ICON.inCircle} />
+        <span className={cn("flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full", STAT_ACCENT[accent])}>
+          <Icon className={ICON.inCircle} aria-hidden="true" />
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] leading-[18px] text-adm-muted">{label}</span>
-        <span className="block text-[28px] leading-[34px] font-bold text-adm-ink tabular-nums truncate">{value}</span>
-        {hint && <span className="block text-[12px] leading-[18px] text-adm-muted mt-0.5 truncate">{hint}</span>}
+        <span className="block text-[14px] leading-[20px] text-adm-muted">{label}</span>
+        <span className="block text-[30px] leading-[36px] font-bold tabular-nums truncate text-adm-ink">{value}</span>
+        {hint && <span className="block text-[12px] leading-[18px] text-adm-muted truncate">{hint}</span>}
       </span>
       {href && <ChevronRight className={cn(ICON.chevron, "text-adm-muted flex-shrink-0")} aria-hidden="true" />}
     </>
   );
-  const cls = "flex items-center gap-4 rounded-[10px] border border-adm-border bg-adm-surface px-4 py-[11px] min-h-[79px]";
+  const cls = "flex items-center gap-4 rounded-[6px] border border-adm-border bg-adm-surface px-4 py-3 min-h-[80px]";
   return href ? (
     <Link to={href} className={cn(cls, "hover:border-adm-primary/60 focus-visible:outline-2 focus-visible:outline-adm-primary")} aria-label={ariaLabel ?? `${label}: ${typeof value === "string" || typeof value === "number" ? value : ""}`}>
       {body}
@@ -198,7 +200,7 @@ export const HealthBanner = ({ verdict, action, title }: { verdict: HealthVerdic
 export const InlineNote = ({ tone = "info", title, children, action, className }: { tone?: Tone; title?: ReactNode; children?: ReactNode; action?: ReactNode; className?: string }) => {
   const Icon = TONE_ICON[tone];
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cn("flex items-center gap-4 rounded-[10px] border px-4 py-3", BANNER[tone], className)}>
+    <div role={tone === "danger" ? "alert" : "status"} className={cn("flex items-center gap-4 rounded-[6px] border px-4 py-3", BANNER[tone], className)}>
       <Icon className="w-6 h-6 flex-shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1 flex items-baseline gap-x-6 gap-y-0 flex-wrap">
         {title && <span className="text-[15px] leading-[22px] font-semibold">{title}</span>}
@@ -222,9 +224,10 @@ const BUTTON_VARIANT: Record<NonNullable<ButtonProps["variant"]>, string> = {
 // A caller's min-h-* class must win through tailwind-merge, so the desktop height carries no variant prefix.
 const BUTTON_SIZE = { sm: "min-h-[32px] px-3 text-[13px]", md: "min-h-[36px] px-3.5 max-sm:min-h-[44px]" };
 
-export const AdminButton = ({ variant = "secondary", size = "md", className, type = "button", ...rest }: ButtonProps) => (
-  <button type={type} className={cn(BUTTON_BASE, BUTTON_VARIANT[variant], BUTTON_SIZE[size], className)} {...rest} />
-);
+export const AdminButton = forwardRef<HTMLButtonElement, ButtonProps>(({ variant = "secondary", size = "md", className, type = "button", ...rest }, ref) => (
+  <button ref={ref} type={type} className={cn(BUTTON_BASE, BUTTON_VARIANT[variant], BUTTON_SIZE[size], className)} {...rest} />
+));
+AdminButton.displayName = "AdminButton";
 
 export const AdminLinkButton = ({ variant = "secondary", size = "md", className, to, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; variant?: ButtonProps["variant"]; size?: ButtonProps["size"] }) => (
   <Link to={to} className={cn(BUTTON_BASE, BUTTON_VARIANT[variant], BUTTON_SIZE[size], className)} {...rest} />
@@ -241,21 +244,21 @@ export const AdminTable = ({ children, className, caption, dense = false, inset 
 );
 
 export const Th = ({ children, className, align = "left" }: { children?: ReactNode; className?: string; align?: "left" | "right" }) => (
-  <th scope="col" className={cn("bg-adm-workspace px-3 py-3 text-[12px] leading-[18px] font-semibold text-adm-muted border-b border-adm-border", align === "right" ? "text-right" : "text-left", className)}>
+  <th scope="col" className={cn("bg-adm-workspace px-3 py-2.5 text-[12px] leading-[18px] font-semibold text-adm-muted border-b border-adm-border", align === "right" ? "text-right" : "text-left", className)}>
     {children}
   </th>
 );
 
-export const Td = ({ children, className, align = "left" }: { children?: ReactNode; className?: string; align?: "left" | "right" }) => (
-  <td className={cn("px-3 py-3 border-b border-adm-border align-middle", align === "right" ? "text-right tabular-nums" : "text-left", className)}>{children}</td>
+export const Td = ({ children, className, align = "left", colSpan, title }: { children?: ReactNode; className?: string; align?: "left" | "right"; colSpan?: number; title?: string }) => (
+  <td colSpan={colSpan} title={title} className={cn("px-3 py-[11px] border-b border-adm-border align-middle", align === "right" ? "text-right tabular-nums" : "text-left", className)}>{children}</td>
 );
 
-export const KeyValueList = ({ rows, className }: { rows: Array<{ label: ReactNode; value: ReactNode }>; className?: string }) => (
-  <dl className={cn("grid grid-cols-[minmax(120px,160px)_1fr] gap-x-6 gap-y-2 text-[14px] leading-[20px]", className)}>
+export const KeyValueList = ({ rows, className, divided = false }: { rows: Array<{ label: ReactNode; value: ReactNode }>; className?: string; divided?: boolean }) => (
+  <dl className={cn("grid grid-cols-[minmax(120px,160px)_1fr] text-[14px] leading-[20px]", divided ? "gap-x-0 gap-y-0" : "gap-x-6 gap-y-2", className)}>
     {rows.map((r, i) => (
       <div key={i} className="contents">
-        <dt className="text-adm-muted">{r.label}</dt>
-        <dd className="text-adm-ink min-w-0">{r.value}</dd>
+        <dt className={cn("text-adm-muted", divided && "border-b border-adm-border py-1.5 pr-4")}>{r.label}</dt>
+        <dd className={cn("text-adm-ink min-w-0", divided && "border-b border-adm-border py-1.5")}>{r.value}</dd>
       </div>
     ))}
   </dl>

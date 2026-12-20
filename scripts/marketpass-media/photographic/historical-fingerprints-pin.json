@@ -1,0 +1,7 @@
+{
+ "computed": 0,
+ "fingerprints_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+ "historical_set_sha256": "63bbd4bde9e1bc950caa2d4ccaf7becad1b6e25bbb68d58032748c42633edb86",
+ "rule": "the fingerprint document is accepted only when its map digest and count equal this pin",
+ "schema": "mp-historical-fingerprints-pin-v1"
+}

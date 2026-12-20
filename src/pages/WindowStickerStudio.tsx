@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { SectionLinksMenu } from "@/components/layout/SectionTabs";
 import { toast } from "sonner";
 import {
-  AlertTriangle, ArrowRight, Check, ExternalLink, FileText, History, Loader2,
-  RefreshCw, Search, Sparkles,
+  AlertTriangle, ArrowRight, Check, ExternalLink, FileText, Loader2,
+  RefreshCw, Search,
 } from "lucide-react";
+import { PageBody, PageHeader, LocalTabs, Panel, WorkTable, Th, Td, Button, StatusText, InlineNote, type Tone, type LocalTab } from "@/components/product";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
@@ -22,10 +24,10 @@ import FactoryStickerWorkspace from "./FactoryStickerWorkspace";
 // indistinguishable from one built automatically.
 
 const STEPS = [
-  { n: 1, title: "Vehicle & VIN", detail: "Choose or enter the vehicle" },
-  { n: 2, title: "OEM Data & Template", detail: "Match OEM & build data" },
-  { n: 3, title: "Review & Validate", detail: "Check data integrity" },
-  { n: 4, title: "Generate & Publish", detail: "Create and publish the PDF" },
+  { n: 1, title: "Vehicle", detail: "Choose or enter the vehicle" },
+  { n: 2, title: "OEM data", detail: "Match OEM and build data" },
+  { n: 3, title: "Review", detail: "Check data integrity" },
+  { n: 4, title: "Publish", detail: "Generate and publish after review" },
 ];
 
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
@@ -38,6 +40,15 @@ interface VehicleHit {
   status: string | null;
   slug: string | null;
   stock_number?: string | null;
+  mileage?: number | null;
+  hero_image_url?: string | null;
+  key_specs?: Record<string, unknown> | null;
+  mc_attributes?: Record<string, unknown> | null;
+}
+
+interface FactoryRecordSummary {
+  generation_status: string;
+  normalized_data_json: Record<string, unknown> | null;
 }
 
 interface HistoryRow {
@@ -56,46 +67,70 @@ interface HistoryRow {
   current_document_id: string | null;
 }
 
-const STATUS_TONE: Record<string, string> = {
-  PUBLISHED: "bg-emerald-50 text-emerald-700",
-  APPROVED: "bg-emerald-50 text-emerald-700",
-  REVIEW_REQUIRED: "bg-amber-50 text-amber-700",
-  READY_TO_GENERATE: "bg-blue-50 text-blue-700",
-  PENDING_DATA: "bg-muted text-muted-foreground",
-  FAILED_RETRYABLE: "bg-rose-50 text-rose-700",
-  FAILED_PERMANENT: "bg-rose-50 text-rose-700",
+const STATUS_TONE: Record<string, Tone> = {
+  PUBLISHED: "success",
+  APPROVED: "success",
+  REVIEW_REQUIRED: "warning",
+  READY_TO_GENERATE: "info",
+  PENDING_DATA: "neutral",
+  FAILED_RETRYABLE: "danger",
+  FAILED_PERMANENT: "danger",
 };
 
 const humanize = (s: string) => s.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
 const fmtWhen = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—";
 
+const specText = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : "Unknown");
+
+function FactoryRecordStrip({ vehicle, record, onOpen }: { vehicle: VehicleHit; record: FactoryRecordSummary | null; onOpen: () => void }) {
+  const ks = vehicle.key_specs || {};
+  const mc = vehicle.mc_attributes || {};
+  const mech = (record?.normalized_data_json?.mechanical || {}) as Record<string, unknown>;
+  const colors = (record?.normalized_data_json?.colors || {}) as { exterior?: { name?: string | null }; interior?: { name?: string | null } };
+  const verified = record?.generation_status === "APPROVED" || record?.generation_status === "PUBLISHED";
+  const cells: Array<[string, string]> = [
+    ["Engine", specText(mech.engine ?? ks.engine ?? mc.engine)],
+    ["Drivetrain", specText(mech.drivetrain ?? ks.drivetrain ?? mc.drivetrain)],
+    ["Exterior", specText(colors.exterior?.name ?? ks.exterior_color ?? mc.exterior_color)],
+    ["Interior", specText(colors.interior?.name ?? ks.interior_color ?? mc.interior_color)],
+  ];
+  return (
+    <div className={`border-t border-adm-border border-l-4 ${verified ? "border-l-adm-success" : "border-l-adm-warning"} px-5 py-3`}>
+      <p className="text-[14px] leading-[22px] font-semibold text-adm-ink">
+        {verified ? "Verified factory record" : record ? "Factory record not yet verified" : "No factory record yet"}
+      </p>
+      <div className="mt-1 flex items-start gap-6">
+        <dl className="grid flex-1 min-w-0 grid-cols-2 gap-x-6 gap-y-2 md:grid-cols-4">
+          {cells.map(([k, v]) => (
+            <div key={k} className="min-w-0 md:border-l md:border-adm-border md:pl-4 first:md:border-l-0 first:md:pl-0">
+              <dt className="text-[12px] leading-[18px] text-adm-muted">{k}</dt>
+              <dd className="text-[14px] leading-[20px] text-adm-ink truncate">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <button type="button" onClick={onOpen} className="shrink-0 self-center inline-flex items-center gap-1 text-[14px] font-semibold text-adm-primary hover:underline">
+          View full OEM data <ArrowRight className="w-5 h-5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function StepRail({ active }: { active: number }) {
   return (
-    <ol className="flex items-stretch gap-2 overflow-x-auto pb-1" aria-label="Window sticker steps">
+    <ol className="flex items-center" aria-label="Window sticker steps">
       {STEPS.map((s, i) => {
         const state = s.n < active ? "done" : s.n === active ? "current" : "todo";
         return (
-          <li key={s.n} className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden
-                className={`w-6 h-6 rounded-full grid place-items-center text-[11px] font-bold ${
-                  state === "done" ? "bg-emerald-600 text-white"
-                    : state === "current" ? "bg-blue-600 text-white"
-                      : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {state === "done" ? <Check className="w-3.5 h-3.5" /> : s.n}
-              </span>
-              <span className="min-w-0">
-                <span className={`block text-[12.5px] font-bold ${state === "todo" ? "text-muted-foreground" : "text-foreground"}`}>
-                  {s.title}
-                </span>
-                <span className="block text-[11px] text-muted-foreground">{s.detail}</span>
-              </span>
-            </div>
-            {i < STEPS.length - 1 && <ArrowRight className="w-4 h-4 text-muted-foreground/60 mx-1" aria-hidden />}
+          <li key={s.n} aria-current={state === "current" ? "step" : undefined} className={`flex items-center gap-2 ${i < STEPS.length - 1 ? "flex-1" : ""}`}>
+            <span aria-hidden className={`w-10 h-10 rounded-full grid place-items-center text-[15px] font-bold shrink-0 border ${
+              state === "done" ? "bg-adm-selected border-adm-primary text-adm-primary" : state === "current" ? "bg-adm-primary border-adm-primary text-white" : "bg-adm-surface border-adm-border text-adm-muted"
+            }`}>
+              {state === "done" ? <Check className="w-5 h-5" /> : s.n}
+            </span>
+            <span className={`text-[14px] leading-[20px] font-semibold ${state === "todo" ? "text-adm-muted" : "text-adm-ink"}`}>{s.title}</span>
+            {i < STEPS.length - 1 && <span aria-hidden className="mx-2 h-px flex-1 bg-adm-border" />}
           </li>
         );
       })}
@@ -114,6 +149,7 @@ export default function WindowStickerStudio() {
 
   const [params, setParams] = useSearchParams();
   const selectedId = params.get("vehicle");
+  const presetVin = params.get("vin");
   const tab = params.get("tab") === "history" ? "history" : "create";
 
   const [query, setQuery] = useState("");
@@ -123,6 +159,44 @@ export default function WindowStickerStudio() {
   const [vinInput, setVinInput] = useState("");
   const [vinDuplicate, setVinDuplicate] = useState<VehicleHit | null>(null);
   const [history, setHistory] = useState<HistoryRow[] | null>(null);
+  const [picked, setPicked] = useState<VehicleHit | null>(null);
+  const [mode, setMode] = useState<"inventory" | "vin">("inventory");
+  const [record, setRecord] = useState<FactoryRecordSummary | null>(null);
+
+  useEffect(() => {
+    if (!tenantId || !presetVin || selectedId) return;
+    let cancelled = false;
+    (async () => {
+      // deno-lint-ignore no-explicit-any
+      const { data } = await (supabase as any)
+        .from("vehicle_listings")
+        .select("id, vin, ymm, condition, status, slug, mileage, hero_image_url, key_specs, mc_attributes")
+        .eq("tenant_id", tenantId).eq("vin", presetVin.toUpperCase()).maybeSingle();
+      if (!cancelled && data) setPicked(data as VehicleHit);
+    })();
+    return () => { cancelled = true; };
+  }, [tenantId, presetVin, selectedId]);
+
+  useEffect(() => {
+    if (!tenantId || !picked) { setRecord(null); return; }
+    let cancelled = false;
+    (async () => {
+      // deno-lint-ignore no-explicit-any
+      const { data } = await (supabase as any)
+        .from("factory_sticker_records")
+        .select("generation_status, normalized_data_json")
+        .eq("tenant_id", tenantId).eq("vehicle_id", picked.id)
+        .order("updated_at", { ascending: false }).limit(1);
+      // deno-lint-ignore no-explicit-any
+      const { data: file } = picked.vin ? await (supabase as any)
+        .from("vehicle_files").select("stock_number").eq("tenant_id", tenantId).eq("vin", picked.vin).maybeSingle() : { data: null };
+      if (cancelled) return;
+      setRecord(((data || [])[0] as FactoryRecordSummary) || null);
+      const stock = (file as { stock_number?: string | null } | null)?.stock_number;
+      if (stock && !picked.stock_number) setPicked((p) => (p ? { ...p, stock_number: stock } : p));
+    })();
+    return () => { cancelled = true; };
+  }, [tenantId, picked]);
 
   const select = useCallback((vehicleId: string) => {
     const next = new URLSearchParams(params);
@@ -167,7 +241,7 @@ export default function WindowStickerStudio() {
       // deno-lint-ignore no-explicit-any
       let q = (supabase as any)
         .from("vehicle_listings")
-        .select("id, vin, ymm, condition, status, slug")
+        .select("id, vin, ymm, condition, status, slug, mileage, hero_image_url, key_specs, mc_attributes")
         .eq("tenant_id", tenantId)
         .order("updated_at", { ascending: false })
         .limit(25);
@@ -254,82 +328,75 @@ export default function WindowStickerStudio() {
 
   if (!tenantId) {
     return (
-      <div className="p-4 md:p-6">
-        <p className="text-sm text-muted-foreground">Select a dealership to use the Window Sticker Studio.</p>
-      </div>
+      <PageBody>
+        <PageHeader title="Window Sticker Studio" description="Create, validate and publish VIN-specific OEM window stickers." />
+        <InlineNote tone="info" title="Select a dealership">The Studio works inside one dealership at a time.</InlineNote>
+      </PageBody>
     );
   }
 
+  const modeTabs: LocalTab[] = [
+    { key: "inventory", label: "Search inventory", to: "#", active: mode === "inventory" },
+    { key: "vin", label: "Create by VIN", to: "#", active: mode === "vin" },
+  ];
+
   return (
-    <div className="p-4 md:p-6">
-      <div className="max-w-[1600px] mx-auto space-y-4">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-lg font-bold text-foreground inline-flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-blue-600" /> Window Sticker Studio
-            </h1>
-            <p className="text-[12.5px] text-muted-foreground mt-0.5">
-              Create, validate and publish VIN-specific OEM window stickers.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setTab(tab === "history" ? "create" : "history")}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-[13px] font-semibold hover:bg-muted/40"
-            >
-              <History className="w-3.5 h-3.5" /> {tab === "history" ? "Create" : "History"}
-            </button>
-          </div>
-        </div>
+    <PageBody width="wide">
+      <PageHeader
+        title="Window Sticker Studio"
+        description="Create and publish factory window stickers for your inventory."
+        actions={<>{tab === "history" && <Button onClick={() => setTab("create")}>Back to studio</Button>}<SectionLinksMenu /></>}
+      />
 
-        {tab === "create" && (
-          <>
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <StepRail active={selectedId ? 2 : 1} />
-            </div>
+      {tab === "create" && (
+        <>
+          <StepRail active={selectedId ? 2 : 1} />
 
-            {selectedId ? (
-              <>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={clearSelection}
-                    className="h-8 px-3 rounded-md border border-border text-[12.5px] font-semibold hover:bg-muted/40"
-                  >
-                    Choose a different vehicle
+          {selectedId ? (
+            <>
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button size="sm" onClick={clearSelection}>Choose a different vehicle</Button>
+                <Link
+                  to={`/vehicle-file/${selectedId}`}
+                  className="min-h-[32px] px-3 rounded-md border border-adm-border bg-adm-surface text-[13px] font-semibold hover:bg-adm-workspace inline-flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3 h-3" /> Vehicle File
+                </Link>
+              </div>
+              {/* Steps 2-4 are the shared per-vehicle workspace, not a
+                  second implementation of the same pipeline. */}
+              <FactoryStickerWorkspace vehicleId={selectedId} embedded />
+            </>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <h2 className="text-[17px] leading-[24px] font-semibold text-adm-ink">Select vehicle</h2>
+              <nav aria-label="Vehicle source" className="flex gap-6 border-b border-adm-border">
+                {modeTabs.map((t) => (
+                  <button key={t.key} type="button" onClick={() => setMode(t.key as "inventory" | "vin")} aria-current={t.active ? "page" : undefined}
+                    className={`-mb-px h-10 border-b-2 text-[14px] font-semibold ${t.active ? "border-adm-primary text-adm-primary" : "border-transparent text-adm-muted hover:text-adm-ink"}`}>
+                    {t.label}
                   </button>
-                  <Link
-                    to={`/vehicle-file/${selectedId}`}
-                    className="h-8 px-3 rounded-md border border-border text-[12.5px] font-semibold hover:bg-muted/40 inline-flex items-center gap-1.5"
-                  >
-                    <ExternalLink className="w-3 h-3" /> Vehicle File
-                  </Link>
-                </div>
-                {/* Steps 2-4 are the shared per-vehicle workspace, not a
-                    second implementation of the same pipeline. */}
-                <FactoryStickerWorkspace vehicleId={selectedId} embedded />
-              </>
-            ) : (
-              <div className="grid lg:grid-cols-[1fr_360px] gap-4">
-                <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
-                  <h2 className="text-sm font-bold text-foreground">Select an existing vehicle</h2>
+                ))}
+              </nav>
+
+              {mode === "inventory" && (
+                <>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <div className="relative flex-1 min-w-[220px]">
-                      <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <div className="relative flex-1 min-w-[220px] max-w-2xl">
+                      <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-adm-muted" />
                       <input
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyDown={(e) => { if (e.key === "Enter") runSearch(); }}
-                        placeholder="VIN, stock number, year, make or model"
-                        className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-[13px]"
+                        placeholder="Search by stock #, VIN, or vehicle (e.g. QX60)"
+                        className="w-full h-10 pl-10 pr-3 rounded-md border border-adm-border bg-adm-surface text-[14px]"
                         aria-label="Search inventory"
                       />
                     </div>
                     <select
                       value={conditionFilter}
                       onChange={(e) => setConditionFilter(e.target.value)}
-                      className="h-9 px-2 rounded-md border border-border bg-background text-[13px]"
+                      className="h-10 px-2 rounded-md border border-adm-border bg-adm-surface text-[14px]"
                       aria-label="Condition"
                     >
                       <option value="">All conditions</option>
@@ -337,191 +404,178 @@ export default function WindowStickerStudio() {
                       <option value="used">Used</option>
                       <option value="cpo">CPO</option>
                     </select>
-                    <button
-                      type="button"
-                      onClick={runSearch}
-                      disabled={searching}
-                      className="h-9 px-3 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
-                    >
-                      {searching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />} Search
-                    </button>
+                    <Button variant="primary" onClick={runSearch} disabled={searching}>
+                      {searching ? <Loader2 className="w-5 h-5 animate-spin" /> : null} Search
+                    </Button>
                   </div>
 
-                  <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
-                    {hits === null && <p className="p-3 text-[12.5px] text-muted-foreground">Loading inventory…</p>}
-                    {hits?.length === 0 && (
-                      <p className="p-3 text-[12.5px] text-muted-foreground">
-                        No vehicles matched. Try a different search, or start from a VIN.
-                      </p>
-                    )}
-                    {hits?.map((v) => (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => select(v.id)}
-                        className="w-full text-left p-3 hover:bg-muted/40 flex items-center justify-between gap-3"
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-[13px] font-semibold text-foreground truncate">
-                            {v.ymm || "Vehicle"}
-                          </span>
-                          <span className="block text-[11.5px] text-muted-foreground truncate">
-                            {v.vin || "no VIN"}
-                            {v.stock_number ? ` · Stock ${v.stock_number}` : ""}
-                            {v.condition ? ` · ${humanize(v.condition)}` : ""}
-                            {v.status ? ` · ${humanize(v.status)}` : ""}
-                          </span>
-                        </span>
-                        <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                  {picked ? (
+                    <div className="rounded-[6px] border border-adm-border bg-adm-surface overflow-hidden">
+                      <div className="flex items-center gap-5 px-5 py-4">
+                        {picked.hero_image_url
+                          ? <img src={picked.hero_image_url} alt="" className="h-[84px] w-[132px] shrink-0 rounded-[4px] object-cover" />
+                          : <span className="h-[84px] w-[132px] shrink-0 rounded-[4px] bg-adm-workspace" aria-hidden="true" />}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[16px] leading-[22px] font-semibold text-adm-ink">{picked.stock_number || "No stock number"}</p>
+                          <p className="text-[15px] leading-[22px] font-semibold text-adm-ink truncate">{picked.ymm || "Vehicle"}</p>
+                          <p className="text-[13px] leading-[20px] text-adm-muted truncate">VIN: {picked.vin || "Unknown"}</p>
+                        </div>
+                        <div className="hidden md:block w-[140px] shrink-0">
+                          <p className="text-[14px] leading-[22px] text-adm-ink">{picked.mileage != null ? `${picked.mileage.toLocaleString("en-US")} mi` : "Mileage unknown"}</p>
+                          <p className="text-[14px] leading-[22px] text-adm-muted">{picked.condition ? (picked.condition === "cpo" ? "CPO" : humanize(picked.condition)) : "Unknown"}</p>
+                        </div>
+                        <div className="hidden lg:block w-[180px] shrink-0 border-l border-adm-border pl-5">
+                          <p className="text-[14px] leading-[22px] text-adm-ink truncate">{tenant?.name || "Dealership"}</p>
+                        </div>
+                        <Button onClick={() => setPicked(null)}>Change</Button>
+                      </div>
+                      <FactoryRecordStrip vehicle={picked} record={record} onOpen={() => select(picked.id)} />
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-adm-border rounded-[6px] border border-adm-border bg-adm-surface overflow-hidden">
+                      {hits === null && <p className="p-3 text-[14px] text-adm-muted">Loading inventory...</p>}
+                      {hits?.length === 0 && (
+                        <p className="p-3 text-[14px] text-adm-muted">No vehicles matched. Try a different search, or create by VIN.</p>
+                      )}
+                      {hits?.map((v) => (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => setPicked(v)}
+                          className="w-full text-left h-14 px-4 hover:bg-adm-workspace flex items-center justify-between gap-3"
+                        >
+                          {v.hero_image_url
+                            ? <img src={v.hero_image_url} alt="" className="h-10 w-14 shrink-0 rounded-[4px] border border-adm-border object-cover" />
+                            : <span className="h-10 w-14 shrink-0 rounded-[4px] bg-adm-workspace" aria-hidden="true" />}
+                          <span className="min-w-0 flex-1 truncate text-[14px] leading-[20px] font-semibold text-adm-ink">{v.ymm || "Vehicle"}</span>
+                          <span className="hidden md:block w-[100px] truncate text-[13px] text-adm-muted tabular-nums">{v.mileage != null ? `${v.mileage.toLocaleString("en-US")} mi` : "Unknown"}</span>
+                          <span className="hidden sm:block w-[200px] truncate text-[13px] text-adm-muted font-mono">{v.vin || "no VIN"}</span>
+                          <span className="hidden md:block w-[100px] truncate text-[13px] text-adm-muted">{v.condition ? (v.condition === "cpo" ? "CPO" : humanize(v.condition)) : "Unknown"}</span>
+                          <ArrowRight className="w-5 h-5 text-adm-muted shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
-                <div className="rounded-2xl border border-border bg-card p-4 space-y-3 h-fit">
-                  <h2 className="text-sm font-bold text-foreground">Create from VIN</h2>
-                  <p className="text-[12px] text-muted-foreground">
-                    For a vehicle that did not arrive through the nightly inventory feed. The Studio checks this
-                    dealership's records first and never creates a duplicate.
+                  <div className="flex justify-end">
+                    <Button variant="primary" disabled={!picked} onClick={() => picked && select(picked.id)}>Continue to OEM data</Button>
+                  </div>
+                </>
+              )}
+
+              {mode === "vin" && (
+                <div className="max-w-xl space-y-3">
+                  <p className="text-[14px] leading-[20px] text-adm-muted">
+                    For a vehicle that did not arrive through the nightly inventory feed. This dealership&apos;s records are checked first, so a duplicate is never created.
                   </p>
                   <input
                     value={vinInput}
                     onChange={(e) => setVinInput(e.target.value)}
                     placeholder="17-character VIN"
                     maxLength={17}
-                    className="w-full h-9 px-3 rounded-md border border-border bg-background text-[13px] font-mono uppercase"
+                    className="w-full h-10 px-3 rounded-md border border-adm-border bg-adm-surface text-[14px] font-mono uppercase"
                     aria-label="VIN"
                   />
                   {vinInput.trim() && !vinValid && (
-                    <p className="text-[11.5px] text-rose-600 inline-flex items-start gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" /> That is not a valid 17-character VIN.
-                    </p>
+                    <p className="text-[13px] leading-[18px] text-adm-danger">That is not a valid 17-character VIN.</p>
                   )}
                   {vinDuplicate && (
-                    <p className="text-[11.5px] text-amber-700 inline-flex items-start gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
-                      <span>
-                        This VIN already exists in your inventory ({vinDuplicate.ymm || "vehicle"}). Continue opens the
-                        existing record instead of creating a second one.
-                      </span>
+                    <p className="text-[13px] leading-[18px] text-adm-warning">
+                      This VIN already exists in your inventory ({vinDuplicate.ymm || "vehicle"}). Continue opens the existing record.
                     </p>
                   )}
-                  <button
-                    type="button"
-                    onClick={startFromVin}
-                    disabled={!vinValid || busy || !canCreate}
-                    className="w-full h-9 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  >
-                    {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowRight className="w-3.5 h-3.5" />}
-                    {vinDuplicate ? "Open existing vehicle" : "Continue"}
-                  </button>
+                  <div className="flex justify-end">
+                    <Button variant="primary" onClick={startFromVin} disabled={!vinValid || busy || !canCreate}>
+                      {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                      {vinDuplicate ? "Open existing vehicle" : "Continue to OEM data"}
+                    </Button>
+                  </div>
                   {!canCreate && (
-                    <p className="text-[11px] text-muted-foreground">
-                      Starting a sticker from a VIN needs manager authority. You can still open an existing vehicle.
-                    </p>
+                    <p className="text-[13px] leading-[18px] text-adm-muted">Starting a sticker from a VIN needs manager authority. You can still open an existing vehicle.</p>
                   )}
                   {canCreate && !canPublish && (
-                    <p className="text-[11px] text-muted-foreground">
-                      Publishing to the customer passport needs manager authority — you can still review the draft.
-                    </p>
+                    <p className="text-[13px] leading-[18px] text-adm-muted">Publishing to the customer passport needs manager authority. You can still review the draft.</p>
                   )}
                 </div>
-              </div>
-            )}
-          </>
-        )}
-
-        {tab === "history" && (
-          <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm font-bold text-foreground flex-1">Window sticker history</h2>
-              <div className="relative min-w-[220px]">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Filter by VIN or brand"
-                  className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-[13px]"
-                  aria-label="Filter history"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={loadHistory}
-                className="h-9 px-3 rounded-md border border-border text-[13px] font-semibold hover:bg-muted/40 inline-flex items-center gap-1.5"
-              >
-                <RefreshCw className="w-3.5 h-3.5" /> Refresh
-              </button>
+              )}
             </div>
+          )}
+        </>
+      )}
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-[12.5px]">
-                <thead>
-                  <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border">
-                    <th className="py-2 pr-3 font-semibold">VIN</th>
-                    <th className="py-2 pr-3 font-semibold">Brand / template</th>
-                    <th className="py-2 pr-3 font-semibold">Status</th>
-                    <th className="py-2 pr-3 font-semibold">MSRP</th>
-                    <th className="py-2 pr-3 font-semibold">Updated</th>
-                    <th className="py-2 font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {filteredHistory === null && (
-                    <tr><td colSpan={6} className="py-3 text-muted-foreground">Loading…</td></tr>
-                  )}
-                  {filteredHistory?.length === 0 && (
-                    <tr><td colSpan={6} className="py-3 text-muted-foreground">No window sticker records yet.</td></tr>
-                  )}
-                  {filteredHistory?.map((r) => (
-                    <tr key={r.id} className="align-top">
-                      <td className="py-2.5 pr-3 font-mono text-[11.5px]">{r.vin}</td>
-                      <td className="py-2.5 pr-3">
-                        <span className="block font-semibold text-foreground">{r.canonical_oem_id ? humanize(r.canonical_oem_id) : "—"}</span>
-                        <span className="block text-[11px] text-muted-foreground">
-                          {r.template_family_id || "no template"}{r.template_version ? ` v${r.template_version}` : ""}
-                        </span>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <span className={`inline-flex text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded ${STATUS_TONE[r.generation_status] || "bg-muted text-muted-foreground"}`}>
-                          {humanize(r.generation_status)}
-                        </span>
-                        {r.review_required && r.review_reason && (
-                          <span className="block text-[11px] text-amber-700 mt-0.5 max-w-[280px]">{r.review_reason}</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 pr-3 text-muted-foreground">
-                        {r.reconciliation_status ? humanize(r.reconciliation_status) : "—"}
-                      </td>
-                      <td className="py-2.5 pr-3 text-muted-foreground">{fmtWhen(r.published_at || r.updated_at)}</td>
-                      <td className="py-2.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => select(r.vehicle_id)}
-                            className="h-7 px-2 rounded border border-border text-[11.5px] font-semibold hover:bg-muted/40"
-                          >
-                            Open
-                          </button>
-                          <Link
-                            to={`/vehicle-file/${r.vehicle_id}`}
-                            className="h-7 px-2 rounded border border-border text-[11.5px] font-semibold hover:bg-muted/40 inline-flex items-center"
-                          >
-                            Vehicle File
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      {tab === "history" && (
+        <Panel title="Window sticker history">
+          <div className="flex items-center gap-2 flex-wrap mb-3">
+            <div className="relative min-w-[220px] flex-1 max-w-md">
+              <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-adm-muted" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Filter by VIN or brand"
+                className="w-full min-h-[36px] pl-8 pr-3 rounded-md border border-adm-border bg-adm-surface text-[14px]"
+                aria-label="Filter history"
+              />
             </div>
-            <p className="text-[11px] text-muted-foreground inline-flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5" /> Approved document versions are preserved and never overwritten.
-            </p>
+            <Button onClick={loadHistory}><RefreshCw className="w-3.5 h-3.5" /> Refresh</Button>
           </div>
-        )}
-      </div>
-    </div>
+
+          <WorkTable caption="Window sticker history" minWidth={760}>
+            <thead>
+              <tr>
+                <Th>VIN</Th>
+                <Th>Brand / template</Th>
+                <Th>Status</Th>
+                <Th>Reconciliation</Th>
+                <Th>Updated</Th>
+                <Th align="right">Actions</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredHistory === null && (
+                <tr><Td className="text-adm-muted" >Loading...</Td></tr>
+              )}
+              {filteredHistory?.length === 0 && (
+                <tr><Td className="text-adm-muted">No window sticker records yet.</Td></tr>
+              )}
+              {filteredHistory?.map((r) => (
+                <tr key={r.id} className="align-top hover:bg-adm-workspace">
+                  <Td className="font-mono text-[12px]">{r.vin}</Td>
+                  <Td>
+                    <span className="block font-semibold text-adm-ink">{r.canonical_oem_id ? humanize(r.canonical_oem_id) : "Unknown"}</span>
+                    <span className="block text-[12px] leading-[18px] text-adm-muted">
+                      {r.template_family_id || "no template"}{r.template_version ? ` v${r.template_version}` : ""}
+                    </span>
+                  </Td>
+                  <Td>
+                    <StatusText tone={STATUS_TONE[r.generation_status] ?? "neutral"}>{humanize(r.generation_status)}</StatusText>
+                    {r.review_required && r.review_reason && (
+                      <span className="block text-[12px] leading-[18px] text-adm-warning mt-0.5 max-w-[280px]">{r.review_reason}</span>
+                    )}
+                  </Td>
+                  <Td className="text-adm-muted">
+                    {r.reconciliation_status ? humanize(r.reconciliation_status) : "Unknown"}
+                  </Td>
+                  <Td className="text-adm-muted whitespace-nowrap">{fmtWhen(r.published_at || r.updated_at)}</Td>
+                  <Td align="right">
+                    <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                      <Button size="sm" onClick={() => select(r.vehicle_id)}>Open</Button>
+                      <Link
+                        to={`/vehicle-file/${r.vehicle_id}`}
+                        className="min-h-[32px] px-3 rounded-md border border-adm-border bg-adm-surface text-[13px] font-semibold hover:bg-adm-workspace inline-flex items-center"
+                      >
+                        Vehicle File
+                      </Link>
+                    </div>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </WorkTable>
+          <p className="text-[12px] leading-[18px] text-adm-muted inline-flex items-center gap-1.5 mt-3">
+            <FileText className="w-3.5 h-3.5" /> Approved document versions are preserved and never overwritten.
+          </p>
+        </Panel>
+      )}
+    </PageBody>
   );
 }

@@ -1,8 +1,8 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { shortVehicle } from "@/lib/shortVehicle";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, Car, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Clock, Database,
-  Loader2, MoreVertical, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, XCircle,
+  CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Loader2, RefreshCw, Search, X, XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +12,7 @@ import { useOperatingMetrics } from "@/hooks/useOperatingMetrics";
 import {
   useDescriptionOperations, useDescriptionPermissions, type DescriptionCaseRow,
 } from "@/hooks/useDescriptionOps";
-import { OperationsKpiCard, type KpiTone } from "@/components/description/OperationsKpiCard";
+import { PageBody, PageHeader, MetricStrip, Button, InlineNote, StatusText, FilterSelect, DockedLayout, DockedPanel, type Tone } from "@/components/product";
 import {
   VehicleDiagnosticPanel, type DiagnosticException,
 } from "@/components/description/VehicleDiagnosticPanel";
@@ -30,13 +30,13 @@ type SortKey = "vehicle" | "state" | "confidence" | "updated";
 
 type OpsState = "published" | "ready" | "needs_review" | "waiting_on_data" | "failed" | "in_progress";
 
-const STATE_META: Record<OpsState, { label: string; className: string }> = {
-  published:       { label: "Published",       className: "bg-emerald-50 text-emerald-700" },
-  ready:           { label: "Ready",           className: "bg-emerald-50 text-emerald-700" },
-  needs_review:    { label: "Needs Review",    className: "bg-amber-50 text-amber-700" },
-  waiting_on_data: { label: "Waiting on Data", className: "bg-blue-50 text-blue-700" },
-  failed:          { label: "Failed",          className: "bg-rose-50 text-rose-700" },
-  in_progress:     { label: "In Progress",     className: "bg-muted text-muted-foreground" },
+const STATE_META: Record<OpsState, { label: string; tone: Tone }> = {
+  published:       { label: "Published",       tone: "success" },
+  ready:           { label: "Ready",           tone: "success" },
+  needs_review:    { label: "Needs review",    tone: "warning" },
+  waiting_on_data: { label: "Waiting on data", tone: "warning" },
+  failed:          { label: "Failed",          tone: "danger" },
+  in_progress:     { label: "In progress",     tone: "neutral" },
 };
 
 const ACTION_LABEL: Record<OpsState, string> = {
@@ -79,6 +79,22 @@ const confidenceBand = (n: number | null | undefined): { word: string; className
   if (n >= 50) return { word: "Partial", className: "text-amber-700" };
   return { word: "Unverified", className: "text-rose-600" };
 };
+
+const SHORT_STATE: Record<OpsState, string> = {
+  published: "Published", ready: "Ready", needs_review: "Review", waiting_on_data: "Waiting", failed: "Failed", in_progress: "In progress",
+};
+
+const sourceStatus = (caseRow: DescriptionCaseRow | null): string => {
+  if (!caseRow) return "Not started";
+  const cur = caseRow.current_source_data_version as string | null | undefined;
+  const done = caseRow.processed_source_data_version as string | null | undefined;
+  if (caseRow.potentially_stale || (cur && done && cur !== done)) return "Changed";
+  if (!done) return "Not processed";
+  return "Current";
+};
+
+const shortDateTime = (v: unknown) =>
+  v ? new Date(v as string).toLocaleString(undefined, { month: "numeric", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "None";
 
 interface ExceptionRow extends DiagnosticException {
   vehicle_id: string;
@@ -206,23 +222,21 @@ export default function DescriptionOperations() {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "updated", dir: "desc" });
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
-  const [expanded, setExpanded] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
-  const [menu, setMenu] = useState<{ id: string; x: number; y: number; vehicleId: string; vin: string } | null>(null);
-
-  useEffect(() => {
-    if (!menu) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(null); };
-    const onScroll = () => setMenu(null);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onScroll, true);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", onScroll, true);
-    };
-  }, [menu]);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [drawerTab, setDrawerTab] = useState<"overview" | "source">("overview");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedId = searchParams.get("vehicle");
+  const select = (id: string | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (id) next.set("vehicle", id); else next.delete("vehicle");
+    setSearchParams(next, { replace: true });
+  };
 
   const runReconcile = async () => {
+    // Reconciliation can start description generation, which can incur cost.
+    // The buttons say "Review", so nothing runs until the person confirms.
+    if (typeof window !== "undefined" && !window.confirm("Reconciliation checks up to 25 vehicles and may start description generation, which can incur cost. Continue?")) return;
     setSyncing(true);
     const res = await reconcile(25);
     setSyncing(false);
@@ -346,8 +360,8 @@ export default function DescriptionOperations() {
     setSort((cur) => ({ key, dir: cur.key === key && cur.dir === "desc" ? "asc" : "desc" }));
 
   const SortHead = ({ k, children }: { k: SortKey; children: React.ReactNode }) => (
-    <th className="px-3 py-2.5">
-      <button type="button" onClick={() => toggleSort(k)} className="inline-flex items-center gap-1 min-h-[44px] hover:text-foreground">
+    <th className="px-2 py-1">
+      <button type="button" onClick={() => toggleSort(k)} className="inline-flex items-center gap-1 min-h-[36px] hover:text-foreground">
         {children}
         {sort.key === k && (sort.dir === "desc" ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />)}
       </button>
@@ -365,203 +379,184 @@ export default function DescriptionOperations() {
 
   if (!tenantId) {
     return (
-      <div className="p-4 sm:p-6">
-        <p className="text-al-body text-muted-foreground">
-          Select a dealership to see description coverage for its vehicles.
-        </p>
-      </div>
+      <PageBody>
+        <PageHeader title="Description Operations" description="Which vehicles have a description, and which ones need a person." />
+        <InlineNote tone="info" title="Select a dealership">
+          Description coverage is shown for one dealership at a time.
+        </InlineNote>
+      </PageBody>
     );
   }
 
-  const kpiCards: {
-    key: "all" | OpsState; label: string; value: number | string; scope: string;
-    detail?: string; tone: KpiTone; icon: typeof Car;
-  }[] = [
-    {
-      key: "all", label: "Active vehicles", value: metricsLoading ? "—" : metrics.activeInventory,
-      scope: "Current snapshot - inventory not archived",
-      detail: metricsLoading ? undefined : `${metrics.newInventory} new - ${metrics.usedInventory} used`,
-      tone: "neutral", icon: Car,
-    },
-    {
-      key: "published", label: "Published", value: kpis.published,
-      scope: "Current snapshot - distinct vehicles",
-      detail: "Live on the shopper listing, nothing outstanding",
-      tone: "positive", icon: ShieldCheck,
-    },
-    {
-      key: "needs_review", label: "Needs review", value: kpis.needs_review,
-      scope: "Current snapshot - distinct vehicles",
-      detail: `Folded from ${openEventCount} open exception event${openEventCount === 1 ? "" : "s"}`,
-      tone: "attention", icon: AlertTriangle,
-    },
-    {
-      key: "waiting_on_data", label: "Waiting on data", value: kpis.waiting_on_data,
-      scope: "Current snapshot - distinct vehicles",
-      detail: "No description possible until facts arrive",
-      tone: "neutral", icon: Database,
-    },
-    {
-      key: "failed", label: "Failed generation", value: kpis.failed,
-      scope: "Current snapshot - distinct vehicles",
-      detail: "Last attempt failed or was blocked",
-      tone: "critical", icon: XCircle,
-    },
+  const loadingRows = allRows === null;
+  const metricList = [
+    { label: "Total vehicles", value: metricsLoading || metricsError ? null : metrics.activeInventory, hint: "Active inventory", loading: metricsLoading },
+    { label: "Published", value: loadingRows ? null : kpis.published, hint: "Description live", tone: "success" as Tone, loading: loadingRows },
+    { label: "Needs review", value: loadingRows ? null : kpis.needs_review, hint: "A person must check", tone: "warning" as Tone, loading: loadingRows },
+    { label: "Failed generation", value: loadingRows ? null : kpis.failed, hint: "Blocked or retryable", tone: "danger" as Tone, loading: loadingRows },
   ];
 
-  return (
-    <div className="max-w-[1480px] mx-auto p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
-        {/* The app chrome carries this title on desktop; repeating it there
-            would show it twice, so the in-content copy is mobile-only. */}
-        <div className="min-w-0 lg:hidden">
-          <h1 className="text-al-page text-foreground">Description Operations</h1>
-          <p className="text-al-body text-muted-foreground mt-1">
-            Which vehicles have a description, and which ones need a person.
+  const selectedRow = (allRows || []).find((r) => r.vehicleId === selectedId) ?? null;
+
+
+  const retryEligible = selectedRow ? selectedRow.state === "failed" || selectedRow.state === "needs_review" || selectedRow.state === "waiting_on_data" : false;
+
+  const drawer = selectedRow ? (
+    <>
+    <DockedPanel
+      label="Description record"
+      header={
+        <>
+      <div className="flex items-start justify-between gap-3 px-4 pt-4">
+        <div className="min-w-0">
+          <p className="text-[17px] leading-[24px] font-semibold text-adm-ink truncate">{vehicleStockNumber(selectedRow.vehicle) || "No stock number"}</p>
+          <p className="text-[13px] leading-[18px] text-adm-muted truncate">{selectedRow.vehicle.ymm || "Vehicle"}</p>
+        </div>
+        <button type="button" onClick={() => select(null)} aria-label="Close record" className="w-9 h-9 grid place-items-center rounded-md text-adm-muted hover:bg-adm-workspace">
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+      <div role="tablist" aria-label="Record sections" className="mt-3 flex gap-6 border-b border-adm-border px-4">
+        {([["overview", "Overview"], ["source", "Source details"]] as const).map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={drawerTab === key} onClick={() => setDrawerTab(key)}
+            className={`-mb-px min-h-[40px] border-b-2 text-[14px] ${drawerTab === key ? "border-adm-primary font-semibold text-adm-primary" : "border-transparent font-medium text-adm-muted hover:text-adm-ink"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+        </>
+      }
+      footer={
+        <div className="flex flex-wrap gap-2 px-4 py-3">
+          <Button variant="primary" className="w-full" onClick={() => navigate(`/description-intelligence/${selectedRow.vehicleId}`)}>{retryEligible ? "Review retry" : "Review description record"}</Button>
+          <Button className="flex-1" onClick={() => navigate(`/description-studio?vehicle=${selectedRow.vehicleId}`)}>Open studio</Button>
+          <Button className="flex-1" onClick={() => navigate(`/vehicle-file/${selectedRow.vehicleId}`)}>Vehicle file</Button>
+        </div>
+      }
+    >
+      <div className="space-y-4 px-4 py-4 text-[14px] leading-[20px]">
+        {drawerTab === "overview" ? (
+          <>
+        <dl className="space-y-1.5">
+          {[
+            ["Stock #", vehicleStockNumber(selectedRow.vehicle) || "Unknown"],
+            ["VIN", selectedRow.vehicle.vin || "Unknown"],
+            ["Condition", selectedRow.vehicle.condition ? String(selectedRow.vehicle.condition).replace(/^./, (c) => c.toUpperCase()) : "Unknown"],
+            ["Status", <StatusText key="s" tone={STATE_META[selectedRow.state].tone}>{STATE_META[selectedRow.state].label}</StatusText>],
+            ["Fact confidence", selectedRow.caseRow?.fact_confidence != null ? `${selectedRow.caseRow.fact_confidence}% sourced` : "Not evaluated"],
+          ].map(([k, v]) => (
+            <div key={String(k)} className="flex items-baseline justify-between gap-3">
+              <dt className="text-adm-muted">{k}</dt>
+              <dd className="text-adm-ink text-right min-w-0 truncate">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div>
+          <p className="font-semibold text-adm-ink mb-1.5">Source gaps</p>
+          {selectedRow.exceptions.length === 0 ? (
+            <p className="text-adm-muted">{selectedRow.issue || "No open source gaps."}</p>
+          ) : (
+            <ul className="space-y-1">
+              {selectedRow.exceptions.slice(0, 6).map((e) => (
+                <li key={e.id} className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate text-adm-ink">{issueLabel(e.exception_type)}</span>
+                  <StatusText tone={e.blocking ? "danger" : "warning"}>{e.blocking ? "Blocking" : "Open"}</StatusText>
+                </li>
+              ))}
+              {selectedRow.exceptions.length > 6 && <li className="text-adm-muted">+{selectedRow.exceptions.length - 6} more</li>}
+            </ul>
+          )}
+        </div>
+        <div>
+          <p className="font-semibold text-adm-ink mb-1.5">Latest attempt</p>
+          <p className="text-adm-ink">
+            {selectedRow.caseRow?.last_orchestrated_at ? new Date(selectedRow.caseRow.last_orchestrated_at as string).toLocaleString() : "No attempt recorded"}
+          </p>
+          {selectedRow.caseRow?.status && <p className="text-adm-muted">{String(selectedRow.caseRow.status).replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}</p>}
+          {selectedRow.state === "failed" && (
+            <p className="text-adm-muted">{(selectedRow.caseRow?.last_error_message as string | null | undefined) || "No failure detail recorded"}</p>
+          )}
+        </div>
+        <div>
+          <p className="font-semibold text-adm-ink mb-1.5">Retry eligibility</p>
+          <p className="text-adm-muted">
+            {retryEligible
+              ? "A retry can regenerate this description and may incur cost. Review the record before it runs."
+              : "No retry needed for this vehicle."}
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap ml-auto">
-          {perms.canGenerate && (
-            <button
-              type="button" onClick={runReconcile} disabled={syncing}
-              className="min-h-[44px] px-3.5 rounded-xl border border-border bg-card text-al-meta font-semibold text-foreground hover:border-primary inline-flex items-center gap-1.5 disabled:opacity-60"
-            >
-              {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Run reconciliation
-            </button>
-          )}
-          {perms.canConfigure && (
-            <button
-              type="button" onClick={() => navigate("/admin?tab=merchandising-seo")}
-              className="min-h-[44px] px-3.5 rounded-xl border border-border bg-card text-al-meta font-semibold text-foreground hover:border-primary inline-flex items-center gap-1.5"
-            >
-              <Settings2 className="w-4 h-4" /> Automation settings
-            </button>
-          )}
-          <button
-            type="button" onClick={() => applyStateFilter("needs_review")}
-            className="min-h-[44px] px-4 rounded-xl bg-primary text-primary-foreground text-al-meta font-semibold inline-flex items-center gap-1.5"
-          >
-            <AlertTriangle className="w-4 h-4" /> Review vehicles
-            {kpis.needs_review > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-card/20 tabular-nums">{kpis.needs_review}</span>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {allRows === null ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-[124px] rounded-2xl border border-border bg-card animate-pulse" />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-3">
-          {kpiCards.map((k) => (
-            <OperationsKpiCard
-              key={k.key}
-              label={k.label}
-              value={k.value}
-              scope={k.scope}
-              detail={k.detail}
-              tone={k.tone}
-              icon={k.icon}
-              active={stateFilter === k.key}
-              onClick={() => applyStateFilter(k.key === "all" ? "all" : k.key)}
+          </>
+        ) : (
+          <div className="overflow-x-auto">
+            <VehicleDiagnosticPanel
+              vin={selectedRow.vehicle.vin || ""}
+              caseStatus={(selectedRow.caseRow?.status as string | undefined) ?? null}
+              eligibility={(selectedRow.caseRow?.publication_eligibility as string | undefined) ?? null}
+              factConfidence={(selectedRow.caseRow?.fact_confidence as number | null | undefined) ?? null}
+              currentSourceVersion={(selectedRow.caseRow?.current_source_data_version as string | undefined) ?? null}
+              processedSourceVersion={(selectedRow.caseRow?.processed_source_data_version as string | undefined) ?? null}
+              lastRunAt={(selectedRow.caseRow?.last_orchestrated_at as string | undefined) ?? null}
+              presentChannels={selectedRow.channelsPresent}
+              configuredChannels={configuredChannels}
+              exceptions={selectedRow.exceptions}
+              onOpenRecord={() => navigate(`/description-intelligence/${selectedRow.vehicleId}`)}
+              onOpenStudio={() => navigate(`/description-studio?vehicle=${selectedRow.vehicleId}`)}
             />
-          ))}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
+    </DockedPanel>
+    </>
+  ) : null;
+
+  return (
+    <PageBody width="wide">
+      <PageHeader
+        title="Description Operations"
+        description="Generate and manage vehicle descriptions from multiple sources."
+        actions={
+          <>
+            <Button onClick={() => applyStateFilter("needs_review")}>
+              Review vehicles{kpis.needs_review > 0 ? ` (${kpis.needs_review})` : ""}
+            </Button>
+          </>
+        }
+      />
+
+      <DockedLayout panel={drawer}>
+      <MetricStrip numberFirst noBars label="Description coverage" metrics={metricList} />
 
       {metricsError && (
-        <p className="text-al-meta text-rose-600 mb-3 inline-flex items-center gap-1.5">
-          <AlertTriangle className="w-3.5 h-3.5" /> Inventory counts unavailable: {metricsError}
-        </p>
+        <InlineNote tone="warning" title="Inventory counts unavailable">{metricsError}</InlineNote>
       )}
 
-      {allRows && (
-        <p className="text-al-meta text-muted-foreground mb-3">
-          {allRows.length} vehicle{allRows.length === 1 ? "" : "s"} classified: {kpis.published} published,{" "}
-          {kpis.needs_review} needs review, {kpis.waiting_on_data} waiting on data, {kpis.failed} failed,{" "}
-          {allRows.length - kpis.published - kpis.needs_review - kpis.waiting_on_data - kpis.failed} ready or in progress.
-          Each vehicle is counted once.
-          {!metricsLoading && !metricsError && metrics.activeInventory !== allRows.length
-            ? ` Operating metrics reports ${metrics.activeInventory} active vehicles for this dealership.`
-            : ""}
-        </p>
-      )}
-
-      {summary && summary.missing > 0 && (
-        <div className="rounded-2xl border border-border bg-card p-3 mb-3 flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-al-body text-foreground inline-flex items-center gap-2 min-w-0">
-            <Database className="w-4 h-4 shrink-0 text-muted-foreground" />
-            <span>
-              <b>{summary.missing}</b> active vehicle{summary.missing === 1 ? "" : "s"} never started a description.
-              Vehicles added outside the inventory feed are picked up by reconciliation.
-            </span>
-          </p>
-          {perms.canGenerate && (
-            <button
-              type="button" onClick={runReconcile} disabled={syncing}
-              className="min-h-[44px] px-3.5 rounded-lg bg-primary text-primary-foreground text-al-meta font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 shrink-0"
-            >
-              {syncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} Initialize now
-            </button>
-          )}
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        <div className="relative flex-1 min-w-[220px]">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[150px] max-w-[170px]">
           <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(0); }}
-            placeholder="Search by make, model, stock # or VIN"
+            placeholder="Search stock #, VIN"
             aria-label="Search vehicles"
-            className="w-full min-h-[44px] pl-10 pr-3 rounded-xl border border-border bg-card text-al-body focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full h-9 pl-10 pr-3 rounded-[6px] border border-adm-border bg-adm-surface text-[14px] focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
-        <select
-          value={stateFilter} aria-label="Filter by description state"
-          onChange={(e) => { setStateFilter(e.target.value as "all" | OpsState); setPage(0); }}
-          className="min-h-[44px] px-3 rounded-xl border border-border bg-card text-al-meta font-medium"
-        >
-          <option value="all">All description states</option>
-          {(Object.keys(STATE_META) as OpsState[]).map((s) => (
-            <option key={s} value={s}>{STATE_META[s].label}</option>
-          ))}
-        </select>
-        <select
-          value={conditionFilter} aria-label="Filter by condition"
-          onChange={(e) => { setConditionFilter(e.target.value); setPage(0); }}
-          className="min-h-[44px] px-3 rounded-xl border border-border bg-card text-al-meta font-medium"
-        >
-          <option value="all">New and used</option>
-          <option value="new">New</option>
-          <option value="used">Used</option>
-          <option value="cpo">CPO</option>
-        </select>
-        <select
-          value={channelFilter} aria-label="Filter by channel coverage"
-          onChange={(e) => { setChannelFilter(e.target.value); setPage(0); }}
-          className="min-h-[44px] px-3 rounded-xl border border-border bg-card text-al-meta font-medium"
-        >
-          <option value="all">Any channel coverage</option>
-          <option value="complete">Every channel covered</option>
-          <option value="partial">Some channels covered</option>
-          <option value="none">No channel copy</option>
-        </select>
+        <FilterSelect label="Filter by description state" value={stateFilter} onChange={(v) => { setStateFilter(v as "all" | OpsState); setPage(0); }}
+          className="min-w-[110px]" options={[{ value: "all", label: "All states" }, ...(Object.keys(STATE_META) as OpsState[]).map((k) => ({ value: k, label: STATE_META[k].label }))]} />
+        <FilterSelect label="Filter by condition" value={conditionFilter} onChange={(v) => { setConditionFilter(v); setPage(0); }}
+          className="min-w-[110px]" options={[{ value: "all", label: "New and used" }, { value: "new", label: "New" }, { value: "used", label: "Used" }, { value: "cpo", label: "CPO" }]} />
+        <FilterSelect label="Filter by channel coverage" value={channelFilter} onChange={(v) => { setChannelFilter(v); setPage(0); }}
+          className="min-w-[110px]" options={[{ value: "all", label: "Any coverage" }, { value: "complete", label: "Every channel covered" }, { value: "partial", label: "Some channels covered" }, { value: "none", label: "No channel copy" }]} />
         <button
           type="button"
           onClick={() => { setStateFilter("all"); setConditionFilter("all"); setChannelFilter("all"); setQuery(""); setPage(0); }}
-          className="min-h-[44px] px-3.5 rounded-xl border border-border bg-card text-al-meta font-semibold text-foreground inline-flex items-center gap-1.5"
+          className="h-9 px-2 text-[14px] font-semibold text-adm-primary hover:underline"
         >
-          <SlidersHorizontal className="w-4 h-4" /> Reset
+          Clear filters
         </button>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <div className="min-w-0 w-full rounded-[6px] border border-adm-border bg-adm-surface overflow-hidden">
         {error || exceptionError ? (
           <div className="p-8 text-center">
             <XCircle className="w-8 h-8 text-rose-500 mx-auto mb-2" />
@@ -593,180 +588,54 @@ export default function DescriptionOperations() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[1100px]">
-                <thead>
-                  <tr className="text-al-meta font-semibold uppercase tracking-wide text-muted-foreground border-b border-border">
-                    <th className="px-2 py-2.5"><span className="sr-only">Expand diagnostics</span></th>
-                    <SortHead k="vehicle">Vehicle</SortHead>
-                    <SortHead k="state">Description state</SortHead>
-                    <SortHead k="confidence">Fact confidence</SortHead>
-                    <th className="px-3 py-2.5">Primary issue</th>
-                    <th className="px-3 py-2.5">Publication state</th>
-                    <th className="px-3 py-2.5">Channels</th>
-                    <SortHead k="updated">Updated</SortHead>
-                    <th className="px-3 py-2.5 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {paged.map((r) => {
-                    const conf = confidenceBand(r.caseRow?.fact_confidence as number | null | undefined);
-                    const state = STATE_META[r.state];
-                    const stock = vehicleStockNumber(r.vehicle);
-                    const isOpen = expanded === r.vehicleId;
-                    const published = r.caseRow?.status === "PUBLISHED" || r.caseRow?.status === "PARTIALLY_PUBLISHED";
-                    return (
-                      <Fragment key={r.vehicleId}>
-                        <tr className="hover:bg-primary/[0.025] transition-colors duration-hover ease-standard motion-reduce:transition-none">
-                          <td className="px-2 py-3 align-top">
-                            <button
-                              type="button"
-                              aria-expanded={isOpen}
-                              aria-label={`${isOpen ? "Hide" : "Show"} diagnostics for ${r.vehicle.ymm || r.vehicle.vin || "vehicle"}`}
-                              onClick={() => setExpanded(isOpen ? null : r.vehicleId)}
-                              className="w-9 h-9 grid place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                            >
-                              {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                            </button>
-                          </td>
-                          <td className="px-3 py-3">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              {r.vehicle.hero_image_url ? (
-                                <img
-                                  src={r.vehicle.hero_image_url} alt="" loading="lazy"
-                                  className="w-14 h-10 rounded-lg object-cover border border-border shrink-0"
-                                />
-                              ) : (
-                                <span className="w-14 h-10 rounded-lg border border-border bg-muted grid place-items-center shrink-0">
-                                  <Car className="w-4 h-4 text-muted-foreground" />
-                                </span>
-                              )}
-                              <span className="min-w-0">
-                                <span className="block text-al-body font-semibold text-foreground truncate">{r.vehicle.ymm || "Vehicle"}</span>
-                                <span className="block text-al-meta text-muted-foreground truncate">
-                                  {[r.vehicle.trim, stock ? `Stock ${stock}` : "No stock number"].filter(Boolean).join(" - ")}
-                                </span>
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-3 py-3">
-                            <span className={`inline-flex text-al-meta font-bold uppercase tracking-wide px-2 py-0.5 rounded-full whitespace-nowrap ${state.className}`}>
-                              {state.label}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3">
-                            <span className={`block text-al-body font-semibold ${conf.className}`}>{conf.word}</span>
-                            <span className="block text-al-meta text-muted-foreground tabular-nums">
-                              {r.caseRow?.fact_confidence != null ? `${r.caseRow.fact_confidence}% of claims sourced` : "Not evaluated"}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3">
-                            <span className="block text-al-body text-foreground">{r.issue || "None"}</span>
-                            {r.exceptions.length > 1 && (
-                              <span className="block text-al-meta text-muted-foreground">
-                                +{r.exceptions.length - 1} more open on this vehicle
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-3 py-3">
-                            {published ? (
-                              <>
-                                <span className="block text-al-body font-semibold text-emerald-700">
-                                  {r.caseRow?.status === "PARTIALLY_PUBLISHED" ? "Partly Published" : "Published"}
-                                </span>
-                                <span className="block text-al-meta text-muted-foreground">
-                                  {r.caseRow?.last_success_at ? new Date(r.caseRow.last_success_at as string).toLocaleDateString() : ""}
-                                </span>
-                              </>
-                            ) : (
-                              <span className="text-al-body text-muted-foreground">Not Published</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-3">
-                            {configuredChannels.length === 0 ? (
-                              <>
-                                <span className="block text-al-body text-muted-foreground">—</span>
-                                <span className="block text-al-meta text-muted-foreground">No channels enabled</span>
-                              </>
-                            ) : (
-                              <>
-                                <span className={`block text-al-body font-semibold tabular-nums ${
-                                  r.channelsPresent.length === configuredChannels.length ? "text-emerald-700"
-                                    : r.channelsPresent.length === 0 ? "text-muted-foreground" : "text-amber-700"}`}>
-                                  {r.channelsPresent.length}/{configuredChannels.length}
-                                </span>
-                                <span className="block text-al-meta text-muted-foreground">variants live</span>
-                              </>
-                            )}
-                          </td>
-                          <td className="px-3 py-3 whitespace-nowrap">
-                            <span className="block text-al-meta text-foreground">
-                              {r.updatedAt ? new Date(r.updatedAt).toLocaleDateString() : "—"}
-                            </span>
-                            <span className="block text-al-meta text-muted-foreground">
-                              {r.updatedAt ? new Date(r.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : ""}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3 text-right">
-                            <span className="inline-flex items-center gap-1 justify-end">
-                              <button
-                                type="button"
-                                onClick={() => navigate(`/description-intelligence/${r.vehicleId}`)}
-                                className="min-h-[44px] px-3 rounded-lg border border-border bg-card text-al-meta font-bold tracking-wide text-foreground hover:border-primary"
-                              >
-                                {ACTION_LABEL[r.state]}
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`More actions for ${r.vehicle.ymm || r.vehicle.vin || "vehicle"}`}
-                                aria-haspopup="menu" aria-expanded={menu?.id === r.vehicleId}
-                                onClick={(e) => {
-                                  const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                                  // Flip above the trigger when the menu would run
-                                  // off the bottom of the viewport.
-                                  const MENU_H = 156;
-                                  const below = window.innerHeight - box.bottom > MENU_H + 12;
-                                  setMenu(menu?.id === r.vehicleId ? null : {
-                                    id: r.vehicleId, x: box.right,
-                                    y: below ? box.bottom + 4 : Math.max(8, box.top - MENU_H - 4),
-                                    vehicleId: r.vehicleId, vin: r.vehicle.vin || "",
-                                  });
-                                }}
-                                className="w-11 h-11 grid place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                              >
-                                <MoreVertical className="w-4 h-4" />
-                              </button>
-                            </span>
-                          </td>
-                        </tr>
-                        {isOpen && (
-                          <tr>
-                            <td colSpan={9} className="px-3 pb-4 bg-muted/20">
-                              <VehicleDiagnosticPanel
-                                vin={r.vehicle.vin || ""}
-                                caseStatus={(r.caseRow?.status as string | undefined) ?? null}
-                                eligibility={(r.caseRow?.publication_eligibility as string | undefined) ?? null}
-                                factConfidence={(r.caseRow?.fact_confidence as number | null | undefined) ?? null}
-                                currentSourceVersion={(r.caseRow?.current_source_data_version as string | undefined) ?? null}
-                                processedSourceVersion={(r.caseRow?.processed_source_data_version as string | undefined) ?? null}
-                                lastRunAt={(r.caseRow?.last_orchestrated_at as string | undefined) ?? null}
-                                presentChannels={r.channelsPresent}
-                                configuredChannels={configuredChannels}
-                                exceptions={r.exceptions}
-                                onOpenRecord={() => navigate(`/description-intelligence/${r.vehicleId}`)}
-                                onOpenStudio={() => navigate(`/description-studio?vehicle=${r.vehicleId}`)}
-                              />
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <table className="w-full table-fixed text-left border-collapse [&_th]:whitespace-nowrap">
+              <colgroup>
+                <col className="w-[36px]" /><col className="w-[11%]" /><col className="w-[23%]" /><col className="w-[14%]" /><col className="w-[20%]" /><col className="w-[13%]" /><col />
+              </colgroup>
+              <thead>
+                <tr className="text-[12px] leading-[18px] font-semibold text-adm-muted bg-adm-workspace border-b border-adm-border">
+                  <th className="pl-3 py-2.5"><input type="checkbox" aria-label="Select all vehicles on this page" className="h-4 w-4 rounded-[3px] border-adm-border" checked={paged.length > 0 && paged.every((r) => checked.has(r.vehicleId))} onChange={(e) => setChecked(e.target.checked ? new Set(paged.map((r) => r.vehicleId)) : new Set())} /></th>
+                  <th className="px-2 py-2.5">Stock #</th>
+                  <SortHead k="vehicle">Vehicle</SortHead>
+                  <th className="px-2 py-2.5">Source status</th>
+                  <SortHead k="updated">Latest attempt</SortHead>
+                  <th className="px-2 py-2.5">Next retry</th>
+                  <SortHead k="state">Status</SortHead>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-adm-border">
+                {paged.map((r) => {
+                  const state = STATE_META[r.state];
+                  const stock = vehicleStockNumber(r.vehicle);
+                  const active = selectedId === r.vehicleId;
+                  return (
+                    <tr
+                      key={r.vehicleId}
+                      onClick={() => select(active ? null : r.vehicleId)}
+                      aria-selected={active}
+                      className={`h-11 cursor-pointer transition-colors ${active ? "bg-adm-selected" : "hover:bg-adm-workspace"}`}
+                    >
+                      <td className="pl-3" onClick={(e) => e.stopPropagation()}>
+                        <input type="checkbox" aria-label={`Select ${r.vehicle.ymm || "vehicle"}`} className="h-4 w-4 rounded-[3px] border-adm-border" checked={checked.has(r.vehicleId)}
+                          onChange={(e) => setChecked((cur) => { const n = new Set(cur); if (e.target.checked) n.add(r.vehicleId); else n.delete(r.vehicleId); return n; })} />
+                      </td>
+                      <td className="px-2 text-[13px] text-adm-muted truncate">{stock || "Unknown"}</td>
+                      <td className="px-2 text-[14px] text-adm-ink truncate">
+                        <button type="button" onClick={(e) => { e.stopPropagation(); select(active ? null : r.vehicleId); }} title={r.vehicle.ymm || "Vehicle"} className="text-left max-w-full truncate hover:underline focus-visible:underline">
+                          {shortVehicle(r.vehicle.ymm || "Vehicle")}
+                        </button>
+                      </td>
+                      <td className="px-2 text-[13px] text-adm-ink truncate">{sourceStatus(r.caseRow)}</td>
+                      <td className="px-2 text-[13px] text-adm-muted truncate">{shortDateTime(r.caseRow?.last_orchestrated_at)}</td>
+                      <td className="px-2 text-[13px] text-adm-muted truncate">{r.state === "failed" ? "Manual review" : "None"}</td>
+                      <td className="px-2"><StatusText tone={state.tone}>{SHORT_STATE[r.state]}</StatusText></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
 
-            <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-border flex-wrap">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-adm-border flex-wrap">
               <p className="text-al-meta text-muted-foreground">
                 {page * pageSize + 1}–{Math.min(total, (page + 1) * pageSize)} of {total} vehicles - active inventory
                 {lastRun ? ` - last automated run ${lastRun.toLocaleString()}` : ""}
@@ -776,7 +645,7 @@ export default function DescriptionOperations() {
                   <button
                     type="button" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
                     aria-label="Previous page"
-                    className="w-11 h-11 grid place-items-center rounded-lg border border-border disabled:opacity-40"
+                    className="w-9 h-9 grid place-items-center rounded-[6px] border border-adm-border disabled:opacity-40"
                   >
                     <ChevronRight className="w-4 h-4 rotate-180" />
                   </button>
@@ -786,8 +655,8 @@ export default function DescriptionOperations() {
                     <button
                       key={n} type="button" onClick={() => setPage(n)}
                       aria-current={n === page ? "page" : undefined}
-                      className={`min-w-[44px] h-11 px-2 rounded-lg text-al-meta font-semibold ${
-                        n === page ? "bg-primary text-primary-foreground" : "border border-border text-foreground"}`}
+                      className={`min-w-[36px] h-9 px-2 rounded-[6px] text-al-meta font-semibold ${
+                        n === page ? "bg-adm-primary text-white" : "border border-adm-border text-foreground"}`}
                     >
                       {n + 1}
                     </button>
@@ -795,58 +664,31 @@ export default function DescriptionOperations() {
                   <button
                     type="button" onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} disabled={page >= pageCount - 1}
                     aria-label="Next page"
-                    className="w-11 h-11 grid place-items-center rounded-lg border border-border disabled:opacity-40"
+                    className="w-9 h-9 grid place-items-center rounded-[6px] border border-adm-border disabled:opacity-40"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
                 <label className="inline-flex items-center gap-1.5 text-al-meta text-muted-foreground">
                   Rows per page
-                  <select
-                    value={pageSize}
-                    onChange={(e) => { setPageSize(Number(e.target.value)); setPage(0); }}
-                    className="h-11 px-2 rounded-lg border border-border bg-card text-al-meta font-medium"
-                  >
-                    {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
-                  </select>
+                  <FilterSelect label="Rows per page" className="min-w-[72px]" value={String(pageSize)} onChange={(v) => { setPageSize(Number(v)); setPage(0); }}
+                    options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))} />
                 </label>
               </div>
             </div>
           </>
         )}
       </div>
+      </DockedLayout>
 
-      {menu && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setMenu(null)} aria-hidden />
-          <div role="menu" style={{ top: menu.y, left: Math.max(8, menu.x - 208) }}
-            className="fixed z-40 w-52 rounded-xl border border-border bg-card shadow-lg p-1">
-            {([
-              ["Open description record", () => navigate(`/description-intelligence/${menu.vehicleId}`)],
-              ["Open studio", () => navigate(`/description-studio?vehicle=${menu.vehicleId}`)],
-              ["Open vehicle file", () => navigate(`/vehicle-file/${menu.vehicleId}`)],
-              ["Copy VIN", () => {
-                if (!menu.vin) { toast.error("This vehicle has no VIN on file"); return; }
-                navigator.clipboard.writeText(menu.vin)
-                  .then(() => toast.success("VIN copied"), () => toast.error("Clipboard unavailable"));
-              }],
-            ] as [string, () => void][]).map(([label, fn]) => (
-              <button
-                key={label} type="button" role="menuitem"
-                onClick={() => { fn(); setMenu(null); }}
-                className="w-full text-left min-h-[44px] px-3 rounded-lg text-al-body font-medium text-foreground hover:bg-muted/60"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
 
-      <p className="text-al-meta text-muted-foreground mt-3 inline-flex items-center gap-1.5">
-        <Clock className="w-3.5 h-3.5" />
-        Descriptions generate automatically at ingest. Every count above is vehicles, not validation events.
+      <p className="text-[12px] leading-[18px] text-adm-muted">
+        Descriptions generate automatically at ingest. Counts are vehicles, not validation events.
+        {summary && summary.missing > 0 ? ` ${summary.missing} active vehicle${summary.missing === 1 ? "" : "s"} never started a description.` : ""}
+        {perms.canGenerate && (<> <button type="button" onClick={runReconcile} disabled={syncing} className="font-semibold text-adm-primary hover:underline disabled:opacity-50">{syncing ? "Reconciling" : "Review reconciliation"}</button></>)}
+        {perms.canConfigure && (<> <button type="button" onClick={() => navigate("/admin?tab=merchandising-seo")} className="font-semibold text-adm-primary hover:underline">Automation settings</button></>)}
+        {perms.canConfigure && (<> <button type="button" onClick={() => navigate("/admin/publishing/description-engine")} className="font-semibold text-adm-primary hover:underline">Description Engine</button></>)}
       </p>
-    </div>
+    </PageBody>
   );
 }

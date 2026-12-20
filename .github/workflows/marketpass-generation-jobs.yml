@@ -1,0 +1,50 @@
+name: MarketPASS generation jobs (disabled) certification
+# Scratch PostgreSQL only. The generation provider is mocked in every case; no
+# network call, credential, hosted database, deployment or spend.
+on:
+  push:
+    branches:
+      - chatgpt/marketpass-final-consolidated-20261214
+      - chatgpt/marketpass-generation-admin-integrated-20261215
+      - chatgpt/marketpass-admin-consolidation-20261215
+      - chatgpt/marketpass-admin-artwork-readiness-20261215
+      - claude/marketpass-consolidated-completion-1797293570
+      - claude/marketpass-generation-jobs-disabled
+      - claude/marketpass-backend-repair-20261214
+permissions:
+  contents: read
+jobs:
+  generation-jobs:
+    name: Generation queue on PostgreSQL ${{ matrix.postgres }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [16, 17]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Image decoder dependency (sharp, Apache-2.0)
+        run: npm install --prefix /tmp/alx-sharp --no-save --no-audit --no-fund sharp@0.35.6
+      - name: Queue, idempotency, retry, recovery, spend limits, owner authorization and audit
+        shell: bash
+        run: bash scripts/test-marketpass-generation-jobs.sh ${{ matrix.postgres }} | tee /tmp/gen.out && ! grep -q "ERROR\|FAILED" /tmp/gen.out

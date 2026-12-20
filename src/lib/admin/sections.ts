@@ -45,6 +45,10 @@ export interface AdminSection {
   id: AdminSectionId;
   label: string;
   description: string;
+  /** Page title when the approved mock does not title the page "Administration". */
+  heading?: string;
+  /** Second heading the mock draws between the section row and the child tabs. */
+  subheading?: string;
   /** Header lines the approved mock draws above the section row; the h1 is always shown. */
   intro?: { breadcrumb?: boolean; description?: boolean };
   tabs: AdminChildTab[];
@@ -61,6 +65,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   {
     id: "brand",
     label: "Dealership & Brand",
+    heading: "Dealership & Brand",
     description: "Dealer identity and public brand configuration.",
     tabs: [
       { id: "identity", label: "Identity", aliases: ["branding"], legacyTab: "branding" },
@@ -75,6 +80,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   {
     id: "people",
     label: "People & Access",
+    heading: "People & Access",
     description: "Team membership, roles, scope and readiness.",
     tabs: [
       { id: "team", label: "Team", aliases: ["team"], legacyTab: "team" },
@@ -102,8 +108,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     label: "Customer Experience",
     description: "Routing, fallback, response and customer contact policy.",
     tabs: [
-      { id: "passport-modules", label: "Passport modules", aliases: ["passport-ctas"], legacyTab: "passport-ctas" },
       { id: "routing", label: "Contact & Routing", aliases: ["passport-routing"], legacyTab: "passport-routing" },
+      { id: "passport-modules", label: "Passport modules", aliases: ["passport-ctas"], legacyTab: "passport-ctas" },
       { id: "calls-to-action", label: "Calls to action", capabilities: ["can_manage_settings"] },
       { id: "customer-previews", label: "Customer previews", capabilities: ["can_manage_settings", "can_manage_deals"] },
     ],
@@ -111,6 +117,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   {
     id: "publishing",
     label: "Publishing",
+    heading: "Publishing policy",
     description: "Effective listing, document and signing policies.",
     intro: { breadcrumb: true, description: true },
     tabs: [
@@ -123,10 +130,13 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   {
     id: "documents",
     label: "Documents & Service",
+    heading: "Documents & Service",
     description: "Document, service, approval and version policy.",
     intro: { breadcrumb: true },
     tabs: [
       { id: "templates", label: "Templates", aliases: ["labels"], legacyTab: "labels" },
+      { id: "marketpass-image-studio", label: "MarketPASS Image Studio", capabilities: ["can_manage_settings"], unpictured: true },
+      { id: "marketpass-branding", label: "MarketPASS Branding", capabilities: ["can_manage_settings"], unpictured: true },
       { id: "approval-rules", label: "Approval rules", aliases: ["document-rules"], legacyTab: "document-rules" },
       { id: "print-calibration", label: "Print & Calibration", aliases: ["print-settings"], legacyTab: "print-settings" },
       { id: "service-policy", label: "Service policy", aliases: ["getready"], legacyTab: "getready" },
@@ -135,12 +145,13 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   {
     id: "integrations",
     label: "Integrations",
+    subheading: "Integrations & Data",
     description: "System, provider, feed and job health center.",
     tabs: [
       { id: "inventory-feed", label: "Inventory feed", aliases: ["inventory"], capabilities: ["can_manage_settings"] },
       { id: "providers", label: "Providers", capabilities: ["can_manage_settings"] },
       { id: "data-quality", label: "Data quality", capabilities: ["can_manage_settings", "can_view_compliance"] },
-      { id: "jobs", label: "Jobs & Pipelines", capabilities: ["can_manage_settings"] },
+      { id: "jobs", label: "Jobs & Pipelines", capabilities: ["can_manage_settings"], unpictured: true },
       { id: "activity", label: "Activity", aliases: ["audit"], legacyTab: "audit" },
       { id: "vehicle-files", label: "Vehicle files", aliases: ["files"], legacyTab: "files", unpictured: true },
       { id: "plan-features", label: "Plan & features", aliases: ["features"], legacyTab: "features", unpictured: true },
@@ -155,14 +166,36 @@ export const LEGACY_TAB_REDIRECTS: Readonly<Record<string, string>> = {
   funnel: "/dashboard/reports?tab=signings",
   leads: "/leads",
   queue: "/queue",
+  // Installer invoices are Get Ready operational work, not subscription
+  // billing (Admin V3 handoff). /invoices keeps its own capability gate.
+  invoices: "/invoices",
 };
 
 export const ADMIN_CHILD_ROUTES = {
   memberRole: (memberId: string) => `/admin/people/${encodeURIComponent(memberId)}`,
   feeReview: "/admin/pricing/fee-review",
+  pricingIntegrity: "/admin/pricing/integrity",
+  vehicleFiles: "/admin/integrations/vehicle-files",
+  jobs: "/admin/integrations/jobs",
+  accessActivity: "/admin/access/activity",
+  permissionVerification: "/admin/access/permission-verification",
+  contactRouting: "/admin/customer-experience/contact-routing",
+  legacyAssignments: "/admin/brand/legacy-store-assignments",
+  connections: "/admin/integrations/connections",
+  workerSetup: "/admin/integrations/worker-setup",
   productApplicability: (productId: string) => `/admin/products/${encodeURIComponent(productId)}/applicability`,
   escalation: "/admin/customer-experience/escalation",
+  customerPreview: "/admin/customer-experience/preview",
+  printCalibration: "/admin/documents/print-calibration",
+  serviceCatalog: "/admin/documents/service-catalog",
+  paymentEstimator: "/admin/brand/payment-estimator",
+  paymentAssumptions: "/admin/brand/payment-assumptions",
+  storeIdentity: "/admin/brand/store-identity",
+  descriptionEngine: "/admin/publishing/description-engine",
+  storeInventory: "/admin/integrations/store-inventory",
   syncRun: (runId: string) => `/admin/integrations/runs/${encodeURIComponent(runId)}`,
+  providerDetail: (providerId: string) => `/admin/integrations/providers/${encodeURIComponent(providerId)}`,
+  jobDetail: (jobId: string) => `/admin/integrations/jobs/${encodeURIComponent(jobId)}`,
 } as const;
 
 export const adminTabHref = (tabId: string, panel?: string | null): string =>

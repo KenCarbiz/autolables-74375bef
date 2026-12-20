@@ -1,7 +1,11 @@
+import { verifiedInServiceDate } from "@/lib/warranty/inServiceEvidence";
+import { storedEpaConflict, listingPowertrain, driveOf, litersOf } from "../../supabase/functions/_shared/epaMatch";
+import { readEpa, type EpaView } from "../../supabase/functions/_shared/epaSnapshot";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
 import { deriveRecallView, type RecallView } from "@/lib/vehicleTruth/recallView";
-import { resolveDisplayPrice, getPriceDisplayMode, buildDiscountBreakdown, type PriceDisplayMode, type DiscountBreakdown } from "@/lib/priceModel";
-import { DEFAULT_APR_PERCENT, getPaymentDisplay, buildPaymentAssumptions } from "@/lib/affordability";
+import { buildDiscountBreakdown, type PriceDisplayMode, type DiscountBreakdown } from "@/lib/priceModel";
+import { resolvePassportSellingPrice } from "@/lib/passport/sellingPrice";
+import { estimateAssumptionLine, listingModelYear, normalizeEstimatorConfig, resolveEstimate, type EstimateResult, type EstimatorConfig } from "@/lib/payment/estimator";
 import type { OemFactoryWarranty } from "@/lib/oemWarranty";
 import { legacyMarketView, type LegacyListingFields } from "@/lib/market/surfaceCompat";
 
@@ -188,8 +192,16 @@ export interface PassportData {
   // The term the dealer's own VDP uses next to its price (e.g. "Sale Price"),
   // captured by the advertised-price crawl. Powers the "Match my website" label.
   websitePriceTerm: string | null;
+  // Estimated monthly payment from this rooftop's configured estimator rule,
+  // at full precision (round only for display). Null when the estimator is off,
+  // unconfigured, or the vehicle has no matching rule, year or price.
   estMonthly: number | null;
   paymentAssumptions: string;
+  // The rooftop's published estimator (null when off or not configured) and the
+  // inputs the shared resolver needs, so every surface recomputes identically.
+  paymentEstimator: EstimatorConfig | null;
+  paymentEstimate: EstimateResult;
+  modelYear: number | null;
   saveVsMsrp: number | null;
   // Used cars are almost always below their original sticker — that's
   // depreciation, not a discount, so it must never render as "You save".
@@ -216,7 +228,7 @@ export interface PassportData {
   // public-listing-view from the dealer's prep/detail/install/inspection
   // sign-offs). Null until the dealership records reconditioning work.
   recon: {
-    inspection: { type: string | null; passed: boolean; date: string | null } | null;
+    inspection: { type: string | null; passed: boolean | null; date: string | null } | null;
     detailed: boolean;
     detailDate: string | null;
     workItems: string[];
@@ -254,6 +266,10 @@ export interface PassportData {
     soldCount: number | null; soldPriceMedian: number | null; soldDomMedian: number | null; soldMilesMedian: number | null;
     soldScope: string | null; soldState: string | null; soldCheckedAt: string | null;
     soldDisplayable: boolean;
+    // Comparable cohort record written by the enrich pass; null when the
+    // stored comps predate price-independent selection.
+    cohort: CompCohort | null;
+    analyzedCount: number | null;
   };
   comparables: { vin?: string | null; ymm?: string | null; trim?: string | null; miles?: number | null; price?: number | null; dist?: number | null; dealer?: string | null; dom?: number | null; image?: string | null }[];
   blackbook: { tradeinClean: number | null; retailClean: number | null; wholesaleClean: number | null; available: boolean } | null;
@@ -317,7 +333,9 @@ export interface PassportData {
   keySpecs: [string, string][];
   // Official EPA fuel economy (fueleconomy.gov) when the epa-fuel-economy
   // function has matched this listing. Public-domain federal data.
-  epa: { city: number | null; highway: number | null; combined: number | null; annualFuelCost: number | null; ghgScore: number | null; rangeMiles: number | null; fuelType: string | null } | null;
+  // Every figure, including the five-year comparison and its retrieval date,
+  // comes from one stored snapshot via readEpa (shared with the sticker).
+  epa: { city: number | null; highway: number | null; combined: number | null; annualFuelCost: number | null; ghgScore: number | null; rangeMiles: number | null; fuelType: string | null; fiveYear?: EpaView["fiveYear"]; retrievedAt?: string | null; annualFuelCostFuel?: string | null } | null;
   overview: string;
   whyBuy: string[];
   // Reviews
@@ -443,6 +461,72 @@ export const computePriceHistory = (listing: VehicleListing): { valueHistory: Pr
   return { valueHistory, priceChange7d, priceChangeTotal, priceChangeLatest };
 };
 
+export interface CompCohort {
+  selection: string;
+  total_matches: number | null;
+  returned_count: number;
+  analyzed_count: number;
+  sampled: boolean;
+  sort_basis: string;
+  radius_miles: number | null;
+  year: string | null;
+  trim: string | null;
+  miles_band: { percent: number | null; range: string } | null;
+  excluded: { subject_vin: number; dealer_own_listings: number; unpriced: number; trim_or_drivetrain_mismatch?: number; outliers: number };
+  outlier_rule: string;
+  median_method: string;
+}
+
+const readCohort = (v: unknown): CompCohort | null => {
+  if (!v || typeof v !== "object") return null;
+  const c = v as Record<string, unknown>;
+  if (c.selection !== "price_independent_cohort" || typeof c.analyzed_count !== "number") return null;
+  return c as unknown as CompCohort;
+};
+
+/**
+ * The customer-readable account of which listings were compared: cohort,
+ * geography, trim, mileage, exclusions and sample size. Every line comes from
+ * the stored cohort record, so a payload without one explains nothing rather
+ * than assuming the comparison was tight.
+ */
+export const cohortExplanation = (c: CompCohort): string[] => {
+  const out: string[] = [];
+  const total = c.total_matches;
+  out.push(total != null && total > c.analyzed_count
+    ? `${c.analyzed_count.toLocaleString()} listings analyzed out of ${total.toLocaleString()} matching listings${c.sampled ? " (a nearest-first sample)" : ""}`
+    : `${c.analyzed_count.toLocaleString()} listings analyzed`);
+  const crit: string[] = [];
+  if (c.year) crit.push(`model year ${c.year}`);
+  crit.push(c.trim ? `trim ${c.trim}` : "all trims");
+  if (c.miles_band) crit.push(`mileage within the ${c.miles_band.range.replace("-", " to ")} mile band`);
+  out.push(`Selected by ${crit.join(", ")}${c.radius_miles != null ? `, within ${c.radius_miles} miles` : ", no distance limit"}; chosen without reference to this vehicle's price`);
+  const ex: string[] = [];
+  if (c.excluded.subject_vin > 0) ex.push("this vehicle");
+  if (c.excluded.dealer_own_listings > 0) ex.push(`${c.excluded.dealer_own_listings} of this dealer's own listings`);
+  if (c.excluded.unpriced > 0) ex.push(`${c.excluded.unpriced} without a price`);
+  if ((c.excluded.trim_or_drivetrain_mismatch ?? 0) > 0) ex.push(`${c.excluded.trim_or_drivetrain_mismatch} with a different trim or drivetrain`);
+  if (c.excluded.outliers > 0) ex.push(`${c.excluded.outliers} statistical outliers`);
+  if (ex.length) out.push(`Excluded: ${ex.join(", ")}`);
+  return out;
+};
+
+/**
+ * Total search matches and records actually analyzed are different numbers.
+ * `analyzed` is true only when the stored cohort says how many records the
+ * statistics were built on; otherwise only the provider's match count is
+ * known and it is shown as matches, never as "analyzed".
+ */
+export const compSampleView = (m: PassportData["marketMeta"]): { analyzed: boolean; n: number | null; total: number | null; caption: string } => {
+  const where = m.radius != null ? `within ${m.radius} mi` : "nearby";
+  if (m.analyzedCount != null) {
+    const total = m.cohort?.total_matches ?? m.similarCount;
+    return { analyzed: true, n: m.analyzedCount, total, caption: total != null && total > m.analyzedCount ? `of ${total.toLocaleString()} matches, ${where}` : where };
+  }
+  if (m.similarCount != null) return { analyzed: false, n: m.similarCount, total: m.similarCount, caption: `${where}; not all analyzed` };
+  return { analyzed: false, n: null, total: null, caption: where };
+};
+
 export const derivePassport = (listing: VehicleListing): PassportData => {
   const dealer = (listing.dealer_snapshot || {}) as Record<string, unknown>;
   const mc = (listing.mc_attributes || {}) as Record<string, unknown>;
@@ -479,8 +563,10 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
     likeCount: n(mm.like_count), likeMedian: n(mm.like_median),
     soldCount, soldPriceMedian: n(ss.price_median), soldDomMedian: n(ss.dom_median), soldMilesMedian: n(ss.miles_median),
     soldScope, soldState: (ss.state as string) || null, soldCheckedAt,
-    // Make-level scope is too loose for a customer claim, and stale sold data
-    // must age out rather than keep asserting "last 90 days".
+    cohort: readCohort(mm.cohort),
+    analyzedCount: readCohort(mm.cohort)?.analyzed_count ?? null,
+    // Make-level scope is too loose for a customer claim, and stale exit data
+    // must age out; the provider reports no window, so none is claimed.
     soldDisplayable: soldScope != null && soldScope !== "make_state" && soldCount != null && soldCount >= 5
       && soldCheckedAt != null && Date.now() - new Date(soldCheckedAt).getTime() <= 45 * 86400000,
   };
@@ -501,7 +587,7 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
     available: true,
     entries: (Array.isArray(histRaw.entries) ? histRaw.entries : []) as HistEntries,
     owners: n(histRaw.owners),
-    inServiceDate: (histRaw.inServiceDate as string) || null,
+    inServiceDate: null,
     firstSeen: (histRaw.firstSeen as string) || null,
   } : null;
 
@@ -513,18 +599,20 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
   const lp = listing as unknown as {
     advertised_price_before_doc?: number | null; doc_fee?: number | null; website_sale_price?: number | null; price_display_mode?: unknown; advertised_excludes_doc_fee?: boolean | null; price_label?: string | null; website_price_term?: string | null; dealer_discount?: number | null; retail_cash?: number | null; payment_display?: unknown;
   };
-  const priceMode: PriceDisplayMode = getPriceDisplayMode({ price_display_mode: lp.price_display_mode });
-  const advBeforeDoc = lp.advertised_price_before_doc ?? listing.price ?? null;
-  const docFee = lp.doc_fee ?? null;
-  const websiteSalePrice = lp.website_sale_price ?? (advBeforeDoc != null ? advBeforeDoc + (docFee ?? 0) : null);
   // advertised_excludes_doc_fee: default false — every current tenant's advertised
   // `price` already includes the doc fee, so website_sale_price mode shows `price`
-  // and never double-adds the fee (see resolveDisplayPrice).
-  const price = resolveDisplayPrice(
-    { advertised_price_before_doc: advBeforeDoc, doc_fee: docFee, website_sale_price: websiteSalePrice, price: listing.price, advertised_excludes_doc_fee: lp.advertised_excludes_doc_fee ?? null },
-    priceMode,
+  // and never double-adds the fee (see resolveDisplayPrice). The resolution is
+  // shared with the payment estimator's admin preview (resolvePassportSellingPrice).
+  const selling = resolvePassportSellingPrice(
+    { price: listing.price, advertised_price_before_doc: lp.advertised_price_before_doc, doc_fee: lp.doc_fee, website_sale_price: lp.website_sale_price },
+    { price_display_mode: lp.price_display_mode, advertised_excludes_doc_fee: lp.advertised_excludes_doc_fee ?? null },
   );
-  const priceIncludesDoc = priceMode === "website_sale_price";
+  const priceMode: PriceDisplayMode = selling.mode;
+  const advBeforeDoc = selling.advertisedBeforeDoc;
+  const docFee = selling.docFee;
+  const websiteSalePrice = selling.websiteSalePrice;
+  const price = selling.price;
+  const priceIncludesDoc = selling.includesDocFee;
   const isNew = String((listing as { condition?: string }).condition || "").toLowerCase() === "new";
   const msrp = (mc.msrp as number) ?? null;
   // The savings ladder that mirrors the dealer's own VDP. Only meaningful when a
@@ -580,20 +668,19 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
   // original sticker is depreciation, exposed separately as belowOriginalMsrp.
   const saveVsMsrp = isNew && msrp != null && price != null && msrp > price ? msrp - price : null;
   const belowOriginalMsrp = !isNew && msrp != null && price != null && msrp > price ? msrp - price : null;
-  // Dealer-controlled payment display: `payment` off hides the whole estimate;
-  // the term / down / APR chips toggle independently. Attached by
-  // public-listing-view from dealer_profiles.settings.passport_payment_display.
-  const paymentDisplay = getPaymentDisplay({ passport_payment_display: lp.payment_display });
-  const PAYMENT_TERM = 72, PAYMENT_DOWN_PCT = 10;
-  const estMonthly = (() => {
-    if (price == null || !paymentDisplay.payment) return null;
-    const r = DEFAULT_APR_PERCENT / 100 / 12, n = PAYMENT_TERM, principal = price * (1 - PAYMENT_DOWN_PCT / 100);
-    const m = Math.round((principal * r) / (1 - Math.pow(1 + r, -n)));
-    return isFinite(m) ? m : null;
-  })();
-  const paymentAssumptions = buildPaymentAssumptions(paymentDisplay, {
-    termMonths: PAYMENT_TERM, downPercent: PAYMENT_DOWN_PCT, aprPercent: DEFAULT_APR_PERCENT,
-  });
+  // Payment estimate: this rooftop's own published rule for the vehicle's
+  // explicit model year, through the one shared resolver. Attached by
+  // public-listing-view as payment_estimator. No config, an off config or no
+  // matching rule means no number. The assumptions always travel with the
+  // number; the legacy passport_payment_display toggles no longer hide them.
+  const rawEstimator = (lp as { payment_estimator?: unknown }).payment_estimator;
+  const paymentEstimator = rawEstimator && typeof rawEstimator === "object" && (rawEstimator as { enabled?: unknown }).enabled === true
+    ? normalizeEstimatorConfig(rawEstimator)
+    : null;
+  const modelYear = listingModelYear(listing as unknown as { year?: unknown; model_year?: unknown; ymm?: string | null });
+  const paymentEstimate = resolveEstimate(paymentEstimator, { modelYear, sellingPrice: price });
+  const estMonthly = paymentEstimate.status === "available" ? paymentEstimate.monthlyPayment : null;
+  const paymentAssumptions = paymentEstimate.status === "available" ? estimateAssumptionLine(paymentEstimate) : "";
 
   // A brand-new car has had no prior owners. For everything else, only trust a
   // real owner signal (MarketCheck owner_count or a CARFAX one-owner flag) —
@@ -641,7 +728,13 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
     ((listing.photos?.length ?? 0) > 0 || listing.hero_image_url ? 1 : 0);
   const dealerVerified = verificationChecks >= 2;
 
-  const warranty = listing.warranty_info || {};
+  // A used in-service date that only repeats a listing-history date (first
+  // advertised, first seen) is dropped: it cannot start a warranty countdown.
+  const warranty: NonNullable<VehicleListing["warranty_info"]> = (() => {
+    const w = listing.warranty_info || {};
+    if (isNew || !w.in_service_date || verifiedInServiceDate(w.in_service_date, histRaw)) return w;
+    return { ...w, in_service_date: undefined };
+  })();
   const warrantyStr = (() => {
     const yrs = warranty.factory_months ? Math.round(warranty.factory_months / 12) : null;
     const mi = warranty.factory_miles ? `${(warranty.factory_miles / 1000).toFixed(0)},000 mi` : null;
@@ -707,7 +800,10 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
 
   const verifiedBy = [
     { label: "Vehicle History", on: typeof mc.carfax_clean_title === "boolean" || ownerCount != null },
-    { label: "Live Market Data", on: marketAvg != null || Object.keys(mc).length > 0 },
+    // A market source counts only when it returned a value. Any stored provider
+    // attribute (even a bookkeeping field such as specs_attempted_at) used to
+    // count, which listed "Live Market Data" for a car with no market result.
+    { label: "Live Market Data", on: marketAvg != null },
     { label: "NHTSA", on: hasRecallCheck },
   ].filter((x) => x.on).map((x) => x.label);
 
@@ -748,15 +844,27 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
   ];
 
   // Structured key specs (goal's "Key Specifications" card) — real values only.
-  const epaRaw = (listing as unknown as { epa_economy?: Record<string, unknown> | null }).epa_economy || null;
-  const epa = epaRaw && (epaRaw.combined != null || epaRaw.city != null) ? {
-    city: (epaRaw.city as number) ?? null,
-    highway: (epaRaw.highway as number) ?? null,
-    combined: (epaRaw.combined as number) ?? null,
-    annualFuelCost: (epaRaw.annualFuelCost as number) ?? null,
-    ghgScore: (epaRaw.ghgScore as number) ?? null,
-    rangeMiles: (epaRaw.rangeMiles as number) ?? null,
-    fuelType: (epaRaw.fuelType as string) ?? null,
+  const epaStored = (listing as unknown as { epa_economy?: Record<string, unknown> | null }).epa_economy || null;
+  const epaModel = String(listing.ymm ?? "").trim().split(/\s+/).slice(2).join(" ");
+  // A record that contradicts this car's own decode belongs to another vehicle.
+  const epaRaw = epaStored && storedEpaConflict(epaStored, {
+    powertrain: listingPowertrain({ powertrainType: mc.powertrain_type, fuelType: mc.fuel_type, trim: listing.trim, model: epaModel }),
+    drive: driveOf(ks.drivetrain),
+    liters: litersOf(ks.engine),
+    text: `${epaModel} ${listing.trim ?? ""}`,
+  }) === null ? epaStored : null;
+  const epaView = epaRaw ? readEpa(epaRaw, { vin: listing.vin, year: listingModelYear(listing) }) : null;
+  const epa = epaView && (epaView.combined != null || epaView.city != null) ? {
+    city: epaView.city,
+    highway: epaView.highway,
+    combined: epaView.combined,
+    annualFuelCost: epaView.annualFuelCost,
+    ghgScore: epaView.ghgScore,
+    rangeMiles: epaView.rangeMiles,
+    fuelType: epaView.fuelType,
+    fiveYear: epaView.fiveYear,
+    retrievedAt: epaView.retrievedAt,
+    annualFuelCostFuel: epaView.annualFuelCostFuel,
   } : null;
 
   const keySpecs = ([
@@ -778,9 +886,8 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
   if (saveVsMsrp) whyBuy.push(`Priced ${fmt$(saveVsMsrp)} below MSRP`);
   else if (belowOriginalMsrp) whyBuy.push(`Priced ${fmt$(belowOriginalMsrp)} below original MSRP`);
   if (belowMarket && belowMarket > 0) whyBuy.push(`${fmt$(belowMarket)} below market average`);
-  if (warrantyStr && !warrantyExpired) whyBuy.push("Factory warranty remaining");
+  if (warrantyStr && !warrantyExpired) whyBuy.push(isNew || warranty.in_service_date ? "Factory warranty remaining" : "Factory warranty terms on record");
   if (recall.vin.clearClaimAllowed) whyBuy.push("No open recalls");
-  if (dealerVerified) whyBuy.push("Dealer-verified listing");
   if (ownerCount === 1) whyBuy.push("One owner — personal use");
   if (listing.mileage != null && listing.mileage < 30000) whyBuy.push(`Low mileage — ${listing.mileage.toLocaleString()} mi`);
   if (listing.trim && /luxe|autograph|limited|platinum|premium|touring|sport|signature|reserve|titanium|sensory|denali/i.test(listing.trim)) whyBuy.push(`Premium trim — ${listing.trim}`);
@@ -826,7 +933,7 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
   };
 
   return {
-    price, msrp, priceLabel, websitePriceTerm, estMonthly, paymentAssumptions, saveVsMsrp, belowOriginalMsrp,
+    price, msrp, priceLabel, websitePriceTerm, estMonthly, paymentAssumptions, paymentEstimator, paymentEstimate, modelYear, saveVsMsrp, belowOriginalMsrp,
     docFee, websiteSalePrice, priceMode, priceIncludesDoc, priceBreakdown,
     dealerDiscount: lp.dealer_discount ?? null, retailCash: lp.retail_cash ?? null,
     recon: (listing as unknown as { recon?: PassportData["recon"] }).recon ?? null,
@@ -962,7 +1069,7 @@ export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleR
     // (floor 55) — continuous, so a $200 move can never flip a whole band.
     priceScore = clampScore(55, 98, 80 - pct * 2);
     if (soldAnchor != null) {
-      priceEvidence.push(`Median of ${m.soldCount!.toLocaleString()} recently sold in ${m.soldState ?? "your state"}, 90 days`);
+      priceEvidence.push(`Median last advertised price of ${m.soldCount!.toLocaleString()} listings that left the market in ${m.soldState ?? "your state"}`);
     } else if (likeAnchor != null || statsAnchor != null || (!d.marketBasisWeak && d.marketAvg != null)) {
       priceEvidence.push(likeAnchor != null && m.likeCount != null
         ? `Checked against ${m.likeCount.toLocaleString()} closely matched listings${m.radius != null ? ` within ${m.radius} miles` : ""}`
@@ -991,7 +1098,7 @@ export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleR
   const demandInputs: { score: number; line: string }[] = [];
   if (m.soldDisplayable && m.soldDomMedian != null && m.soldDomMedian >= 1) {
     const sd = Math.round(m.soldDomMedian);
-    demandInputs.push({ score: sd <= 30 ? 90 : sd <= 45 ? 80 : sd <= 60 ? 68 : 55, line: `Similar vehicles typically sell in ~${sd} days here` });
+    demandInputs.push({ score: sd <= 30 ? 90 : sd <= 45 ? 80 : sd <= 60 ? 68 : 55, line: `Similar listings were typically listed ~${sd} days before leaving the market here` });
   }
   // avg_dom is the mean age of ACTIVE listings — a right-skewed figure that a
   // handful of stale listings can drag to 150+ days. Anchoring "vs a 154-day
@@ -1002,7 +1109,7 @@ export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleR
     const credibleAvg = m.avgDom <= CREDIBLE_AVG_DOM_MAX ? m.avgDom : null;
     if (credibleAvg != null) {
       const r = d.dom / credibleAvg;
-      demandInputs.push({ score: r <= 0.5 ? 90 : r <= 1 ? 78 : r <= 1.5 ? 60 : 48, line: `${d.dom} days listed vs a ${credibleAvg}-day market average` });
+      demandInputs.push({ score: r <= 0.5 ? 90 : r <= 1 ? 78 : r <= 1.5 ? 60 : 48, line: `${d.dom} days listed vs a ${credibleAvg}-day average for comparable listings` });
     } else if (d.dom <= 30) {
       demandInputs.push({ score: d.dom <= 14 ? 82 : 70, line: `Listed ${d.dom} days — fresh to market` });
     }
@@ -1010,9 +1117,8 @@ export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleR
   if (m.daysSupply != null) {
     demandInputs.push({ score: m.daysSupply < 30 ? 88 : m.daysSupply < 60 ? 72 : 55, line: `${Math.round(m.daysSupply)}-day local supply of similar vehicles` });
   }
-  if (d.viewCount != null && d.viewCount >= 5) {
-    demandInputs.push({ score: clampScore(40, 95, 40 + d.viewCount), line: `${d.viewCount.toLocaleString()} shoppers have viewed this vehicle` });
-  }
+  // Passport page views are traffic to this page, not market demand; they are
+  // intentionally not an input here.
   const demandScore = demandInputs.length
     ? clampScore(5, 95, demandInputs.reduce((a, b) => a + b.score, 0) / demandInputs.length)
     : null;
@@ -1095,7 +1201,15 @@ export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleR
   // demand and equipment alone would be a rating without a spine.
   const measured = factors.filter((f) => f.score != null);
   const anchored = measured.some((f) => f.key === "price" || f.key === "history");
-  const overall = measured.length >= 2 && anchored
+  // A blended rating must never present a vehicle with adverse history as a
+  // strong overall result: price, demand and equipment would outweigh a
+  // branded title, a reported accident or an open recall. Those vehicles get
+  // no overall rating; the History & Title factor still shows its deductions.
+  const adverseHistory = d.titleStatus === "branded"
+    || (d.accidentCount ?? 0) > 0
+    || (d.openRecalls ?? 0) > 0
+    || d.recall.riskSignalled;
+  const overall = measured.length >= 2 && anchored && !adverseHistory
     ? Math.min(97, Math.round(
         measured.reduce((s, f) => s + (f.score as number) * f.weight, 0) /
         measured.reduce((s, f) => s + f.weight, 0),
@@ -1141,23 +1255,23 @@ export const deriveSoldClaims = (d: PassportData, mileage: number | null, condit
   // Inferred-sold vocabulary (change order §5): a listing that left the market
   // is an inferred sale and its figure is the last ADVERTISED price, never a
   // transaction price. soldLanguage.test.ts scans this file for the wording.
-  const velocity = `${m.soldCount.toLocaleString()} ${noun} inferred sold in ${m.soldState} in the last 90 days`;
+  const velocity = `${m.soldCount.toLocaleString()} ${noun} left the market in ${m.soldState} (listing records, not confirmed sales)`;
   const aboveMarket = d.marketAvg != null && d.price != null && d.price > d.marketAvg;
   const soldPrice = m.soldCount >= 10 && m.soldScope === "model_year_state" && m.soldPriceMedian != null
     && d.price != null && d.price <= m.soldPriceMedian * 0.97
     && (mileage == null || m.soldMilesMedian == null || mileage <= m.soldMilesMedian * 1.25)
     && !aboveMarket
     ? {
-        headline: `Priced ${fmt$(m.soldPriceMedian - d.price)} below the typical last advertised price before sale`,
-        sub: `Median last advertised price of ${m.soldCount.toLocaleString()} inferred sold listings in ${m.soldState}, last 90 days`,
+        headline: `Priced ${fmt$(m.soldPriceMedian - d.price)} below the typical last advertised price of similar listings that left the market`,
+        sub: `Median last advertised price of ${m.soldCount.toLocaleString()} listings that left the market in ${m.soldState}; advertised prices, not transaction prices`,
         amount: m.soldPriceMedian - d.price,
       }
     : null;
   const sellTime = m.soldDomMedian != null && m.soldDomMedian >= 1 && m.soldDomMedian <= 60
-    ? `Similar vehicles typically leave the market within ~${Math.round(m.soldDomMedian)} days here`
+    ? `Similar listings typically left the market after ~${Math.round(m.soldDomMedian)} days listed here`
     : null;
   const milesAdv = mileage != null && m.soldMilesMedian != null && m.soldMilesMedian >= mileage * 1.15
-    ? `${mileage.toLocaleString()} miles — under the ${Math.round(m.soldMilesMedian).toLocaleString()}-mile median of recently inferred sold listings`
+    ? `${mileage.toLocaleString()} miles — under the ${Math.round(m.soldMilesMedian).toLocaleString()}-mile median of similar listings that left the market`
     : null;
   return { velocity, soldPrice, sellTime, milesAdv };
 };

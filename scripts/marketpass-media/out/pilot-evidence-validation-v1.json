@@ -1,0 +1,131 @@
+{
+ "document_recheck": {
+  "qx60": {
+   "bytes_match_intake": true,
+   "digest_matches_intake": true,
+   "fresh_parse": "not possible: image-only DBS print; the transcription is re-read structurally offline"
+  },
+  "tucson": {
+   "bytes_match_intake": true,
+   "digest_matches_intake": true,
+   "fresh_parse_agrees": {
+    "added_features": true,
+    "base": true,
+    "exterior": true,
+    "freight": true,
+    "interior": true,
+    "model": true,
+    "port_of_entry": true,
+    "total": true,
+    "vin": true
+   },
+   "fresh_parse_problems": []
+  }
+ },
+ "offline": {
+  "checked": "2026-12-16",
+  "external_evidence_still_needed": {
+   "qx60": [
+    "2027 QX60 order guide: meanings of 84217, QBE, G, C03, M92, B10, E09, L11, S55 and the wheel and powertrain codes",
+    "the order guide or an INFINITI price list to settle E09 ($900 printed) against the hosted decode's E10 ($695)",
+    "independent reviewer confirms the transcription against the original PDF"
+   ],
+   "tucson": [
+    "driver door-jamb paint label photo of 5NMJECDE8TH818500 (or the Hyundai build record) for the OEM paint code",
+    "2026 Tucson order guide: TC7AAL9AWDAS, paint, interior, wheel and powertrain codes",
+    "independent reviewer confirms the transcription against the original PDF"
+   ]
+  },
+  "intake_sha256": {
+   "qx60": "d6252e1c99fc858dfceb0d492be3a35a53597be351093f67582d8ee1770aeeec",
+   "tucson": "6ee6aa48aaee3ba5fbf53fa5f79064e4c4dc42e91ed3dd975425a4148c51831e"
+  },
+  "offline_sha256": "3dd1101932b8eb02055be152cbeda794401f2de7ec213e9669ca6b4f475ddacd",
+  "public_sources_searched": {
+   "qx60": [
+    {
+     "finding": "lists premium paints with a footnote, no option codes or prices",
+     "source": "infinitiusa.com 2027 QX60 exterior page"
+    },
+    {
+     "finding": "MSRP $62,540, equal to this sticker's total, consistent with the $900 premium paint line; third-party, not an OEM document",
+     "source": "dealer listing of another 2027 QX60 LUXE AWD Radiant White/Graphite (Cars.com via DealerRater)"
+    }
+   ],
+   "tucson": [
+    {
+     "finding": "name Phantom Black for the 2026 Tucson without an OEM paint code",
+     "source": "hyundaiusa.com and third-party colour guides"
+    },
+    {
+     "finding": "list 9417 and S3 for Phantom Black; retailer numbers and aliases, not OEM codes",
+     "source": "touch-up paint retailers"
+    }
+   ]
+  },
+  "schema": "mp-pilot-evidence-validation-v1",
+  "vehicles": {
+   "qx60": {
+    "price_arithmetic": {
+     "adds_up": true,
+     "computed_total": "62540.0",
+     "printed_total": "62540.0"
+    },
+    "structural_reading": {
+     "model_code": true,
+     "option_tokens": true,
+     "paint_code": true,
+     "parser_problems": [],
+     "premium_paint_option_in_opt": true,
+     "serial_is_vin_tail": true
+    },
+    "third_party": {
+     "agrees": [
+      "year 2027",
+      "model QX60",
+      "grade LUXE",
+      "drivetrain AWD",
+      "paint QBE Radiant White",
+      "interior G Graphite",
+      "B10 splash guards 250",
+      "M92 cargo package 455",
+      "base 59390",
+      "destination 1545"
+     ],
+     "disagrees": [
+      "premium paint: decode E10 at $695; this document prints 900.00 and its OPT string carries E09, not E10",
+      "total: decode $62,335; this document $62,540 (the $205 paint difference)"
+     ],
+     "standing": "the OEM print governs; a third-party decode never sets a code"
+    },
+    "vin": {
+     "check_digit": true,
+     "model_year_code_matches_title": true
+    }
+   },
+   "tucson": {
+    "paint": {
+     "printed_code": null,
+     "printed_name": "PHANTOM BLACK",
+     "standing": "unverified: no OEM document for this VIN prints a paint code",
+     "third_party": {
+      "code": "S3B",
+      "confidence": 0.83,
+      "name": "Phantom Black Pearl",
+      "name_matches_print": false
+     }
+    },
+    "price_arithmetic": {
+     "adds_up": true,
+     "computed_total": "43410.0",
+     "printed_total": "43410.0"
+    },
+    "vin": {
+     "check_digit": true,
+     "model_year_code": true,
+     "model_year_code_matches_title": true
+    }
+   }
+  }
+ }
+}

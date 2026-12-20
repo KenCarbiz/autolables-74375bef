@@ -1,3 +1,4 @@
+import MarketPassIndicators from "@/components/passport/next/MarketPassIndicators";
 import { identityFromListing } from "@/lib/factorySticker/vehicleIdentity";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
@@ -10,7 +11,7 @@ import {
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
 import { usePublicListing } from "@/hooks/usePublicListing";
-import { derivePassport, fmt$, historyReportName, suppressPassportMarketClaim } from "@/lib/passportV2Data";
+import { derivePassport, fmt$, historyReportName, suppressPassportMarketClaim, compSampleView } from "@/lib/passportV2Data";
 import { listingGallery } from "@/lib/photos";
 import { packetVisible } from "@/lib/packetModules";
 import { buildPassportActionPath } from "@/lib/passportReturn";
@@ -20,9 +21,13 @@ import PassportTradeDrawer from "@/components/passport/PassportTradeDrawer";
 import PassportWindowStickerCard from "@/components/passport/PassportWindowStickerCard";
 import { usePublishedWindowSticker } from "@/hooks/usePublishedWindowSticker";
 import VehiclePriceBreakdown from "@/components/passport/VehiclePriceBreakdown";
+import { listingPriceProof, priceProofLine } from "@/lib/passport/priceProofView";
+import { applyPriceProof } from "../../supabase/functions/_shared/priceProof";
 import AutoLabelsVerifiedCard from "@/components/passport/AutoLabelsVerifiedCard";
 import { buildPassportSaleCard } from "@/lib/passport/saleCard";
-import { estimateAffordability } from "@/lib/affordability";
+import { availabilityCopy, readPassportAvailability, PURCHASE_ACTION_KEYS } from "../../supabase/functions/_shared/listingDisposition";
+import { previewEstimatorPayload } from "@/lib/payment/previewExample";
+import { CUSTOMER_UNAVAILABLE_MESSAGE, chargeTreatment, estimateAssumptionLine, formatPayment, resolveEstimate } from "@/lib/payment/estimator";
 import { readPaymentPrefs, clearPaymentPrefs, type PaymentPrefs } from "@/lib/passport/paymentPrefs";
 import { resolveStickyButtons, type StickyBottomButtons } from "@/lib/stickyButtons";
 import { MOCK_LISTING, MOCK_NEW_2026, MOCK_SPARSE, MOCK_NEW_MSRP, MOCK_USED_FEE } from "./VehiclePassportV3";
@@ -45,6 +50,7 @@ import { trackCustomerEngagement } from "@/lib/engagement/customerEngagement";
 import Logo from "@/components/brand/Logo";
 import { presentLegacyPosition } from "@/lib/market/presentation";
 import { publicMarketClaimForListing, MARKET_CLAIM_NO_SUBJECT_PRICE_MESSAGE } from "@/lib/market/publicClaim";
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 
 // One shared sticky offset for the desktop header + action center so they can
 // never disagree (header height 64 + 24 gap).
@@ -99,7 +105,7 @@ function MarketTrendChart({ listing, market, currency }: { listing: MarketSeries
   const ys = (v: number) => pad + (1 - (v - min) / span) * (h - pad * 2);
   const path = (pts: MarketSeriesPoint[]) => pts.map((p, i) => `${xs(i, pts.length).toFixed(1)},${ys(p.value).toFixed(1)}`).join(" ");
   const first = listing[0], last = listing[listing.length - 1];
-  const summary = `This vehicle's listed price moved from ${currency(first.value)} on ${first.at} to ${currency(last.value)} on ${last.at}${market.length >= 2 ? `; the normalized market value is also shown.` : "."}`;
+  const summary = `This vehicle's listed price moved from ${currency(first.value)} on ${first.at} to ${currency(last.value)} on ${last.at}${market.length >= 2 ? `; the estimated market value is also shown.` : "."}`;
   return (
     <div>
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full" style={{ height: 150 }} role="img" aria-label={summary}>
@@ -107,9 +113,9 @@ function MarketTrendChart({ listing, market, currency }: { listing: MarketSeries
         <polyline points={path(listing)} fill="none" stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         {listing.map((p, i) => <circle key={i} cx={xs(i, listing.length)} cy={ys(p.value)} r="3" fill="#2563EB" />)}
       </svg>
-      <div className="mt-1 flex items-center gap-4 text-[11px]" style={{ color: "#64748B" }}>
+      <div className="mt-1 flex items-center gap-4 text-[11px]" style={{ color: SUB }}>
         <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0.5" style={{ background: "#2563EB" }} /> This vehicle&#39;s advertised price</span>
-        {market.length >= 2 && <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0.5" style={{ background: "#94A3B8" }} /> Normalized market value</span>}
+        {market.length >= 2 && <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0.5" style={{ background: "#94A3B8" }} /> Estimated market value</span>}
       </div>
       <p className="sr-only">{summary}</p>
     </div>
@@ -137,8 +143,8 @@ const PassportPanel = lazy(() => import("@/components/passport/PassportPanel"));
 const BLUE = "#2563EB";
 const NAVY = "#0D1B2A";
 const BG = "#F4F6FA";
-const SUB = "#64748B";
-const GREEN = "#16A34A";
+const SUB = "#56657A";
+const GREEN = "#15803D";
 const AMBER = "#F59E0B";
 const BORDER = "#E6EAF0";
 const CARD = "bg-white border border-[#E6EAF0] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
@@ -157,7 +163,7 @@ const V_STATUS_ICON: Record<VerificationStatus, { color: string; bg: string; Ico
   needs_attention: { color: "#DC2626", bg: "#FEF2F2", Icon: CircleAlert },
   needs_confirmation: { color: AMBER, bg: "#FFFBEB", Icon: TriangleAlert },
   pending: { color: SUB, bg: "#F8FAFC", Icon: Clock },
-  unavailable: { color: "#94A3B8", bg: "#F8FAFC", Icon: CircleMinus },
+  unavailable: { color: "#627187", bg: "#F8FAFC", Icon: CircleMinus },
 };
 
 // Loading placeholder (NOT the locked passport design) — mirrors the served
@@ -221,13 +227,31 @@ export default function VehiclePassportGoverned() {
   // the shared review fixture (a real recall cross-source conflict + pending title)
   // so the governed passport's exception states can be reviewed against the report.
   const previewScenario = search.get("scenario");
-  const previewData = (previewScenario === "review" ? MOCK_REVIEW_LISTING
-    : previewScenario === "new2026" ? MOCK_NEW_2026
-    : previewScenario === "sparse" ? MOCK_SPARSE
-    : previewScenario === "newmsrp" ? MOCK_NEW_MSRP
-    : previewScenario === "usedfee" ? MOCK_USED_FEE
-    : MOCK_LISTING) as unknown as VehicleListing;
-  const { listing, loading, notFound, rateLimited } = usePublicListing(rawSlug, { preview: isPreview, previewData });
+  // &estimator=example attaches a clearly synthetic estimator to the preview
+  // fixture so the payment module can be reviewed; without it a preview shows
+  // the Passport as a store with the estimator off. Never written anywhere.
+  const previewEstimator = search.get("estimator") === "example";
+  // &priceproof=verified|unverified|conflict runs the server's price proof on
+  // the preview fixture so each price-source state can be reviewed. Synthetic,
+  // preview-only, never written.
+  const previewPriceProof = search.get("priceproof");
+  const previewData = useMemo(() => {
+    const base = (previewScenario === "review" ? MOCK_REVIEW_LISTING
+      : previewScenario === "new2026" ? MOCK_NEW_2026
+      : previewScenario === "sparse" ? MOCK_SPARSE
+      : previewScenario === "newmsrp" ? MOCK_NEW_MSRP
+      : previewScenario === "usedfee" ? MOCK_USED_FEE
+      : MOCK_LISTING) as unknown as VehicleListing;
+    const withEstimator = (previewEstimator ? { ...base, payment_estimator: previewEstimatorPayload() } : base) as unknown as Record<string, unknown>;
+    if (previewPriceProof !== "verified" && previewPriceProof !== "unverified" && previewPriceProof !== "conflict") return withEstimator as unknown as VehicleListing;
+    return applyPriceProof({
+      ...withEstimator,
+      price_parse_status: previewPriceProof === "verified" ? "ok" : previewPriceProof === "conflict" ? "warning" : null,
+      price_last_verified_at: previewPriceProof === "verified" ? "2026-11-30T06:15:00.000Z" : null,
+      price_source_url: previewPriceProof === "unverified" ? null : "https://preview.invalid/vdp",
+    }, previewPriceProof === "conflict" ? "withhold" : "show") as unknown as VehicleListing;
+  }, [previewScenario, previewEstimator, previewPriceProof]);
+  const { listing, loading, notFound, rateLimited, marketpass } = usePublicListing(rawSlug, { preview: isPreview, previewData });
 
   // The shared public-claim safeguard — the same decision PublicListing,
   // TrustStrip and MarketValueReport reach. Data wiring only: with
@@ -246,8 +270,10 @@ export default function VehiclePassportGoverned() {
   const d = useMemo(() => {
     if (!listing) return null;
     const derived = derivePassport(listing);
+    // The server assessment owns the price judgment when available.
+    if (marketpass) return suppressPassportMarketClaim(derived);
     return marketClaim.show ? derived : suppressPassportMarketClaim(derived);
-  }, [listing, marketClaim.show]);
+  }, [listing, marketClaim.show, marketpass]);
   const gallery = useMemo(() => (listing ? listingGallery(listing) : []), [listing]);
   // Whether this car reads as a good price is decided in one place for the
   // whole app; this page keeps its own palette and only asks which tone
@@ -440,7 +466,7 @@ export default function VehiclePassportGoverned() {
   // Report renders. Every verification status/count the shopper sees on this
   // passport (hero "AutoLabels Verified" card, "Verified Vehicle Data" module,
   // mobile + desktop) is derived from this one report so they can never diverge.
-  const report = deriveVerificationReport(d, listing);
+  const report = deriveVerificationReport(d, listing, marketpass ? { state: marketpass.priceFairness.state, label: marketpass.priceFairness.label, computedAt: marketpass.computedAt } : null);
   const vShow = report.valid && report.totalChecks > 0;
   const vTotal = report.totalChecks;
   const vVerified = report.verifiedChecks;
@@ -463,6 +489,12 @@ export default function VehiclePassportGoverned() {
   // says it's verified — never on the lenient d.recallClear, which stays true even
   // under a cross-source conflict and would contradict the verified card.
   const recallVerified = report.checks.find((c) => c.key === "recall")?.status === "verified";
+  // Badges read the canonical report too. A market badge needs a verified
+  // market check, and a "Clean Title" badge needs an independent title
+  // result: a dealer's own no-branded-title policy is not one.
+  const marketVerified = report.checks.find((c) => c.key === "market")?.status === "verified";
+  const titleVerified = report.checks.find((c) => c.key === "title")?.status === "verified";
+  const historyOnRecord = report.checks.some((c) => (c.key === "history" || c.key === "ownership") && c.status !== "pending" && c.status !== "unavailable");
   // Phase E analytics — the specific event name rides in metadata.event on the
   // existing engagement pipeline (no new enum); ModuleView dedupes views. No PII.
   const firePhaseE = (event: string, extra: Record<string, unknown> = {}) =>
@@ -513,6 +545,10 @@ export default function VehiclePassportGoverned() {
   const isNew = condition === "new";
 
   const price = d.price;
+  // Where the price came from, decided server-side (_shared/priceProof.ts).
+  // Only a dated check that matched says "checked"; nothing prints without a price.
+  const priceProof = listingPriceProof(listing);
+  const priceProofText = price != null ? priceProofLine(priceProof) : null;
 
   // Itemized sale-price card — one shared mapper (buildPassportSaleCard) so the
   // live V3 passport and this governed passport build identical numbers, labels
@@ -520,36 +556,66 @@ export default function VehiclePassportGoverned() {
   // Market Value anchor; the total is fee-inclusive and reconciles or the card
   // degrades to the headline alone — no invented discount, no doubled fee.
   const saleCard = buildPassportSaleCard(d, condition);
+  // A car that is sold, pending or no longer listed keeps its passport as a
+  // record, but nothing on it may offer to sell, hold or price it today.
+  const avail = readPassportAvailability(listing);
+  const purchasable = avail.purchasable;
+  const availCopy = availabilityCopy(avail, dealerName);
+  const availAsOf = avail.as_of && Number.isFinite(Date.parse(avail.as_of))
+    ? new Date(avail.as_of).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+    : null;
+  // The dealer's own photos can carry sale artwork baked into the image (the
+  // feed ships them as-is; AutoLabels adds no overlay). On a car that is no
+  // longer offered, the source photo is kept untouched and labeled instead.
+  const archivedPhotoNote = !purchasable ? (
+    <div data-archived-photo-note className="px-3 py-2 text-[11.5px] leading-snug border-t" style={{ background: "#F8FAFC", color: SUB, borderColor: BORDER }}>
+      Dealer photos from when this vehicle was advertised. Any sale or promotion shown in them is not a current offer.
+    </div>
+  ) : null;
+  const availNotice = availCopy ? (
+    <div className={`${CARD} px-4 py-3.5`} data-module="availability" data-availability={avail.disposition} role="status">
+      <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[12px] font-bold" style={{ background: "#F1F5F9", color: NAVY }}>{availCopy.label}</span>
+      <p className="mt-2 text-[13px] leading-snug" style={{ color: NAVY }}>{availCopy.message}</p>
+    </div>
+  ) : null;
+  const lastAdvertised = (big: string) => availCopy ? (
+    <div data-price-status="last_advertised">
+      <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>{availCopy.priceLabel}</div>
+      <div className={`mt-0.5 ${big} font-extrabold tabular-nums leading-none`} style={{ color: SUB }}>{price != null ? fmt$(price) : "—"}</div>
+      <div className="mt-1 text-[12px]" style={{ color: SUB }}>Not a current offer{availAsOf ? ` · listing ended ${availAsOf}` : ""}</div>
+    </div>
+  ) : null;
 
   // Reflect the shopper's own payment scenario when they set one on the Today's
-  // Price ladder — recomputed with the SAME estimator so the number matches the
-  // ladder exactly. Only when the dealer enables payment display (d.estMonthly).
-  // Still an illustration, never an offer; Reset returns to the dealer default.
-  const customPayment = (payPrefs && price != null && d.estMonthly != null)
-    ? (() => {
-        const dp = Math.min(Math.max(0, payPrefs.down), price);
-        const m = estimateAffordability({ price, downPayment: dp, aprPercent: Math.max(0, payPrefs.apr) }, [payPrefs.term])[0]?.monthly_payment;
-        return m != null && Number.isFinite(m) ? { monthly: Math.round(m), down: dp, term: payPrefs.term, apr: payPrefs.apr } : null;
-      })()
+  // Price ladder — recomputed through the SAME shared resolver and this store's
+  // rule, so the number matches the calculator exactly. Only when the store's
+  // estimator is on and covers this vehicle. Still an illustration, never an
+  // offer; Reset returns to the store default.
+  const estimatorOn = purchasable && d.paymentEstimator != null;
+  const customEstimate = payPrefs && d.paymentEstimator
+    ? resolveEstimate(d.paymentEstimator, { modelYear: d.modelYear, sellingPrice: price }, { downPayment: payPrefs.down, termMonths: payPrefs.term, aprPercent: payPrefs.apr })
     : null;
-  const payMonthly = customPayment ? customPayment.monthly : d.estMonthly;
-  const payAssumptions = customPayment
-    ? `${customPayment.term} mo · ${fmt$(customPayment.down)} down · ${customPayment.apr.toFixed(2)}% APR (example)`
-    : d.paymentAssumptions;
+  const customPayment = customEstimate?.status === "available" ? customEstimate : null;
+  const shownEstimate = !purchasable ? null : customPayment ?? (d.paymentEstimate.status === "available" ? d.paymentEstimate : null);
+  const payMonthly = shownEstimate ? shownEstimate.monthlyPayment : null;
+  const payAssumptions = shownEstimate ? estimateAssumptionLine(shownEstimate) : "";
+  // On, but this vehicle has no matching rule, year or price: say so instead of a number.
+  const payUnavailable = estimatorOn && !shownEstimate;
+  const payCharges = chargeTreatment(d.priceIncludesDoc);
   const resetPayment = () => { clearPaymentPrefs(listing); setPayPrefs(null); };
 
   // ── Intelligence chips: derive the 3 strongest vehicle-specific reasons.
   type Chip = { label: string; tone: "green" | "blue" | "amber"; icon: React.ElementType };
   const intelChips: Chip[] = [];
-  if (d.belowMarket != null && d.belowMarket > 250) intelChips.push({ label: `${fmt$(d.belowMarket)} Below Market`, tone: "green", icon: TrendingUp });
-  if (d.dealerVerified || (d.verifiedBy && d.verifiedBy.length > 0)) intelChips.push({ label: "Dealer Verified", tone: "blue", icon: ShieldCheck });
+  if (purchasable && d.belowMarket != null && d.belowMarket > 250) intelChips.push({ label: `${fmt$(d.belowMarket)} Est. Below Market`, tone: "green", icon: TrendingUp });
   if (d.warrantyStr && !d.warrantyExpired) intelChips.push({ label: `Factory Warranty · ${d.warrantyStr}`, tone: "blue", icon: Award });
   if (intelChips.length < 3 && d.ownerCount === 1) intelChips.push({ label: "1-Owner", tone: "blue", icon: BadgeCheck });
   if (intelChips.length < 3 && recallVerified) intelChips.push({ label: "No Open Recalls", tone: "green", icon: CheckCircle2 });
-  if (intelChips.length < 3 && d.cleanTitle) intelChips.push({ label: "Clean Title", tone: "green", icon: CheckCircle2 });
+  if (intelChips.length < 3 && titleVerified) intelChips.push({ label: "Clean Title", tone: "green", icon: CheckCircle2 });
   if (intelChips.length < 3 && d.serviceCount > 0) intelChips.push({ label: `${d.serviceCount} Service Records`, tone: "blue", icon: Award });
   const chips = intelChips.slice(0, 3);
 
+  const compSample = compSampleView(d.marketMeta);
   // ── Market position
   const marketPos = (() => {
     // A weak basis (legacy model-wide comps median — mileage/trim-blind) may
@@ -558,15 +624,20 @@ export default function VehiclePassportGoverned() {
     // right. Re-enrichment restores the module on a like-for-like basis.
     if (d.price == null || d.marketAvg == null || d.marketBasisWeak) return null;
     // -1..+1 where 0 = market avg. Clamp using low/high range.
-    const low = d.marketLow ?? d.marketAvg * 0.85;
-    const high = d.marketHigh ?? d.marketAvg * 1.15;
+    // No provider range, no scale: an invented +/-15% band would place the
+    // car on a market spread nobody measured.
+    if (d.marketLow == null || d.marketHigh == null || d.marketHigh <= d.marketLow) return null;
+    const low = d.marketLow;
+    const high = d.marketHigh;
     const span = Math.max(1, high - low);
     const t = Math.max(0, Math.min(1, (d.price - low) / span));
-    return { t, label: d.belowMarket != null && d.belowMarket > 250 ? "Best Value" : d.belowMarket != null && d.belowMarket < -250 ? "Above Market" : "Fair Market" };
+    return { t, label: d.belowMarket != null && d.belowMarket > 250 ? "Below Est. Market" : d.belowMarket != null && d.belowMarket < -250 ? "Above Est. Market" : "Near Est. Market" };
   })();
 
   // ── Sticky CTA (existing dealer-configurable button set)
-  const stickyCfg = resolveStickyButtons((listing as unknown as { sticky_bottom_buttons?: StickyBottomButtons }).sticky_bottom_buttons);
+  const stickyResolved = resolveStickyButtons((listing as unknown as { sticky_bottom_buttons?: StickyBottomButtons }).sticky_bottom_buttons);
+  // The payment-calculator button is an estimator CTA: it goes when the store's estimator is off.
+  const stickyCfg = { ...stickyResolved, items: stickyResolved.items.filter((b) => (estimatorOn || b.key !== "calculate_payment") && (purchasable || !PURCHASE_ACTION_KEYS.has(b.key))) };
   const stickyAction = (k: string): { icon: React.ElementType; onClick: () => void } => {
     const tap = (cta: string) => trackCustomerCtaClicked({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: "passport", surface: "vehicle_passport", metadata: { cta } });
     // Call / Text stay native; the no-phone fallback opens the governed V3
@@ -644,7 +715,7 @@ export default function VehiclePassportGoverned() {
             {!heroInView && (
               <div className="min-w-0 pl-2 border-l" style={{ borderColor: BORDER }}>
                 <div className="text-[12px] font-semibold truncate" style={{ color: NAVY }}>{listing.ymm}{listing.trim ? ` ${listing.trim}` : ""}</div>
-                <div className="text-[11px] tabular-nums" style={{ color: BLUE }}>{price ? fmt$(price) : ""}</div>
+                <div className="text-[11px] tabular-nums" style={{ color: BLUE }}>{purchasable && price ? fmt$(price) : ""}</div>
               </div>
             )}
           </div>
@@ -674,12 +745,11 @@ export default function VehiclePassportGoverned() {
         const titleCheckStatus = report.checks.find((c) => c.key === "title")?.status;
         const trustBadges = [
           d.ownerCount === 1 ? "One Owner" : null,
-          titleCheckStatus === "verified" || titleCheckStatus === "dealer_attested" ? "Clean Title" : null,
+          titleCheckStatus === "verified" ? "Clean Title" : null,
           condition === "cpo" ? "CPO Certified" : null,
         ].filter(Boolean) as string[];
         for (const fallback of [
-          (d.dealerVerified || (d.verifiedBy && d.verifiedBy.length > 0)) ? "Dealer Verified" : null,
-          d.marketAvg != null ? "Market Data Verified" : null,
+          marketVerified ? "Market Data Verified" : null,
         ]) {
           if (fallback && trustBadges.length < 3) trustBadges.push(fallback);
         }
@@ -698,11 +768,10 @@ export default function VehiclePassportGoverned() {
         ].filter(Boolean) as { t: string; s: string }[];
 
         const strengths = ([
-          (d.dealerVerified || d.verifiedBy.length > 0) ? "Dealer-verified listing" : null,
           d.ownerCount === 1 ? `One owner reported${d.historyReport ? ` (${historyReportName(d.historyReport.provider)})` : ""}` : d.ownerCount != null && d.ownerCount > 1 ? `${d.ownerCount} owners reported` : null,
           listing.mileage != null ? `${listing.mileage.toLocaleString()} reported miles` : null,
           listing.trim ? `${listing.trim} trim` : null,
-          recallVerified ? "No open recalls (NHTSA)" : null,
+          recallVerified ? "No open recalls for this VIN" : null,
           d.warrantyStr ? "Factory warranty terms found — remaining coverage requires confirmation" : null,
         ].filter(Boolean) as string[]);
 
@@ -739,10 +808,10 @@ export default function VehiclePassportGoverned() {
         const b2b = showWarranty ? wCalc(w.factory_months, w.factory_miles) : null;
         const ptw = showWarranty && (w.powertrain_months != null || w.powertrain_miles != null) ? wCalc(w.powertrain_months, w.powertrain_miles) : null;
 
-        const watchEnabled = (listing as unknown as { price_drop_watch?: boolean }).price_drop_watch !== false;
+        const watchEnabled = purchasable && (listing as unknown as { price_drop_watch?: boolean }).price_drop_watch !== false;
         const actionTiles: { label: string; icon: React.ElementType; onClick: () => void; active?: boolean }[] = [
           { label: "Value My Trade", icon: RefreshCw, onClick: () => openTrade() },
-          { label: "Build My Payment", icon: DollarSign, onClick: () => { trackPassportEvent("payment_builder_started", { placement: "action_center" }); go("todays-price"); } },
+          ...(estimatorOn ? [{ label: "Build My Payment", icon: DollarSign, onClick: () => { trackPassportEvent("payment_builder_started", { placement: "action_center" }); go("todays-price"); } }] : []),
           { label: "Ask a Question", icon: MessageSquare, onClick: () => { trackPassportEvent("contact_started", { placement: "action_center" }); go("contact"); } },
           { label: "Documents", icon: FileText, onClick: () => openPanel("documents") },
           { label: "Save", icon: Bookmark, onClick: handleSave, active: isSaved },
@@ -750,7 +819,8 @@ export default function VehiclePassportGoverned() {
         ];
         if (watchEnabled) actionTiles.push({ label: "Watch Price", icon: Eye, active: watchOpen, onClick: () => { if (!watchOpen) trackCustomerCtaClicked({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: "passport", surface: "vehicle_passport", metadata: { cta: "watch_price" } }); setWatchOpen(true); } });
 
-        // Only from a real check date — never "today" as a stand-in.
+        // Our retrieval date only. No provider observation date is stored for
+        // these values, so none is claimed; never "today" as a stand-in.
         const marketCheckedLabel = (() => {
           const iso = d.marketCheckedAt || d.marketMeta.checkedAt;
           if (!iso) return null;
@@ -803,6 +873,7 @@ export default function VehiclePassportGoverned() {
                 </button>
                 <button data-gallery-nav aria-label={`View all ${gallery.length} photos`} onClick={(e) => { e.stopPropagation(); setGalleryOpen(true); }} className="absolute bottom-3 left-3 h-9 px-3 rounded-full bg-black/60 text-white text-[12px] font-bold inline-flex items-center gap-1.5"><Eye className="w-4 h-4" /> All Photos</button>
               </div>
+              {archivedPhotoNote}
             </div>
             {/* 3 — thumbnail strip */}
             {gallery.length > 1 && (
@@ -838,7 +909,8 @@ export default function VehiclePassportGoverned() {
 
           {/* 5 — Today's Sale Price + itemized breakdown (new → MSRP, used/CPO → Market Value) */}
           <section className="px-4 pt-4" data-module="price">
-            {saleCard
+            {availNotice && <div className="mb-3">{availNotice}</div>}
+            {!purchasable ? lastAdvertised("text-[32px]") : saleCard
               ? <VehiclePriceBreakdown
                   card={saleCard}
                   heading="Current Price"
@@ -861,22 +933,28 @@ export default function VehiclePassportGoverned() {
                   <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>Current Price</div>
                   <div className="mt-0.5 text-[32px] font-extrabold tabular-nums leading-none" style={{ color: NAVY }}>{price != null ? fmt$(price) : "—"}</div>
                 </>}
+            {purchasable && priceProofText && <p className="mt-2 text-[11px] leading-snug" style={{ color: SUB }} data-price-proof={priceProof?.state}>{priceProofText}</p>}
 
-            {/* 6 — Payment module: ONLY when d.estMonthly is present. This is the same
-                dealer setting (passport_payment_display.payment → getPaymentDisplay)
-                that gates the desktop estimate; when off, estMonthly is null and this
-                renders nothing (no empty card, no gap). Never an offer or approval. */}
+            {/* 6 — Payment module: driven by the store's payment estimator through the
+                shared resolver. Off: nothing renders. On with no matching rule: the
+                unavailable card, never a number. Never an offer or approval. */}
+            {payUnavailable && (
+              <div className={`${CARD} mt-3 px-4 py-3.5`} data-module="payment" data-payment-state="unavailable">
+                <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>Estimated payment</span>
+                <p className="mt-1 text-[13px] leading-snug" style={{ color: NAVY }}>{CUSTOMER_UNAVAILABLE_MESSAGE}</p>
+              </div>
+            )}
             {payMonthly != null && (
               <div className={`${CARD} mt-3 px-4 py-3.5`} data-module="payment">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>
-                    {customPayment ? "Your estimate" : "Estimated payment (Example)"}
+                    {customPayment ? "Your estimated payment" : "Estimated payment"}
                     {customPayment && <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9.5px] font-bold" style={{ background: "#EFF6FF", color: BLUE }}>EDITED</span>}
                   </span>
                   <button onClick={() => openAction("payment")} aria-label="How this payment is estimated" className="h-8 w-8 -mr-1.5 grid place-items-center rounded-full hover:bg-slate-50"><Info className="w-[18px] h-[18px]" style={{ color: SUB }} /></button>
                 </div>
                 <div className="mt-1 flex items-baseline gap-1">
-                  <span className="text-[30px] font-extrabold tabular-nums leading-none" style={{ color: NAVY }}>{fmt$(payMonthly)}</span>
+                  <span className="text-[30px] font-extrabold tabular-nums leading-none" style={{ color: NAVY }}>{formatPayment(payMonthly)}</span>
                   <span className="text-[15px] font-bold" style={{ color: SUB }}>/mo</span>
                 </div>
                 {payAssumptions && <div className="mt-1 text-[12px]" style={{ color: SUB }}>{payAssumptions}</div>}
@@ -884,16 +962,18 @@ export default function VehiclePassportGoverned() {
                   <button onClick={() => { trackPassportEvent("payment_builder_started", { placement: "price_ladder" }); go("todays-price"); }} className="inline-flex items-center gap-1 text-[13px] font-bold" style={{ color: BLUE }}>Build My Payment <ChevronRight className="w-4 h-4" /></button>
                   {customPayment && <button onClick={resetPayment} className="text-[13px] font-semibold" style={{ color: SUB }}>Reset to default</button>}
                 </div>
-                <p className="mt-2.5 pt-2.5 border-t text-[11px] leading-snug" style={{ borderColor: BORDER, color: SUB }}>Estimated payment for illustration only. Terms, rates, taxes, fees and approval may vary. This is not a financing offer.</p>
+                <p className="mt-2.5 pt-2.5 border-t text-[11px] leading-snug" style={{ borderColor: BORDER, color: SUB }}>Estimated payment for illustration only, using the dealership's assumed APR. Not a credit approval, a guaranteed rate or a financing offer. {payCharges.summary}</p>
               </div>
             )}
           </section>
 
           {/* 7 — Primary + secondary actions (open the complete V2 destination pages) */}
-          <section className="px-4 pt-4" data-module="primary-actions">
-            <button onClick={() => { trackPassportEvent("test_drive_started", { placement: "action_center" }); go("test-drive"); }} className="w-full h-14 rounded-2xl inline-flex items-center justify-center gap-2 text-[15px] font-bold text-white" style={{ background: BLUE }}><Clock className="w-[22px] h-[22px]" /> Schedule Test Drive</button>
-            <button onClick={() => { trackPassportEvent("reservation_started", { placement: "action_center" }); go("reserve"); }} className="mt-2.5 w-full h-14 rounded-2xl border inline-flex items-center justify-center gap-2 text-[15px] font-bold" style={{ borderColor: BLUE, color: BLUE }}><BadgeCheck className="w-[22px] h-[22px]" /> Request Vehicle Hold</button>
-          </section>
+          {purchasable && (
+            <section className="px-4 pt-4" data-module="primary-actions">
+              <button onClick={() => { trackPassportEvent("test_drive_started", { placement: "action_center" }); go("test-drive"); }} className="w-full h-14 rounded-2xl inline-flex items-center justify-center gap-2 text-[15px] font-bold text-white" style={{ background: BLUE }}><Clock className="w-[22px] h-[22px]" /> Schedule Test Drive</button>
+              <button onClick={() => { trackPassportEvent("reservation_started", { placement: "action_center" }); go("reserve"); }} className="mt-2.5 w-full h-14 rounded-2xl border inline-flex items-center justify-center gap-2 text-[15px] font-bold" style={{ borderColor: BLUE, color: BLUE }}><BadgeCheck className="w-[22px] h-[22px]" /> Request Vehicle Hold</button>
+            </section>
+          )}
 
           {/* 8 — Supporting action tiles */}
           <section className="px-4 pt-3" data-module="action-tiles">
@@ -930,28 +1010,30 @@ export default function VehiclePassportGoverned() {
             </section>
           )}
 
+          {marketpass && <div className="px-4 pt-6"><MarketPassIndicators contract={marketpass} /></div>}
+
           {/* 10 — Market Intelligence */}
-          {pv("marketValue") && marketPos && (
+          {!marketpass && pv("marketValue") && marketPos && (
             <section className="px-4 pt-6" data-module="market">
               <div className="flex items-baseline justify-between gap-3">
                 <H>Market Intelligence</H>
                 {/* Freshness, not methodology. A market read is only as good as
                     its date, and the shopper cannot judge it without one. */}
                 {marketCheckedLabel && (
-                  <span className="shrink-0 text-[11px] font-medium" style={{ color: SUB }}>Updated {marketCheckedLabel}</span>
+                  <span className="shrink-0 text-[11px] font-medium" style={{ color: SUB }}>Market data retrieved {marketCheckedLabel}</span>
                 )}
               </div>
               <div className={`${CARD} mt-3 p-4`}>
                 <div className="grid grid-cols-3 gap-3">
-                  <div><div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>Analyzed</div><div className="mt-1 text-[20px] font-extrabold tabular-nums" style={{ color: NAVY }}>{d.marketMeta.similarCount ?? "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.marketMeta.radius ? `within ${d.marketMeta.radius} mi` : "nearby"}</div></div>
-                  <div><div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>vs market</div><div className="mt-1 text-[20px] font-extrabold tabular-nums" style={{ color: marketPresentationTone === "positive" ? GREEN : NAVY }}>{d.belowMarket && d.belowMarket > 0 ? fmt$(d.belowMarket) : d.aboveMarket != null ? fmt$(d.aboveMarket) : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.belowMarket && d.belowMarket > 0 ? "below value" : "vs value"}</div></div>
-                  <div><div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>Days listed</div><div className="mt-1 text-[20px] font-extrabold tabular-nums" style={{ color: NAVY }}>{d.dom != null ? d.dom : d.marketMeta.avgDom != null ? d.marketMeta.avgDom : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.dom != null ? "this car" : "market avg"}</div></div>
+                  <div><div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>{compSample.analyzed ? "Analyzed" : "Matches"}</div><div className="mt-1 text-[20px] font-extrabold tabular-nums" style={{ color: NAVY }}>{compSample.n ?? "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{compSample.caption}</div></div>
+                  <div><div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>vs market</div><div className="mt-1 text-[20px] font-extrabold tabular-nums" style={{ color: marketPresentationTone === "positive" ? GREEN : NAVY }}>{d.belowMarket && d.belowMarket > 0 ? fmt$(d.belowMarket) : d.aboveMarket != null ? fmt$(d.aboveMarket) : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.belowMarket && d.belowMarket > 0 ? "below est. value" : "vs est. value"}</div></div>
+                  <div><div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>Days listed</div><div className="mt-1 text-[20px] font-extrabold tabular-nums" style={{ color: NAVY }}>{d.dom != null ? d.dom : d.marketMeta.avgDom != null ? d.marketMeta.avgDom : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.dom != null ? "this car, per listing feed" : "avg, comparable listings"}</div></div>
                 </div>
                 <div className="mt-4">
                   <div className="relative h-2.5 rounded-full" style={{ background: "linear-gradient(90deg, #DCFCE7 0%, #DBEAFE 50%, #FEE2E2 100%)" }}>
                     <span className="absolute -top-1 w-4 h-4 rounded-full border-2 border-white shadow" style={{ left: `calc(${Math.round(marketPos.t * 100)}% - 8px)`, background: NAVY }} />
                   </div>
-                  <div className="mt-2 flex justify-between text-[11px]" style={{ color: SUB }}><span>Best Value</span><span className="font-bold" style={{ color: NAVY }}>{marketPos.label}</span><span>Above Market</span></div>
+                  <div className="mt-2 flex justify-between text-[11px]" style={{ color: SUB }}><span>Below est. market</span><span className="font-bold" style={{ color: NAVY }}>{marketPos.label}</span><span>Above est. market</span></div>
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <button onClick={() => openPanel("market-price")} className="text-[13px] font-bold inline-flex items-center gap-1" style={{ color: BLUE }}>View market details <ChevronRight className="w-4 h-4" /></button>
@@ -1196,8 +1278,8 @@ export default function VehiclePassportGoverned() {
           <section className="px-4 pt-6" data-module="next-steps">
             <H>Next Steps</H>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <button onClick={() => go("reserve")} className="h-12 rounded-2xl inline-flex items-center justify-center gap-2 text-[13px] font-bold text-white" style={{ background: BLUE }}><BadgeCheck className="w-[20px] h-[20px]" /> Request Hold</button>
-              <button onClick={() => go("test-drive")} className={`${CARD} h-12 inline-flex items-center justify-center gap-2 text-[13px] font-bold`} style={{ color: NAVY }}><Clock className="w-[20px] h-[20px]" style={{ color: BLUE }} /> Schedule Test Drive</button>
+              {purchasable && <button onClick={() => go("reserve")} className="h-12 rounded-2xl inline-flex items-center justify-center gap-2 text-[13px] font-bold text-white" style={{ background: BLUE }}><BadgeCheck className="w-[20px] h-[20px]" /> Request Hold</button>}
+              {purchasable && <button onClick={() => go("test-drive")} className={`${CARD} h-12 inline-flex items-center justify-center gap-2 text-[13px] font-bold`} style={{ color: NAVY }}><Clock className="w-[20px] h-[20px]" style={{ color: BLUE }} /> Schedule Test Drive</button>}
               <button onClick={() => go("contact")} className={`${CARD} h-12 inline-flex items-center justify-center gap-2 text-[13px] font-bold`} style={{ color: NAVY }}><MessageSquare className="w-[20px] h-[20px]" style={{ color: BLUE }} /> Contact Dealer</button>
               <button onClick={() => window.print()} className={`${CARD} h-12 inline-flex items-center justify-center gap-2 text-[13px] font-bold`} style={{ color: NAVY }}><Printer className="w-[20px] h-[20px]" style={{ color: BLUE }} /> Print Passport</button>
             </div>
@@ -1208,11 +1290,11 @@ export default function VehiclePassportGoverned() {
             {d.dealerPhone && (
               <a href={`tel:${d.dealerPhone}`} className="inline-flex items-center gap-1.5 text-[13px] font-bold" style={{ color: BLUE }}><Phone className="w-4 h-4" /> Need help? Call {d.dealerPhone}</a>
             )}
-            <div className="mt-3 flex items-center justify-center gap-4 text-[12px] font-semibold" style={{ color: SUB }}>
-              <a href="/privacy" className="hover:underline">Privacy</a>
-              <span style={{ color: "#CBD5E1" }}>·</span>
-              <a href="/terms" className="hover:underline">Terms</a>
-            </div>
+            <nav aria-label="Legal" className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px] font-semibold" style={{ color: SUB }}>
+              {LEGAL_LINKS.map((l) => (
+                <a key={l.path} href={l.path} className="hover:underline">{l.label}</a>
+              ))}
+            </nav>
             {dealerName && <p className="mt-3 text-[11px]" style={{ color: SUB }}>Vehicle offered by {dealerName}. Confirm current availability, price and details with the dealership.</p>}
           </footer>
 
@@ -1241,8 +1323,7 @@ export default function VehiclePassportGoverned() {
         // ── Hero trust badges — each shown only when its governed signal is real.
         const trustBadges = [
           d.ownerCount === 1 ? "One Owner" : null,
-          (d.dealerVerified || (d.verifiedBy && d.verifiedBy.length > 0)) ? "Dealer Verified" : null,
-          d.marketAvg != null ? "Market Data Verified" : null,
+          marketVerified ? "Market Data Verified" : null,
         ].filter(Boolean) as string[];
 
         // ── Fixed conversion action hierarchy (goal-locked). Each opens the
@@ -1259,7 +1340,7 @@ export default function VehiclePassportGoverned() {
         const actReserve = { label: "Request Vehicle Hold", onClick: () => { trackPassportEvent("reservation_started", { placement: "action_center" }); go("reserve"); } };
         const actGrid1 = [
           { label: "Value My Trade", icon: RefreshCw, onClick: () => openTrade() },
-          { label: "Build My Payment", icon: DollarSign, onClick: () => { trackPassportEvent("payment_builder_started", { placement: "action_center" }); go("todays-price"); } },
+          ...(estimatorOn ? [{ label: "Build My Payment", icon: DollarSign, onClick: () => { trackPassportEvent("payment_builder_started", { placement: "action_center" }); go("todays-price"); } }] : []),
         ];
         const actGrid2 = [
           { label: "Ask a Question", icon: MessageSquare, onClick: () => { trackPassportEvent("contact_started", { placement: "action_center" }); go("contact"); } },
@@ -1271,7 +1352,7 @@ export default function VehiclePassportGoverned() {
           // Watch Price opens an inline email capture so the shopper gets price &
           // availability alerts — it does not just save to this device. Track the
           // open once (not the close), never a conversion until the RPC succeeds.
-          { label: "Watch Price", icon: Eye, onClick: () => { if (!watchOpen) trackCustomerCtaClicked({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: "passport", surface: "vehicle_passport", metadata: { cta: "watch_price" } }); setWatchOpen((v) => !v); } },
+          ...(purchasable ? [{ label: "Watch Price", icon: Eye, onClick: () => { if (!watchOpen) trackCustomerCtaClicked({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: "passport", surface: "vehicle_passport", metadata: { cta: "watch_price" } }); setWatchOpen((v) => !v); } }] : []),
         ];
         const label3 = "text-[11px] font-semibold uppercase tracking-wider";
         // Dollar amount the price sits ABOVE normalized market value (past a $250
@@ -1284,7 +1365,7 @@ export default function VehiclePassportGoverned() {
         // ── Phase E view models (governed, presentation-only) ──
         const mc = resolveMarketComparison({
           valueHistory: d.valueHistory, advertisedPrice: price, normalizedMarketValue: d.marketBasisWeak ? null : d.marketAvg,
-          sampleSize: d.marketMeta.similarCount, radiusMiles: d.marketMeta.radius, checkedAt: d.marketCheckedAt,
+          sampleSize: d.marketMeta.analyzedCount, radiusMiles: d.marketMeta.radius, checkedAt: d.marketCheckedAt,
         });
         const subjectYear = Number((listing.ymm || "").match(/\b(19|20)\d{2}\b/)?.[0]) || null;
         // The OFFER, not the price evidence. d.comparables is the market set
@@ -1326,6 +1407,7 @@ export default function VehiclePassportGoverned() {
                         <button type="button" data-gallery-nav aria-label="Next photo" onClick={(e) => { e.preventDefault(); e.stopPropagation(); swipeHero(1); }} className="absolute right-2 top-1/2 -translate-y-1/2 z-20 h-11 w-11 grid place-items-center rounded-full bg-white/90 shadow hover:bg-white"><ChevronRight className="w-[22px] h-[22px]" style={{ color: NAVY }} /></button>
                       </>}
                     </div>
+                    {archivedPhotoNote && <div className="mt-2 rounded-lg overflow-hidden border border-t-0" style={{ borderColor: BORDER }}>{archivedPhotoNote}</div>}
                     {gallery.length > 1 && (
                       <div className="mt-2.5 flex gap-2">
                         {gallery.slice(0, 6).map((src, i) => (
@@ -1374,7 +1456,7 @@ export default function VehiclePassportGoverned() {
                   <div className="flex items-center justify-between gap-3">
                     <div className="inline-flex items-center gap-2">
                       <span className="h-8 w-8 grid place-items-center rounded-full" style={{ background: vAllVerified ? "#DCFCE7" : "#FEF3C7" }}><CheckCircle2 className="w-4 h-4" style={{ color: vAllVerified ? GREEN : AMBER }} /></span>
-                      <div><div className="text-[14px] font-extrabold" style={{ color: NAVY }}>Verified Vehicle Data</div><div className="text-[12px]" style={{ color: SUB }}>{vAllVerified ? `All ${vTotal} checks verified` : `${vVerified} of ${vTotal} checks verified · ${vSummary}`}</div></div>
+                      <div><div className="text-[14px] font-extrabold" style={{ color: NAVY }}>Verified Vehicle Data</div><div className="text-[12px]" style={{ color: SUB }}>{vAllVerified ? `All ${vTotal} checks verified` : `${vVerified} of ${vTotal} checks independently verified · ${vSummary}`}</div></div>
                     </div>
                     <button onClick={() => openPanel("verification-categories")} className="text-[13px] font-bold inline-flex items-center gap-1 hover:underline" style={{ color: BLUE }}>View all categories <ChevronRight className="w-4 h-4" /></button>
                   </div>
@@ -1390,7 +1472,7 @@ export default function VehiclePassportGoverned() {
                 </section>
 
                 {/* Market Intelligence — one unified full-width module. */}
-                <section className={`${CARD} p-5`} data-module="market" aria-label="Market intelligence">
+                {marketpass ? <MarketPassIndicators contract={marketpass} /> : <section className={`${CARD} p-5`} data-module="market" aria-label="Market intelligence">
                   <div className="flex items-center justify-between gap-3">
                     <div className="text-[14px] font-extrabold" style={{ color: NAVY }}>Market Intelligence</div>
                     <button onClick={() => openPanel("comparable-vehicles")} className="text-[13px] font-bold inline-flex items-center gap-1 hover:underline" style={{ color: BLUE }}>Comparable vehicles <ChevronRight className="w-4 h-4" /></button>
@@ -1402,16 +1484,16 @@ export default function VehiclePassportGoverned() {
                         <div className="mt-2 relative h-2.5 rounded-full" style={{ background: "linear-gradient(90deg,#16A34A,#F59E0B,#EF4444)" }}>
                           <span className="absolute -top-1 h-4.5 w-1.5 rounded-full ring-2 ring-white" style={{ left: `calc(${Math.round(marketPos.t * 100)}% - 3px)`, height: 18, background: NAVY }} />
                         </div>
-                        <div className="mt-1.5 flex justify-between text-[10px]" style={{ color: SUB }}><span>Best value</span><span className="font-bold" style={{ color: NAVY }}>{marketPos.label}</span><span>Above market</span></div>
+                        <div className="mt-1.5 flex justify-between text-[10px]" style={{ color: SUB }}><span>Below est. market</span><span className="font-bold" style={{ color: NAVY }}>{marketPos.label}</span><span>Above est. market</span></div>
                       </div>
-                      <div><div className={label3} style={{ color: SUB }}>Listings analyzed</div><div className="mt-1 text-[22px] font-extrabold tabular-nums" style={{ color: NAVY }}>{d.marketMeta.similarCount ?? "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.marketMeta.radius ? `within ${d.marketMeta.radius} mi` : "in the region"}</div></div>
-                      <div><div className={label3} style={{ color: SUB }}>vs market</div><div className="mt-1 text-[22px] font-extrabold tabular-nums" style={{ color: d.belowMarket && d.belowMarket > 0 ? GREEN : aboveMarket != null ? AMBER : NAVY }}>{d.belowMarket && d.belowMarket > 0 ? fmt$(d.belowMarket) : aboveMarket != null ? fmt$(aboveMarket) : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.belowMarket && d.belowMarket > 0 ? "below normalized value" : aboveMarket != null ? "above normalized value" : "vs normalized value"}</div></div>
-                      <div><div className={label3} style={{ color: SUB }}>Normalized market value</div><div className="mt-1 text-[22px] font-extrabold tabular-nums" style={{ color: NAVY }}>{d.marketAvg != null ? fmt$(d.marketAvg) : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.marketCheckedAt ? "VIN-level predicted value" : "—"}</div></div>
+                      <div><div className={label3} style={{ color: SUB }}>{compSample.analyzed ? "Listings analyzed" : "Matching listings"}</div><div className="mt-1 text-[22px] font-extrabold tabular-nums" style={{ color: NAVY }}>{compSample.n ?? "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{compSample.caption}</div></div>
+                      <div><div className={label3} style={{ color: SUB }}>vs market</div><div className="mt-1 text-[22px] font-extrabold tabular-nums" style={{ color: d.belowMarket && d.belowMarket > 0 ? GREEN : aboveMarket != null ? AMBER : NAVY }}>{d.belowMarket && d.belowMarket > 0 ? fmt$(d.belowMarket) : aboveMarket != null ? fmt$(aboveMarket) : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.belowMarket && d.belowMarket > 0 ? "below est. value" : aboveMarket != null ? "above est. value" : "vs est. value"}</div></div>
+                      <div><div className={label3} style={{ color: SUB }}>Estimated market value</div><div className="mt-1 text-[22px] font-extrabold tabular-nums" style={{ color: NAVY }}>{d.marketAvg != null ? fmt$(d.marketAvg) : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.marketCheckedAt ? "Provider estimate for this VIN" : "—"}</div></div>
                     </div>
                   ) : (
                     <p className="mt-3 text-[13px]" style={{ color: SUB }}>{marketUnavailableCopy}</p>
                   )}
-                </section>
+                </section>}
 
                 {/* Window Sticker entry point — published versions only. */}
                 {windowSticker && (
@@ -1429,7 +1511,7 @@ export default function VehiclePassportGoverned() {
                   {[
                     { key: "factory-warranty" as const, icon: ShieldCheck, title: "Warranty", head: d.warrantyExpired ? "Coverage ended" : warrantyHead, sub: warrantySub },
                     { key: "equipment" as const, icon: Sparkles, title: "Features & Equipment", head: "Equipment analyzed", sub: "Premium, safety, tech & more" },
-                    { key: "ownership-timeline" as const, icon: FileText, title: "History & Ownership", head: d.cleanTitle ? "Clean title on record" : "History checked", sub: d.ownerCount != null ? `${d.ownerCount === 1 ? "One owner" : `${d.ownerCount} owners`} on record` : "View reported results" },
+                    { key: "ownership-timeline" as const, icon: FileText, title: "History & Ownership", head: titleVerified ? "Clean title on record" : historyOnRecord ? "History records found" : "No history report on file", sub: d.ownerCount != null ? `${d.ownerCount === 1 ? "One owner" : `${d.ownerCount} owners`} on record` : "View reported results" },
                     { key: "key-specs" as const, icon: Wrench, title: "Specifications", head: "Detailed specs", sub: "Engine, dimensions, capacity" },
                   ].map((m) => (
                     <button key={m.key} onClick={() => openPanel(m.key)} className={`${CARD} p-4 text-left hover:border-[#2563EB] transition-colors`} data-module={m.key === "factory-warranty" ? "warranty" : m.key === "equipment" ? "equipment" : m.key === "ownership-timeline" ? "history" : "specs"}>
@@ -1451,11 +1533,10 @@ export default function VehiclePassportGoverned() {
                         // Governed, exact-outcome strengths — sourced where the record
                         // names a provider; warranty/coverage stays "requires confirmation".
                         const strengths = [
-                          (d.dealerVerified || d.verifiedBy.length > 0) ? "Dealer-verified listing" : null,
-                          d.ownerCount === 1 ? `One owner reported${d.historyReport ? ` (${historyReportName(d.historyReport.provider)})` : ""}` : d.ownerCount != null && d.ownerCount > 1 ? `${d.ownerCount} owners reported` : null,
+                                          d.ownerCount === 1 ? `One owner reported${d.historyReport ? ` (${historyReportName(d.historyReport.provider)})` : ""}` : d.ownerCount != null && d.ownerCount > 1 ? `${d.ownerCount} owners reported` : null,
                           listing.mileage != null ? `${listing.mileage.toLocaleString()} reported miles` : null,
                           listing.trim ? `${listing.trim} trim` : null,
-                          recallVerified ? "No open recalls (NHTSA)" : null,
+                          recallVerified ? "No open recalls for this VIN" : null,
                           d.warrantyStr ? "Factory warranty terms found — remaining coverage requires confirmation" : null,
                         ].filter(Boolean) as string[];
                         return (strengths.length ? strengths : ["Details confirmed at the dealership"]).map((b, i) => (
@@ -1471,7 +1552,7 @@ export default function VehiclePassportGoverned() {
                       <div className="text-[14px] font-extrabold" style={{ color: NAVY }}>Market Comparison</div>
                       {mc.mode !== "unavailable" && <button onClick={() => { firePhaseE("market_methodology_opened"); openPanel("price-history"); }} className="text-[13px] font-bold inline-flex items-center gap-1 hover:underline" style={{ color: BLUE }}>View Market Details <ChevronRight className="w-4 h-4" /></button>}
                     </div>
-                    {mc.mode === "unavailable" ? (
+                    {marketpass ? (<p className="mt-3 text-[13px]" style={{ color: SUB }}>{marketpass.priceFairness.explanation}</p>) : mc.mode === "unavailable" ? (
                       <p className="mt-3 text-[13px]" style={{ color: SUB }}>{marketUnavailableCopy}</p>
                     ) : (
                       <>
@@ -1496,7 +1577,7 @@ export default function VehiclePassportGoverned() {
                                 <div className="relative h-2 rounded-full" style={{ background: "linear-gradient(90deg,#16A34A,#F59E0B,#EF4444)" }}>
                                   <span className="absolute -top-1 w-1.5 rounded-full ring-2 ring-white" style={{ left: `calc(${Math.round(marketPos.t * 100)}% - 3px)`, height: 16, background: NAVY }} />
                                 </div>
-                                <div className="mt-1 flex justify-between text-[10px]" style={{ color: SUB }}><span>Best value</span><span className="font-bold" style={{ color: NAVY }}>{marketPos.label}</span><span>Above market</span></div>
+                                <div className="mt-1 flex justify-between text-[10px]" style={{ color: SUB }}><span>Below est. market</span><span className="font-bold" style={{ color: NAVY }}>{marketPos.label}</span><span>Above est. market</span></div>
                               </div>
                             )}
                           </div>
@@ -1507,14 +1588,14 @@ export default function VehiclePassportGoverned() {
                                 <div className="relative h-2.5 rounded-full" style={{ background: "linear-gradient(90deg,#16A34A,#F59E0B,#EF4444)" }}>
                                   <span className="absolute -top-1 w-1.5 rounded-full ring-2 ring-white" style={{ left: `calc(${Math.round(marketPos.t * 100)}% - 3px)`, height: 18, background: NAVY }} />
                                 </div>
-                                <div className="mt-1.5 flex justify-between text-[10px]" style={{ color: SUB }}><span>Best value</span><span className="font-bold" style={{ color: NAVY }}>{marketPos.label}</span><span>Above market</span></div>
+                                <div className="mt-1.5 flex justify-between text-[10px]" style={{ color: SUB }}><span>Below est. market</span><span className="font-bold" style={{ color: NAVY }}>{marketPos.label}</span><span>Above est. market</span></div>
                               </>
                             )}
                           </div>
                         )}
                         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px]" style={{ color: SUB }}>
-                          {mc.sampleSize != null && <span>{mc.sampleSize} comparables{mc.radiusMiles ? ` · ${mc.radiusMiles} mi` : ""}</span>}
-                          {mc.checkedAt && <span>Checked {mc.checkedAt.slice(0, 10)}</span>}
+                          {mc.sampleSize != null && <span>{mc.sampleSize} comparables analyzed{mc.radiusMiles ? ` · ${mc.radiusMiles} mi` : ""}</span>}
+                          {mc.checkedAt && <span>Market data retrieved {mc.checkedAt.slice(0, 10)}</span>}
                         </div>
                         {mc.limitations.length > 0 && <p className="mt-1.5 text-[11px]" style={{ color: SUB }}>{mc.limitations[0]}</p>}
                       </>
@@ -1529,7 +1610,7 @@ export default function VehiclePassportGoverned() {
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <div className="text-[13px] font-bold" style={{ color: NAVY }}>No close matches found</div>
-                        <p className="text-[12px] mt-0.5" style={{ color: SUB }}>{d.marketMeta.similarCount != null ? `We analyzed ${d.marketMeta.similarCount} listings, but none met the current year, trim, condition and mileage requirements.` : "None met the current year, trim, condition and mileage requirements."}</p>
+                        <p className="text-[12px] mt-0.5" style={{ color: SUB }}>{compSample.n != null ? `We ${compSample.analyzed ? "analyzed" : "found"} ${compSample.n} ${compSample.analyzed ? "listings" : "matching listings"}, but none met the current year, trim, condition and mileage requirements.` : "None met the current year, trim, condition and mileage requirements."}</p>
                       </div>
                       <button onClick={() => { firePhaseE("all_similar_vehicles_opened"); openPanel("comparable-vehicles"); }} className="text-[13px] font-bold inline-flex items-center gap-1 hover:underline shrink-0" style={{ color: BLUE }}>View broader alternatives <ChevronRight className="w-4 h-4" /></button>
                     </div>
@@ -1563,10 +1644,9 @@ export default function VehiclePassportGoverned() {
                 <ModuleView onView={() => firePhaseE("fuel_economy_viewed", { module_id: "fuel-economy", module_position: 4, available: fuel.available })} dataModule="fuel-economy" className={`${CARD} p-5`}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="text-[14px] font-extrabold" style={{ color: NAVY }}>{FUEL_MODULE_HEADING}</div>
-                    {fuel.available && fuel.source && (() => {
-                      const epaChecked = (listing as unknown as { epa_checked_at?: string }).epa_checked_at;
-                      return <button onClick={() => firePhaseE("epa_methodology_opened")} className="text-[11px] font-semibold inline-flex items-center gap-1" style={{ color: SUB }}><Info className="w-3.5 h-3.5" /> {fuel.source}{epaChecked ? ` · checked ${epaChecked.slice(0, 10)}` : ""}</button>;
-                    })()}
+                    {fuel.available && fuel.source && (
+                      <button onClick={() => firePhaseE("epa_methodology_opened")} className="text-[11px] font-semibold inline-flex items-center gap-1" style={{ color: SUB }}><Info className="w-3.5 h-3.5" /> {fuel.source}{fuel.retrievedLabel ? ` · ${fuel.retrievedLabel}` : ""}</button>
+                    )}
                   </div>
                   {!fuel.available ? (
                     <p className="mt-3 text-[13px]" style={{ color: SUB }}>{fuel.note}</p>
@@ -1616,8 +1696,9 @@ export default function VehiclePassportGoverned() {
                   {/* Today's Sale Price + itemized breakdown. The ONE above-the-fold
                       price; the model reconciles vehiclePrice + fee to it exactly, so
                       the fee is never double-added (no $31,771). */}
+                  {availNotice && <div className="mt-3">{availNotice}</div>}
                   <div className="mt-3">
-                    {saleCard
+                    {!purchasable ? lastAdvertised("text-[32px]") : saleCard
                       ? <VehiclePriceBreakdown card={saleCard} />
                       : <>
                           <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: SUB }}>Today's Sale Price</div>
@@ -1626,17 +1707,21 @@ export default function VehiclePassportGoverned() {
                   </div>
                   {/* Example payment — an estimate only, never an offer or approval.
                       Reflects the shopper's own scenario when they set one on the ladder. */}
+                  {payUnavailable && (
+                    <div className="mt-1.5 text-[12px]" style={{ color: SUB }} data-payment-state="unavailable">{CUSTOMER_UNAVAILABLE_MESSAGE}</div>
+                  )}
                   {payMonthly != null && (
                     <div className="mt-1.5 text-[12px]" style={{ color: SUB }}>
-                      {customPayment ? "Your est. " : "Est. "}<span className="font-bold tabular-nums" style={{ color: NAVY }}>{fmt$(payMonthly)}/mo</span>{payAssumptions ? ` · ${payAssumptions}` : ""}
+                      {customPayment ? "Your estimated payment " : "Estimated payment "}<span className="font-bold tabular-nums" style={{ color: NAVY }}>{formatPayment(payMonthly)}/mo</span>{payAssumptions ? ` · ${payAssumptions}` : ""}
                       {customPayment && <button onClick={resetPayment} className="ml-2 font-semibold underline" style={{ color: BLUE }}>Reset</button>}
                     </div>
                   )}
-                  <p className="mt-3 text-[11px] leading-snug" style={{ color: SUB }}>Sales tax, title, registration and dealer-installed options are not included.</p>
+                  {purchasable && <p className="mt-3 text-[11px] leading-snug" style={{ color: SUB }}>Sales tax, title, registration and dealer-installed options are not included.</p>}
+                  {purchasable && priceProofText && <p className="mt-1 text-[11px] leading-snug" style={{ color: SUB }} data-price-proof={priceProof?.state}>{priceProofText}</p>}
 
                   {/* Fixed conversion hierarchy — each opens the complete existing V2 page. */}
-                  <button onClick={actPrimary.onClick} className="mt-4 w-full h-11 rounded-xl inline-flex items-center justify-center gap-2 text-[14px] font-bold text-white" style={{ background: BLUE }}><Clock className="w-4 h-4" /> {actPrimary.label}</button>
-                  <button onClick={actReserve.onClick} className="mt-2 w-full h-11 rounded-xl border inline-flex items-center justify-center gap-2 text-[14px] font-bold hover:bg-slate-50" style={{ borderColor: BLUE, color: BLUE }}><BadgeCheck className="w-4 h-4" /> {actReserve.label}</button>
+                  {purchasable && <button onClick={actPrimary.onClick} className="mt-4 w-full h-11 rounded-xl inline-flex items-center justify-center gap-2 text-[14px] font-bold text-white" style={{ background: BLUE }}><Clock className="w-4 h-4" /> {actPrimary.label}</button>}
+                  {purchasable && <button onClick={actReserve.onClick} className="mt-2 w-full h-11 rounded-xl border inline-flex items-center justify-center gap-2 text-[14px] font-bold hover:bg-slate-50" style={{ borderColor: BLUE, color: BLUE }}><BadgeCheck className="w-4 h-4" /> {actReserve.label}</button>}
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {actGrid1.map((s) => <button key={s.label} onClick={s.onClick} className="h-10 rounded-xl border inline-flex items-center justify-center gap-1.5 text-[13px] font-bold hover:bg-slate-50" style={{ borderColor: BORDER, color: NAVY }}><s.icon className="w-4 h-4" style={{ color: BLUE }} /> {s.label}</button>)}
                   </div>
@@ -1651,7 +1736,7 @@ export default function VehiclePassportGoverned() {
                   </div>
                   {/* Inline price & availability alert capture (reuses the governed
                       watch_price RPC). Honors the dealer's price_drop_watch toggle. */}
-                  {watchOpen && (listing as unknown as { price_drop_watch?: boolean }).price_drop_watch !== false && (
+                  {purchasable && watchOpen && (listing as unknown as { price_drop_watch?: boolean }).price_drop_watch !== false && (
                     <div className="mt-3">
                       <PriceDropWatch slug={listing.slug || rawSlug} />
                     </div>
@@ -1677,7 +1762,7 @@ export default function VehiclePassportGoverned() {
                 low-friction next-step dock distinct from the sticky action rail.
                 Desktop-only (hidden lg:block); routes Reserve/Trade/Contact into
                 the complete V2 pages via go() and dials the dealer's real number. */}
-            {!actionCenterInView && <PassportCtaDock
+            {purchasable && !actionCenterInView && <PassportCtaDock
               go={go}
               dealerPhone={d.dealerPhone || undefined}
               reviewRating={d.reviewRating}
@@ -1685,12 +1770,19 @@ export default function VehiclePassportGoverned() {
               routing={d.contactRouting}
               vehicle={{ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin }}
             />}
+            <footer className="max-w-[1520px] mx-auto px-6 pb-8 text-center">
+              <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px] font-semibold" style={{ color: SUB }}>
+                {LEGAL_LINKS.map((l) => (
+                  <a key={l.path} href={l.path} className="hover:underline">{l.label}</a>
+                ))}
+              </nav>
+            </footer>
           </div>
         );
       })()}
 
       {/* ── Sticky bottom CTA (mobile / tablet only — desktop uses the action center) ── */}
-      {!isDesktop && stickyCfg.enabled && (
+      {!isDesktop && stickyCfg.enabled && stickyCfg.items.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-50 border-t bg-white/95 backdrop-blur" style={{ borderColor: BORDER, paddingBottom: "env(safe-area-inset-bottom)" }}>
           <div className="max-w-lg mx-auto px-3 py-2.5 grid gap-2" style={{ gridTemplateColumns: `repeat(${stickyCfg.items.length}, minmax(0,1fr))` }}>
             {stickyCfg.items.map((b) => {

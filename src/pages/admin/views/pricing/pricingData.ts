@@ -5,16 +5,18 @@ import { ADMIN_CHILD_ROUTES } from "@/lib/admin/sections";
 import { knownCount, type CountValue } from "@/lib/admin/health";
 import type { ApplyResult } from "@/lib/admin/reviewApply";
 import { buildFeeImpact, type FeeDraft, type FeeImpact, type FeeImpactRow } from "@/lib/admin/pricing/feePolicy";
+import { describeFeeBasis, type FeeBasis } from "@/lib/admin/pricing/feeBasis";
 import { assessConsistency, type ConsistencyAssessment, type ConsistencyListing, type WebsiteObservation } from "@/lib/admin/pricing/priceConsistency";
 import type { SampleVehicle } from "@/lib/admin/pricing/productApplicability";
 import type { PriceDisplayMode } from "@/lib/priceModel";
+import { identityFromListing } from "@/lib/factorySticker/vehicleIdentity";
 
 // Reads and the two writers Pricing & Products may call. Every function here
 // is tenant-scoped, bounded, and answers a failed read with a thrown error so
 // a view renders Unknown rather than zero. The shared server contracts are
 // called by name; when a contract is not installed yet (Postgres 42883 or the
-// PostgREST schema-cache miss) the caller gets the honest fallback described
-// alongside it, never a fabricated result.
+// PostgREST schema-cache miss) a read falls back as described alongside it,
+// and a write is refused: nothing is saved without the atomic routine.
 
 type Db = {
   from: (table: string) => any;
@@ -39,7 +41,7 @@ export const isMissingFunction = (error: DbError | null | undefined): boolean =>
 export const PENDING_MIGRATION_COPY = "The dedicated server routine for this step is not installed yet (pending migration).";
 
 export const FALLBACK_APPLY_WARNING =
-  "Until the dedicated routine is installed, applying uses the existing recalculation, which also updates archived vehicles and refreshes each recalculated vehicle's verification stamp.";
+  "The reviewed fee change routine is not installed, so this change cannot be applied. Nothing will be saved until it is: a dealership-wide fee is never saved without its vehicles.";
 
 export type FeeScope = "active" | "all";
 
@@ -66,9 +68,10 @@ const num = (v: unknown): number | null => (v == null || v === "" ? null : Numbe
 interface ListingRow {
   id: string;
   vin: string;
-  year: string | number | null;
-  make: string | null;
-  model: string | null;
+  ymm: string | null;
+  mc_year: string | null;
+  mc_make: string | null;
+  mc_model: string | null;
   trim: string | null;
   condition: string | null;
   mileage: number | null;
@@ -84,22 +87,32 @@ interface ListingRow {
   stock: string | null;
 }
 
-const LISTING_COLUMNS =
-  "id, vin, year, make, model, trim, condition, mileage, price, advertised_price_before_doc, doc_fee, website_sale_price, price_parse_status, price_last_verified_at, archived_at, hero_image_url, vehicle_file_id, stock:mc_attributes->>stock_no";
+// vehicle_listings has no year/make/model columns; identity comes from the
+// provider keys in mc_attributes, then the ymm display string.
+const IDENTITY_COLUMNS = "ymm, mc_year:mc_attributes->>year, mc_make:mc_attributes->>make, mc_model:mc_attributes->>model";
 
-const FEE_COLUMNS = "vin, year, make, model, trim, archived_at, advertised_price_before_doc, doc_fee, website_sale_price, price_parse_status, stock:mc_attributes->>stock_no";
+const LISTING_COLUMNS =
+  `id, vin, ${IDENTITY_COLUMNS}, trim, condition, mileage, price, advertised_price_before_doc, doc_fee, website_sale_price, price_parse_status, price_last_verified_at, archived_at, hero_image_url, vehicle_file_id, stock:mc_attributes->>stock_no`;
+
+const FEE_COLUMNS = `vin, ${IDENTITY_COLUMNS}, trim, archived_at, price, advertised_price_before_doc, doc_fee, website_sale_price, price_parse_status, stock:mc_attributes->>stock_no`;
+
+type IdentityRow = Pick<ListingRow, "ymm" | "mc_year" | "mc_make" | "mc_model">;
+
+export const listingIdentity = (r: IdentityRow): { year: string | null; make: string | null; model: string | null } => {
+  const id = identityFromListing({ ymm: r.ymm, mc_attributes: { year: r.mc_year, make: r.mc_make, model: r.mc_model } });
+  return { year: id.year || null, make: id.make || null, model: id.model || null };
+};
 
 export const FEE_ROW_LIMIT = 1000;
 export const CONSISTENCY_LIMIT = 200;
 
 const toFeeRow = (r: ListingRow): FeeImpactRow => ({
   vin: r.vin,
-  year: r.year,
-  make: r.make,
-  model: r.model,
+  ...listingIdentity(r),
   trim: r.trim,
   stock: r.stock ?? null,
   archived: !!r.archived_at,
+  price: num(r.price),
   advertised_price_before_doc: num(r.advertised_price_before_doc),
   doc_fee: num(r.doc_fee),
   website_sale_price: num(r.website_sale_price),
@@ -109,9 +122,7 @@ const toFeeRow = (r: ListingRow): FeeImpactRow => ({
 const toConsistencyListing = (r: ListingRow): ConsistencyListing => ({
   id: r.id,
   vin: r.vin,
-  year: r.year,
-  make: r.make,
-  model: r.model,
+  ...listingIdentity(r),
   trim: r.trim,
   stock: r.stock ?? null,
   condition: r.condition,
@@ -141,40 +152,75 @@ export interface FeePreviewResult {
   version: string | number | null;
   truncated: boolean;
   notes: string[];
+  /** Why this change must not be applied as reviewed; null when it may be. */
+  blocked?: string | null;
 }
 
 interface ServerPreview {
   version?: number | string | null;
   computed_at?: string;
+  basis?: FeeBasis;
   eligible?: number | null;
   unchanged?: number | null;
   excluded_archived?: number | null;
-  samples?: Array<{ vin_suffix: string; selling_price: number; fee_before: number; fee_after: number; total_before: number | null; total_after: number }>;
+  no_price_basis?: number | null;
+  invalid?: number | null;
+  split_mismatches?: number | null;
+  source_mismatches?: number | null;
+  evidence_conflicts?: number | null;
+  blocked?: boolean | null;
+  block_reasons?: string[] | null;
+  samples?: Array<{ vin_suffix: string; selling_price: number; selling_before?: number | null; fee_before: number; fee_after: number; total_before: number | null; total_after: number; source_mismatch?: boolean }>;
   warnings?: string[];
 }
 
-const impactFromServer = (p: ServerPreview, includeArchived: boolean): FeeImpact => ({
-  eligible: p.eligible ?? 0,
-  unchanged: p.unchanged ?? 0,
-  excludedArchived: p.excluded_archived ?? 0,
-  includedArchived: 0,
-  noPrice: 0,
-  parserWarnings: 0,
-  samples: (p.samples ?? []).map((s) => ({
-    vinSuffix: s.vin_suffix,
-    vehicle: `VIN ending ${s.vin_suffix}`,
-    stock: null,
-    sellingPrice: Number(s.selling_price),
-    feeBefore: Number(s.fee_before),
-    feeAfter: Number(s.fee_after),
-    totalBefore: s.total_before == null ? null : Number(s.total_before),
-    totalAfter: Number(s.total_after),
-  })),
-  warnings: p.warnings ?? [],
-  exclusions: includeArchived ? [] : ["Archived records are excluded and require a separate authorized action."],
-});
+// The routine installed before the fee basis contract adds the fee on top of
+// the before-fee price for every tenant. On a tenant whose advertised prices
+// include the fee that moves every advertised total, so it is not offered.
+export const LEGACY_SPLIT_BLOCK =
+  "This dealership advertises prices that include the document fee. The installed recalculation would add the fee on top of the before-fee price and change every advertised total, so applying is held until the fee basis update is installed. Nothing has been changed.";
+const CONFLICT_BLOCK = describeFeeBasis("conflict");
 
-export async function loadFeePreview(tenantId: string, draft: FeeDraft, includeArchived: boolean): Promise<FeePreviewResult> {
+const impactFromServer = (p: ServerPreview, includeArchived: boolean): FeeImpact => {
+  const basis: FeeBasis = p.basis ?? "before_fee";
+  return {
+    basis,
+    eligible: p.eligible ?? 0,
+    unchanged: p.unchanged ?? 0,
+    excludedArchived: p.excluded_archived ?? 0,
+    includedArchived: 0,
+    noPrice: p.no_price_basis ?? 0,
+    invalid: p.invalid ?? 0,
+    splitMismatches: p.split_mismatches ?? 0,
+    evidenceConflicts: p.evidence_conflicts ?? 0,
+    blocked: !!p.blocked,
+    blockReasons: p.block_reasons ?? [],
+    sourceMismatches: p.source_mismatches ?? 0,
+    parserWarnings: 0,
+    samples: (p.samples ?? []).map((s) => ({
+      vinSuffix: s.vin_suffix,
+      vehicle: `VIN ending ${s.vin_suffix}`,
+      stock: null,
+      sellingPrice: Number(s.selling_price),
+      sellingBefore: s.selling_before == null ? null : Number(s.selling_before),
+      feeBefore: Number(s.fee_before),
+      feeAfter: Number(s.fee_after),
+      totalBefore: s.total_before == null ? null : Number(s.total_before),
+      totalAfter: Number(s.total_after),
+      basis,
+      sourceMismatch: !!s.source_mismatch,
+    })),
+    warnings: p.warnings ?? [],
+    exclusions: includeArchived ? [] : ["Archived records are excluded and require a separate authorized action."],
+  };
+};
+
+/**
+ * The dry-run for one draft. `tenantBasis` is the dealership's fee basis read
+ * from its settings (resolveFeeBasis); it decides whether the routine that
+ * answered may be used at all.
+ */
+export async function loadFeePreview(tenantId: string, draft: FeeDraft, includeArchived: boolean, tenantBasis: FeeBasis = "unconfigured"): Promise<FeePreviewResult> {
   const { data, error } = await db().rpc("admin_doc_fee_change_preview", {
     p_tenant_id: tenantId,
     p_enabled: draft.enabled,
@@ -183,16 +229,30 @@ export async function loadFeePreview(tenantId: string, draft: FeeDraft, includeA
   });
   if (!error && data && typeof data === "object") {
     const p = data as ServerPreview;
-    return { impact: impactFromServer(p, includeArchived), source: "server", version: p.version ?? null, truncated: false, notes: [] };
+    const impact = impactFromServer(p, includeArchived);
+    return { impact, source: "server", version: p.version ?? null, truncated: false, notes: [], blocked: previewBlock(p, impact, tenantBasis) };
   }
   if (error && !isMissingFunction(error)) throw readError(error, "The change preview could not be computed.");
   const { rows, truncated } = await loadFeeImpactRows(tenantId);
-  const impact = buildFeeImpact(rows, draft, { includeArchived });
+  const impact = buildFeeImpact(rows, draft, { includeArchived, basis: tenantBasis });
   const notes = [
     `${PENDING_MIGRATION_COPY} Counts were computed in the browser from inventory rows${truncated ? ` (first ${FEE_ROW_LIMIT.toLocaleString()} vehicles only)` : ""}.`,
-    FALLBACK_APPLY_WARNING,
   ];
-  return { impact, source: "client", version: null, truncated, notes };
+  return { impact, source: "client", version: null, truncated, notes, blocked: FALLBACK_APPLY_WARNING };
+}
+
+/**
+ * Why the reviewed change may not be applied. The fee basis routine answers
+ * with its own block; the routine installed before it does not know the
+ * basis, so the dealership's own setting decides: only a stated fee-exclusive
+ * basis may use it.
+ */
+function previewBlock(p: ServerPreview, impact: FeeImpact, tenantBasis: FeeBasis): string | null {
+  if (p.basis === "conflict" || p.basis === "unconfigured") return `Nothing can be applied yet. ${describeFeeBasis(p.basis)}`;
+  if (p.basis != null) return impact.blocked ? `Nothing can be applied yet. ${impact.blockReasons.join(" ")}` : null;
+  if (tenantBasis === "includes_fee") return LEGACY_SPLIT_BLOCK;
+  if (tenantBasis !== "before_fee") return `Nothing can be applied yet. ${describeFeeBasis(tenantBasis)}`;
+  return null;
 }
 
 export interface PolicyVersion {
@@ -220,15 +280,11 @@ export interface ApplyFeeArgs {
   expectedVersion: string | number | null;
   idempotencyKey: string;
   includeArchived: boolean;
-  updateSettings: (patch: { doc_fee_enabled: boolean; doc_fee_amount: number; doc_fee_state: string }) => Promise<boolean>;
 }
 
 export type ApplyFeeOutcome =
-  | { kind: "result"; path: "server" | "fallback"; result: ApplyResult }
-  | { kind: "conflict"; path: "server" | "fallback" };
-
-const fallbackAppliedCopy = (affected: number | null): string =>
-  `${affected == null ? "Applied" : `${affected.toLocaleString()} ${affected === 1 ? "vehicle" : "vehicles"} updated`} through the existing recalculation routine. This path also touched archived vehicles and refreshed each recalculated vehicle's verification stamp; the dedicated routine that preserves both is pending migration.`;
+  | { kind: "result"; path: "server"; result: ApplyResult }
+  | { kind: "conflict"; path: "server" };
 
 export async function applyFeeChange(a: ApplyFeeArgs): Promise<ApplyFeeOutcome> {
   const { data, error } = await db().rpc("admin_doc_fee_change_apply", {
@@ -250,29 +306,20 @@ export async function applyFeeChange(a: ApplyFeeArgs): Promise<ApplyFeeOutcome> 
         return { kind: "result", path: "server", result: { status: "applied", affected, message: "This change had already been applied under the same review key; nothing was changed again.", auditEventId } };
       case "applied":
         return { kind: "result", path: "server", result: { status: "applied", affected, message: `${affected == null ? "Vehicles were" : `${affected.toLocaleString()} ${affected === 1 ? "vehicle was" : "vehicles were"}`} updated. Verification dates and mismatch flags were preserved.`, auditEventId } };
+      case "blocked":
+        return { kind: "result", path: "server", result: { status: "failed", affected: 0, message: r.message || "Nothing was changed: pricing conflicts must be resolved first.", auditEventId } };
       case "partial":
         return { kind: "result", path: "server", result: { status: "partial", affected, message: r.message || "Some vehicles were updated and some were not. Review the inventory before relying on the new fee.", auditEventId } };
       default:
         return { kind: "result", path: "server", result: { status: "failed", affected: null, message: r.message || "The server did not apply the change.", auditEventId } };
     }
   }
-  if (error && !isMissingFunction(error)) {
-    return { kind: "result", path: "server", result: { status: "failed", affected: null, message: error.message || "The change could not be applied." } };
+  // No fallback: saving the dealership fee without the atomic routine would
+  // leave the vehicles under the previous fee.
+  if (error && isMissingFunction(error)) {
+    return { kind: "result", path: "server", result: { status: "failed", affected: null, message: FALLBACK_APPLY_WARNING } };
   }
-  if (a.expectedVersion != null) {
-    const current = await loadPolicyVersion(a.tenantId);
-    if (current.version !== a.expectedVersion) return { kind: "conflict", path: "fallback" };
-  }
-  const saved = await a.updateSettings({ doc_fee_enabled: a.draft.enabled, doc_fee_amount: a.draft.amount, doc_fee_state: a.draft.stateCode });
-  if (!saved) {
-    return { kind: "result", path: "fallback", result: { status: "failed", affected: null, message: "The fee policy could not be saved, so no vehicle was recalculated." } };
-  }
-  const recalc = await db().rpc("recalc_tenant_doc_fee", { p_tenant_id: a.tenantId });
-  if (recalc.error) {
-    return { kind: "result", path: "fallback", result: { status: "partial", affected: null, message: `The fee policy was saved but the recalculation failed (${recalc.error.message || "unknown error"}). Stored vehicle prices still carry the previous fee.` } };
-  }
-  const affected = num(recalc.data);
-  return { kind: "result", path: "fallback", result: { status: "applied", affected, message: fallbackAppliedCopy(affected) } };
+  return { kind: "result", path: "server", result: { status: "failed", affected: null, message: error?.message || "The change could not be applied." } };
 }
 
 const countOf = async (q: PromiseLike<{ count: number | null; error: unknown }>): Promise<CountValue> => {
@@ -286,17 +333,20 @@ const countOf = async (q: PromiseLike<{ count: number | null; error: unknown }>)
 };
 
 export interface ListingCounts {
+  /** Every active vehicle, priced or not. */
+  active: CountValue;
   /** Active vehicles with an advertised price: the rows a fee change can touch. */
   eligible: CountValue;
   archived: CountValue;
 }
 
 export async function loadListingCounts(tenantId: string): Promise<ListingCounts> {
-  const [eligible, archived] = await Promise.all([
+  const [active, eligible, archived] = await Promise.all([
+    countOf(db().from("vehicle_listings").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).is("archived_at", null)),
     countOf(db().from("vehicle_listings").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).is("archived_at", null).not("advertised_price_before_doc", "is", null)),
     countOf(db().from("vehicle_listings").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).not("archived_at", "is", null)),
   ]);
-  return { eligible, archived };
+  return { active, eligible, archived };
 }
 
 export async function loadConsistency(tenantId: string, configuredFee: number, mode: PriceDisplayMode): Promise<{ rows: ConsistencyAssessment[]; truncated: boolean }> {
@@ -358,17 +408,15 @@ export async function loadProduct(productId: string): Promise<AdminProduct | nul
 export async function loadSampleVehicles(tenantId: string, limit: number): Promise<SampleVehicle[]> {
   const { data, error } = await db()
     .from("vehicle_listings")
-    .select("vin, year, make, model, trim, condition, mileage")
+    .select(`vin, ${IDENTITY_COLUMNS}, trim, condition, mileage`)
     .eq("tenant_id", tenantId)
     .is("archived_at", null)
     .order("vin")
     .limit(limit);
   if (error) throw readError(error, "Could not read inventory.");
-  return ((data ?? []) as Array<Pick<ListingRow, "vin" | "year" | "make" | "model" | "trim" | "condition" | "mileage">>).map((r) => ({
+  return ((data ?? []) as Array<Pick<ListingRow, "vin" | "ymm" | "mc_year" | "mc_make" | "mc_model" | "trim" | "condition" | "mileage">>).map((r) => ({
     vin: r.vin,
-    year: r.year,
-    make: r.make,
-    model: r.model,
+    ...listingIdentity(r),
     trim: r.trim,
     condition: r.condition,
     mileage: num(r.mileage),
@@ -421,11 +469,11 @@ export const useWebsitePriceTerm = (tenantId: string | null, enabled: boolean) =
     staleTime: 5 * 60_000,
   });
 
-export const useFeePreview = (args: { tenantId: string | null; draft: FeeDraft | null; includeArchived: boolean; enabled: boolean }) =>
+export const useFeePreview = (args: { tenantId: string | null; draft: FeeDraft | null; includeArchived: boolean; basis: FeeBasis; enabled: boolean }) =>
   useQuery({
-    queryKey: [KEY, "pricing", "fee-preview", args.tenantId, args.draft?.enabled, args.draft?.amount, args.draft?.stateCode, args.includeArchived],
+    queryKey: [KEY, "pricing", "fee-preview", args.tenantId, args.draft?.enabled, args.draft?.amount, args.draft?.stateCode, args.includeArchived, args.basis],
     enabled: args.enabled && !!args.tenantId && !!args.draft,
-    queryFn: () => loadFeePreview(args.tenantId as string, args.draft as FeeDraft, args.includeArchived),
+    queryFn: () => loadFeePreview(args.tenantId as string, args.draft as FeeDraft, args.includeArchived, args.basis),
     staleTime: 0,
     gcTime: 0,
   });

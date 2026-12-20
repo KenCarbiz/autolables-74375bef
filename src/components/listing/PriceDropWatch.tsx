@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { BellRing, Check } from "lucide-react";
+import LegalNotice from "@/components/legal/LegalNotice";
 
 // ──────────────────────────────────────────────────────────────────────
 // PriceDropWatch — shopper opt-in on the Vehicle Passport. Captures an email
@@ -49,6 +50,7 @@ export const PriceDropWatch = ({ slug, enabled = true }: Props) => {
           <button onClick={submit} disabled={state === "saving"} className="h-10 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1d4fd7] disabled:opacity-60 text-white text-sm font-semibold shrink-0">{state === "saving" ? "…" : "Watch"}</button>
         </div>
         {state === "error" && <p className="text-[11px] text-red-500">Enter a valid email address.</p>}
+        <LegalNotice className="text-[11px] text-[#94A3B8] leading-snug" />
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import Seo from "@/components/Seo";
 import Logo from "@/components/brand/Logo";
 import { LandingFeatureIcon, type LandingGlyphName } from "@/components/brand/LandingFeatureIcon";
-import { QRCodeSVG } from "qrcode.react";
+import { PrintQr } from "@/components/qr/PrintQr";
 import {
   ArrowRight,
   ShieldCheck,
@@ -26,6 +26,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { LEGAL_LINKS } from "@/components/legal/legalLinks";
 
 // ──────────────────────────────────────────────────────────────
 // Landing — Wave 35. Pre-launch / waitlist positioning.
@@ -1065,7 +1066,7 @@ const HowItWorks = () => (
           ))}
         </div>
         <div className="mt-8 flex flex-wrap justify-center gap-2">
-          {["Itemized get-ready, not a sticky note.", "Nothing lists until it's ready.", "Every install is proven before it's advertised."].map((c) => (
+          {["Itemized get-ready, not a sticky note.", "Listed and ready are tracked separately, per VIN.", "Every install is proven before it's advertised."].map((c) => (
             <span key={c} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
               <CheckCircle2 className="h-3.5 w-3.5 text-blue-600" /> {c}
             </span>
@@ -1138,7 +1139,7 @@ const StickerMock = () => (
         <p className="mt-0.5 text-[8px] leading-snug text-slate-500">Full disclosures, warranty, market price, and signed documents for this VIN.</p>
       </div>
       <div className="shrink-0 rounded-md border border-slate-200 bg-white p-1">
-        <QRCodeSVG value="https://autolabels.io/v/demo" size={44} fgColor="#0B2041" />
+        <PrintQr value="https://autolabels.io/v/demo" size={44} fgColor="#0B2041" />
       </div>
     </div>
     <p className="mt-2 border-t border-slate-100 pt-1.5 text-center text-[7px] leading-snug text-slate-500">
@@ -1170,6 +1171,30 @@ const SaturdayPremiumAddendum = lazy(() =>
   import("@/components/saturday/SaturdayPremiumAddendum").then((m) => ({ default: m.SaturdayPremiumAddendum })),
 );
 
+// The showcase is decoration, not the page's point. Its chunk is fetched on
+// demand, so a stale or half-deployed bundle can make it fail to arrive — and
+// an uncaught chunk error takes the whole landing page down to the app-level
+// "Something went wrong" screen. Catch it here and keep the reserved box.
+export class ShowcaseChunkBoundary extends React.Component<
+  { children: React.ReactNode },
+  { failed: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) return <div className="h-full w-full bg-slate-50" />;
+    return this.props.children;
+  }
+}
+
+
 // A real vehicle from real inventory, not invented numbers. Every figure below
 // is the Harte INFINITI QX60 as it actually prints: the arithmetic is the
 // template's own, so the showcase reconciles the same way the customer's copy
@@ -1183,7 +1208,6 @@ const SHOWCASE_ADDENDUM = {
     name: "Harte INFINITI Inc.",
     address: "150 Weston Street",
     addressLine2: "Hartford, Connecticut 06120",
-    phone: "(203) 509-5054",
     website: "www.harteinfiniti.com",
     logoUrl: "/harte-infiniti-logo.png",
   },
@@ -1226,16 +1250,19 @@ const AddendumMock = () => (
     style={{ width: `${ADDENDUM_W_IN * ADDENDUM_SCALE}in`, height: `${ADDENDUM_H_IN * ADDENDUM_SCALE}in` }}
   >
     <Suspense fallback={<div className="h-full w-full bg-slate-50" />}>
-      <div
-        style={{
-          width: `${ADDENDUM_W_IN}in`,
-          height: `${ADDENDUM_H_IN}in`,
-          transform: `scale(${ADDENDUM_SCALE})`,
-          transformOrigin: "top left",
-        }}
-      >
-        <SaturdayPremiumAddendum data={SHOWCASE_ADDENDUM as never} />
-      </div>
+      <ShowcaseChunkBoundary>
+        <div
+          style={{
+            width: `${ADDENDUM_W_IN}in`,
+            height: `${ADDENDUM_H_IN}in`,
+            transform: `scale(${ADDENDUM_SCALE})`,
+            transformOrigin: "top left",
+          }}
+        >
+          <SaturdayPremiumAddendum data={SHOWCASE_ADDENDUM as never} />
+        </div>
+      </ShowcaseChunkBoundary>
+
     </Suspense>
   </div>
 );
@@ -2057,8 +2084,7 @@ const FOOTER_COLS: { title: string; links: { label: string; href?: string; to?: 
     links: [
       { label: "Request early access", to: "/waitlist" },
       { label: "Sign in", to: "/login" },
-      { label: "Privacy", to: "/privacy" },
-      { label: "Terms", to: "/terms" },
+      ...LEGAL_LINKS.map((l) => ({ label: l.label, to: l.path })),
     ],
   },
 ];
@@ -2098,7 +2124,7 @@ const Footer = ({ waitTo }: { waitTo: string }) => (
         ))}
       </div>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-6">
-        <p className="text-xs text-slate-500">© {new Date().getFullYear()} AutoLabels.io · Clear. Compliant. Consistent.</p>
+        <p className="text-xs text-slate-500">© {new Date().getFullYear()} AutoLabels.io · Clear. Consistent. Compliant.</p>
         <p className="text-xs text-slate-500">FTC-aligned · Tamper-evident · 50-state disclosure engine</p>
       </div>
     </div>

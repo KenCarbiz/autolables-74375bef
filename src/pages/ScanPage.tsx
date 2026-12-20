@@ -27,6 +27,7 @@ import {
   Camera,
 } from "lucide-react";
 import VinBarcodeScanner from "@/components/scan/VinBarcodeScanner";
+import Seo from "@/components/Seo";
 
 const ScanPage = () => {
   const navigate = useNavigate();
@@ -180,6 +181,7 @@ const ScanPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Seo title="Scan a VIN — AutoLabels.io" description="Scan or type a VIN to decode a vehicle in AutoLabels.io." path="/scan" noindex />
       <h1 className="sr-only">Scan a VIN</h1>
       {/* Camera scanner overlay — mounts on top of the whole page when
           the user taps Open camera. Closes itself on a valid 17-char
@@ -221,6 +223,7 @@ const ScanPage = () => {
             <button
               onClick={() => navigate("/dashboard")}
               className="p-2 rounded-md hover:bg-white/10"
+              aria-label="Close scanner"
             >
               <X className="w-4 h-4" />
             </button>

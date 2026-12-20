@@ -1,0 +1,69 @@
+name: AutoSpy live Chevrolet evidence candidate
+on:
+  push:
+    branches: [autospy/live-chevrolet-evidence-bridge]
+permissions:
+  contents: read
+jobs:
+  projection-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc -p tsconfig.app.json --noEmit
+      - run: bun run test src/lib/autospy/liveInventoryEvidenceBridge.test.ts src/lib/autospy/inventoryPositionReportV2.test.ts src/lib/autospy/strategicPriceOptimizerV2.test.ts src/lib/autospy/inventoryPortfolioStrategyV2.test.ts src/components/autospyDealer/ChevroletDailyPositionPanel.test.tsx
+  collector-to-report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: scratch_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: scratch_only
+      TEST_DB: autospy_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: bash scripts/test-autospy-sql.sh
+      - name: Apply proposed bridge to scratch database only
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_accountability/foundation.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_accountability/ledger_foundation.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_accountability_authority.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_oem_runtime_certification.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_oem_runtime_certification.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_inventory_bridge.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_dashboard_lease.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_inventory_bridge.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_live_dashboard_lease.sql
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Apply proposed syndication economics (contract rate, verified rooftop ids, page ledger) in scratch only
+        run: |
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_baseline_advance.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/proposed/autospy_v2_syndication_economics.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_test -f supabase/tests/autospy_economics/fixture_owner_evidence.sql
+      - name: Certify collector through Chevrolet full inventory projection
+        run: deno run --allow-run=psql --allow-env=TEST_DB,PGHOST,PGPORT,PGUSER supabase/tests/autospy/combined_live_chevrolet_fixture.ts

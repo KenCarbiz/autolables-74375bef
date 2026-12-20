@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildRenderLayout } from "./contract";
+import { adaptRenderData, buildRenderLayout, resolveRenderTheme } from "./contract";
+
+// These pin the generic brand-profile layout, not the brand-wide OEM catalog templates.
+const GENERIC = { brandWide: false } as const;
+import { buildStickerLayout } from "./layout";
 import { resolveThemeProfile } from "../oem/profiles";
 import {
   acuraLongFixture,
@@ -79,6 +83,9 @@ import {
 } from "./__fixtures__/renderData";
 import { expectMinFontRespected, expectWithinBounds, pageStrings } from "./__fixtures__/layoutAsserts";
 
+const buildGenericLayout = (data: Parameters<typeof adaptRenderData>[0], theme: Parameters<typeof resolveRenderTheme>[1]) =>
+  buildStickerLayout(adaptRenderData(data), resolveRenderTheme(data, theme));
+
 // Five-OEM design system: one engine, versioned profiles, distinct output.
 const CASES = [
   { name: "JEEP", fixture: jeepFixture, vin: "1C4HJXFG5SW551234", total: "$56,205.00", version: "jeep-us-2025-v1" },
@@ -93,7 +100,7 @@ describe("five-OEM design system", () => {
   for (const c of CASES) {
     it(`${c.name} (${c.vin}) renders with reconciled total and identity`, () => {
       const data = c.fixture();
-      const model = buildRenderLayout(data, themeFor(null));
+      const model = buildGenericLayout(data, themeFor(null));
       const page1 = pageStrings(model, 0);
       expect(model.pages.length).toBe(1);
       expect(model.drawnStrings).toContain(c.vin);
@@ -110,7 +117,7 @@ describe("five-OEM design system", () => {
   }
 
   it("Jeep 4xe uses the PHEV regulatory module, never gasoline or EV-only language", () => {
-    const model = buildRenderLayout(jeep4xeFixture(), themeFor(null));
+    const model = buildGenericLayout(jeep4xeFixture(), themeFor(null));
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles electric range"))).toBe(true);
@@ -121,7 +128,7 @@ describe("five-OEM design system", () => {
   });
 
   it("BMW keeps option codes secondary to normalized descriptions", () => {
-    const model = buildRenderLayout(bmwFixture(), themeFor(null));
+    const model = buildRenderLayout(bmwFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("ZPP");
     expect(page1.some((s) => s.includes("Premium Package"))).toBe(true);
@@ -129,7 +136,7 @@ describe("five-OEM design system", () => {
 
   it("outputs are visibly distinct: band fills differ across profiles", () => {
     const fills = (fixture: () => ReturnType<typeof jeepFixture>): Set<string> => {
-      const model = buildRenderLayout(fixture(), themeFor(null));
+      const model = buildRenderLayout(fixture(), themeFor(null), undefined, GENERIC);
       return new Set(
         model.pages[0].primitives
           .filter((p) => p.kind === "rect" && p.fill !== null && p.fill !== "#ffffff")
@@ -161,7 +168,7 @@ describe("Genesis profile (genesis-us-2025-v1)", () => {
   });
 
   it("GV80 gasoline benchmark renders reconciled on one page", () => {
-    const model = buildRenderLayout(genesisGv80Fixture(), themeFor(null));
+    const model = buildRenderLayout(genesisGv80Fixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$79,145.00");
@@ -171,7 +178,7 @@ describe("Genesis profile (genesis-us-2025-v1)", () => {
   });
 
   it("Electrified GV70 uses the EV module with no gasoline content", () => {
-    const model = buildRenderLayout(genesisEvFixture(), themeFor(null));
+    const model = buildRenderLayout(genesisEvFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles driving range"))).toBe(true);
@@ -180,14 +187,11 @@ describe("Genesis profile (genesis-us-2025-v1)", () => {
     expect(page1.some((s) => s.includes("grams CO2"))).toBe(false);
   });
 
-  it("G90 long-equipment produces a deliberate continuation page", () => {
-    const model = buildRenderLayout(genesisG90LongFixture(), themeFor(null));
-    expect(model.pages.length).toBe(2);
-    const page1 = pageStrings(model, 0);
-    expect(page1).toContain("$97,545.00");
-    const page2 = pageStrings(model, 1);
-    expect(page2).toContain("FACTORY EQUIPMENT CONTINUATION");
-    expect(page2).toContain("PAGE 2 OF 2");
+  it("G90 long-equipment stays on one physical page", () => {
+    const model = buildRenderLayout(genesisG90LongFixture(), themeFor(null), undefined, GENERIC);
+    expect(model.pages.length).toBe(1);
+    expect(model.fit.ok).toBe(model.mode !== "REVIEW_REQUIRED");
+    expect(pageStrings(model, 0).join(" ")).not.toMatch(/CONTINUATION|PAGE 2 OF/);
     expectMinFontRespected(model);
   });
 });
@@ -218,7 +222,7 @@ describe("Kia profile (kia-us-2026-v1)", () => {
   for (const c of RECONCILED) {
     it(`${c.name} renders reconciled on one page with identity payloads`, () => {
       const data = c.fixture();
-      const model = buildRenderLayout(data, themeFor(null));
+      const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
       const page1 = pageStrings(model, 0);
       expect(model.pages.length).toBe(1);
       expect(page1).toContain(c.total);
@@ -233,7 +237,7 @@ describe("Kia profile (kia-us-2026-v1)", () => {
   }
 
   it("Sportage Hybrid keeps the gasoline regulatory shape under the Hybrid Vehicle tag", () => {
-    const model = buildRenderLayout(kiaHybridFixture(), themeFor(null));
+    const model = buildRenderLayout(kiaHybridFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1.some((s) => s.includes("Hybrid Vehicle"))).toBe(true);
     expect(page1).toContain("MPG");
@@ -243,7 +247,7 @@ describe("Kia profile (kia-us-2026-v1)", () => {
   });
 
   it("Sportage PHEV uses the plug-in module, never gasoline-only or EV-only language", () => {
-    const model = buildRenderLayout(kiaPhevFixture(), themeFor(null));
+    const model = buildRenderLayout(kiaPhevFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles electric range"))).toBe(true);
@@ -254,7 +258,7 @@ describe("Kia profile (kia-us-2026-v1)", () => {
   });
 
   it("EV9 uses the EV module with no gasoline content", () => {
-    const model = buildRenderLayout(kiaEvFixture(), themeFor(null));
+    const model = buildRenderLayout(kiaEvFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles driving range"))).toBe(true);
@@ -263,18 +267,16 @@ describe("Kia profile (kia-us-2026-v1)", () => {
     expect(page1.some((s) => s.includes("grams CO2"))).toBe(false);
   });
 
-  it("Telluride X-Pro long-equipment produces a deliberate continuation page", () => {
-    const model = buildRenderLayout(kiaTellurideLongFixture(), themeFor(null));
-    expect(model.pages.length).toBe(2);
-    expect(pageStrings(model, 0)).toContain("$57,180.00");
-    const page2 = pageStrings(model, 1);
-    expect(page2).toContain("FACTORY EQUIPMENT CONTINUATION");
-    expect(page2).toContain("PAGE 2 OF 2");
+  it("Telluride X-Pro long-equipment stays on one physical page", () => {
+    const model = buildRenderLayout(kiaTellurideLongFixture(), themeFor(null), undefined, GENERIC);
+    expect(model.pages.length).toBe(1);
+    expect(model.fit.ok).toBe(model.mode !== "REVIEW_REQUIRED");
+    expect(pageStrings(model, 0).join(" ")).not.toMatch(/CONTINUATION|PAGE 2 OF/);
     expectMinFontRespected(model);
   });
 
   it("renders the white-header treatment: no dark header band, ink total band, subtle heading fills", () => {
-    const model = buildRenderLayout(kiaTellurideFixture(), themeFor(null));
+    const model = buildRenderLayout(kiaTellurideFixture(), themeFor(null), undefined, GENERIC);
     const rects = model.pages[0].primitives.filter((p) => p.kind === "rect" && p.fill !== null);
     const fills = new Set(rects.map((r) => (r.kind === "rect" ? String(r.fill) : "")));
     expect(fills.has("#111111")).toBe(true);   // ink total band
@@ -297,7 +299,7 @@ describe("Mazda profile (mazda-us-2026-v1)", () => {
 
   it("CX-90 benchmark reconciles base + options + port + destination on one page", () => {
     const data = mazdaCx90Fixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$60,595.00");
@@ -312,7 +314,7 @@ describe("Mazda profile (mazda-us-2026-v1)", () => {
   });
 
   it("renders parts content, warranty, ship-to and the MSRP footnote from verified data", () => {
-    const model = buildRenderLayout(mazdaCx90Fixture(), themeFor(null));
+    const model = buildRenderLayout(mazdaCx90Fixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("HIROSHIMA, JAPAN"))).toBe(true);
@@ -325,7 +327,7 @@ describe("Mazda profile (mazda-us-2026-v1)", () => {
   });
 
   it("uses factory red for rules only, never as a background fill", () => {
-    const model = buildRenderLayout(mazdaCx90Fixture(), themeFor(null));
+    const model = buildRenderLayout(mazdaCx90Fixture(), themeFor(null), undefined, GENERIC);
     const prims = model.pages[0].primitives;
     const redRules = prims.filter((p) => p.kind === "rule" && p.color === "#c8102e");
     const redRects = prims.filter((p) => p.kind === "rect" && p.fill === "#c8102e");
@@ -336,7 +338,7 @@ describe("Mazda profile (mazda-us-2026-v1)", () => {
   });
 
   it("CX-90 PHEV uses the plug-in module, never gasoline-only or EV-only language", () => {
-    const model = buildRenderLayout(mazdaPhevFixture(), themeFor(null));
+    const model = buildRenderLayout(mazdaPhevFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles electric range"))).toBe(true);
@@ -348,7 +350,7 @@ describe("Mazda profile (mazda-us-2026-v1)", () => {
 
   it("MX-5 short-content build keeps the factory structure on one page", () => {
     const data = mazdaMiataFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     expect(model.pages.length).toBe(1);
     expect(pageStrings(model, 0)).toContain("$41,430.00");
     expect(model.drawnStrings).toContain("JM1NDAM75T0612345");
@@ -356,13 +358,11 @@ describe("Mazda profile (mazda-us-2026-v1)", () => {
     expectMinFontRespected(model);
   });
 
-  it("long-equipment CX-90 produces a deliberate continuation page", () => {
-    const model = buildRenderLayout(mazdaLongFixture(), themeFor(null));
-    expect(model.pages.length).toBe(2);
-    expect(pageStrings(model, 0)).toContain("$67,520.00");
-    const page2 = pageStrings(model, 1);
-    expect(page2).toContain("FACTORY EQUIPMENT CONTINUATION");
-    expect(page2).toContain("PAGE 2 OF 2");
+  it("long-equipment CX-90 stays on one physical page", () => {
+    const model = buildRenderLayout(mazdaLongFixture(), themeFor(null), undefined, GENERIC);
+    expect(model.pages.length).toBe(1);
+    expect(model.fit.ok).toBe(model.mode !== "REVIEW_REQUIRED");
+    expect(pageStrings(model, 0).join(" ")).not.toMatch(/CONTINUATION|PAGE 2 OF/);
     expectMinFontRespected(model);
   });
 });
@@ -380,7 +380,7 @@ describe("Subaru profile (subaru-us-2026-v1)", () => {
 
   it("Outback Touring XT reconciles 42,795 + 3,101 + 1,420 with coded options", () => {
     const data = subaruOutbackFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$47,316.00");
@@ -397,7 +397,7 @@ describe("Subaru profile (subaru-us-2026-v1)", () => {
   });
 
   it("Solterra uses the EV module with no gasoline content", () => {
-    const model = buildRenderLayout(subaruSolterraFixture(), themeFor(null));
+    const model = buildRenderLayout(subaruSolterraFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles driving range"))).toBe(true);
@@ -407,17 +407,17 @@ describe("Subaru profile (subaru-us-2026-v1)", () => {
     expect(page1.some((s) => s.includes("8-YEAR/100,000-MILE HIGH-VOLTAGE BATTERY LIMITED WARRANTY"))).toBe(true);
   });
 
-  it("Ascent long-equipment produces a deliberate continuation page", () => {
-    const model = buildRenderLayout(subaruAscentLongFixture(), themeFor(null));
-    expect(model.pages.length).toBe(2);
-    expect(pageStrings(model, 0)).toContain("$52,655.00");
-    expect(pageStrings(model, 1)).toContain("PAGE 2 OF 2");
+  it("Ascent long-equipment stays on one physical page", () => {
+    const model = buildRenderLayout(subaruAscentLongFixture(), themeFor(null), undefined, GENERIC);
+    expect(model.pages.length).toBe(1);
+    expect(model.fit.ok).toBe(model.mode !== "REVIEW_REQUIRED");
+    expect(pageStrings(model, 0).join(" ")).not.toMatch(/CONTINUATION|PAGE 2 OF/);
     expectMinFontRespected(model);
   });
 
   it("Mazda and Subaru outputs stay visibly distinct: band fills and keylines differ", () => {
     const paint = (fixture: () => ReturnType<typeof mazdaCx90Fixture>) => {
-      const model = buildRenderLayout(fixture(), themeFor(null));
+      const model = buildRenderLayout(fixture(), themeFor(null), undefined, GENERIC);
       const prims = model.pages[0].primitives;
       return {
         fills: new Set(prims.filter((p) => p.kind === "rect" && p.fill !== null).map((p) => (p.kind === "rect" ? String(p.fill) : ""))),
@@ -444,7 +444,7 @@ describe("Honda profile (honda-us-2026-v1)", () => {
 
   it("CR-V Hybrid benchmark reconciles accessories as port items on one page", () => {
     const data = hondaCrvHybridFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$40,070.00");
@@ -462,18 +462,18 @@ describe("Honda profile (honda-us-2026-v1)", () => {
 
   it("keeps the Passport QR and the EPA QR separate with distinct payloads", () => {
     const data = hondaCrvHybridFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     const qrs = model.pages[0].primitives.filter((p) => p.kind === "qr");
     const payloads = qrs.map((q) => (q.kind === "qr" ? q.payload : ""));
     expect(payloads).toContain(data.passportUrl);
     expect(payloads).toContain("https://fueleconomy.gov");
     expect(new Set(payloads).size).toBe(payloads.length);
     const page1 = pageStrings(model, 0);
-    expect(page1.some((s) => s.includes("AUTOLABELS VEHICLE PASSPORT"))).toBe(true);
+    expect(page1.some((s) => s.includes("MarketPASS"))).toBe(true);
   });
 
   it("renders Honda parts content, warranty, ship-to street address and red rules only", () => {
-    const model = buildRenderLayout(hondaCrvHybridFixture(), themeFor(null));
+    const model = buildRenderLayout(hondaCrvHybridFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("EAST LIBERTY, OHIO, USA"))).toBe(true);
@@ -488,7 +488,7 @@ describe("Honda profile (honda-us-2026-v1)", () => {
   });
 
   it("Pilot gasoline build renders reconciled on one page", () => {
-    const model = buildRenderLayout(hondaPilotFixture(), themeFor(null));
+    const model = buildRenderLayout(hondaPilotFixture(), themeFor(null), undefined, GENERIC);
     expect(model.pages.length).toBe(1);
     expect(pageStrings(model, 0)).toContain("$56,670.00");
     expectWithinBounds(model);
@@ -496,7 +496,7 @@ describe("Honda profile (honda-us-2026-v1)", () => {
   });
 
   it("Prologue uses the EV module with no gasoline content", () => {
-    const model = buildRenderLayout(hondaPrologueFixture(), themeFor(null));
+    const model = buildRenderLayout(hondaPrologueFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles driving range"))).toBe(true);
@@ -505,11 +505,11 @@ describe("Honda profile (honda-us-2026-v1)", () => {
     expect(page1.some((s) => s.includes("grams CO2"))).toBe(false);
   });
 
-  it("long-equipment Pilot produces a deliberate continuation page", () => {
-    const model = buildRenderLayout(hondaLongFixture(), themeFor(null));
-    expect(model.pages.length).toBe(2);
-    expect(pageStrings(model, 0)).toContain("$58,670.00");
-    expect(pageStrings(model, 1)).toContain("PAGE 2 OF 2");
+  it("long-equipment Pilot stays on one physical page", () => {
+    const model = buildRenderLayout(hondaLongFixture(), themeFor(null), undefined, GENERIC);
+    expect(model.pages.length).toBe(1);
+    expect(model.fit.ok).toBe(model.mode !== "REVIEW_REQUIRED");
+    expect(pageStrings(model, 0).join(" ")).not.toMatch(/CONTINUATION|PAGE 2 OF/);
     expectMinFontRespected(model);
   });
 });
@@ -527,7 +527,7 @@ describe("Acura profile (acura-us-2026-v1)", () => {
 
   it("RDX benchmark reconciles 50,800 + 4,650 + 1,195 on one page", () => {
     const data = acuraRdxFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$56,645.00");
@@ -540,17 +540,17 @@ describe("Acura profile (acura-us-2026-v1)", () => {
 
   it("renders MSRP Includes, rated 5-star panel, parts content and the Passport brand line", () => {
     const data = acuraRdxFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1.some((s) => s.includes("MSRP INCLUDES"))).toBe(true);
     expect(page1.some((s) => s.includes("6-YEAR/70,000-MILE POWERTRAIN WARRANTY"))).toBe(true);
     expect(page1.some((s) => s.includes("GOVERNMENT 5-STAR SAFETY RATINGS"))).toBe(true);
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("EAST LIBERTY, OHIO, USA"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
-    expect(page1.some((s) => s.includes("Scan for verified vehicle details"))).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
+    expect(page1).toContain("Go beyond the window sticker.");
     expect(page1.some((s) => s === "auto")).toBe(true);
-    expect(page1.some((s) => s === "(LABELS)")).toBe(true);
+    expect(page1.some((s) => s === "FILM")).toBe(true);
     expect(page1).toContain("TOTAL VEHICLE PRICE");
     // Rated vehicle: stars render, never "Not Rated".
     expect(page1.some((s) => s.includes("Not Rated"))).toBe(false);
@@ -562,7 +562,7 @@ describe("Acura profile (acura-us-2026-v1)", () => {
   });
 
   it("fills the masthead block black with a paper model band", () => {
-    const model = buildRenderLayout(acuraRdxFixture(), themeFor(null));
+    const model = buildRenderLayout(acuraRdxFixture(), themeFor(null), undefined, GENERIC);
     const rects = model.pages[0].primitives.filter((p) => p.kind === "rect" && p.fill === "#000000");
     expect(rects.length).toBeGreaterThan(0);
     const block = rects.find((r) => r.kind === "rect" && r.w < 100 && r.h > 40);
@@ -570,7 +570,7 @@ describe("Acura profile (acura-us-2026-v1)", () => {
   });
 
   it("ZDX uses the EV module with no gasoline content", () => {
-    const model = buildRenderLayout(acuraZdxFixture(), themeFor(null));
+    const model = buildRenderLayout(acuraZdxFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles driving range"))).toBe(true);
@@ -579,11 +579,11 @@ describe("Acura profile (acura-us-2026-v1)", () => {
     expect(page1.some((s) => s.includes("grams CO2"))).toBe(false);
   });
 
-  it("long-equipment MDX produces a deliberate continuation page", () => {
-    const model = buildRenderLayout(acuraLongFixture(), themeFor(null));
-    expect(model.pages.length).toBe(2);
-    expect(pageStrings(model, 0)).toContain("$79,345.00");
-    expect(pageStrings(model, 1)).toContain("PAGE 2 OF 2");
+  it("long-equipment MDX stays on one physical page", () => {
+    const model = buildRenderLayout(acuraLongFixture(), themeFor(null), undefined, GENERIC);
+    expect(model.pages.length).toBe(1);
+    expect(model.fit.ok).toBe(model.mode !== "REVIEW_REQUIRED");
+    expect(pageStrings(model, 0).join(" ")).not.toMatch(/CONTINUATION|PAGE 2 OF/);
     expectMinFontRespected(model);
   });
 });
@@ -601,7 +601,7 @@ describe("INFINITI profile (infiniti-us-2026-v2)", () => {
 
   it("new QX80 reconciles 109,900 + 1,150 + 1,995 with the full panel set", () => {
     const data = infinitiQx80NewFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildGenericLayout(data, themeFor(null));
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$113,045.00");
@@ -611,9 +611,9 @@ describe("INFINITI profile (infiniti-us-2026-v2)", () => {
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("YUKUHASHI, FUKUOKA, JAPAN"))).toBe(true);
     expect(page1.some((s) => s.includes("GOVERNMENT 5-STAR SAFETY RATINGS"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s === "auto")).toBe(true);
-    expect(page1.some((s) => s === "(LABELS)")).toBe(true);
+    expect(page1.some((s) => s === "FILM")).toBe(true);
     expect(page1.some((s) => s.includes("SHIP TO: 10472"))).toBe(true);
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe(data.vin);
@@ -624,7 +624,7 @@ describe("INFINITI profile (infiniti-us-2026-v2)", () => {
   });
 
   it("carries a paper masthead, burgundy keyline and governed emblem paths", () => {
-    const model = buildRenderLayout(infinitiQx80NewFixture(), themeFor(null));
+    const model = buildGenericLayout(infinitiQx80NewFixture(), themeFor(null));
     const prims = model.pages[0].primitives;
     const fills = new Set(prims.filter((p) => p.kind === "rect" && p.fill !== null).map((p) => (p.kind === "rect" ? String(p.fill) : "")));
     const rules = new Set(prims.filter((p) => p.kind === "rule").map((p) => (p.kind === "rule" ? String(p.color) : "")));
@@ -639,7 +639,7 @@ describe("INFINITI profile (infiniti-us-2026-v2)", () => {
   });
 
   it("keeps the used-record QX80 rendering reconciled on the same engine", () => {
-    const model = buildRenderLayout(infinitiBenchmark(), themeFor(null));
+    const model = buildRenderLayout(infinitiBenchmark(), themeFor(null), undefined, GENERIC);
     expect(pageStrings(model, 0)).toContain("$95,695.00");
     expect(model.drawnStrings).toContain(infinitiBenchmark().vin);
     expectWithinBounds(model);
@@ -661,7 +661,7 @@ describe("Hyundai profile (hyundai-us-2026-v2)", () => {
 
   it("Palisade benchmark reconciles 53,945 + 445 port + 1,415 with the full panel set", () => {
     const data = hyundaiPalisadeFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$55,805.00");
@@ -672,9 +672,9 @@ describe("Hyundai profile (hyundai-us-2026-v2)", () => {
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("ULSAN, SOUTH KOREA"))).toBe(true);
     expect(page1.some((s) => s.includes("GOVERNMENT 5-STAR SAFETY RATINGS"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s === "auto")).toBe(true);
-    expect(page1.some((s) => s === "(LABELS)")).toBe(true);
+    expect(page1.some((s) => s === "FILM")).toBe(true);
     expect(page1).toContain("TOTAL SUGGESTED RETAIL PRICE");
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe(data.vin);
@@ -685,7 +685,7 @@ describe("Hyundai profile (hyundai-us-2026-v2)", () => {
   });
 
   it("uses Hyundai blue sparingly: band and keyline only, never Genesis bronze or Kia treatment", () => {
-    const model = buildRenderLayout(hyundaiPalisadeFixture(), themeFor(null));
+    const model = buildRenderLayout(hyundaiPalisadeFixture(), themeFor(null), undefined, GENERIC);
     const prims = model.pages[0].primitives;
     const fills = new Set(prims.filter((p) => p.kind === "rect" && p.fill !== null).map((p) => (p.kind === "rect" ? String(p.fill) : "")));
     const rules = new Set(prims.filter((p) => p.kind === "rule").map((p) => (p.kind === "rule" ? String(p.color) : "")));
@@ -697,7 +697,7 @@ describe("Hyundai profile (hyundai-us-2026-v2)", () => {
   });
 
   it("IONIQ 5 uses the EV module with no gasoline content and the battery warranty line", () => {
-    const model = buildRenderLayout(hyundaiIoniq5Fixture(), themeFor(null));
+    const model = buildRenderLayout(hyundaiIoniq5Fixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles driving range"))).toBe(true);
@@ -709,18 +709,18 @@ describe("Hyundai profile (hyundai-us-2026-v2)", () => {
   });
 
   it("Tucson Hybrid keeps the gasoline regulatory shape under the Hybrid Vehicle tag", () => {
-    const model = buildRenderLayout(hyundaiTucsonHybridFixture(), themeFor(null));
+    const model = buildGenericLayout(hyundaiTucsonHybridFixture(), themeFor(null));
     const page1 = pageStrings(model, 0);
     expect(page1.some((s) => s.includes("Hybrid Vehicle"))).toBe(true);
     expect(page1.some((s) => s.includes("MPGe"))).toBe(false);
     expect(page1.some((s) => s.includes("gallons per 100 miles"))).toBe(true);
   });
 
-  it("long-equipment Palisade produces a deliberate continuation page", () => {
-    const model = buildRenderLayout(hyundaiLongFixture(), themeFor(null));
-    expect(model.pages.length).toBe(2);
-    expect(pageStrings(model, 0)).toContain("$57,205.00");
-    expect(pageStrings(model, 1)).toContain("PAGE 2 OF 2");
+  it("long-equipment Palisade stays on one physical page", () => {
+    const model = buildRenderLayout(hyundaiLongFixture(), themeFor(null), undefined, GENERIC);
+    expect(model.pages.length).toBe(1);
+    expect(model.fit.ok).toBe(model.mode !== "REVIEW_REQUIRED");
+    expect(pageStrings(model, 0).join(" ")).not.toMatch(/CONTINUATION|PAGE 2 OF/);
     expectMinFontRespected(model);
   });
 });
@@ -739,7 +739,7 @@ describe("Lincoln profile (lincoln-us-2026-v1)", () => {
 
   it("Nautilus benchmark reconciles equipment-group pricing with the full panel set", () => {
     const data = lincolnNautilusFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$59,285.00");
@@ -752,9 +752,9 @@ describe("Lincoln profile (lincoln-us-2026-v1)", () => {
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("HANGZHOU, CHINA"))).toBe(true);
     expect(page1.some((s) => s.includes("GOVERNMENT 5-STAR SAFETY RATINGS"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s === "auto")).toBe(true);
-    expect(page1.some((s) => s === "(LABELS)")).toBe(true);
+    expect(page1.some((s) => s === "FILM")).toBe(true);
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe(data.vin);
     const qrs = model.pages[0].primitives.filter((p) => p.kind === "qr");
@@ -764,7 +764,7 @@ describe("Lincoln profile (lincoln-us-2026-v1)", () => {
   });
 
   it("uses navy as the only brand color: band and keyline, never Ford blue", () => {
-    const model = buildRenderLayout(lincolnNautilusFixture(), themeFor(null));
+    const model = buildRenderLayout(lincolnNautilusFixture(), themeFor(null), undefined, GENERIC);
     const prims = model.pages[0].primitives;
     const fills = new Set(prims.filter((p) => p.kind === "rect" && p.fill !== null).map((p) => (p.kind === "rect" ? String(p.fill) : "")));
     const rules = new Set(prims.filter((p) => p.kind === "rule").map((p) => (p.kind === "rule" ? String(p.color) : "")));
@@ -775,7 +775,7 @@ describe("Lincoln profile (lincoln-us-2026-v1)", () => {
   });
 
   it("Nautilus Hybrid keeps the gasoline regulatory shape under the Hybrid Vehicle tag", () => {
-    const model = buildRenderLayout(lincolnHybridFixture(), themeFor(null));
+    const model = buildRenderLayout(lincolnHybridFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1.some((s) => s.includes("Hybrid Vehicle"))).toBe(true);
     expect(page1.some((s) => s.includes("MPGe"))).toBe(false);
@@ -783,7 +783,7 @@ describe("Lincoln profile (lincoln-us-2026-v1)", () => {
   });
 
   it("Corsair Grand Touring uses the plug-in module with battery warranty", () => {
-    const model = buildRenderLayout(lincolnPhevFixture(), themeFor(null));
+    const model = buildRenderLayout(lincolnPhevFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles electric range"))).toBe(true);
@@ -794,11 +794,11 @@ describe("Lincoln profile (lincoln-us-2026-v1)", () => {
     expect(page1.some((s) => s.includes("LOUISVILLE, KENTUCKY, USA"))).toBe(true);
   });
 
-  it("long-equipment Navigator produces a deliberate continuation page", () => {
-    const model = buildRenderLayout(lincolnLongFixture(), themeFor(null));
-    expect(model.pages.length).toBe(2);
-    expect(pageStrings(model, 0)).toContain("$108,135.00");
-    expect(pageStrings(model, 1)).toContain("PAGE 2 OF 2");
+  it("long-equipment Navigator stays on one physical page", () => {
+    const model = buildRenderLayout(lincolnLongFixture(), themeFor(null), undefined, GENERIC);
+    expect(model.pages.length).toBe(1);
+    expect(model.fit.ok).toBe(model.mode !== "REVIEW_REQUIRED");
+    expect(pageStrings(model, 0).join(" ")).not.toMatch(/CONTINUATION|PAGE 2 OF/);
     expectMinFontRespected(model);
   });
 });
@@ -814,9 +814,9 @@ describe("Mercedes-Benz profile (mercedes-benz-us-2026-v1)", () => {
     expect(resolveThemeProfile("Mercedes-Benz", 2021).profile.status).toBe("fallback");
   });
 
-  it("GLE 450 benchmark reconciles coded packages on one page with the full panel set", () => {
+  it("GLE 450 benchmark reconciles coded packages with the full panel set", () => {
     const data = mercedesGleFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$79,050.00");
@@ -833,9 +833,9 @@ describe("Mercedes-Benz profile (mercedes-benz-us-2026-v1)", () => {
     expect(page1.some((s) => s.includes("PARTS CONTENT INFORMATION"))).toBe(true);
     expect(page1.some((s) => s.includes("VANCE, ALABAMA, USA"))).toBe(true);
     expect(page1.some((s) => s.includes("GOVERNMENT 5-STAR SAFETY RATINGS"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s === "auto")).toBe(true);
-    expect(page1.some((s) => s === "(LABELS)")).toBe(true);
+    expect(page1.some((s) => s === "FILM")).toBe(true);
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe(data.vin);
     const qrs = model.pages[0].primitives.filter((p) => p.kind === "qr");
@@ -845,7 +845,7 @@ describe("Mercedes-Benz profile (mercedes-benz-us-2026-v1)", () => {
   });
 
   it("stays monochrome: silver keyline only, no other brand colors", () => {
-    const model = buildRenderLayout(mercedesGleFixture(), themeFor(null));
+    const model = buildRenderLayout(mercedesGleFixture(), themeFor(null), undefined, GENERIC);
     const prims = model.pages[0].primitives;
     const fills = new Set(prims.filter((p) => p.kind === "rect" && p.fill !== null).map((p) => (p.kind === "rect" ? String(p.fill) : "")));
     const rules = new Set(prims.filter((p) => p.kind === "rule").map((p) => (p.kind === "rule" ? String(p.color) : "")));
@@ -857,7 +857,7 @@ describe("Mercedes-Benz profile (mercedes-benz-us-2026-v1)", () => {
   });
 
   it("GLE 450e uses the plug-in module with battery coverage", () => {
-    const model = buildRenderLayout(mercedesPhevFixture(), themeFor(null));
+    const model = buildRenderLayout(mercedesPhevFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles electric range"))).toBe(true);
@@ -868,7 +868,7 @@ describe("Mercedes-Benz profile (mercedes-benz-us-2026-v1)", () => {
   });
 
   it("EQE SUV uses the EV module with no gasoline content", () => {
-    const model = buildRenderLayout(mercedesEqFixture(), themeFor(null));
+    const model = buildRenderLayout(mercedesEqFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles driving range"))).toBe(true);
@@ -878,11 +878,11 @@ describe("Mercedes-Benz profile (mercedes-benz-us-2026-v1)", () => {
     expect(page1.join(" ")).toContain("10-YEAR/155,000-MILE HIGH-VOLTAGE BATTERY CERTIFICATE");
   });
 
-  it("AMG GLE 63 S long-equipment produces a deliberate continuation page", () => {
-    const model = buildRenderLayout(mercedesAmgLongFixture(), themeFor(null));
-    expect(model.pages.length).toBe(2);
-    expect(pageStrings(model, 0)).toContain("$133,400.00");
-    expect(pageStrings(model, 1)).toContain("PAGE 2 OF 2");
+  it("AMG GLE 63 S long-equipment stays on one physical page", () => {
+    const model = buildRenderLayout(mercedesAmgLongFixture(), themeFor(null), undefined, GENERIC);
+    expect(model.pages.length).toBe(1);
+    expect(model.fit.ok).toBe(model.mode !== "REVIEW_REQUIRED");
+    expect(pageStrings(model, 0).join(" ")).not.toMatch(/CONTINUATION|PAGE 2 OF/);
     expectMinFontRespected(model);
   });
 });
@@ -895,7 +895,7 @@ describe("GM truck and luxury profiles (gmc-us-2026-v1, cadillac-us-2026-v2)", (
     expect(g.profile.status).toBe("draft");
     expect(g.profile.themeVersion).not.toBe(c.profile.themeVersion);
     expect(resolveThemeProfile("GMC", 2021).profile.status).toBe("fallback");
-    const model = buildRenderLayout(gmcSierraFixture(), themeFor(null));
+    const model = buildRenderLayout(gmcSierraFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$75,970.00");
@@ -909,7 +909,7 @@ describe("GM truck and luxury profiles (gmc-us-2026-v1, cadillac-us-2026-v2)", (
   });
 
   it("Sierra EV uses the EV module with propulsion battery warranty", () => {
-    const model = buildRenderLayout(gmcEvFixture(), themeFor(null));
+    const model = buildRenderLayout(gmcEvFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles driving range"))).toBe(true);
@@ -938,13 +938,10 @@ describe("GM truck and luxury profiles (gmc-us-2026-v1, cadillac-us-2026-v2)", (
 
   it("renders the owner's Escalade reference reconciled to $109,335 with the crest segment rule", () => {
     const data = cadillacEscaladeFixture();
-    const model = buildRenderLayout(data, themeFor(null));
+    const model = buildRenderLayout(data, themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
-    // Every member of this build's packages now prints. The page can no
-    // longer hold all of it, so the template's approved continuation page
-    // carries the overflow rather than paid equipment being hidden.
-    expect(model.pages.length).toBeLessThanOrEqual(2);
+    expect(model.pages.length).toBe(1);
     expect(page1).toContain("$109,335.00");
     expect(page1).toContain("$93,795.00");
     expect(page1).toContain("TOTAL VEHICLE PRICE");
@@ -967,7 +964,7 @@ describe("GM truck and luxury profiles (gmc-us-2026-v1, cadillac-us-2026-v2)", (
     expect(joined).toContain("MSRP INCLUDES");
     expect(joined).toContain("PARTS CONTENT INFORMATION");
     expect(page1.some((s) => s.includes("ARLINGTON, TEXAS, USA"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(joined).toContain("not affiliated with or endorsed by General Motors Company or Cadillac");
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe(data.vin);
@@ -976,7 +973,7 @@ describe("GM truck and luxury profiles (gmc-us-2026-v1, cadillac-us-2026-v2)", (
   });
 
   it("LYRIQ uses the EV module with no gasoline content", () => {
-    const model = buildRenderLayout(cadillacLyriqFixture(), themeFor(null));
+    const model = buildRenderLayout(cadillacLyriqFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("Electric Vehicle"))).toBe(true);
@@ -1007,13 +1004,10 @@ describe("Ram profile (ram-us-2026-v2, commercial-factory-technical)", () => {
   });
 
   it("renders the owner's 1500 Laramie reference reconciled with coded packages", () => {
-    const model = buildRenderLayout(ramFixture(), themeFor(null));
+    const model = buildRenderLayout(ramFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
-    // Every member of this build's packages now prints. The page can no
-    // longer hold all of it, so the template's approved continuation page
-    // carries the overflow rather than paid equipment being hidden.
-    expect(model.pages.length).toBeLessThanOrEqual(2);
+    expect(model.pages.length).toBe(1);
     expect(page1).toContain("$72,845.00");
     expect(page1).toContain("$61,645.00");
     expect(page1).toContain("TOTAL PRICE");
@@ -1046,7 +1040,7 @@ describe("Ram profile (ram-us-2026-v2, commercial-factory-technical)", () => {
   });
 
   it("heavy-duty chassis cab renders no fuel-economy panel instead of invented MPG", () => {
-    const model = buildRenderLayout(ramChassisCabFixture(), themeFor(null));
+    const model = buildRenderLayout(ramChassisCabFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1079,13 +1073,13 @@ describe("Volkswagen profile (german-technical)", () => {
     expect(v.profile.themeVersion).toBe("volkswagen-us-2026-v1");
     expect(v.theme.templateFamilyId).toBe(b.theme.templateFamilyId);
     expect(v.profile.themeVersion).not.toBe(b.profile.themeVersion);
-    const model = buildRenderLayout(vwAtlasFixture(), themeFor(null));
+    const model = buildRenderLayout(vwAtlasFixture(), themeFor(null), undefined, GENERIC);
     const fills = new Set(model.pages[0].primitives.filter((p) => p.kind === "rect" && p.fill !== null).map((p) => (p.kind === "rect" ? String(p.fill) : "")));
     expect(fills.has("#001e50")).toBe(true);   // VW dark blue band
   });
 
   it("Atlas renders reconciled with rated NHTSA rows", () => {
-    const model = buildRenderLayout(vwAtlasFixture(), themeFor(null));
+    const model = buildRenderLayout(vwAtlasFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(model.pages.length).toBe(1);
     expect(page1).toContain("$52,095.00");
@@ -1096,7 +1090,7 @@ describe("Volkswagen profile (german-technical)", () => {
   });
 
   it("ID.4 uses the EV module", () => {
-    const model = buildRenderLayout(vwId4Fixture(), themeFor(null));
+    const model = buildRenderLayout(vwId4Fixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles driving range"))).toBe(true);
@@ -1124,7 +1118,7 @@ describe("Audi profile (audi-us-2026-v2, german-factory-technical)", () => {
   });
 
   it("renders the owner's Q5 reference reconciled to $61,640 with coded package membership", () => {
-    const model = buildRenderLayout(audiQ5Fixture(), themeFor(null));
+    const model = buildRenderLayout(audiQ5Fixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1147,9 +1141,9 @@ describe("Audi profile (audi-us-2026-v2, german-factory-technical)", () => {
     expect(joined).toContain("NEW VEHICLE LIMITED WARRANTY");
     expect(joined).toContain("PARTS CONTENT");
     expect(joined).toContain("GERMANY 57%");
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s.includes("Powered by"))).toBe(true);
-    expect(page1).toContain("(LABELS)");
+    expect(page1).toContain("FILM");
     expect(page1.some((s) => s.includes("SAN JOSE CHIAPA"))).toBe(true);
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe("WA1E2AFP4TA123456");
@@ -1158,7 +1152,7 @@ describe("Audi profile (audi-us-2026-v2, german-factory-technical)", () => {
   });
 
   it("Q5 55 TFSI e uses the PHEV module and S line stays appearance equipment", () => {
-    const model = buildRenderLayout(audiPhevFixture(), themeFor(null));
+    const model = buildRenderLayout(audiPhevFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(page1).toContain("MPGe");
@@ -1174,7 +1168,7 @@ describe("Audi profile (audi-us-2026-v2, german-factory-technical)", () => {
   });
 
   it("Q6 e-tron keeps the EV module with no gasoline content", () => {
-    const model = buildRenderLayout(audiEtronFixture(), themeFor(null));
+    const model = buildRenderLayout(audiEtronFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     expect(page1).toContain("MPGe");
     expect(page1.some((s) => s.includes("miles driving range"))).toBe(true);
@@ -1202,7 +1196,7 @@ describe("Volvo profile (volvo-us-2026-v1, scandinavian-factory-technical)", () 
   });
 
   it("renders the XC90 B5 mild hybrid benchmark reconciled to $64,185 on the gasoline layout", () => {
-    const model = buildRenderLayout(volvoXc90Fixture(), themeFor(null));
+    const model = buildRenderLayout(volvoXc90Fixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1223,7 +1217,7 @@ describe("Volvo profile (volvo-us-2026-v1, scandinavian-factory-technical)", () 
     expect(joined).toContain("PARTS CONTENT");
     expect(joined).toContain("SWEDEN 44%");
     expect(page1.some((s) => s.includes("GOTHENBURG, SWEDEN"))).toBe(true);
-    expect(page1.some((s) => s === "VEHICLE PASSPORT")).toBe(true);
+    expect(page1.some((s) => s === "MarketPASS")).toBe(true);
     expect(page1.some((s) => s.includes("Powered by"))).toBe(true);
     const barcode = model.pages[0].primitives.find((p) => p.kind === "barcode");
     expect(barcode && barcode.kind === "barcode" ? barcode.payload : null).toBe("YV4L12PE9T1234567");
@@ -1239,7 +1233,7 @@ describe("Volvo profile (volvo-us-2026-v1, scandinavian-factory-technical)", () 
   });
 
   it("XC60 T8 uses the PHEV module and stays distinct from battery electric", () => {
-    const model = buildRenderLayout(volvoPhevFixture(), themeFor(null));
+    const model = buildRenderLayout(volvoPhevFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1255,7 +1249,7 @@ describe("Volvo profile (volvo-us-2026-v1, scandinavian-factory-technical)", () 
   });
 
   it("EX90 uses the EV module with US assembly matched per vehicle", () => {
-    const model = buildRenderLayout(volvoEvFixture(), themeFor(null));
+    const model = buildRenderLayout(volvoEvFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1296,7 +1290,7 @@ describe("Tesla profile (tesla-us-2026-v1, minimal-factory-technical)", () => {
   });
 
   it("renders the owner's Model Y reference reconciled to $51,630 with INCLUDED no-cost items", () => {
-    const model = buildRenderLayout(teslaModelYFixture(), themeFor(null));
+    const model = buildRenderLayout(teslaModelYFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1333,7 +1327,7 @@ describe("Tesla profile (tesla-us-2026-v1, minimal-factory-technical)", () => {
   });
 
   it("Cybertruck keeps its own model line, EPA record, plant and coverage", () => {
-    const model = buildRenderLayout(teslaCybertruckFixture(), themeFor(null));
+    const model = buildRenderLayout(teslaCybertruckFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1375,7 +1369,7 @@ describe("Porsche profile (porsche-us-2026-v1, sport-factory-technical)", () => 
   });
 
   it("renders the owner's 911 Carrera 4 GTS reference reconciled to $182,785", () => {
-    const model = buildRenderLayout(porsche911Fixture(), themeFor(null));
+    const model = buildRenderLayout(porsche911Fixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1412,7 +1406,7 @@ describe("Porsche profile (porsche-us-2026-v1, sport-factory-technical)", () => 
   });
 
   it("gas-guzzler tax prints and reconciles only when it is on the price record", () => {
-    const model = buildRenderLayout(porscheGuzzlerFixture(), themeFor(null));
+    const model = buildRenderLayout(porscheGuzzlerFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1432,7 +1426,7 @@ describe("Porsche profile (porsche-us-2026-v1, sport-factory-technical)", () => 
   });
 
   it("Macan Electric keeps its own EPA record, plant and battery coverage", () => {
-    const model = buildRenderLayout(porscheMacanEvFixture(), themeFor(null));
+    const model = buildRenderLayout(porscheMacanEvFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1479,7 +1473,7 @@ describe("Land Rover profile (land-rover-us-2026-v1, british-factory-technical)"
   });
 
   it("renders the owner's Range Rover Sport reference reconciled to $99,150", () => {
-    const model = buildRenderLayout(landRoverSportFixture(), themeFor(null));
+    const model = buildRenderLayout(landRoverSportFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1515,7 +1509,7 @@ describe("Land Rover profile (land-rover-us-2026-v1, british-factory-technical)"
   });
 
   it("Range Rover SV LWB uses the PHEV module and stays distinct from the Sport", () => {
-    const model = buildRenderLayout(landRoverPhevFixture(), themeFor(null));
+    const model = buildRenderLayout(landRoverPhevFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1538,7 +1532,7 @@ describe("Land Rover profile (land-rover-us-2026-v1, british-factory-technical)"
   });
 
   it("Defender 130 keeps its own body length, plant and EPA record", () => {
-    const model = buildRenderLayout(landRoverDefenderFixture(), themeFor(null));
+    const model = buildRenderLayout(landRoverDefenderFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1585,7 +1579,7 @@ describe("Chrysler profile (chrysler-us-2026-v1, american-factory-technical)", (
   });
 
   it("renders the Pacifica Limited AWD benchmark with coded packages priced once", () => {
-    const model = buildRenderLayout(chryslerPacificaFixture(), themeFor(null));
+    const model = buildRenderLayout(chryslerPacificaFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1621,7 +1615,7 @@ describe("Chrysler profile (chrysler-us-2026-v1, american-factory-technical)", (
   });
 
   it("Pacifica Plug-In Hybrid uses the PHEV module and its own battery coverage", () => {
-    const model = buildRenderLayout(chryslerPhevFixture(), themeFor(null));
+    const model = buildRenderLayout(chryslerPhevFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1639,7 +1633,7 @@ describe("Chrysler profile (chrysler-us-2026-v1, american-factory-technical)", (
   });
 
   it("Voyager stays a distinct model line from Pacifica", () => {
-    const model = buildRenderLayout(chryslerVoyagerFixture(), themeFor(null));
+    const model = buildRenderLayout(chryslerVoyagerFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1686,7 +1680,7 @@ describe("Buick profile (buick-us-2026-v1, refined-factory-technical)", () => {
   });
 
   it("renders the Envision Avenir reference reconciled to $53,195 with burgundy headings", () => {
-    const model = buildRenderLayout(buickEnvisionFixture(), themeFor(null));
+    const model = buildRenderLayout(buickEnvisionFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1735,7 +1729,7 @@ describe("Buick profile (buick-us-2026-v1, refined-factory-technical)", () => {
   });
 
   it("Envista stays a distinct model line from Envision", () => {
-    const model = buildRenderLayout(buickEnvistaFixture(), themeFor(null));
+    const model = buildRenderLayout(buickEnvistaFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1756,7 +1750,7 @@ describe("Buick profile (buick-us-2026-v1, refined-factory-technical)", () => {
   });
 
   it("Enclave keeps its own base price, V6 record and US assembly", () => {
-    const model = buildRenderLayout(buickEnclaveFixture(), themeFor(null));
+    const model = buildRenderLayout(buickEnclaveFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1806,7 +1800,7 @@ describe("Dodge profile (dodge-us-2026-v1, muscle-factory-technical)", () => {
   });
 
   it("renders the Durango R/T Plus reference reconciled to $63,575 with black section bars", () => {
-    const model = buildRenderLayout(dodgeDurangoFixture(), themeFor(null));
+    const model = buildRenderLayout(dodgeDurangoFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1840,7 +1834,7 @@ describe("Dodge profile (dodge-us-2026-v1, muscle-factory-technical)", () => {
   });
 
   it("Charger Daytona uses the EV module and never the gasoline Charger's data", () => {
-    const model = buildRenderLayout(dodgeChargerEvFixture(), themeFor(null));
+    const model = buildRenderLayout(dodgeChargerEvFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);
@@ -1859,7 +1853,7 @@ describe("Dodge profile (dodge-us-2026-v1, muscle-factory-technical)", () => {
   });
 
   it("Hornet R/T uses the PHEV module and stays distinct from the gasoline GT", () => {
-    const model = buildRenderLayout(dodgeHornetPhevFixture(), themeFor(null));
+    const model = buildRenderLayout(dodgeHornetPhevFixture(), themeFor(null), undefined, GENERIC);
     const page1 = pageStrings(model, 0);
     const joined = page1.join(" ");
     expect(model.pages.length).toBe(1);

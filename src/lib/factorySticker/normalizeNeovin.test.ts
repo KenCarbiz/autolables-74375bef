@@ -41,7 +41,10 @@ describe("normalizeNeovin — INFINITI luxury SUV fixture", () => {
     expect(data.document.verificationStatus).toBe("AUTO_VERIFIED");
   });
 
-  it("reconciles pricing to the benchmark MATCHED result", () => {
+  // Was MATCHED. The arithmetic still agrees to the dollar, but the Premium
+  // Rear Seat Package carries no price, so the agreement cannot show it was
+  // free: the unknown is a review item, never a silent $0.
+  it("reconciles the benchmark arithmetic and holds the unpriced package for review", () => {
     expect(data.pricing).toMatchObject({
       currency: "USD",
       baseMsrp: 89450,
@@ -51,7 +54,8 @@ describe("normalizeNeovin — INFINITI luxury SUV fixture", () => {
       calculatedTotalMsrp: 95695,
       sourceReportedTotalMsrp: 95695,
       reconciliationDifference: 0,
-      reconciliationStatus: "MATCHED",
+      reconciliationStatus: "REVIEW_REQUIRED",
+      reconciliationReasons: ["installed_item_unpriced"],
     });
     expect(data.pricing.packagesTotal).toBeUndefined();
   });
@@ -134,14 +138,17 @@ describe("normalizeNeovin — other fixtures", () => {
     expect(data.pricing.reconciliationStatus).toBe("MATCHED");
   });
 
-  it("incomplete option pricing: unpriced option stays UNAVAILABLE and status is MINOR_VARIATION", () => {
+  // Was MINOR_VARIATION: a $55 gap with an unpriced option in the build may be
+  // that option, so it is a review, not a tolerable variance.
+  it("incomplete option pricing: unpriced option stays UNAVAILABLE and the near miss is REVIEW_REQUIRED", () => {
     const data = normalizeNeovin(incompleteOptionPricing());
     const opts = Object.fromEntries(data.equipment.options.map((o) => [o.name, o]));
     expect(opts["All-Season Floor Mats"].priceStatus).toBe("UNAVAILABLE");
     expect(opts["All-Season Floor Mats"].price).toBeUndefined();
     expect(data.pricing.optionsTotal).toBe(800);
     expect(data.pricing.reconciliationDifference).toBe(-55);
-    expect(data.pricing.reconciliationStatus).toBe("MINOR_VARIATION");
+    expect(data.pricing.reconciliationStatus).toBe("REVIEW_REQUIRED");
+    expect(data.pricing.reconciliationReasons).toEqual(["installed_item_unpriced", "combined_total_differs"]);
   });
 
   it("no EPA/NHTSA: both statuses are UNAVAILABLE", () => {

@@ -84,6 +84,23 @@ describe("candidates from a stored listing", () => {
     expect(find(c, "factory_options_total")[0].value).toBe(3695);
   });
 
+  it("totals factory options the sticker's way: credits netted, unverified and dealer-installed items left out", () => {
+    const sheet = {
+      ...neovinSheet,
+      build_sheet: {
+        ...neovinSheet.build_sheet,
+        options: [
+          { name: "Illuminated Kick Plates", msrp: 495 },
+          { name: "Hybrid Discount", code: "U99", msrp: -500, kind: "credit", oem_credit: true },
+          { name: "Cargo Net", code: "X99", msrp: 320, verified: false },
+          { name: "Cargo Package", code: "CPA", msrp: 320, dealer_installed: true },
+        ],
+      },
+    };
+    const c = candidatesFromListing(listing({ mc_attributes: sheet }));
+    expect(find(c, "factory_options_total")[0].value).toBe(3195);
+  });
+
   it("caps a generic match below verified", () => {
     const generic = { ...neovinSheet, build_sheet: { ...neovinSheet.build_sheet, generic: true } };
     const c = candidatesFromListing(listing({ mc_attributes: generic }));

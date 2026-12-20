@@ -2,7 +2,8 @@ import { useState } from "react";
 import { deriveRecallView } from "@/lib/vehicleTruth/recallView";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, FolderCheck, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleAlert, FolderCheck, MoreHorizontal, ShieldCheck } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { InstallProofList } from "@/components/admin/InstallProofList";
 import DeliverySignoffs from "@/components/vehicle/DeliverySignoffs";
 import TitleMcoPanel from "@/components/vehicle/TitleMcoPanel";
@@ -13,11 +14,18 @@ import { useVehicleTruth, type VehicleTruth } from "@/hooks/useVehicleTruth";
 import { useDealRecord, dealDocStatus } from "@/hooks/useDealRecord";
 import { useVehicleEvidence } from "@/lib/stickerStudio/useVehicleEvidence";
 import { useRecallTask } from "@/hooks/useRecallTask";
-import { Card, EmptyNote, Pair, TabHeader, btn, btnLarge, fmtWhen } from "./primitives";
+import { Card, EmptyNote, Pair, btn, fmtWhen } from "./primitives";
+import { IdentityStrip, VehicleSubHeader, lifecycleFacts } from "./SubPageHeader";
+import { useComplianceFacts, type ComplianceFacts } from "./useComplianceFacts";
+import { buildComplianceBlockers } from "./complianceBlockers";
 import RecallCard from "./RecallCard";
 import PriceIntegrityCards from "./PriceIntegrityCard";
 import SignaturesSection, { useVehicleSignatures } from "./SignaturesSection";
-import { readinessLabel, type ReadinessSummary, type VehicleRow } from "./types";
+import { type ReadinessSummary, type VehicleRow } from "./types";
+import { deriveStatusFacts, recallFact } from "./statusFacts";
+import type { LifecycleResult } from "./lifecycle";
+import { Button, StatusText, WorkTable, Th, Td } from "@/components/product";
+import type { ReactNode } from "react";
 
 const TruthConflictsCard = ({ truth, loading }: { truth: VehicleTruth; loading: boolean }) => {
   const blocking = truth.conflicts.filter((c) => c.blocks_generation);
@@ -94,19 +102,45 @@ const OfficialFormsCard = ({ vehicle }: { vehicle: VehicleRow }) => {
   );
 };
 
-export const ComplianceTab = ({ vehicle, ready, recall, onReload }: {
+export const ComplianceTab = ({ vehicle, ready, recall, lifecycle, onReload, cf: cfProp }: {
+  strip?: ReactNode;
+  /** The vehicle file's shared compliance facts; read here only when absent. */
+  cf?: ComplianceFacts;
   vehicle: VehicleRow;
   ready: ReadinessSummary;
+  lifecycle: LifecycleResult;
   recall: ReturnType<typeof useRecallTask>;
   onReload: () => void;
 }) => {
+  const navigate = useNavigate();
   const { tier } = useEntitlements();
   const titleVerifyEnabled = tier("autolabels") === "compliance_pro";
   const signatures = useVehicleSignatures(vehicle.vin);
   const { events } = useVehicleEvidence(vehicle.id, vehicle.vin, vehicle.tenant_id);
   const { truth, loading: truthLoading } = useVehicleTruth(vehicle.tenant_id, vehicle.id);
   const [building, setBuilding] = useState(false);
-  const readiness = readinessLabel(ready);
+  const facts = deriveStatusFacts({ vehicle, ready, lifecycle });
+  const recallLine = recallFact(vehicle);
+  const readiness = { label: facts.retail.value };
+  const ownCf = useComplianceFacts(vehicle, { enabled: !cfProp });
+  const cf = cfProp ?? ownCf;
+  // The same blocker list the Overview card and the identity strip count (L05).
+  const blockerRows = buildComplianceBlockers({ vehicle, ready, cf }).rows;
+  const strip = (
+    <IdentityStrip
+      vehicle={vehicle}
+      facts={(() => {
+        const lc = lifecycleFacts(vehicle, lifecycle, blockerRows.length);
+        return [
+          { label: "Owner", value: lc.owner },
+          { label: "Days in inventory", value: String(lc.days) },
+          { label: "Current state", value: lc.state },
+          { label: "Next action", value: lc.nextAction },
+        ];
+      })()}
+      tag={blockerRows.length > 0 ? <StatusText tone="danger">Not retail ready</StatusText> : undefined}
+    />
+  );
 
   // The defense packet is the whole compliance state of one VIN in a single
   // file: what was checked, what was signed, what was advertised, and the
@@ -192,48 +226,103 @@ export const ComplianceTab = ({ vehicle, ready, recall, onReload }: {
 
   return (
     <div className="space-y-6">
-      <TabHeader
-        title="Compliance"
-        description="Everything that has to be true, checked and signed for this VIN — and the evidence that proves it."
-        action={
-          <button onClick={buildPacket} disabled={building || events.length === 0} className={btnLarge}>
-            <FolderCheck className="w-4 h-4" /> Build VIN defense packet
-          </button>
+      <VehicleSubHeader
+        vehicle={vehicle}
+        section="Compliance"
+        crumbs={false}
+        title="Vehicle compliance"
+        description="Review compliance status and resolve any blockers."
+        strip={strip}
+        actions={
+          <>
+            <Button variant="primary" onClick={() => document.getElementById("vf-compliance-blockers")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              Review blocker
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className="inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-adm-border bg-adm-surface text-adm-ink hover:bg-adm-workspace transition-colors"
+                aria-label="More compliance actions"
+              >
+                <MoreHorizontal className="w-5 h-5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuItem disabled={building || events.length === 0} onSelect={() => void buildPacket()}>Build VIN defense packet</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => navigate(`/vehicle-file/${vehicle.id}?tab=documents`)}>Open vehicle documents</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
         }
       />
 
-      <Card title="Compliance status" action={
-        <span className={`text-al-meta font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-          readiness.ready ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
-        }`}>{readiness.label}</span>
-      }>
-        {ready.remaining.length === 0 ? (
-          <p className="text-al-body text-emerald-700 inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 shrink-0" /> Every tracked item on this vehicle is complete.
+      <div className="space-y-3">
+        <h3 className="text-[15px] leading-[22px] font-semibold text-adm-ink">Compliance status</h3>
+        <dl className="grid grid-cols-2 lg:grid-cols-5 gap-3" aria-label="Compliance status">
+          {[
+            { f: recallLine, to: "#vf-recall-card" },
+            { f: cf.price, to: "#vf-price-card" },
+            { f: cf.safety, to: "#vf-forms-card" },
+            { f: cf.delivery, to: "#vf-delivery-card" },
+            { f: cf.title, to: "#vf-title-card" },
+          ].map(({ f, to }) => (
+            <div key={f.label} className="min-w-0 rounded-[6px] border border-adm-border bg-adm-surface p-3">
+              <dt className="text-[13px] leading-[18px] text-adm-ink">{f.label}</dt>
+              <dd className="mt-1 flex flex-col items-start gap-1">
+                <StatusText tone={f.tone}>{f.value}</StatusText>
+                <span className="block min-h-[36px] text-[12px] leading-[18px] text-adm-muted">{f.detail}</span>
+                <a href={to} className="text-[13px] font-semibold text-adm-primary hover:underline">View details</a>
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <div id="vf-compliance-blockers" className="scroll-mt-24">
+          <p className="text-[15px] leading-[22px] font-semibold text-adm-ink mb-2">
+            Current blockers ({blockerRows.length})
           </p>
-        ) : (
-          <ul className="space-y-1.5">
-            {ready.remaining.map((c) => (
-              <li key={c.label} className={`text-al-body inline-flex items-center gap-1.5 ${c.blocks ? "text-amber-700" : "text-muted-foreground"}`}>
-                <AlertTriangle className="w-4 h-4 shrink-0" /> {c.label}{c.blocks ? " — blocks publish" : ""}
-              </li>
-            ))}
-          </ul>
-        )}
+          {blockerRows.length === 0 ? (
+            <p className="text-[14px] leading-[20px] text-adm-muted">No compliance blockers on this vehicle.</p>
+          ) : (
+            <div className="overflow-hidden rounded-[6px] border border-adm-border bg-adm-surface">
+              <WorkTable caption="Current blockers" minWidth={640}>
+                <thead>
+                  <tr><Th>Item</Th><Th>Details</Th><Th>Evidence</Th><Th>Updated</Th></tr>
+                </thead>
+                <tbody>
+                  {blockerRows.map((r) => (
+                    <tr key={r.key}>
+                      <Td className="font-semibold">
+                        <span className="inline-flex items-center gap-2"><CircleAlert className="h-5 w-5 shrink-0 text-adm-danger" aria-hidden="true" />{r.item}</span>
+                      </Td>
+                      <Td className="text-adm-muted">{r.details}</Td>
+                      <Td>{r.evidence ? <a className="text-adm-primary hover:underline" href={r.evidence.to}>{r.evidence.label}</a> : <span className="text-adm-muted">-</span>}</Td>
+                      <Td className="text-adm-muted">{fmtWhen(r.when) ?? "-"}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </WorkTable>
+            </div>
+          )}
+        </div>
         {events.length === 0 && (
-          <p className="text-al-meta text-muted-foreground">
+          <p className="text-[12px] leading-[18px] text-adm-muted">
             No evidence events are recorded for this VIN yet, so a defense packet cannot be built.
           </p>
         )}
-      </Card>
+      </div>
 
-      <PriceIntegrityCards vehicle={vehicle} />
+      <div className="flex justify-start">
+        <button onClick={buildPacket} disabled={building || events.length === 0} className={btn}>
+          <FolderCheck className="w-5 h-5" /> Build VIN defense packet
+        </button>
+      </div>
 
-      <RecallCard vehicle={vehicle} recall={recall} />
+      <div id="vf-price-card" className="scroll-mt-24"><PriceIntegrityCards vehicle={vehicle} /></div>
 
-      <OfficialFormsCard vehicle={vehicle} />
+      <div id="vf-recall-card" className="scroll-mt-24"><RecallCard vehicle={vehicle} recall={recall} /></div>
 
-      <DeliverySignoffs vin={vehicle.vin} tenantId={vehicle.tenant_id} condition={vehicle.condition} />
+      <div id="vf-forms-card" className="scroll-mt-24"><OfficialFormsCard vehicle={vehicle} /></div>
+
+      <div id="vf-delivery-card" className="scroll-mt-24"><DeliverySignoffs vin={vehicle.vin} tenantId={vehicle.tenant_id} condition={vehicle.condition} /></div>
 
       <SignaturesSection vehicle={vehicle} record={signatures} />
 
@@ -244,7 +333,7 @@ export const ComplianceTab = ({ vehicle, ready, recall, onReload }: {
         <InstallProofList vin={vehicle.vin} />
       </Card>
 
-      <TitleMcoPanel vin={vehicle.vin} tenantId={vehicle.tenant_id} condition={vehicle.condition} />
+      <div id="vf-title-card" className="scroll-mt-24"><TitleMcoPanel vin={vehicle.vin} tenantId={vehicle.tenant_id} condition={vehicle.condition} /></div>
 
       <TitleVerificationPanel
         listingId={vehicle.id}

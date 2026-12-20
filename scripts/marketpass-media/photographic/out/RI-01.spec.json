@@ -1,0 +1,104 @@
+{
+ "schema": "mp-photographic-composition-spec-v1",
+ "revision": "2026-12-15-r1",
+ "composition_id": "RI-01",
+ "destination": "inventory",
+ "oem": "infiniti",
+ "camera_profile_id": "ri-signature-straight",
+ "camera_revision": null,
+ "building_profile_id": "inventory-frontal:infiniti",
+ "building_revision": null,
+ "vehicle_orientation": "driver-side-front-three-quarter-nose-left",
+ "steering_profile": "straight",
+ "native_screen_profile": "inventory-oem-signature-3x2",
+ "canvas": [
+  1920,
+  1280
+ ],
+ "vehicle_placement": "centered",
+ "lighting_profile": "neutral-daylight",
+ "seasonal_profile": "neutral",
+ "ground_plane": "z = 0 in the vehicle frame, shared by vehicle and building; horizon = camera eye level (pitch 0)",
+ "anchors_normalized": {
+  "vehicle_bbox_norm": null,
+  "vehicle_centre_norm": null,
+  "building_anchor_norm": null,
+  "building_bbox_norm": null,
+  "horizon_norm": null
+ },
+ "safe_areas_normalized": {
+  "card_badges": [
+   0.0,
+   0.0,
+   1.0,
+   0.08
+  ]
+ },
+ "proposed_tolerances": {
+  "vehicle_yaw_deg": 2.0,
+  "horizon_norm": 0.02,
+  "vehicle_width_norm": 0.04,
+  "roofline_deg": 1.5,
+  "status": "proposed, not certified"
+ },
+ "evidence": {
+  "1_original_approved_visual_reference": {
+   "kind": "owner-supplied annotated illustration (proposal; printed values illustrative only)",
+   "reference": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+   "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+   "measurement_id": "ri-frontal"
+  },
+  "2_image_space_measurement": {
+   "vehicle_points_px": null,
+   "building_points_px": null,
+   "horizon_y_px": null,
+   "method": "no INFINITI measurement exists; the Hyundai pilot values are in out/hyundai-pilot and are never reused"
+  },
+  "3_proposed_design_specification": {
+   "vehicle_yaw_deg": null,
+   "camera_height_m": null,
+   "lens_equivalent_mm": null,
+   "roll_deg": 0,
+   "pitch_deg": 0,
+   "steering_candidate_deg": null,
+   "status": "INFINITI Inventory camera is not designed or measured; no INFINITI measurement exists; the Hyundai pilot values are in out/hyundai-pilot and are never reused",
+   "steering_candidates_deg": []
+  },
+  "4_reproduced_virtual_scene_parameter": {
+   "camera": {
+    "azimuth_deg": null,
+    "camera_height_m": null,
+    "focal_mm": null,
+    "pitch_deg": null,
+    "distance_m": null,
+    "shift_x": null,
+    "shift_y": null
+   },
+   "building_fit": null,
+   "vehicle_fit_rms_px_on_reference": null,
+   "framing": {},
+   "architecture_reconstruction": null,
+   "measured_on_proof": {},
+   "note": "no INFINITI measurement exists; the Hyundai pilot values are in out/hyundai-pilot and are never reused"
+  },
+  "validation_against_originals": {
+   "note": "no INFINITI measurement exists; the Hyundai pilot values are in out/hyundai-pilot and are never reused"
+  },
+  "5_verified_physical_measurement": null,
+  "6_independently_approved_photographic_composition": null
+ },
+ "evidence_sha256": {
+  "proof_png": "eacac013a995a90ad8d41efcd0a5c60df74f66eb04d3ee6642cb434de5321660"
+ },
+ "independent_reviewer": null,
+ "approval_status": "not-approved",
+ "production_eligible": false,
+ "holds": [
+  "G4 photographic reference approval",
+  "G5 calibration",
+  "G6 native visual acceptance",
+  "INFINITI Inventory geometry not measured"
+ ],
+ "scope": "hyundai-pilot-only",
+ "standing": "Hyundai pilot values; never INFINITI geometry and never an input to an INFINITI specification"
+}

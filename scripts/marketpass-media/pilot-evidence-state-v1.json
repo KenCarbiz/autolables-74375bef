@@ -1,0 +1,7 @@
+{
+ "schema": "mp-pilot-evidence-state-v1",
+ "standing": "Each cleared hold names the evidence that clears it by SHA-256 and who recorded it. Empty until Ken supplies the evidence; editing this file changes the manifest digest and the frozen prompts.",
+ "cleared": [],
+ "registered_configurations": {},
+ "authorized_references": {"hyundai": [], "infiniti": []}
+}

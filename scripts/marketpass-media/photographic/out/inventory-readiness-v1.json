@@ -1,0 +1,859 @@
+{
+ "schema": "mp-inventory-readiness-v1",
+ "scope": "inventory only; MarketPASS and Customer Room are not touched and cannot be activated from here",
+ "camera": {
+  "signature": {
+   "camera_profile": "ri-signature-straight",
+   "yaw_deg_from_head_on": 25.5,
+   "camera_height_m": 1.24,
+   "lens_equivalent_mm": 70,
+   "roll_deg": 0,
+   "pitch_deg": 0,
+   "wheel_steering_deg": 0,
+   "orientation": "driver-side-front-three-quarter-nose-left"
+  },
+  "sport": {
+   "camera_profile": "ri-sport-turned",
+   "yaw_deg_from_head_on": 25.5,
+   "camera_height_m": 1.24,
+   "lens_equivalent_mm": 70,
+   "roll_deg": 0,
+   "pitch_deg": 0,
+   "wheel_steering_deg": 15,
+   "alternative_steering_deg": 20,
+   "steering_geometry": "Ackermann, outer (driver side) at the stated angle, inner steeper, rear wheels aligned, body yaw unchanged"
+  },
+  "derivation": "shared yaw and height fitted on ri-frontal and ri-offangle (both drawn with turned wheels; front/rear driver-side contacts, front passenger contact and wheel centres), per-image distance and lens shift",
+  "focal_sweep": [
+   {
+    "focal_mm": 50.0,
+    "yaw_deg": 26.67,
+    "yaw_sd_deg": 0.85,
+    "height_m": 1.185,
+    "rms_px": 5.82,
+    "rms_fraction_of_width": 0.00758
+   },
+   {
+    "focal_mm": 70.0,
+    "yaw_deg": 25.47,
+    "yaw_sd_deg": 1.17,
+    "height_m": 1.238,
+    "rms_px": 6.42,
+    "rms_fraction_of_width": 0.00839
+   },
+   {
+    "focal_mm": 85.0,
+    "yaw_deg": 24.96,
+    "yaw_sd_deg": 1.38,
+    "height_m": 1.25,
+    "rms_px": 7.03,
+    "rms_fraction_of_width": 0.00917
+   }
+  ],
+  "monte_carlo_70mm": {
+   "draws": 20,
+   "yaw_sd_deg": 0.62,
+   "height_sd_m": 0.056,
+   "yaw_range_deg": [
+    24.49,
+    27.25
+   ],
+   "height_range_m": [
+    1.137,
+    1.327
+   ]
+  },
+  "at_spec_on_references": {
+   "rms_px": 6.44,
+   "rms_fraction_of_width": 0.00839,
+   "per_reference": {
+    "ri-frontal": 6.63,
+    "ri-offangle": 6.24
+   }
+  },
+  "standing": "proposed virtual design pairing from the owner's Inventory references; height is paired with 70 mm and is not a physical measurement; Inventory does not inherit MarketPASS or Customer Room geometry",
+  "limits": [
+   "the references are annotated illustrations (no original Inventory artwork with architecture exists in the pinned artwork repository)",
+   "only two references, both Hyundai Tucson; INFINITI Inventory has no reference of its own"
+  ]
+ },
+ "reference_validation": {
+  "RI-01": {
+   "reference": "ri-frontal",
+   "vehicle_rms_px": 6.63,
+   "vehicle_rms_fraction_of_width": 0.00865,
+   "vehicle_rms_fraction_of_bbox_diagonal": 0.01825,
+   "building_kind": "frontal",
+   "building_rms_px": 0.0,
+   "building_height_m": 4.82,
+   "facade_yaw_to_image_plane_deg": 0.0,
+   "projected_roofline_deg": 0.0,
+   "reference_vehicle_width_fraction": 0.4235,
+   "steering": "straight",
+   "building_per_point_px": {
+    "left_base": 0.0,
+    "left_roof": 0.0,
+    "right_base": 0.0,
+    "right_roof": 0.0
+   },
+   "building_testable": false,
+   "note": "frontal building: four marks for four unknowns, so its zero residual is not a test; needs an extra mark (entrance edge or second roof point) to validate",
+   "passes": false
+  },
+  "RI-02": {
+   "reference": "ri-frontal",
+   "vehicle_rms_px": 6.63,
+   "vehicle_rms_fraction_of_width": 0.00865,
+   "vehicle_rms_fraction_of_bbox_diagonal": 0.01825,
+   "building_kind": "frontal",
+   "building_rms_px": 0.0,
+   "building_height_m": 4.82,
+   "facade_yaw_to_image_plane_deg": 0.0,
+   "projected_roofline_deg": 0.0,
+   "reference_vehicle_width_fraction": 0.4235,
+   "steering": "Sport proofs steer 15 deg (20 deg alternative); the references are drawn with turned wheels",
+   "building_per_point_px": {
+    "left_base": 0.0,
+    "left_roof": 0.0,
+    "right_base": 0.0,
+    "right_roof": 0.0
+   },
+   "building_testable": false,
+   "note": "frontal building: four marks for four unknowns, so its zero residual is not a test; needs an extra mark (entrance edge or second roof point) to validate",
+   "passes": false
+  },
+  "RI-03": {
+   "reference": "ri-offangle",
+   "vehicle_rms_px": 6.24,
+   "vehicle_rms_fraction_of_width": 0.00814,
+   "vehicle_rms_fraction_of_bbox_diagonal": 0.01608,
+   "building_kind": "corner",
+   "building_rms_px": 14.84,
+   "building_height_m": 4.75,
+   "facade_yaw_to_image_plane_deg": 18.18,
+   "projected_roofline_deg": -1.39,
+   "reference_vehicle_width_fraction": 0.4518,
+   "steering": "straight",
+   "building_per_point_px": {
+    "corner_base": 2.01,
+    "corner_roof": 22.66,
+    "main_far_base": 8.05,
+    "main_far_roof": 22.38,
+    "side_far_roof": 4.21
+   },
+   "building_testable": true,
+   "note": "off-angle building: residual concentrated on the two roof corners (about 22 px) and unchanged with a free camera, so it is an inconsistency of the illustration (or the corner model), not of the camera",
+   "passes": false
+  },
+  "RI-04": {
+   "reference": "ri-offangle",
+   "vehicle_rms_px": 6.24,
+   "vehicle_rms_fraction_of_width": 0.00814,
+   "vehicle_rms_fraction_of_bbox_diagonal": 0.01608,
+   "building_kind": "corner",
+   "building_rms_px": 14.84,
+   "building_height_m": 4.75,
+   "facade_yaw_to_image_plane_deg": 18.18,
+   "projected_roofline_deg": -1.39,
+   "reference_vehicle_width_fraction": 0.4518,
+   "steering": "Sport proofs steer 15 deg (20 deg alternative); the references are drawn with turned wheels",
+   "building_per_point_px": {
+    "corner_base": 2.01,
+    "corner_roof": 22.66,
+    "main_far_base": 8.05,
+    "main_far_roof": 22.38,
+    "side_far_roof": 4.21
+   },
+   "building_testable": true,
+   "note": "off-angle building: residual concentrated on the two roof corners (about 22 px) and unchanged with a free camera, so it is an inconsistency of the illustration (or the corner model), not of the camera",
+   "passes": false
+  }
+ },
+ "native_profiles": {
+  "RI-01@inventory-oem-signature-3x2": {
+   "composition": "RI-01",
+   "profile": "inventory-oem-signature-3x2",
+   "canvas": [
+    1920,
+    1280
+   ],
+   "vehicle_bbox_norm": [
+    0.2865,
+    0.4073,
+    0.7135,
+    0.7297
+   ],
+   "vehicle_width_norm": 0.4271,
+   "horizon_norm": 0.4934,
+   "building_bbox_norm": [
+    0.1823,
+    0.2598,
+    0.8128,
+    0.5771
+   ],
+   "projected_roofline_deg": -0.0,
+   "sky_test": {
+    "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+    "value": 0.25984903041,
+    "threshold": 0.18,
+    "passes": true,
+    "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
+   },
+   "steering_deg": {
+    "outer": 0.0,
+    "inner": 0.0
+   },
+   "checks": {
+    "vehicle_inside_canvas": true,
+    "sky_at_least_18_percent": true,
+    "vehicle_above_controls_limit": true,
+    "card_badges_clear": 1.0,
+    "vehicle_bottom_margin": 1.0
+   },
+   "passes": true
+  },
+  "RI-02@inventory-oem-signature-3x2": {
+   "composition": "RI-02",
+   "profile": "inventory-oem-signature-3x2",
+   "canvas": [
+    1920,
+    1280
+   ],
+   "vehicle_bbox_norm": [
+    0.2865,
+    0.4073,
+    0.7135,
+    0.7297
+   ],
+   "vehicle_width_norm": 0.4271,
+   "horizon_norm": 0.4934,
+   "building_bbox_norm": [
+    0.1823,
+    0.2598,
+    0.8128,
+    0.5771
+   ],
+   "projected_roofline_deg": -0.0,
+   "sky_test": {
+    "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+    "value": 0.25984903041,
+    "threshold": 0.18,
+    "passes": true,
+    "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
+   },
+   "steering_deg": {
+    "outer": 15.0,
+    "inner": 17.64
+   },
+   "checks": {
+    "vehicle_inside_canvas": true,
+    "sky_at_least_18_percent": true,
+    "vehicle_above_controls_limit": true,
+    "card_badges_clear": 1.0,
+    "vehicle_bottom_margin": 1.0
+   },
+   "passes": true
+  },
+  "RI-03@inventory-oem-signature-3x2": {
+   "composition": "RI-03",
+   "profile": "inventory-oem-signature-3x2",
+   "canvas": [
+    1920,
+    1280
+   ],
+   "vehicle_bbox_norm": [
+    0.2813,
+    0.4033,
+    0.7187,
+    0.7343
+   ],
+   "vehicle_width_norm": 0.4373,
+   "horizon_norm": 0.4918,
+   "building_bbox_norm": [
+    0.1866,
+    0.2603,
+    0.7236,
+    0.5627
+   ],
+   "projected_roofline_deg": -1.47,
+   "sky_test": {
+    "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+    "value": 0.260307124384,
+    "threshold": 0.18,
+    "passes": true,
+    "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
+   },
+   "steering_deg": {
+    "outer": 0.0,
+    "inner": 0.0
+   },
+   "checks": {
+    "vehicle_inside_canvas": true,
+    "sky_at_least_18_percent": true,
+    "vehicle_above_controls_limit": true,
+    "card_badges_clear": 1.0,
+    "vehicle_bottom_margin": 1.0
+   },
+   "passes": true
+  },
+  "RI-04@inventory-oem-signature-3x2": {
+   "composition": "RI-04",
+   "profile": "inventory-oem-signature-3x2",
+   "canvas": [
+    1920,
+    1280
+   ],
+   "vehicle_bbox_norm": [
+    0.2813,
+    0.4033,
+    0.7187,
+    0.7343
+   ],
+   "vehicle_width_norm": 0.4373,
+   "horizon_norm": 0.4918,
+   "building_bbox_norm": [
+    0.1866,
+    0.2603,
+    0.7236,
+    0.5627
+   ],
+   "projected_roofline_deg": -1.47,
+   "sky_test": {
+    "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+    "value": 0.260307124384,
+    "threshold": 0.18,
+    "passes": true,
+    "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
+   },
+   "steering_deg": {
+    "outer": 15.0,
+    "inner": 17.64
+   },
+   "checks": {
+    "vehicle_inside_canvas": true,
+    "sky_at_least_18_percent": true,
+    "vehicle_above_controls_limit": true,
+    "card_badges_clear": 1.0,
+    "vehicle_bottom_margin": 1.0
+   },
+   "passes": true
+  },
+  "RI-01@inventory-oem-signature-4x3": {
+   "composition": "RI-01",
+   "profile": "inventory-oem-signature-4x3",
+   "canvas": [
+    1920,
+    1440
+   ],
+   "vehicle_bbox_norm": [
+    0.2865,
+    0.4168,
+    0.7135,
+    0.7035
+   ],
+   "vehicle_width_norm": 0.4271,
+   "horizon_norm": 0.4934,
+   "building_bbox_norm": [
+    0.1823,
+    0.2858,
+    0.8128,
+    0.5678
+   ],
+   "projected_roofline_deg": -0.0,
+   "sky_test": {
+    "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+    "value": 0.285800610743,
+    "threshold": 0.18,
+    "passes": true,
+    "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
+   },
+   "steering_deg": {
+    "outer": 0.0,
+    "inner": 0.0
+   },
+   "checks": {
+    "vehicle_inside_canvas": true,
+    "sky_at_least_18_percent": true,
+    "vehicle_above_controls_limit": true,
+    "card_badges_clear": 1.0,
+    "vehicle_bottom_margin": 1.0
+   },
+   "passes": true
+  },
+  "RI-02@inventory-oem-signature-4x3": {
+   "composition": "RI-02",
+   "profile": "inventory-oem-signature-4x3",
+   "canvas": [
+    1920,
+    1440
+   ],
+   "vehicle_bbox_norm": [
+    0.2865,
+    0.4168,
+    0.7135,
+    0.7035
+   ],
+   "vehicle_width_norm": 0.4271,
+   "horizon_norm": 0.4934,
+   "building_bbox_norm": [
+    0.1823,
+    0.2858,
+    0.8128,
+    0.5678
+   ],
+   "projected_roofline_deg": -0.0,
+   "sky_test": {
+    "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+    "value": 0.285800610743,
+    "threshold": 0.18,
+    "passes": true,
+    "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
+   },
+   "steering_deg": {
+    "outer": 15.0,
+    "inner": 17.64
+   },
+   "checks": {
+    "vehicle_inside_canvas": true,
+    "sky_at_least_18_percent": true,
+    "vehicle_above_controls_limit": true,
+    "card_badges_clear": 1.0,
+    "vehicle_bottom_margin": 1.0
+   },
+   "passes": true
+  },
+  "RI-03@inventory-oem-signature-4x3": {
+   "composition": "RI-03",
+   "profile": "inventory-oem-signature-4x3",
+   "canvas": [
+    1920,
+    1440
+   ],
+   "vehicle_bbox_norm": [
+    0.2813,
+    0.4131,
+    0.7187,
+    0.7074
+   ],
+   "vehicle_width_norm": 0.4373,
+   "horizon_norm": 0.4918,
+   "building_bbox_norm": [
+    0.1866,
+    0.286,
+    0.7236,
+    0.5548
+   ],
+   "projected_roofline_deg": -1.47,
+   "sky_test": {
+    "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+    "value": 0.286033392979,
+    "threshold": 0.18,
+    "passes": true,
+    "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
+   },
+   "steering_deg": {
+    "outer": 0.0,
+    "inner": 0.0
+   },
+   "checks": {
+    "vehicle_inside_canvas": true,
+    "sky_at_least_18_percent": true,
+    "vehicle_above_controls_limit": true,
+    "card_badges_clear": 1.0,
+    "vehicle_bottom_margin": 1.0
+   },
+   "passes": true
+  },
+  "RI-04@inventory-oem-signature-4x3": {
+   "composition": "RI-04",
+   "profile": "inventory-oem-signature-4x3",
+   "canvas": [
+    1920,
+    1440
+   ],
+   "vehicle_bbox_norm": [
+    0.2813,
+    0.4131,
+    0.7187,
+    0.7074
+   ],
+   "vehicle_width_norm": 0.4373,
+   "horizon_norm": 0.4918,
+   "building_bbox_norm": [
+    0.1866,
+    0.286,
+    0.7236,
+    0.5548
+   ],
+   "projected_roofline_deg": -1.47,
+   "sky_test": {
+    "predicate": "min(highest roofline row inside the canvas, horizon row) / canvas height >= 0.18",
+    "value": 0.286033392979,
+    "threshold": 0.18,
+    "passes": true,
+    "note": "framing solves the window to 0.185 (threshold + 0.005 margin), so a pass is by construction; the independent quantity is whether the building and vehicle still fit, reported in framing"
+   },
+   "steering_deg": {
+    "outer": 15.0,
+    "inner": 17.64
+   },
+   "checks": {
+    "vehicle_inside_canvas": true,
+    "sky_at_least_18_percent": true,
+    "vehicle_above_controls_limit": true,
+    "card_badges_clear": 1.0,
+    "vehicle_bottom_margin": 1.0
+   },
+   "passes": true
+  }
+ },
+ "building_authority": {
+  "hyundai": {
+   "frontal": "illustration-derived spec (hyundai-inventory-frontal); GDSI 2.0 design intent recorded",
+   "off_angle": "illustration-derived spec (hyundai-inventory-off-angle): corner and left wall on the left, facade extending right, roofline receding right",
+   "program": "Hyundai Global Dealership Space Identity (GDSI 2.0)",
+   "status": "research-backed-design-intent-pending-calibration",
+   "missing": [
+    "dimensioned GDSI 2.0 facility elevation or licensed OEM-inspired master reference",
+    "approved native master plates (frontal and angled) for 3:2 and 4:3"
+   ]
+  },
+  "infiniti": {
+   "frontal": "no Inventory building reference; INFINITI global retail 2023 research only",
+   "off_angle": "no Inventory building reference",
+   "program": "Infiniti Retail Environmental Design Initiative (IREDI)",
+   "status": "research-backed-design-intent-pending-calibration",
+   "missing": [
+    "an owner-supplied INFINITI Inventory frontal and off-angle reference (the supplied Inventory references are Hyundai)",
+    "dimensioned INFINITI retail facility elevation",
+    "approved native master plates (frontal and angled) for 3:2 and 4:3",
+    "the earlier fresh INFINITI plate candidate is held: below master resolution, no factory dimensions, no independent OEM appearance review"
+   ]
+  },
+  "rule": "per-OEM architecture; no dealer names baked into masters; neutral daylight only; MarketPASS rear-right perspective never reused"
+ },
+ "oem_configuration_gaps": {
+  "infiniti-2027-QX60": {
+   "catalog": "awaiting-authoritative-catalog",
+   "missing": [
+    "model code catalog transcribed from the INFINITI order guide or dealer data feed for 2027 QX60: trims, paint and roof paint codes, wheel codes, appearance packages, body style, powertrain and drivetrain codes, OEM configuration codes, exterior-visible versus non-exterior equipment codes, and the WMI list printed in that document",
+    "the catalog source document itself (for its SHA-256), the reviewer and review dates",
+    "per-VIN window stickers (or OEM build records) for every vehicle to generate"
+   ],
+   "required_fields": [
+    "model code and model year",
+    "trim/grade names and grade codes",
+    "drivetrain codes",
+    "exterior paint codes",
+    "two-tone (roof) paint codes and the grades they are valid on",
+    "wheel codes with size and design per grade",
+    "appearance-changing packages and options (codes) such as SPORT dark trim, AUTOGRAPH satin chrome, roof rails, illuminated grille or emblem, running boards, splash guards",
+    "exterior-visible versus non-exterior equipment codes",
+    "world manufacturer identifiers (WMI) printed in the document",
+    "valid-through date of the order guide revision"
+   ]
+  },
+  "hyundai-2026-Tucson": {
+   "catalog": "awaiting-authoritative-catalog",
+   "missing": [
+    "roof_paint_code",
+    "wheel_code",
+    "appearance_package_code",
+    "powertrain_code",
+    "oem_configuration_code",
+    "authorized_vehicle_source_sha256",
+    "verified model code (candidate 85432A4S is unverified)",
+    "verified option group (candidate 010 is unverified)",
+    "paint code NT2 is corroborated by a public parts catalog only; needs the order guide or a VIN window sticker",
+    "exact-identity, physical paint match and source-image licence verification (all false)"
+   ],
+   "required_fields": [
+    "model code and model year",
+    "trim/grade names and grade codes",
+    "drivetrain codes",
+    "exterior paint codes",
+    "two-tone (roof) paint codes and the grades they are valid on",
+    "wheel codes with size and design per grade",
+    "appearance-changing packages and options (codes) such as SPORT dark trim, AUTOGRAPH satin chrome, roof rails, illuminated grille or emblem, running boards, splash guards",
+    "exterior-visible versus non-exterior equipment codes",
+    "world manufacturer identifiers (WMI) printed in the document",
+    "valid-through date of the order guide revision"
+   ]
+  },
+  "per_vehicle": [
+   "a VIN-specific window sticker or OEM build record for each pilot vehicle (decoded VIN alone does not fix paint, wheel or package)"
+  ],
+  "rule": "codes are never taken from memory or third-party listings; each catalog is pinned by the SHA-256 of the authoritative source document and reviewed by someone other than its transcriber"
+ },
+ "pilot": {
+  "images": [
+   {
+    "oem": "infiniti",
+    "model": "QX60",
+    "model_year": 2027,
+    "composition": "RI-01",
+    "device_profile": "inventory-oem-signature-3x2",
+    "width": 1920,
+    "height": 1280,
+    "steering_deg": 0
+   },
+   {
+    "oem": "infiniti",
+    "model": "QX60",
+    "model_year": 2027,
+    "composition": "RI-02",
+    "device_profile": "inventory-oem-signature-3x2",
+    "width": 1920,
+    "height": 1280,
+    "steering_deg": 15
+   },
+   {
+    "oem": "infiniti",
+    "model": "QX60",
+    "model_year": 2027,
+    "composition": "RI-03",
+    "device_profile": "inventory-oem-signature-3x2",
+    "width": 1920,
+    "height": 1280,
+    "steering_deg": 0
+   },
+   {
+    "oem": "infiniti",
+    "model": "QX60",
+    "model_year": 2027,
+    "composition": "RI-04",
+    "device_profile": "inventory-oem-signature-3x2",
+    "width": 1920,
+    "height": 1280,
+    "steering_deg": 15
+   },
+   {
+    "oem": "hyundai",
+    "model": "Tucson",
+    "model_year": 2026,
+    "composition": "RI-01",
+    "device_profile": "inventory-oem-signature-3x2",
+    "width": 1920,
+    "height": 1280,
+    "steering_deg": 0
+   },
+   {
+    "oem": "hyundai",
+    "model": "Tucson",
+    "model_year": 2026,
+    "composition": "RI-02",
+    "device_profile": "inventory-oem-signature-3x2",
+    "width": 1920,
+    "height": 1280,
+    "steering_deg": 15
+   },
+   {
+    "oem": "hyundai",
+    "model": "Tucson",
+    "model_year": 2026,
+    "composition": "RI-03",
+    "device_profile": "inventory-oem-signature-3x2",
+    "width": 1920,
+    "height": 1280,
+    "steering_deg": 0
+   },
+   {
+    "oem": "hyundai",
+    "model": "Tucson",
+    "model_year": 2026,
+    "composition": "RI-04",
+    "device_profile": "inventory-oem-signature-3x2",
+    "width": 1920,
+    "height": 1280,
+    "steering_deg": 15
+   }
+  ],
+  "count": 8,
+  "prerequisite_plates": [
+   {
+    "oem": "infiniti",
+    "background_version": "straight-on",
+    "device_profile": "inventory-oem-signature-3x2"
+   },
+   {
+    "oem": "infiniti",
+    "background_version": "angled",
+    "device_profile": "inventory-oem-signature-3x2"
+   },
+   {
+    "oem": "hyundai",
+    "background_version": "straight-on",
+    "device_profile": "inventory-oem-signature-3x2"
+   },
+   {
+    "oem": "hyundai",
+    "background_version": "angled",
+    "device_profile": "inventory-oem-signature-3x2"
+   }
+  ],
+  "cost": {
+   "formula": "per image = ceil(width x height / price_book.unit_pixels) x price_book.unit_cents, capped by the authorization's max_job_cents and mp_generation_control.platform_job_cap_cents",
+   "units_at_1920x1280_per_megapixel_unit": 3,
+   "hard_ceiling_per_image_cents": 500,
+   "hard_ceiling_vehicle_images_cents": 4000,
+   "hard_ceiling_including_4_prerequisite_plates_cents": 6000,
+   "retries": "max_attempts 3 per job; a retry reuses the stored request and the provider charge is claimed once per dispatch key (duplicate-charge protection), so retries do not multiply the ceiling",
+   "recommended_controls": {
+    "monthly_budget_cap_cents": 6000,
+    "authorization_max_job_cents": 500,
+    "authorization_max_jobs": 12
+   },
+   "provider_price": "no provider price is active in any price book; the exact estimate is unknown until the owner selects a provider, model and revision, and it can never exceed the ceilings above"
+  },
+  "standing": "plan only; nothing dispatched, generated or charged"
+ },
+ "checklist": [
+  {
+   "id": "inventory-camera-spec",
+   "item": "Signature and Sport virtual camera specification",
+   "met": true,
+   "to_clear": "owner approves 25.5 deg / 1.24 m / 70 mm and Sport 15 deg (20 deg alternative); Super Admin proposes ri-signature-straight and ri-sport-turned targets and a second Super Admin certifies them with an independent evidence package"
+  },
+  {
+   "id": "inventory-camera-calibration",
+   "item": "camera profiles calibrated (verified, independently reviewed)",
+   "met": false,
+   "to_clear": "record physical or virtual-reference calibration evidence for both Inventory cameras; reviewer different from the measurer; geometry lock must match the certified targets"
+  },
+  {
+   "id": "ri-compositions-reference",
+   "item": "RI-01..04 reproduce the owner's Inventory references",
+   "met": false,
+   "to_clear": "see reference_validation"
+  },
+  {
+   "id": "native-3x2-4x3",
+   "item": "native 3:2 and 4:3 compositions pass framing checks",
+   "met": true,
+   "to_clear": "met in development"
+  },
+  {
+   "id": "photographic-authority",
+   "item": "buildings, steering, lighting, native profiles and RI compositions certified in the design authority",
+   "met": false,
+   "to_clear": "submit the prepared payloads and certify with registered independent evidence packages (pipeline proven in the scratch end-to-end test)"
+  },
+  {
+   "id": "oem-catalogs",
+   "item": "authoritative OEM catalogs pinned for the pilot models",
+   "met": false,
+   "to_clear": "obtain and transcribe the 2027 QX60 and 2026 Tucson order guides or dealer data feeds; pin SHA-256; independent catalog review"
+  },
+  {
+   "id": "vin-configuration",
+   "item": "VIN-specific configuration evidence per pilot vehicle",
+   "met": false,
+   "to_clear": "window sticker or OEM build record per vehicle; record in mp_generation_configuration_evidence"
+  },
+  {
+   "id": "oem-building-references",
+   "item": "OEM Inventory building references",
+   "met": false,
+   "to_clear": "Hyundai: dimensioned GDSI 2.0 reference; INFINITI: owner-supplied Inventory frontal and off-angle references plus dimensioned facility elevation"
+  },
+  {
+   "id": "master-plates",
+   "item": "approved native background plates per OEM, version and profile",
+   "met": false,
+   "to_clear": "generate (separately authorized) or supply plates, then approve each by a different reviewer with storage readback"
+  },
+  {
+   "id": "provider",
+   "item": "provider adapter enabled for real dispatch",
+   "met": false,
+   "to_clear": "owner-authorized change to REAL_DISPATCH_ENABLED and a new migration adding a live mode; certification of the provider adapter against the selected provider"
+  },
+  {
+   "id": "price-and-budget",
+   "item": "active price book, monthly budget and owner authorization",
+   "met": false,
+   "to_clear": "owner selects provider/model/revision; activate one price; set the pilot budget and authorization ceilings below"
+  },
+  {
+   "id": "hosted-migrations",
+   "item": "proposed migrations applied to the hosted project",
+   "met": false,
+   "to_clear": "owner authorization to apply the reviewed proposed migrations"
+  },
+  {
+   "id": "destination-activation",
+   "item": "Inventory destination activated by two Super Admins",
+   "met": false,
+   "to_clear": "only after every item above; MarketPASS and Customer Room remain inactive (enforced in SQL)"
+  }
+ ],
+ "standing": "development readiness report; nothing generated, dispatched, charged, deployed or activated",
+ "blockers": [
+  {
+   "id": "inventory-camera-calibration",
+   "item": "camera profiles calibrated (verified, independently reviewed)",
+   "met": false,
+   "to_clear": "record physical or virtual-reference calibration evidence for both Inventory cameras; reviewer different from the measurer; geometry lock must match the certified targets"
+  },
+  {
+   "id": "ri-compositions-reference",
+   "item": "RI-01..04 reproduce the owner's Inventory references",
+   "met": false,
+   "to_clear": "see reference_validation"
+  },
+  {
+   "id": "photographic-authority",
+   "item": "buildings, steering, lighting, native profiles and RI compositions certified in the design authority",
+   "met": false,
+   "to_clear": "submit the prepared payloads and certify with registered independent evidence packages (pipeline proven in the scratch end-to-end test)"
+  },
+  {
+   "id": "oem-catalogs",
+   "item": "authoritative OEM catalogs pinned for the pilot models",
+   "met": false,
+   "to_clear": "obtain and transcribe the 2027 QX60 and 2026 Tucson order guides or dealer data feeds; pin SHA-256; independent catalog review"
+  },
+  {
+   "id": "vin-configuration",
+   "item": "VIN-specific configuration evidence per pilot vehicle",
+   "met": false,
+   "to_clear": "window sticker or OEM build record per vehicle; record in mp_generation_configuration_evidence"
+  },
+  {
+   "id": "oem-building-references",
+   "item": "OEM Inventory building references",
+   "met": false,
+   "to_clear": "Hyundai: dimensioned GDSI 2.0 reference; INFINITI: owner-supplied Inventory frontal and off-angle references plus dimensioned facility elevation"
+  },
+  {
+   "id": "master-plates",
+   "item": "approved native background plates per OEM, version and profile",
+   "met": false,
+   "to_clear": "generate (separately authorized) or supply plates, then approve each by a different reviewer with storage readback"
+  },
+  {
+   "id": "provider",
+   "item": "provider adapter enabled for real dispatch",
+   "met": false,
+   "to_clear": "owner-authorized change to REAL_DISPATCH_ENABLED and a new migration adding a live mode; certification of the provider adapter against the selected provider"
+  },
+  {
+   "id": "price-and-budget",
+   "item": "active price book, monthly budget and owner authorization",
+   "met": false,
+   "to_clear": "owner selects provider/model/revision; activate one price; set the pilot budget and authorization ceilings below"
+  },
+  {
+   "id": "hosted-migrations",
+   "item": "proposed migrations applied to the hosted project",
+   "met": false,
+   "to_clear": "owner authorization to apply the reviewed proposed migrations"
+  },
+  {
+   "id": "destination-activation",
+   "item": "Inventory destination activated by two Super Admins",
+   "met": false,
+   "to_clear": "only after every item above; MarketPASS and Customer Room remain inactive (enforced in SQL)"
+  }
+ ]
+}

@@ -37,13 +37,19 @@ export interface DecodeDecision {
     | "no_build_sheet"
     | "already_decoded"
     | "attempt_cap_reached"
-    | "generic_sheet_never_asked_strictly";
+    | "generic_sheet_never_asked_strictly"
+    | "facts_only_sheet";
   attempts: number;
 }
 
 const isGenericSheet = (sheet: unknown): boolean =>
   !!sheet && typeof sheet === "object"
   && (sheet as Record<string, unknown>).generic === true;
+
+/** Warranty, colors or ratings with no equipment or factory pricing: kept, but not a decoded build. */
+const isFactsOnlySheet = (sheet: unknown): boolean =>
+  !!sheet && typeof sheet === "object"
+  && (sheet as Record<string, unknown>).sticker_sufficient === false;
 
 export function shouldDecodeVin(
   mcAttributes: SourceDataState | null | undefined,
@@ -53,6 +59,12 @@ export function shouldDecodeVin(
   const attempts = Number(mc.specs_attempts) || 0;
   const hasBuildSheet = !!mc.build_sheet;
 
+  if (hasBuildSheet && isFactsOnlySheet(mc.build_sheet) && !isGenericSheet(mc.build_sheet)) {
+    // Bounded by the same cap as a VIN with no sheet: the facts stay, and the
+    // VIN is asked again only while attempts remain.
+    if (attempts >= maxAttempts) return { decode: false, reason: "attempt_cap_reached", attempts };
+    return { decode: true, reason: "facts_only_sheet", attempts };
+  }
   if (hasBuildSheet) {
     // A generic sheet is a typical-for-trim substitute, not this vehicle's
     // build: it carries no real base MSRP and no per-vehicle options. Every
@@ -77,5 +89,6 @@ export function shouldDecodeVin(
 
 /** Whether the sticker pipeline has everything it needs from the provider. */
 export function hasStickerSourceData(mcAttributes: SourceDataState | null | undefined): boolean {
-  return !!(mcAttributes ?? {}).build_sheet;
+  const sheet = (mcAttributes ?? {}).build_sheet;
+  return !!sheet && !isFactsOnlySheet(sheet);
 }

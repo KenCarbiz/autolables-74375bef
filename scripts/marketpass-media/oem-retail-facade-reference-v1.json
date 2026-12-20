@@ -1,0 +1,138 @@
+{
+  "schema": "mp-oem-architecture-reference-v1",
+  "revision": "retail-oem-facade-v1",
+  "surface": "retail-inventory",
+  "status": "research-backed-design-intent-pending-calibration",
+  "production_eligible": false,
+  "reference_use": "Visual and architectural research only; no third-party image copying, hotlinking into inventory, OEM approval, or claim of exact factory dimensions.",
+  "common": {
+    "preserve_proportions": "Use a documented facility prototype or authorized rooftop elevation as the reference; record width, fascia height, glazing height, entry portal dimensions, mullion spacing and logo clearances from a dimensioned drawing before declaring exact factory conformance. No universal fabricated measurements.",
+    "camera": "Frontal level facade, parallel verticals, no wide-angle stretching; use same scene camera for building and vehicle",
+    "photometry": "Match sky, glass reflections, panel material color, pavement plane, vehicle highlights and shadows; no generic luxury facade substitution",
+    "signage": "Use independently authorized OEM vector signage and dealer identity; no generated lettering or copying dealer names from source images",
+    "actual_rooftop": "Generic OEM-inspired reference imagery must be identified as illustrative; do not imply an actual dealer location without authorized rooftop imagery",
+    "scale": "Maintain physically plausible vehicle scale using documented door/glazing dimensions and vehicle manufacturer dimensions; never stretch a car or building to fit a frame"
+  },
+  "brands": [
+    {
+      "oem": "hyundai",
+      "program": "Hyundai Global Dealership Space Identity (GDSI 2.0)",
+      "must_include": [
+        "metallic bronze/brown aluminum composite upper fascia",
+        "distinctive Shaped Sky intersecting curved seams",
+        "broad projecting horizontal roof/fascia",
+        "floor-to-ceiling showroom glazing with realistic mullions",
+        "bronze entry portal where required by reference prototype"
+      ],
+      "reject": [
+        "generic black-and-wood luxury facade",
+        "orange copper or plain flat brown panels without reference pattern",
+        "blue-and-white legacy frontage presented as GDSI 2.0",
+        "unverified proportions or guessed signage"
+      ],
+      "reference_urls": [
+        "https://www.agi.net/our-work/a-subsidiary-of-hyundai-motor-company-of-korea-distributes-cars-and-sport-utility-vehicles-throughout-the-united-states",
+        "https://theredmondco.com/portfolio_page/edwards-hyundai/",
+        "https://cdfl.com/hallmark-hyundai-north",
+        "https://www.chapmanhyundaiscottsdale.com/contact",
+        "https://www.cityofbartlesville.org/wp-content/uploads/2024/08/City-Council-Packet-September-3-2024.pdf#page=283",
+        "https://www.terrellhyundai.com/viewdetails/new/5nmja3de2th628428/2026-hyundai-tucson-sport-utility",
+        "https://www.dicksoncityhyundai.com/inventory/new-2026-hyundai-tucson-hybrid-sel-awd-awd-sport-utility-km8jbdd15tu402162/",
+        "https://cdn.3acompositesusa.com/downloads/Brand%20Identity%20Brochure06Nov2023Print.pdf#page=5",
+        "https://www.weareprogressive.com/projects/hyundai",
+        "https://cityclerk.lacity.org/onlinedocs/2025/25-0491_misc_4_05-05-25.pdf#page=11",
+        "https://www.rockwall.com/pz/Planning/Development%20Cases/2022/SP2022-003.pdf#page=5",
+        "https://www.cnharch.com/blog/buerkle-hyundai-designed-to-align/"
+      ],
+      "notes": "Public municipal packet identifies Hyundai Motor America GDSI 2.0 release 3.3 dated 2021-06-30 and a 17,500-sf small-facility example. PDF page screenshot unavailable; exact facade dimensions not verified. Texas and Pennsylvania inventory examples appear to use the same standardized bronze backdrop; vendor/license unverified.",
+      "material_specification": {
+        "fascia": "Shaped Sky bronze ACM panel overlay on black ACM backing; dark fine joints, not flat brown or wood",
+        "entry": "Hyundai North America Bronze ACM",
+        "glazing": "structural silicone glazed curtain wall; clear anodized aluminum interior mullions",
+        "example_signage": "Rockwall 2022 project identifies 32-inch emblem and 23-inch dimensional chrome letters; project-specific, not a universal standard",
+        "dimension_status": "Public project material notes reviewed; drawing screenshot could not be retrieved. No exact building dimension claim or OEM approval."
+      },
+      "pilot_scene": {
+        "status": "generation-candidate-only",
+        "background": "front-on level camera, original generic GDSI-inspired showroom, bronze canopy across broad glazed wall, separate bronze entry portal, clear unmarked asphalt",
+        "signage": "blank mounting zone for licensed vector branding; no fake dealer name",
+        "vehicle": "Tucson model-family pilot only; exact vehicle identity must be independently confirmed",
+        "native_geometry": "Preserve image generation native 3:2; 1920x1280 production gate unchanged",
+        "lighting": "single neutral daylight scene; consistent light direction, ground contact and reflections",
+        "production_eligible": false
+      }
+    },
+    {
+      "oem": "infiniti",
+      "program": "Infiniti Retail Environmental Design Initiative (IREDI)",
+      "must_include": [
+        "reference-specific architecture for the selected facility generation",
+        "refreshed design: deep horizontal eave, extensive glazing, minimalist natural materials",
+        "existing IREDI: match authorized rooftop elevation rather than blend generations"
+      ],
+      "reference_urls": [
+        "https://pohwarchitects.com/Projects/infiniti-national-facility-program",
+        "https://usa.infinitinews.com/en-US/releases/release-965c057016c3544f37902b64d30691d5-retail-architecture"
+      ],
+      "reject": [
+        "substitution of Hyundai bronze patterned fascia or VW White Frame",
+        "unverified blend of existing and refreshed INFINITI architecture"
+      ],
+      "supported_programs": [
+        "IREDI",
+        "INFINITI-global-retail-2023"
+      ],
+      "default_shared_program": "INFINITI-global-retail-2023",
+      "legacy_scope": "authorized matching rooftop only",
+      "retail_exterior_plan": "scripts/marketpass-media/infiniti-retail-exterior-v1.json",
+      "exact_dimensions_verified": false
+    },
+    {
+      "oem": "nissan",
+      "program": "NREDI 2.0",
+      "must_include": [
+        "reference-specific gray/silver fascia and glass",
+        "red identity tower/zone where specified"
+      ],
+      "reference_urls": [
+        "https://ecode360.com/MA2034/document/739347126.pdf#page=32"
+      ],
+      "reject": [
+        "generic luxury wood frontage",
+        "fabricated dimensions"
+      ]
+    },
+    {
+      "oem": "volkswagen",
+      "program": "Volkswagen White Frame",
+      "must_include": [
+        "distinctive white architectural framing",
+        "glazed showroom frontage and reference-correct portal"
+      ],
+      "reference_urls": [
+        "https://k5company.com/volkswagen-white-frame/index.html",
+        "https://springengineeringinc.com/project/volkswagen-of-ocala/"
+      ],
+      "reject": [
+        "generic charcoal/wood facade",
+        "Hyundai bronze fascia"
+      ]
+    }
+  ],
+  "review_checks": [
+    "oem-facade-identity",
+    "facade-proportions",
+    "material-and-panel-pattern",
+    "signage-proportion-and-clearance",
+    "vehicle-to-building-scale"
+  ],
+  "required_evidence": [
+    "OEM program and reference revision",
+    "reference drawing or authorized photograph",
+    "dimension source and measured proportions",
+    "reviewed plate SHA-256",
+    "reviewer and explicit findings"
+  ],
+  "previous_generic_plates": "Hold as generic references only; no OEM assignment.",
+  "next": "Create a Hyundai bronze GDSI pilot first; compare building geometry against an authorized dimensioned reference before repeating across models; then calibrate the other three OEMs independently."
+}

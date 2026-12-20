@@ -1,153 +1,110 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
-import { CountTile, EmptyState, Panel, SectionHeading, StateBadge, TableShell, formatDateTime } from "./primitives";
-import { ISSUE_CATEGORY_LABEL, type ComplianceSectionId, type IssueRow, type OverviewCounts } from "./complianceData";
+import { Link } from "react-router-dom";
+import { MetricStrip, Panel, QueryState, StatusText, Td, Th, WorkTable } from "@/components/product";
+import { formatDateTime } from "./primitives";
+import { priceReviewHref, vinDefenseHref } from "./childLinks";
+import { ISSUE_CATEGORY_LABEL, type ComplianceSectionId, type IssueRow, type OverviewCounts, type VehicleIssue } from "./complianceData";
 
 const rank = (r: IssueRow): number => r.critical * 1000 + r.issues.length;
+
+const principal = (r: IssueRow): VehicleIssue =>
+  r.issues.find((i) => i.severity === "critical") ?? r.issues[0];
+
+const nextAction = (r: IssueRow, issue: VehicleIssue): { label: string; to: string } => {
+  switch (issue.category) {
+    case "price":
+      return { label: "Review price", to: priceReviewHref(r.vin) };
+    case "documents":
+      return { label: "Collect documents", to: "/compliance?tab=titles" };
+    case "certification":
+      return { label: "Open vehicle file", to: `/vehicle-file/${r.vehicleId}?tab=compliance` };
+    case "recall":
+      return { label: "Resolve recall", to: `/vehicle-file/${r.vehicleId}?tab=compliance` };
+    default:
+      return { label: "Defend VIN", to: vinDefenseHref(r.vin) };
+  }
+};
 
 export const OverviewSection = ({
   overview,
   issueRows,
   loading,
-  onNavigate,
-  onOpenVin,
+  failed = false,
+  onNavigate: _onNavigate,
 }: {
   overview: OverviewCounts;
   issueRows: IssueRow[];
   loading: boolean;
+  failed?: boolean;
   onNavigate: (section: ComplianceSectionId) => void;
-  onOpenVin: (vin: string) => void;
 }) => {
   const top = [...issueRows].filter((r) => r.issues.length > 0).sort((a, b) => rank(b) - rank(a)).slice(0, 12);
+  const n = (v: number) => (failed ? null : v);
+  const scope = loading || failed ? undefined : `of ${overview.activeInventory.toLocaleString()} in stock`;
+  const status = loading ? "loading" : failed ? "error" : top.length === 0 ? "empty" : "ready";
 
   return (
-    <div className="space-y-5">
-      <SectionHeading
-        title="What needs attention"
-        description={`Four questions about the ${overview.activeInventory.toLocaleString()} vehicles currently in stock. Each tile counts a different population — the sentence under it says exactly which.`}
+    <>
+      <MetricStrip
+        numberFirst
+        label="Compliance summary"
+        metrics={[
+          { label: "Critical", value: n(overview.critical), hint: scope, tone: "danger", loading },
+          { label: "Needs review", value: n(overview.needsReview), hint: "Last certification not ready", tone: "warning", loading },
+          { label: "Missing evidence", value: n(overview.missingEvidence), hint: "Title or MCO incomplete", tone: "warning", loading },
+          { label: "Audit ready", value: n(overview.auditReady), hint: scope, tone: "success", loading },
+        ]}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <CountTile
-          label="Critical"
-          value={overview.critical}
-          tone={overview.critical > 0 ? "critical" : "neutral"}
-          means="In-stock vehicles carrying at least one critical issue: a failed certification check, a critical exception, an open NHTSA recall, or a live price discrepancy."
-          onClick={() => onNavigate("issues")}
-        />
-        <CountTile
-          label="Needs review"
-          value={overview.needsReview}
-          tone={overview.needsReview > 0 ? "attention" : "neutral"}
-          means="In-stock vehicles whose most recent certification run came back not ready. Vehicles never run are counted separately below."
-          onClick={() => onNavigate("issues")}
-        />
-        <CountTile
-          label="Missing evidence"
-          value={overview.missingEvidence}
-          tone={overview.missingEvidence > 0 ? "attention" : "neutral"}
-          means="In-stock vehicles without both sides of the required title (used) or MCO (new) on file."
-          onClick={() => onNavigate("titles")}
-        />
-        <CountTile
-          label="Audit ready"
-          value={overview.auditReady}
-          tone={overview.auditReady > 0 ? "clear" : "neutral"}
-          means="In-stock vehicles with no open issue, a certification run that cleared, and title or MCO documentation complete."
-          onClick={() => onNavigate("vin-defense")}
-        />
-      </div>
-
       <Panel
-        title="Populations measured differently"
-        meta="These answer different questions and are not expected to agree. Each is labelled with what it actually counts."
+        title="Top blockers"
+        flush
+        inset="sm"
       >
-        <div className="grid gap-3 p-4 sm:grid-cols-3">
-          <CountTile
-            label="Open recalls"
-            value={overview.openRecallVehicles}
-            means="In-stock vehicles whose record carries a non-zero NHTSA open-recall count from the last check."
-          />
-          <CountTile
-            label="Recall review required"
-            value={overview.recallReviewTasks}
-            means="Recall service tasks sitting at open_review, awaiting a service outcome. A task can exist after the NHTSA count clears, and a count can exist with no task."
-          />
-          <CountTile
-            label="Never certified"
-            value={overview.uncertified}
-            means="In-stock vehicles with no certification run on record at all. Not a failure — nothing has been run yet."
-          />
-        </div>
-      </Panel>
-
-      <Panel
-        title="Vehicles needing attention"
-        meta="One row per VIN. Every open problem on that vehicle is gathered onto its row."
-        action={
-          <button
-            type="button"
-            onClick={() => onNavigate("issues")}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-al-meta font-bold text-foreground hover:bg-muted"
-          >
-            All issues <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        }
-      >
-        {loading ? (
-          <p className="px-4 py-10 text-center text-al-body text-muted-foreground">Loading inventory…</p>
-        ) : top.length === 0 ? (
-          <EmptyState
-            icon={overview.activeInventory > 0 ? CheckCircle2 : ShieldCheck}
-            tone={overview.activeInventory > 0 ? "clear" : "neutral"}
-            headline={overview.activeInventory > 0 ? "No open issues in this category." : "No active inventory"}
-            body={
-              overview.activeInventory > 0
-                ? "Every in-stock vehicle is clear of certification, exception, price, document, and recall issues."
-                : "Nothing is in stock for this store, so there is nothing to check."
-            }
-          />
-        ) : (
-          <TableShell headers={["Vehicle", "Stock / VIN", "Open issues", "Last checked", ""]}>
-            {top.map((r) => (
-              <tr key={r.vehicleId} className="hover:bg-muted/30">
-                <td className="px-4 py-3">
-                  <p className="text-al-card text-foreground">{r.title}</p>
-                  {r.critical > 0 && (
-                    <span className="mt-1 inline-flex items-center gap-1 text-al-meta font-bold text-destructive">
-                      <AlertTriangle className="h-3 w-3" /> {r.critical} critical
-                    </span>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <p className="font-mono text-al-meta text-foreground">{r.stockNumber || "—"}</p>
-                  <p className="font-mono text-al-meta text-muted-foreground">{r.vin}</p>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex max-w-[420px] flex-wrap gap-1">
-                    {r.issues.slice(0, 3).map((i, idx) => (
-                      <StateBadge key={`${i.category}-${idx}`} tone={i.severity === "critical" ? "critical" : "attention"}>
-                        {ISSUE_CATEGORY_LABEL[i.category]}: {i.label}
-                      </StateBadge>
-                    ))}
-                    {r.issues.length > 3 && <StateBadge tone="neutral">+{r.issues.length - 3} more</StateBadge>}
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-al-meta text-muted-foreground">{formatDateTime(r.lastCheckedAt)}</td>
-                <td className="px-4 py-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => onOpenVin(r.vin)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-al-meta font-bold text-foreground hover:bg-muted"
-                  >
-                    Defend VIN
-                  </button>
-                </td>
+        <QueryState
+          status={status}
+          errorTitle="Vehicles needing attention are unavailable"
+          errorDetail="The compliance read failed, so this list is unknown rather than clear. Retry to try again."
+          emptyTitle={overview.activeInventory > 0 ? "No open issues" : "No active inventory"}
+          emptyDetail={overview.activeInventory > 0 ? "Every in-stock vehicle is clear of certification, exception, price, document and recall issues." : "Nothing is in stock for this store, so there is nothing to check."}
+        >
+          <WorkTable caption="Top blockers" minWidth={760}>
+            <thead>
+              <tr>
+                <Th>Vehicle</Th>
+                <Th>Principal issue</Th>
+                <Th>Checked</Th>
+                <Th>Next action</Th>
+                <Th>Status</Th>
               </tr>
-            ))}
-          </TableShell>
-        )}
+            </thead>
+            <tbody>
+              {top.map((r) => {
+                const issue = principal(r);
+                const action = nextAction(r, issue);
+                return (
+                  <tr key={r.vehicleId}>
+                    <Td className="whitespace-nowrap" title={r.title}><span className="font-medium">{r.title.split(" ").slice(0, 3).join(" ")}</span> <span className="font-mono text-[12px] text-adm-muted">({r.vin.slice(-8)})</span></Td>
+                    <Td className="max-w-[380px] truncate">{ISSUE_CATEGORY_LABEL[issue.category]}: {issue.label}</Td>
+                    <Td className="whitespace-nowrap text-adm-muted">{formatDateTime(r.lastCheckedAt)}</Td>
+                    <Td><Link to={action.to} className="font-semibold text-adm-primary hover:underline">{action.label}</Link></Td>
+                    <Td><StatusText tone={r.critical > 0 ? "danger" : "warning"}>{r.critical > 0 ? "Critical" : "Open"}</StatusText></Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </WorkTable>
+        </QueryState>
       </Panel>
-    </div>
+
+      <MetricStrip
+        label="Populations measured differently"
+        metrics={[
+          { label: "Open recalls", value: n(overview.openRecallVehicles), hint: "In-stock vehicles with an NHTSA open recall", loading },
+          { label: "Recall review required", value: n(overview.recallReviewTasks), hint: "Service tasks awaiting an outcome", loading },
+          { label: "Never certified", value: n(overview.uncertified), hint: "No certification run on record", loading },
+        ]}
+      />
+    </>
   );
 };
 

@@ -2,6 +2,7 @@ import { json, preflight } from "../_shared/http.ts";
 import { SUPABASE_URL, SERVICE_KEY, adminClient, isServiceOrCron } from "../_shared/supabase.ts";
 import { invokeFunction, mapWithConcurrency } from "../_shared/invoke.ts";
 import { recordIngestStep } from "../_shared/intake-autoprovision.ts";
+import { blockerText, classifyStickerResponse } from "../_shared/factorySticker/lib/autoGeneration.ts";
 
 // ──────────────────────────────────────────────────────────────────────
 // ingest-orchestrate — the fire-once recon dispatch that runs the moment a
@@ -65,7 +66,9 @@ const RECONCILE_CONCURRENCY = 2;
 // allowed". Deliberately NOT the in-flight, review, terminal or published
 // states: re-running those is the dedicated factory-sticker sweep's decision,
 // not this one's.
-const STICKER_RETRYABLE = new Set(["PENDING_DATA", "FAILED_RETRYABLE", "READY_TO_GENERATE"]);
+// ARCHIVED is here because every listing this pass reads is in stock: an
+// archived record on an in-stock car is a car that came back or was promoted.
+const STICKER_RETRYABLE = new Set(["PENDING_DATA", "FAILED_RETRYABLE", "READY_TO_GENERATE", "ARCHIVED"]);
 const DESCRIPTION_IN_FLIGHT = new Set(["QUEUED", "BUILDING_FACTS", "GENERATING", "VALIDATING", "PUBLISHING"]);
 const DESCRIPTION_STALE_MS = 30 * 60_000;
 
@@ -360,6 +363,17 @@ async function dispatch(
     body, timeoutMs: 20_000, maxRetries: 1, maxWaitMs: 3_000, deadlineMs: 30_000,
   });
   const detail = { function: fn, status: res.status, attempts: res.attempts, why };
+  // A sticker answer of 200 is not a sticker: the body says whether a
+  // document exists and, if not, which blocker holds it.
+  if (step === "factory_sticker" && !res.rateLimited) {
+    const verdict = classifyStickerResponse(res);
+    await recordIngestStep(admin, v.tenant_id, v.vin, step, verdict.status,
+      verdict.code === "ok"
+        ? `The nightly ingest reconcile re-fired ${fn} because ${why}: ${verdict.detail}.`
+        : `The nightly ingest reconcile re-fired ${fn} because ${why}. ${blockerText(verdict.code, verdict.detail)}.`,
+      { vehicleId: v.id, detail: { ...detail, code: verdict.code } });
+    return verdict.status === "succeeded" || verdict.status === "skipped";
+  }
   if (res.ok) {
     await recordIngestStep(admin, v.tenant_id, v.vin, step, "succeeded",
       `The nightly ingest reconcile re-fired ${fn} because ${why}; it answered ${res.status}.`,

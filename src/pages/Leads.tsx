@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Download, Mail, Phone, RefreshCw, Search, UserRound } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { shortVehicle } from "@/lib/shortVehicle";
+import { SectionLinksMenu } from "@/components/layout/SectionTabs";
+import { MoreHorizontal, Mail, Phone, Search, UserRound } from "lucide-react";
 import { toast } from "sonner";
+import { escapeCsvCell } from "@/lib/csvSafe";
 import { supabase } from "@/integrations/supabase/client";
 import Seo from "@/components/Seo";
 import {
@@ -11,16 +14,23 @@ import {
   type CustomerBucket,
   type CustomerEntry,
 } from "@/components/customers/customerBook";
+import { Button, FilterSelect, InlineNote, LocalTabs, MetricStrip, PageBody, PageHeader, Td, Th, WorkTable, type LocalTab } from "@/components/product";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useCustomerBook } from "@/components/customers/useCustomerBook";
 import {
   Chip,
   EmptyBlock,
   EngagementCell,
   NextActionCell,
-  TabStrip,
-  TimeCell,
   VehicleCell,
 } from "@/components/customers/CustomerUi";
+
+const maskContact = (value: string | null | undefined): string => {
+  if (!value) return "Not captured";
+  const at = value.indexOf("@");
+  if (at > 0) return `${value[0]}***${value.slice(at)}`;
+  return `***${value.replace(/\D/g, "").slice(-4)}`;
+};
 
 // /customers (still routed at /leads) — the Customers workspace.
 //
@@ -49,15 +59,33 @@ const matches = (c: CustomerEntry, needle: string) => {
   return hay.includes(needle);
 };
 
+const lastIntent = (c: CustomerEntry): string | null => c.engagement.facts[0]?.label ?? null;
+
 const Customers = () => {
   const navigate = useNavigate();
   const { book, loading, error, refetch } = useCustomerBook();
-  const [tab, setTab] = useState<CustomerBucket>("hot");
-  const [q, setQ] = useState("");
+  // Stage and search live in the URL so opening a record and going back keeps them.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const stage = searchParams.get("stage");
+  const tab: CustomerBucket = TAB_ORDER.includes(stage as CustomerBucket) ? (stage as CustomerBucket) : "hot";
+  const q = searchParams.get("q") ?? "";
+  const setQ = (v: string) => {
+    const n = new URLSearchParams(searchParams);
+    if (v) n.set("q", v); else n.delete("q");
+    setSearchParams(n, { replace: true });
+  };
   const [busyLead, setBusyLead] = useState<string | null>(null);
+  const [intent, setIntent] = useState("all");
 
   const needle = q.trim().toLowerCase();
-  const searched = useMemo(() => book.customers.filter((c) => matches(c, needle)), [book.customers, needle]);
+  const intents = useMemo(
+    () => Array.from(new Set(book.customers.map(lastIntent).filter((v): v is string => !!v))).sort(),
+    [book.customers],
+  );
+  const searched = useMemo(
+    () => book.customers.filter((c) => matches(c, needle) && (intent === "all" || lastIntent(c) === intent)),
+    [book.customers, needle, intent],
+  );
   const tabs = useMemo(
     () => TAB_ORDER.map((key) => ({ key, label: BUCKET_LABEL[key], count: searched.filter((c) => c.bucket === key).length })),
     [searched],
@@ -98,7 +126,7 @@ const Customers = () => {
           c.lastActivityAt || "",
           c.nextAction.headline,
         ]
-          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+          .map((v) => escapeCsvCell(v))
           .join(","),
       ),
     ].join("\n");
@@ -111,153 +139,140 @@ const Customers = () => {
   };
 
   return (
-    <div className="max-w-[1520px] mx-auto p-4 lg:p-6 space-y-5">
+    <PageBody width="wide">
       <Seo title="Customers" description="Every shopper working a vehicle, ordered by what they actually did." path="/customers" />
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-al-page font-display text-foreground">Customers</h1>
-          <p className="text-al-body text-muted-foreground mt-1 max-w-3xl">
-            Everyone working a vehicle right now - people who gave you their details, and shoppers who have not yet.
-            {" "}
-            {identified} identified · {anonymous} anonymous with a real intent action · {book.passiveVisitors} view-only sessions not listed.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={refetch}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-al-body font-semibold hover:bg-muted transition-colors"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={!rows.length}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-al-body font-semibold hover:bg-muted transition-colors disabled:opacity-40"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Customers"
+        actions={<SectionLinksMenu />}
+      />
 
       {error && (
-        <p className="text-al-body text-destructive bg-destructive/10 rounded-lg px-4 py-2.5">
-          Some customer data failed to load: {error}
-        </p>
+        <InlineNote tone="danger" title="Some customer data failed to load" action={<Button size="sm" onClick={refetch}>Retry</Button>}>
+          {error}
+        </InlineNote>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <TabStrip tabs={tabs} active={tab} onSelect={setTab} />
-        <label className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search name, email, phone, VIN, stock"
-            aria-label="Search customers"
-            className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-card text-al-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+      <LocalTabs
+        label="Customer stages"
+        tabs={tabs.map((t): LocalTab => ({ key: t.key, label: t.label, to: `/customers?stage=${t.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`, count: loading && !book.customers.length ? null : t.count, active: t.key === tab }))}
+      />
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-stretch">
+        <div className="min-w-0 flex-1">
+          <MetricStrip boxed numberFirst noBars
+            label="Customer totals"
+            metrics={[
+              { label: BUCKET_LABEL[tab], value: loading && !book.customers.length ? null : rows.length },
+              { label: "Total active", value: loading && !book.customers.length ? null : searched.length },
+              { label: "Identified", value: loading && !book.customers.length ? null : identified },
+              { label: "Anonymous", value: loading && !book.customers.length ? null : anonymous },
+            ]}
           />
-        </label>
+        </div>
+        <div className="flex items-center gap-2">
+          <FilterSelect
+            label="Filter by intent type"
+            value={intent}
+            onChange={setIntent}
+            className="min-w-[170px]"
+            options={[{ value: "all", label: "All intent types" }, ...intents.map((i) => ({ value: i, label: i }))]}
+          />
+          <label className="relative block w-56">
+            <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-adm-muted" aria-hidden="true" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search customers..."
+              aria-label="Search customers"
+              className="h-10 w-full rounded-[6px] border border-adm-border bg-adm-surface pl-10 pr-3 text-[14px] text-adm-ink placeholder:text-adm-muted focus:outline-none focus:ring-2 focus:ring-adm-primary"
+            />
+          </label>
+        </div>
       </div>
 
       {loading && !book.customers.length ? (
-        <div className="bg-card rounded-2xl border border-border shadow-premium px-5 py-12 text-center">
-          <p className="text-al-body text-muted-foreground">Loading customers...</p>
+        <div role="status" aria-label="Loading" className="rounded-[6px] border border-adm-border bg-adm-surface px-5 py-12 text-center">
+          <p className="text-[14px] text-adm-muted">Loading customers...</p>
         </div>
-      ) : rows.length === 0 ? (
-        <EmptyBlock title={`No customers in ${BUCKET_LABEL[tab]}`} body={needle ? "No customer matches that search in this tab." : BUCKET_EMPTY_COPY[tab]} />
+      ) : rows.length === 0 && error && !book.customers.length ? null : rows.length === 0 ? (
+        <EmptyBlock title={`No customers in ${BUCKET_LABEL[tab]}`} body={needle || intent !== "all" ? "No customer matches that filter in this tab." : BUCKET_EMPTY_COPY[tab]} />
       ) : (
         <>
-          <div className="hidden lg:block bg-card rounded-2xl border border-border shadow-premium overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1180px] text-left">
-                <thead className="bg-muted/40">
-                  <tr className="text-al-meta uppercase tracking-wider text-muted-foreground">
-                    <th className="font-semibold px-5 py-2.5">Customer</th>
-                    <th className="font-semibold py-2.5">Vehicle</th>
-                    <th className="font-semibold py-2.5">Engagement</th>
-                    <th className="font-semibold py-2.5">Return status</th>
-                    <th className="font-semibold py-2.5">Assigned employee</th>
-                    <th className="font-semibold py-2.5">Last activity</th>
-                    <th className="font-semibold py-2.5 pr-5">Next action</th>
+          <div className="hidden lg:block overflow-hidden rounded-[6px] border border-adm-border bg-adm-surface">
+            <WorkTable caption="Customers" className="[&_th]:px-2 [&_td]:px-2 [&_td]:py-2.5">
+              <thead>
+                <tr>
+                  <Th>Type</Th>
+                  <Th>Customer</Th>
+                  <Th>Contact</Th>
+                  <Th>Vehicle</Th>
+                  <Th>Owner</Th>
+                  <Th>Last intent</Th>
+                  <Th>Next action</Th>
+                  <Th align="right">Updated</Th>
+                  <Th><span className="sr-only">More</span></Th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((c) => (
+                  <tr
+                    key={c.id}
+                    onClick={() => navigate(`/customers/${encodeURIComponent(c.id)}`)}
+                    className="cursor-pointer hover:bg-adm-workspace"
+                  >
+                    <Td className="whitespace-nowrap"><Chip tone={c.identified ? "good" : "neutral"}>{c.identified ? "Identified" : "Anonymous"}</Chip></Td>
+                    <Td className="whitespace-nowrap">
+                      <Link
+                        to={`/customers/${encodeURIComponent(c.id)}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="block text-[14px] font-semibold text-adm-primary hover:underline"
+                      >
+                        {c.identified ? c.name || c.email || "Unnamed customer" : "Online shopper"}
+                      </Link>
+                    </Td>
+                    <Td className="whitespace-nowrap text-[13px] text-adm-muted">{c.identified ? maskContact(c.email || c.phone) : "Not captured"}</Td>
+                    <Td className="whitespace-nowrap"><span title={c.vehicles[0]?.label}>{c.vehicles[0]?.label ? shortVehicle(c.vehicles[0].label) : "None attached"}</span></Td>
+                    <Td className="whitespace-nowrap">{c.assignedEmployee?.name ?? <span className="text-adm-muted">Unassigned</span>}</Td>
+                    <Td className="whitespace-nowrap">{lastIntent(c) ?? <span className="text-adm-muted">None linked</span>}</Td>
+                    <Td className="max-w-[200px]"><span className="block truncate text-[14px] font-medium text-adm-primary" title={c.nextAction.headline}>{c.nextAction.headline}</span></Td>
+                    <Td align="right" className="whitespace-nowrap text-adm-muted">{relativeTime(c.lastActivityAt)}</Td>
+                    <Td align="right" className="w-10" >
+                      <span onClick={(e) => e.stopPropagation()}>
+                        <RowMenu customer={c} busyLead={busyLead} onMarkContacted={markContacted} />
+                      </span>
+                    </Td>
                   </tr>
-                </thead>
-                <tbody>
-                  {rows.map((c) => (
-                    <tr
-                      key={c.id}
-                      onClick={() => navigate(`/customers/${encodeURIComponent(c.id)}`)}
-                      className="border-t border-border align-top cursor-pointer hover:bg-muted/30 transition-colors"
-                    >
-                      <td className="px-5 py-3.5 w-[15%]">
-                        <CustomerIdentity customer={c} />
-                      </td>
-                      <td className="py-3.5 w-[15%] pr-4">
-                        {c.vehicles[0] ? (
-                          <VehicleCell label={c.vehicles[0].label} stock={c.vehicles[0].stock} vin={c.vehicles[0].vin} slug={c.vehicles[0].slug} />
-                        ) : (
-                          <span className="text-al-meta text-muted-foreground">No vehicle attached</span>
-                        )}
-                        {c.vehicles.length > 1 && (
-                          <p className="text-al-meta text-muted-foreground mt-1">+{c.vehicles.length - 1} more</p>
-                        )}
-                      </td>
-                      <td className="py-3.5 w-[20%] pr-4">
-                        <EngagementCell engagement={c.engagement} />
-                      </td>
-                      <td className="py-3.5 w-[12%] pr-4">
-                        <p className="text-al-body text-foreground">{c.returnStatus.label}</p>
-                        <p className="text-al-meta text-muted-foreground mt-0.5">{c.returnStatus.detail}</p>
-                      </td>
-                      <td className="py-3.5 w-[10%] pr-4">
-                        {c.assignedEmployee ? (
-                          <>
-                            <p className="text-al-body text-foreground">{c.assignedEmployee.name}</p>
-                            <p className="text-al-meta text-muted-foreground">{c.assignedEmployee.source}</p>
-                          </>
-                        ) : (
-                          <span className="text-al-meta text-muted-foreground">Unassigned</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 w-[8%] pr-4">
-                        <TimeCell at={c.lastActivityAt} />
-                      </td>
-                      <td className="py-3.5 pr-5 w-[20%]">
-                        <NextActionCell action={c.nextAction} />
-                        <RowActions customer={c} busyLead={busyLead} onMarkContacted={markContacted} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                ))}
+              </tbody>
+            </WorkTable>
+            <div className="flex items-center justify-between border-t border-adm-border px-4 py-3 text-[13px] leading-[18px] text-adm-muted">
+              <span>{rows.length} {rows.length === 1 ? "customer" : "customers"} <button type="button" onClick={exportCsv} className="ml-3 font-semibold text-adm-primary hover:underline">Export CSV</button></span>
+              <span>{book.passiveVisitors} view-only sessions are not listed</span>
             </div>
           </div>
 
           <div className="lg:hidden space-y-3">
             {rows.map((c) => (
-              <article key={c.id} className="bg-card rounded-2xl border border-border shadow-premium p-4 space-y-3">
+              <article key={c.id} className="bg-adm-surface rounded-2xl border border-adm-border shadow-premium p-4 space-y-3">
                 <CustomerIdentity customer={c} />
                 {c.vehicles[0] && <VehicleCell label={c.vehicles[0].label} stock={c.vehicles[0].stock} vin={c.vehicles[0].vin} slug={c.vehicles[0].slug} />}
                 <EngagementCell engagement={c.engagement} />
                 <dl className="grid grid-cols-2 gap-2">
                   <div>
-                    <dt className="text-al-meta text-muted-foreground">Return status</dt>
-                    <dd className="text-al-body text-foreground">{c.returnStatus.label}</dd>
+                    <dt className="text-[12px] leading-[18px] text-adm-muted">Return status</dt>
+                    <dd className="text-[14px] leading-[20px] text-adm-ink">{c.returnStatus.label}</dd>
                   </div>
                   <div>
-                    <dt className="text-al-meta text-muted-foreground">Assigned</dt>
-                    <dd className="text-al-body text-foreground">{c.assignedEmployee?.name || "Unassigned"}</dd>
+                    <dt className="text-[12px] leading-[18px] text-adm-muted">Assigned</dt>
+                    <dd className="text-[14px] leading-[20px] text-adm-ink">{c.assignedEmployee?.name || "Unassigned"}</dd>
                   </div>
                   <div>
-                    <dt className="text-al-meta text-muted-foreground">Last activity</dt>
-                    <dd className="text-al-body text-foreground">{relativeTime(c.lastActivityAt)}</dd>
+                    <dt className="text-[12px] leading-[18px] text-adm-muted">Last activity</dt>
+                    <dd className="text-[14px] leading-[20px] text-adm-ink">{relativeTime(c.lastActivityAt)}</dd>
                   </div>
                 </dl>
-                <div className="border-t border-border pt-3">
+                <div className="border-t border-adm-border pt-3">
                   <NextActionCell action={c.nextAction} />
                   <RowActions customer={c} busyLead={busyLead} onMarkContacted={markContacted} />
                 </div>
@@ -266,23 +281,23 @@ const Customers = () => {
           </div>
         </>
       )}
-    </div>
+    </PageBody>
   );
 };
 
 const CustomerIdentity = ({ customer }: { customer: CustomerEntry }) => (
   <div className="min-w-0">
     <div className="flex items-center gap-2 min-w-0">
-      <UserRound className={`w-4 h-4 shrink-0 ${customer.identified ? "text-foreground" : "text-muted-foreground"}`} />
+      <UserRound className={`w-4 h-4 shrink-0 ${customer.identified ? "text-adm-ink" : "text-adm-muted"}`} />
       <Link
         to={`/customers/${encodeURIComponent(customer.id)}`}
         onClick={(e) => e.stopPropagation()}
-        className="text-al-body font-semibold text-foreground truncate hover:underline underline-offset-2"
+        className="text-[14px] leading-[20px] font-semibold text-adm-ink truncate hover:underline underline-offset-2"
       >
         {customer.identified ? customer.name || customer.email || "Unnamed customer" : "Unidentified shopper"}
       </Link>
     </div>
-    <p className="text-al-meta text-muted-foreground mt-0.5 truncate">
+    <p className="text-[12px] leading-[18px] text-adm-muted mt-0.5 truncate">
       {customer.identified
         ? [customer.phone, customer.email].filter(Boolean).join(" · ") || "No phone or email captured"
         : "No contact captured"}
@@ -294,6 +309,30 @@ const CustomerIdentity = ({ customer }: { customer: CustomerEntry }) => (
     )}
   </div>
 );
+
+const RowMenu = ({
+  customer,
+  busyLead,
+  onMarkContacted,
+}: {
+  customer: CustomerEntry;
+  busyLead: string | null;
+  onMarkContacted: (c: CustomerEntry) => void;
+}) => {
+  const lead = customer.leads.find((l) => !l.first_response_at) || customer.leads[0] || null;
+  const showMark = !!lead && lead.status !== "contacted" && lead.status !== "converted";
+  if (!showMark) return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label="More actions" className="rounded-[6px] p-1 text-adm-muted hover:bg-adm-workspace">
+        <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem disabled={busyLead === lead?.id} onSelect={() => onMarkContacted(customer)}>Mark contacted</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
 const RowActions = ({
   customer,
@@ -309,7 +348,7 @@ const RowActions = ({
   const showMark = !!lead && lead.status !== "contacted" && lead.status !== "converted";
   const vehicle = customer.vehicles[0];
   const stop = (e: React.MouseEvent) => e.stopPropagation();
-  const base = "inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-al-meta font-semibold hover:bg-muted transition-colors";
+  const base = "inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-adm-border text-[12px] leading-[18px] font-semibold hover:bg-adm-workspace transition-colors";
   return (
     <div className="flex flex-wrap items-center gap-2 mt-2.5">
       {tel && (

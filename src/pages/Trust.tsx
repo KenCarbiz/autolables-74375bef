@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import Logo from "@/components/brand/Logo";
 import Seo from "@/components/Seo";
 import { ArrowRight, ShieldCheck, Lock, FileText, Database, Mail, KeyRound, ScrollText } from "lucide-react";
+import { LegalFooterLinks, LEGAL_CONTACTS as C } from "@/components/legal/LegalPage";
 
 const Section = ({
   icon: Icon,
@@ -30,7 +31,7 @@ const Trust = () => {
     <div className="bg-background min-h-screen">
       <Seo
         title="Trust & Security — AutoLabels.io"
-        description="How AutoLabels.io handles dealer and customer data: access controls, tenant isolation, signing evidence, retention, subprocessors, and how to contact us about security or privacy."
+        description="How AutoLabels.io handles dealer and customer data: access controls, tenant isolation, signing records, retention, service providers, and how to contact us about privacy or a suspected data exposure."
         path="/trust"
       />
 
@@ -68,14 +69,14 @@ const Trust = () => {
           Trust & Security
         </h1>
         <p className="mt-4 text-base text-muted-foreground max-w-3xl">
-          AutoLabels.io is a multi-tenant SaaS that helps franchise and independent dealers produce
-          window stickers, addendums, Buyers Guides, and customer-signed delivery packets. This
-          page is maintained by the AutoLabels.io team to answer common security, privacy, and
-          compliance questions about the product.
+          AutoLabels.io, operated by AutoCurb LLC, is a multi-tenant service that helps franchise and
+          independent dealers produce window stickers, addendums, Buyers Guides, and customer-signed
+          delivery packets. This page summarizes how the product is built. The binding terms are in
+          the Terms of Service and Privacy Policy linked below.
         </p>
         <p className="mt-3 text-xs text-muted-foreground max-w-3xl">
-          This page describes our current practices and is not an independent certification or
-          third-party audit. It is updated as the product evolves.
+          This page describes how the product works in code today. It is not an independent certification
+          or third-party audit, and it is not a contract or a guarantee.
         </p>
       </header>
 
@@ -101,16 +102,17 @@ const Trust = () => {
             dealer UI.
           </p>
           <p>
-            Customer-facing pages (public listings, signing links, installer proof) use scoped,
-            single-purpose tokens and never expose other tenants' data.
+            Customer-facing pages (public listings, signing links, installer proof) are reached through
+            scoped links, and signing and sign-off links carry an expiry date in the database. A private
+            link is a credential: anyone holding it can open that page until it expires or is revoked.
           </p>
         </Section>
 
         <Section icon={Lock} title="Hosting & platform">
           <p>
-            The app runs on Lovable Cloud, backed by a managed Postgres database, object storage,
-            and serverless functions. Data in transit uses TLS; data at rest is encrypted by the
-            managed platform.
+            The app uses a managed Postgres database, object storage, and serverless functions
+            (Supabase), with application hosting by Lovable. We do not make a statement here about
+            encryption at rest, which depends on those providers.
           </p>
           <p>
             Secrets (API keys for SMS, email, scraping, billing) are stored as server-side
@@ -121,12 +123,12 @@ const Trust = () => {
         <Section icon={ScrollText} title="Signing evidence & audit trail">
           <p>
             Customer-signed addendums and deal packets capture an E-SIGN consent record, a SHA-256
-            content hash, signer IP, user agent, and timestamp. Signed documents are immutable —
-            edits after signature are blocked at the database level.
+            content hash, signer IP, user agent, and timestamp. A database rule blocks ordinary edits to
+            an addendum once it is signed; platform administrators are exempt from that rule.
           </p>
           <p>
-            Sensitive actions are appended to a hash-chained audit log so any retroactive tampering
-            can be detected by re-verifying the chain.
+            Audit log entries are chained by hash when they are written. A hash supports comparing a
+            record with a retained original; by itself it does not prove a record was never changed.
           </p>
         </Section>
 
@@ -142,59 +144,59 @@ const Trust = () => {
             user agent, and any acknowledgments the dealer requires for the transaction.
           </p>
           <p>
-            We do not sell customer or dealer data. Customer data is processed on behalf of the
-            dealer who collected it.
+            We do not sell customer or dealer data. For dealership customers, the dealership is the
+            business or controller and AutoCurb LLC acts as its service provider. See the Privacy Policy.
           </p>
         </Section>
 
         <Section icon={KeyRound} title="Subprocessors & integrations">
           <p>
-            We use a small set of subprocessors to run the service: the managed cloud platform
-            (database, storage, functions), email and SMS delivery providers, payment processing
-            (Stripe), web scraping for advertised-price verification, and AI providers used for
-            description writing and compliance review.
+            Providers used by the code today: Supabase (database, authentication, storage, functions),
+            Lovable (application hosting), Signal House (text messages), Resend or SendGrid where configured
+            (email), Stripe (dealer billing), Firecrawl (rendering dealer web pages), MarketCheck, Black Book,
+            VinAudit and MonroneyLabels (vehicle data), and AI providers for the description writer
+            (Anthropic, OpenAI, or an AI gateway operated by Lovable). We have not verified each provider's
+            contract terms or data-use terms, and we do not state them here.
           </p>
           <p>
-            Optional integrations (DMS feeds, Autocurb inventory sync, NHTSA recall lookup) only
-            transmit the fields needed for that integration.
+            Optional integrations (inventory feeds, Autocurb inventory sync, NHTSA recall lookup) send
+            the fields that integration uses.
           </p>
         </Section>
 
         <Section icon={Database} title="Retention & deletion">
           <p>
-            Signed documents and their audit records are retained for the life of the dealer's
-            account so they remain available for compliance and dispute defense. Operational data
-            (inventory, drafts, scraped snapshots) is retained while the account is active.
+            Information is kept while the dealer account is active and as the law requires. The code
+            has no scheduled deletion job today: signed-document archives record a retention date but
+            nothing deletes them automatically.
           </p>
           <p>
-            A dealer admin can request export or deletion of their tenant's data by contacting us
-            at the address below. We honor verified customer privacy requests forwarded by the
-            dealer of record.
+            A dealer admin can ask about export or deletion of their dealership's data at the address
+            below. Consumer privacy requests go to the privacy address below or to the dealership.
           </p>
         </Section>
 
         <Section icon={Mail} title="Reporting a security issue">
           <p>
-            If you believe you have found a vulnerability or a privacy issue, please email{" "}
-            <a className="text-primary underline" href="mailto:security@autolabels.io">
-              security@autolabels.io
+            If you believe you have found a suspected data exposure or a privacy issue, please email{" "}
+            <a className="text-primary underline" href={`mailto:${C.privacy}`}>
+              {C.privacy}
             </a>{" "}
-            with steps to reproduce. We respond to legitimate reports and do not pursue
-            good-faith researchers who follow responsible disclosure.
+            with enough detail to find it. Do not access data that is not yours.
           </p>
           <p>
-            General privacy and data-handling questions can also go to{" "}
-            <a className="text-primary underline" href="mailto:privacy@autolabels.io">
-              privacy@autolabels.io
+            Help requests go to{" "}
+            <a className="text-primary underline" href={`mailto:${C.support}`}>
+              {C.support}
             </a>
-            .
+            . Sales and demonstrations only: {C.sales}.
           </p>
         </Section>
 
         <Section icon={ShieldCheck} title="Compliance posture">
           <p>
-            AutoLabels.io is built around U.S. motor-vehicle retailing rules — the federal Monroney
-            Label Act, the FTC Used Car Rule (16 CFR Part 455), NHTSA recall disclosure, and
+            AutoLabels.io is designed around U.S. motor-vehicle retailing rules, including the federal
+            Monroney Label Act, the FTC Used Car Rule (16 CFR Part 455), NHTSA recall disclosure, and
             state-specific addendum requirements such as California SB 766 and Connecticut K-208.
           </p>
           <p>
@@ -206,12 +208,15 @@ const Trust = () => {
       </main>
 
       <footer className="border-t border-border">
-        <div className="max-w-6xl mx-auto px-6 lg:px-8 py-8 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-3">
-          <span>© {new Date().getFullYear()} AutoLabels.io</span>
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate("/about")} className="hover:text-foreground">About</button>
-            <button onClick={() => navigate("/brand")} className="hover:text-foreground">Brand</button>
-            <a href="mailto:security@autolabels.io" className="hover:text-foreground">Security contact</a>
+        <div className="max-w-6xl mx-auto px-6 lg:px-8 py-8 text-xs text-muted-foreground flex flex-col gap-3">
+          <LegalFooterLinks className="flex flex-wrap gap-x-4 gap-y-2" linkClassName="hover:text-foreground" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>© {new Date().getFullYear()} AutoCurb LLC. AutoLabels.io is operated by AutoCurb LLC.</span>
+            <div className="flex items-center gap-4">
+              <button onClick={() => navigate("/about")} className="hover:text-foreground">About</button>
+              <button onClick={() => navigate("/brand")} className="hover:text-foreground">Brand</button>
+              <a href={`mailto:${C.privacy}`} className="hover:text-foreground">Privacy contact</a>
+            </div>
           </div>
         </div>
       </footer>

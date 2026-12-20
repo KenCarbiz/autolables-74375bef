@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LegalFooterLinks } from "@/components/legal/LegalPage";
 import { AUTOCURB_BRAND } from "@/data/autocurbBrand";
 import Logo from "@/components/brand/Logo";
 import {
@@ -34,7 +35,7 @@ const BrandGuide = () => {
             Brand Guidelines
           </h1>
           <p className="text-xl text-white/85 mt-4 max-w-xl">
-            The visual and voice system for AutoLabels.io — clear, compliant, consistent labels for every vehicle on the lot.
+            The visual and voice system for AutoLabels.io — clear, consistent, compliant labels for every vehicle on the lot.
           </p>
           <div className="mt-8 flex items-center gap-2 text-xs text-white/75">
             <span>v1.0</span>
@@ -264,8 +265,10 @@ const BrandGuide = () => {
       <footer className="bg-slate-950 text-white/60 py-10 px-6 mt-16">
         <div className="max-w-6xl mx-auto flex items-center justify-between flex-wrap gap-4">
           <Logo variant="full" size={28} inverted tagline />
-          <p className="text-xs">© {new Date().getFullYear()} AutoLabels.io · Clear. Compliant. Consistent.</p>
+          <p className="text-xs">© {new Date().getFullYear()} AutoLabels.io · Clear. Consistent. Compliant.</p>
         </div>
+        <LegalFooterLinks className="max-w-6xl mx-auto mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs" linkClassName="hover:text-white" />
+        <p className="max-w-6xl mx-auto mt-2 text-xs">AutoLabels.io is operated by AutoCurb LLC.</p>
       </footer>
     </div>
   );

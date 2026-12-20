@@ -1,0 +1,28 @@
+{
+ "schema": "mp-independent-reproduction-v1",
+ "round": 3,
+ "date": "2026-12-15",
+ "reviewed_head": "e8ff20a2",
+ "reviewer": "separate reviewer agent; did not write the implementation; solved items 1 and 2 before opening the author's files",
+ "standing": "reproduction evidence only; nothing verified, certified or registered; does not approve the integrated engineering candidate",
+ "reproduced": {
+  "marketpass_building": "facade width, camera-to-facade distance and facade angle for 5-9 m match to 0.1 m (with the post-centering lens shift 0.11312); entrance check agrees; base-line inconsistency confirmed (0.117H drawn vs about 0.044H at 0.61 m)",
+  "customer_room_vehicle_rms": "matches within about 0.4 px (QX60) and 2-3 px (QX80) at the tested heights and rows",
+  "framing_overview": "Overview stage 637.4 x 435, contain/top, arrows and fullscreen positions, phone stage 246 x 167.9 and the 12%/9% feather mask confirmed",
+  "anchors": "centered 0.50 and right 0.66 honoured exactly by construction",
+  "sky_test": "stored unrounded with an honest predicate; passes by construction at 0.185"
+ },
+ "disagreements_and_fixes_after_e8ff20a2": [
+  {"finding": "Customer Room QX60 horizon 410 mixes non-concurrent wing and main-fascia lines; reviewer's own rows about 436-450", "fix": "concurrency-tested vanishing point (pairwise proposals, 1.5 px end-point inliers): QX60 428.4, QX80 440.4; superseded r1 kept in the file"},
+  {"finding": "0.82 m wins only under an assumed common row 420; vehicle alone cannot separate height and horizon", "fix": "with the r2 horizons 0.73 m reproduces better and is now the Customer Room candidate; height-horizon coupling and the conflicting building-base evidence are recorded"},
+  {"finding": "Advisor, Scenic and Intelligence stage sizes copied from Overview", "fix": "recomputed from their own stylesheets (582 x 324.8, 565 x 315, 515 x 278; Advisor nav 34 px); feather clearance reported in pixels"},
+  {"finding": "64-98 m facades are an artefact of pinning the illustration's left extent at 0.61 m", "fix": "capped 40 m and 60 m facade alternatives reported with where the facade would end; owner design decision"},
+  {"finding": "JSON null skips every range check in the new design kinds", "fix": "every numeric and string key must have the right JSON type; tests for nulls and strings in all kinds"},
+  {"finding": "lighting and native profile were not composition dependencies", "fix": "compositions now carry lightingRevision and nativeProfileRevision and are stale when either is superseded"},
+  {"finding": "dusk at 80 deg elevation passed; sun azimuth unvalidated; geometry could ride in native-profile safe areas", "fix": "time-of-day elevation rule, azimuth 0-360, geometry scan of safe areas"},
+  {"finding": "author could not withdraw their own proposal", "fix": "authors may reject (withdraw) their own proposal; certification still needs a different admin"},
+  {"finding": "test assertions only raised notices", "fix": "pg_temp.ok now raises on failure in 60_photographic_design_authority.sql (the harness also failed on FAILED notices)"},
+  {"finding": "sky value float noise (0.18500000000000005)", "fix": "stored rounded to 12 decimals"}
+ ],
+ "open": ["evidence digest is still not verified against a stored review packet", "building envelope trusts the proposed heightM; reproduction is the separate evidence", "season has no consumer yet", "Customer Room building revisions can be certified while compositions stay held (by design)"]
+}

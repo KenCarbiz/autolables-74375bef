@@ -44,8 +44,8 @@ interface HeroProofPoint {
 // unverified. The mockup's "10,000+ vehicles processed" is withheld on the
 // owner's instruction; keep any future figure out of here until it is verified.
 const PROOF_POINTS: HeroProofPoint[] = [
-  { value: "NATIONWIDE", label: "DEALERSHIPS" },
-  { value: "ZERO COMPROMISE", label: "ON COMPLIANCE" },
+  { value: "50-STATE", label: "DISCLOSURE ENGINE" },
+  { value: "FTC-ALIGNED", label: "WORKFLOWS" },
 ];
 
 export default function LoginHero({ year }: LoginHeroProps): JSX.Element {
@@ -72,14 +72,14 @@ export default function LoginHero({ year }: LoginHeroProps): JSX.Element {
             <span className="login-hero-wordmark-auto">auto</span>
             <span className="login-hero-wordmark-labels">(LABELS)</span>
           </span>
-          <p className="login-hero-tagline">CLEAR · COMPLIANT · CONSISTENT.</p>
+          <p className="login-hero-tagline">CLEAR · CONSISTENT · COMPLIANT.</p>
         </div>
 
         <div className="login-hero-main">
           <h1 className="login-hero-title">
             <span className="login-hero-title-line">Clear.</span>
-            <span className="login-hero-title-line">Compliant.</span>
             <span className="login-hero-title-line">Consistent.</span>
+            <span className="login-hero-title-line">Compliant.</span>
           </h1>
           <p className="login-hero-kicker">
             One vehicle truth from acquisition to retail.

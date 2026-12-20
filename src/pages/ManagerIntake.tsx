@@ -1,18 +1,18 @@
+import { STATE_OWNER } from "@/lib/lifecycle/states";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { SectionLinksMenu } from "@/components/layout/SectionTabs";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { canDispatchGetReady } from "@/lib/commandCenter/dispatchAuthority";
-import {
-  CommandStatCard, EmptyState, ErrorCard, LoadingCard, StatusPill, BTN_PRIMARY, BTN_SECONDARY,
-} from "@/components/command/CommandPrimitives";
-import {
-  ClipboardCheck, PauseCircle, AlertTriangle, CheckCircle2, Search, ChevronRight, Car, X, FileText,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ChevronDown, Search, X } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { proposedServiceLines, proposedServiceTotal, type ProposedServiceLine } from "@/lib/getReady/proposedService";
+import { Button, LocalTabs, MetricStrip, PageBody, PageHeader, QueryState, StatusText, Td, Th, WorkTable, type LocalTab, type Tone } from "@/components/product";
 
 // /get-ready-command — the used-car manager's fleet-level intake queue.
 // Reads the STORED vehicle_lifecycle (never a client derivation) and issues
@@ -22,6 +22,9 @@ import { cn } from "@/lib/utils";
 //   Wholesale                -> set_vehicle_lifecycle_gate('WHOLESALE', reason)
 //   Remove                   -> set_vehicle_lifecycle_gate('REMOVED', reason)
 // Per-vehicle authorization detail stays at /get-ready-command/:vehicleId.
+
+const BTN_PRIMARY = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-adm-primary bg-adm-primary px-3.5 text-[14px] font-semibold text-white hover:bg-adm-primary-hover disabled:cursor-not-allowed";
+const BTN_SECONDARY = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-adm-border bg-adm-surface px-3.5 text-[14px] font-semibold text-adm-ink hover:bg-adm-workspace disabled:cursor-not-allowed";
 
 // deno-lint-ignore no-explicit-any
 const sb = () => supabase as any;
@@ -40,12 +43,12 @@ const GATE_TABS = [
   { key: "all", label: "All" },
 ] as const;
 
-const STATE_PILL: Record<string, { label: string; tone: "amber" | "red" | "blue" | "slate" | "emerald" }> = {
-  AWAITING_MANAGER_AUTHORIZATION: { label: "Awaiting authorization", tone: "amber" },
-  PRELOAD_EXCEPTION: { label: "Preload exception", tone: "red" },
-  ON_HOLD: { label: "On hold", tone: "slate" },
-  WHOLESALE: { label: "Wholesale", tone: "slate" },
-  REMOVED: { label: "Removed", tone: "slate" },
+const STATE_PILL: Record<string, { label: string; tone: Tone }> = {
+  AWAITING_MANAGER_AUTHORIZATION: { label: "Awaiting authorization", tone: "warning" },
+  PRELOAD_EXCEPTION: { label: "Preload exception", tone: "danger" },
+  ON_HOLD: { label: "On hold", tone: "neutral" },
+  WHOLESALE: { label: "Wholesale", tone: "neutral" },
+  REMOVED: { label: "Removed", tone: "neutral" },
 };
 
 export default function ManagerIntake() {
@@ -58,12 +61,47 @@ export default function ManagerIntake() {
   const [rows, setRows] = useState<Row[]>([]);
   const [authorizedToday, setAuthorizedToday] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [tab, setTab] = useState<(typeof GATE_TABS)[number]["key"]>("awaiting");
-  const [q, setQ] = useState("");
-  const [drawer, setDrawer] = useState<Row | null>(null);
+  // Filter, search and the open review live in the URL so reload and back
+  // return to the same queue state.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const gate = searchParams.get("gate");
+  const tab: (typeof GATE_TABS)[number]["key"] = GATE_TABS.some((t) => t.key === gate) ? (gate as (typeof GATE_TABS)[number]["key"]) : "awaiting";
+  const q = searchParams.get("q") ?? "";
+  const setQ = (v: string) => {
+    const n = new URLSearchParams(searchParams);
+    if (v) n.set("q", v); else n.delete("q");
+    setSearchParams(n, { replace: true });
+  };
+  const reviewId = searchParams.get("review");
+  const drawer: Row | null = useMemo(() => rows.find((r) => r.vehicleId === reviewId) ?? null, [rows, reviewId]);
+  const setDrawer = (r: Row | null) => {
+    const n = new URLSearchParams(searchParams);
+    if (r) n.set("review", r.vehicleId); else n.delete("review");
+    setSearchParams(n);
+  };
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
+  const [drawerTab, setDrawerTab] = useState<"Proposed service" | "Condition" | "Notes" | "History">("Proposed service");
+
+  const [proposed, setProposed] = useState<{ vehicleId: string; lines: ProposedServiceLine[] } | null>(null);
+  const drawerVehicleId = drawer?.vehicleId ?? null;
+  useEffect(() => {
+    if (!drawerVehicleId || !tenantId) return;
+    let cancelled = false;
+    (async () => {
+      const { data: ests } = await sb().from("recon_estimates")
+        .select("id").eq("tenant_id", tenantId).eq("vehicle_listing_id", drawerVehicleId);
+      const ids = ((ests as { id: string }[]) || []).map((e) => e.id);
+      if (!ids.length) { if (!cancelled) setProposed({ vehicleId: drawerVehicleId, lines: [] }); return; }
+      const { data: ls } = await sb().from("recon_estimate_lines")
+        .select("id, estimate_id, category, description, line_total, approval_status, completed_at")
+        .eq("tenant_id", tenantId).in("estimate_id", ids);
+      if (!cancelled) setProposed({ vehicleId: drawerVehicleId, lines: proposedServiceLines((ls as never[]) || []) });
+    })().catch(() => { if (!cancelled) setProposed({ vehicleId: drawerVehicleId, lines: [] }); });
+    return () => { cancelled = true; };
+  }, [drawerVehicleId, tenantId]);
 
   const load = useCallback(async () => {
     if (!tenantId) { setLoading(false); return; }
@@ -169,136 +207,252 @@ export default function ManagerIntake() {
   };
 
   if (!tenantId) return null;
-  if (loading) return <div className="max-w-[1400px] mx-auto p-6 space-y-4"><LoadingCard rows={2} /><LoadingCard rows={6} /></div>;
-  if (loadError) {
-    return <div className="max-w-[1400px] mx-auto p-6">
-      <ErrorCard message="We could not load the intake queue." detail={loadError} onRetry={() => void load()} />
-    </div>;
-  }
+
+  const ready = !loading && !loadError;
+  const status = loadError ? "error" : loading ? "loading" : visible.length === 0 ? "empty" : "ready";
+  const tabs: LocalTab[] = GATE_TABS.map((t) => {
+    const n = new URLSearchParams();
+    n.set("gate", t.key);
+    return { key: t.key, label: t.label, to: `/get-ready-command?${n.toString()}`, count: ready && t.key !== "all" ? counts[t.key] : ready ? rows.length : null, active: t.key === tab };
+  });
+  const tabLabel = GATE_TABS.find((t) => t.key === tab)!.label;
 
   return (
-    <div className="max-w-[1400px] mx-auto p-4 md:p-6 space-y-5">
-      <div>
-        <div className="flex items-center gap-2">
-          <ClipboardCheck className="w-5 h-5 text-primary" aria-hidden="true" />
-          <h1 className="text-al-page font-display text-foreground">Manager Intake & Authorization</h1>
-        </div>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Fleet-level release queue after automatic nightly ingest. Authorization is the gate that releases service and detail work.
-        </p>
-      </div>
+    <PageBody width="wide">
+      <PageHeader
+        title="Manager Intake"
+        actions={
+          <>
+            <SectionLinksMenu />
+            <Button variant="primary" disabled={visible.length === 0} onClick={() => { setDrawer(visible.find((r) => picked.has(r.vehicleId)) ?? visible[0]); setReason(""); }}>
+              Review vehicle
+            </Button>
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <CommandStatCard label="Awaiting authorization" value={counts.awaiting} sub="Vehicles ready for review" Icon={ClipboardCheck} tone="amber" onClick={() => setTab("awaiting")} />
-        <CommandStatCard label="Holds" value={counts.holds} sub="Awaiting manager follow-up" Icon={PauseCircle} tone="slate" onClick={() => setTab("holds")} />
-        <CommandStatCard label="Exceptions" value={counts.exceptions} sub="Preload needs attention" Icon={AlertTriangle} tone="red" onClick={() => setTab("exceptions")} />
-        <CommandStatCard label="Authorized today" value={authorizedToday} sub="Released to Get Ready" Icon={CheckCircle2} tone="emerald" />
-      </div>
-
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by year, make, model, or VIN"
-            aria-label="Search intake queue"
-            className="w-full h-11 pl-9 pr-3 rounded-lg border border-border bg-background text-sm" />
-        </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto">
-          {GATE_TABS.map((t) => (
-            <button key={t.key} onClick={() => setTab(t.key)} aria-pressed={tab === t.key}
-              className={cn("h-11 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0",
-                tab === t.key ? "bg-primary text-primary-foreground" : "text-muted-foreground bg-muted/60")}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        {visible.map((r) => {
-          const pill = STATE_PILL[r.state] ?? { label: r.state, tone: "slate" as const };
-          return (
-            <article key={r.vehicleId} className="rounded-2xl border border-border bg-card p-3.5 flex items-center gap-3 flex-wrap">
-              {r.photo
-                ? <img src={r.photo} alt="" className="w-16 h-12 rounded-md object-cover border border-border shrink-0" />
-                : <span className="w-16 h-12 rounded-md bg-muted grid place-items-center text-muted-foreground shrink-0"><Car className="w-5 h-5" aria-hidden="true" /></span>}
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-foreground truncate">{r.ymm}</p>
-                <p className="font-mono text-[11px] text-muted-foreground">
-                  …{r.vin.slice(-6)} · {r.condition} · {r.ageDays}d in stock
-                  {r.mileage != null ? ` · ${r.mileage.toLocaleString("en-US")} mi` : ""}
-                  {r.price != null ? ` · $${r.price.toLocaleString("en-US")}` : ""}
-                </p>
-                {r.gateReason && <p className="text-[11.5px] text-muted-foreground mt-0.5 truncate">{r.gateReason}</p>}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {/do_not_drive|do-not-drive/i.test(r.recall) && <StatusPill tone="red">Do-not-drive recall</StatusPill>}
-                <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
-                <button onClick={() => { setDrawer(r); setReason(""); }}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1">
-                  Review <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-            </article>
-          );
-        })}
-        {visible.length === 0 && (
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <EmptyState Icon={CheckCircle2} title="Nothing waiting here"
-              detail="New vehicles from tonight's ingest will arrive in this queue automatically. Existing inventory was grandfathered as authorized at rollout." />
+      <LocalTabs
+        label="Intake queue filters"
+        tabs={tabs}
+        trailing={
+          <div className="relative w-[240px]">
+            <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-adm-muted" aria-hidden="true" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search vehicle or VIN"
+              aria-label="Search intake queue"
+              className="h-8 w-full rounded-md border border-adm-border bg-adm-surface pl-8 pr-3 text-[13px]" />
           </div>
-        )}
+        }
+      />
+
+      <MetricStrip
+        numberFirst
+        noBars
+        boxed
+        label="Intake queue summary"
+        metrics={[
+          { label: "Awaiting authorization", value: ready ? counts.awaiting : null, hint: "In queue for review", loading, href: "/get-ready-command?gate=awaiting" },
+          { label: "Holds", value: ready ? counts.holds : null, hint: "Waiting for information", loading, href: "/get-ready-command?gate=holds" },
+          { label: "Exceptions", value: ready ? counts.exceptions : null, hint: "Need manager attention", loading, href: "/get-ready-command?gate=exceptions" },
+          { label: "Authorized today", value: ready ? authorizedToday : null, hint: "Cleared for get-ready", loading },
+        ]}
+      />
+
+      <div>
+        <QueryState
+          status={status}
+          onRetry={() => void load()}
+          errorTitle="We could not load the intake queue."
+          errorDetail={loadError ?? undefined}
+          emptyTitle={q ? "No vehicles match that search." : `Nothing is waiting in ${tabLabel}.`}
+          emptyDetail="New vehicles from tonight's ingest arrive in this queue automatically. This is the selected filter only. Existing inventory was grandfathered as authorized at rollout."
+        >
+          <div className="overflow-hidden rounded-md border border-adm-border bg-white">
+          <WorkTable className="[&_th]:px-2 [&_td]:px-2" caption="Intake authorization queue" minWidth={900}>
+            <thead>
+              <tr>
+                <Th className="w-8">
+                  <input type="checkbox" aria-label="Select all vehicles" className="h-4 w-4 accent-[#2457D6]"
+                    checked={visible.length > 0 && visible.every((r) => picked.has(r.vehicleId))}
+                    onChange={(e) => setPicked(e.target.checked ? new Set(visible.map((r) => r.vehicleId)) : new Set())} />
+                </Th>
+                <Th>Vehicle</Th>
+                <Th align="right" className="whitespace-nowrap">Age (days)</Th>
+                <Th>Condition</Th>
+                <Th className="whitespace-nowrap">Recall (evidence)</Th>
+                <Th align="right" className="whitespace-nowrap">Asking price</Th>
+                <Th>Owner</Th>
+                <Th>Status</Th>
+                <Th align="right">Action</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((r) => {
+                const dnd = /do_not_drive|do-not-drive/i.test(r.recall);
+                return (
+                  <tr key={r.vehicleId} className="h-14 cursor-pointer hover:bg-adm-workspace" onClick={() => { setDrawer(r); setReason(""); }}>
+                    <Td className="w-8">
+                      <input type="checkbox" aria-label={`Select ${r.ymm}`} className="h-4 w-4 accent-[#2457D6]" checked={picked.has(r.vehicleId)} onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => setPicked((prev) => { const n = new Set(prev); if (e.target.checked) n.add(r.vehicleId); else n.delete(r.vehicleId); return n; })} />
+                    </Td>
+                    <Td>
+                      <div className="flex items-center gap-3">
+                        {r.photo
+                          ? <img src={r.photo} alt="" className="h-10 w-14 shrink-0 rounded-[4px] border border-adm-border object-cover" />
+                          : <span className="h-10 w-14 shrink-0 rounded-[4px] bg-adm-workspace" aria-hidden="true" />}
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-adm-ink">{r.ymm}</p>
+                          <p className="truncate font-mono text-[12px] text-adm-muted">{r.vin}</p>
+                        </div>
+                      </div>
+                    </Td>
+                    <Td align="right" className="whitespace-nowrap">{r.ageDays}</Td>
+                    <Td><StatusText tone="neutral">{/^cpo$/i.test(r.condition) ? "CPO" : r.condition ? r.condition.charAt(0).toUpperCase() + r.condition.slice(1).toLowerCase() : "Unknown"}</StatusText></Td>
+                    <Td>
+                      {dnd ? <StatusText tone="danger">Do-not-drive</StatusText>
+                        : r.recall ? <StatusText tone={/clear|none|ok|current/i.test(r.recall) ? "success" : "warning"}>{r.recall.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())}</StatusText>
+                        : <StatusText tone="neutral">Unknown</StatusText>}
+                      <p className="whitespace-nowrap text-[12px] leading-[16px] text-adm-muted">{r.recall ? "Stored recall check" : "No report on file"}</p>
+                    </Td>
+                    <Td align="right">{r.price != null ? `$${r.price.toLocaleString("en-US")}` : <span className="text-adm-muted">Unknown</span>}</Td>
+                    <Td className="whitespace-nowrap text-adm-muted">{STATE_OWNER[r.state as keyof typeof STATE_OWNER] ?? "Unknown"}</Td>
+                    <Td className="whitespace-nowrap">
+                      <StatusText tone={(STATE_PILL[r.state] ?? { tone: "neutral" as Tone }).tone}>{(STATE_PILL[r.state] ?? { label: r.state }).label}</StatusText>
+                    </Td>
+                    <Td align="right">
+                      <button type="button" className="inline-flex h-8 items-center rounded-[6px] bg-adm-primary px-3 text-[13px] font-semibold text-white hover:bg-adm-primary/90" onClick={(e) => { e.stopPropagation(); setDrawer(r); setReason(""); }} aria-label={`Review ${r.ymm}`}>Review</button>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </WorkTable>
+          </div>
+        </QueryState>
       </div>
 
       {drawer && (
         <>
           <div className="fixed inset-0 z-40 bg-black/30" onClick={() => setDrawer(null)} aria-hidden />
           <aside role="dialog" aria-modal="true" aria-label={`${drawer.ymm} intake review`}
-            className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-[420px] bg-card border-l border-border shadow-xl overflow-y-auto">
-            <div className="flex items-center justify-between p-4 border-b border-border sticky top-0 bg-card z-10">
-              <h3 className="text-sm font-bold text-foreground">Intake review</h3>
-              <button onClick={() => setDrawer(null)} aria-label="Close review" className="w-11 h-11 grid place-items-center text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
+            className="fixed right-0 top-0 bottom-0 z-50 flex w-full max-w-[740px] flex-col border-l border-adm-border bg-adm-surface">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-adm-border">
+              <h3 className="text-[20px] leading-[28px] font-bold text-adm-ink">Review vehicle</h3>
+              <button onClick={() => setDrawer(null)} aria-label="Close review" className="w-10 h-10 grid place-items-center text-adm-muted hover:text-adm-ink"><X className="w-5 h-5" /></button>
             </div>
-            <div className="p-4 space-y-4">
-              <div>
-                <p className="font-bold text-foreground">{drawer.ymm}</p>
-                <p className="font-mono text-[11px] text-muted-foreground">VIN {drawer.vin} · {drawer.ageDays}d in stock</p>
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+              <div className="flex gap-4">
+                {drawer.photo
+                  ? <img src={drawer.photo} alt="" className="h-[96px] w-[144px] shrink-0 rounded-[4px] border border-adm-border object-cover" />
+                  : <span className="h-[96px] w-[144px] shrink-0 rounded-[4px] bg-adm-workspace" aria-hidden="true" />}
+                <div className="min-w-0 text-[14px] leading-[20px]">
+                  <p className="text-[17px] leading-[24px] font-semibold text-adm-ink">{drawer.ymm}</p>
+                  <p className="text-adm-muted truncate">VIN <span className="font-mono text-adm-ink">{drawer.vin}</span></p>
+                  <p className="text-adm-muted">{drawer.ageDays} days in stock</p>
+                  <p className="text-adm-muted"><span className="capitalize">{drawer.condition.toLowerCase()}</span>{drawer.mileage != null ? `, ${drawer.mileage.toLocaleString("en-US")} mi` : ""}</p>
+                </div>
               </div>
-              <dl className="space-y-1.5 text-[12.5px]">
-                <div className="flex justify-between"><dt className="text-muted-foreground">Asking price</dt><dd className="text-foreground font-semibold">{drawer.price != null ? `$${drawer.price.toLocaleString("en-US")}` : "—"}</dd></div>
-                <div className="flex justify-between"><dt className="text-muted-foreground">Mileage</dt><dd className="text-foreground">{drawer.mileage != null ? `${drawer.mileage.toLocaleString("en-US")} mi` : "—"}</dd></div>
-                <div className="flex justify-between"><dt className="text-muted-foreground">Recall</dt><dd className={/do_not_drive|do-not-drive/i.test(drawer.recall) ? "text-red-600 font-semibold" : "text-foreground"}>{drawer.recall ? drawer.recall.replace(/_/g, " ") : "None recorded"}</dd></div>
-                <div className="flex justify-between"><dt className="text-muted-foreground">Current state</dt><dd className="text-foreground">{(STATE_PILL[drawer.state] ?? { label: drawer.state }).label}</dd></div>
-              </dl>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-[6px] border border-adm-border p-3">
+                  <p className="text-[12px] leading-[18px] text-adm-muted">Asking price</p>
+                  <p className="text-[20px] leading-[28px] font-bold text-adm-ink tabular-nums">{drawer.price != null ? `$${drawer.price.toLocaleString("en-US")}` : "Unknown"}</p>
+                  <p className="text-[12px] leading-[18px] text-adm-muted">Verified price basis not recorded</p>
+                </div>
+                <div className="rounded-[6px] border border-adm-border p-3">
+                  <p className="text-[12px] leading-[18px] text-adm-muted">Recall status</p>
+                  <p className={cn("text-[20px] leading-[28px] font-bold capitalize", /do_not_drive|do-not-drive/i.test(drawer.recall) ? "text-adm-danger" : "text-adm-ink")}>{drawer.recall ? drawer.recall.replace(/_/g, " ") : "Unknown"}</p>
+                  <p className="text-[12px] leading-[18px] text-adm-muted">{drawer.recall ? "From the stored recall check" : "No recall report on file"}</p>
+                </div>
+              </div>
+              <nav aria-label="Review sections" className="flex gap-5 border-b border-adm-border">
+                {(["Proposed service", "Condition", "Notes", "History"] as const).map((t) => (
+                  <button key={t} type="button" onClick={() => setDrawerTab(t)} aria-current={drawerTab === t ? "page" : undefined}
+                    className={cn("-mb-px h-10 border-b-2 text-[14px] font-semibold", drawerTab === t ? "border-adm-primary text-adm-primary" : "border-transparent text-adm-muted hover:text-adm-ink")}>
+                    {t}
+                  </button>
+                ))}
+              </nav>
+              <div className="text-[14px] leading-[20px] min-h-[96px]">
+                {drawerTab === "Proposed service" && (
+                  <WorkTable caption="Proposed service">
+                    <thead>
+                      <tr>
+                        <Th className="w-[88px]">Type</Th>
+                        <Th>Description</Th>
+                        <Th align="right" className="w-[88px]">Est. cost</Th>
+                        <Th className="w-[96px]">Status</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {proposed?.vehicleId !== drawer.vehicleId ? (
+                        <tr><Td colSpan={4} className="text-adm-muted">Loading proposed service.</Td></tr>
+                      ) : proposed.lines.length === 0 ? (
+                        <tr><Td colSpan={4} className="text-adm-muted">No proposed service items are recorded for this vehicle. Service proposes work on the authorization detail page.</Td></tr>
+                      ) : (
+                        <>
+                          {proposed.lines.map((l) => (
+                            <tr key={l.id} className="h-11">
+                              <Td className="whitespace-nowrap">{l.type}</Td>
+                              <Td className="max-w-[260px] truncate">{l.description}</Td>
+                              <Td align="right" className="whitespace-nowrap tabular-nums">${l.cost.toLocaleString("en-US")}</Td>
+                              <Td className="whitespace-nowrap"><StatusText tone={l.status === "declined" ? "danger" : l.status === "proposed" ? "neutral" : "success"}>{l.status[0].toUpperCase() + l.status.slice(1)}</StatusText></Td>
+                            </tr>
+                          ))}
+                          <tr className="h-11">
+                            <Td colSpan={2} className="font-semibold">Estimated total</Td>
+                            <Td align="right" className="font-semibold tabular-nums">${proposedServiceTotal(proposed.lines).toLocaleString("en-US")}</Td>
+                            <Td />
+                          </tr>
+                        </>
+                      )}
+                    </tbody>
+                  </WorkTable>
+                )}
+                {drawerTab === "Condition" && (
+                  <dl className="space-y-1.5">
+                    <div className="flex justify-between"><dt className="text-adm-muted">Condition</dt><dd className="text-adm-ink capitalize">{drawer.condition.toLowerCase()}</dd></div>
+                    <div className="flex justify-between"><dt className="text-adm-muted">Mileage</dt><dd className="text-adm-ink">{drawer.mileage != null ? `${drawer.mileage.toLocaleString("en-US")} mi` : "Unknown"}</dd></div>
+                    <div className="flex justify-between"><dt className="text-adm-muted">Current state</dt><dd className="text-adm-ink">{(STATE_PILL[drawer.state] ?? { label: drawer.state }).label}</dd></div>
+                  </dl>
+                )}
+                {drawerTab === "Notes" && (
+                  <p className="text-adm-ink">{drawer.gateReason || <span className="text-adm-muted">No note is recorded on this vehicle.</span>}</p>
+                )}
+                {drawerTab === "History" && (
+                  <p className="text-adm-muted">{drawer.authorizedAt ? `Authorized ${new Date(drawer.authorizedAt).toLocaleString()}` : "Not yet authorized."} Full stage history is on the authorization detail page.</p>
+                )}
+              </div>
               <div>
-                <label htmlFor="intake-reason" className="block text-al-meta font-bold uppercase tracking-wide text-muted-foreground mb-1">
-                  Note / reason
-                </label>
+                <label htmlFor="intake-reason" className="block text-[14px] leading-[20px] font-semibold text-adm-ink mb-1">Reason for authorization</label>
                 <textarea id="intake-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
                   placeholder="Required for wholesale, remove, and information requests"
-                  className="w-full rounded-lg border border-border bg-background p-2.5 text-sm" />
-              </div>
-              <div className="space-y-2">
-                <button onClick={() => void decide(drawer, "authorize")} disabled={busy || !canDecide}
-                  className={cn(BTN_PRIMARY, "w-full", (busy || !canDecide) && "opacity-50")}>
-                  Authorize for Get Ready
-                </button>
-                <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => void decide(drawer, "hold")} disabled={busy || !canDecide} className={cn(BTN_SECONDARY, (busy || !canDecide) && "opacity-50")}>Hold</button>
-                  <button onClick={() => void decide(drawer, "info")} disabled={busy || !canDecide} className={cn(BTN_SECONDARY, (busy || !canDecide) && "opacity-50")}>Request Information</button>
-                  <button onClick={() => void decide(drawer, "wholesale")} disabled={busy || !canDecide} className={cn(BTN_SECONDARY, (busy || !canDecide) && "opacity-50")}>Wholesale</button>
-                  <button onClick={() => void decide(drawer, "remove")} disabled={busy || !canDecide} className={cn(BTN_SECONDARY, (busy || !canDecide) && "opacity-50")}>Remove</button>
-                </div>
-                <button onClick={() => navigate(`/get-ready-command/${drawer.vehicleId}`)} className={cn(BTN_SECONDARY, "w-full")}>
-                  <FileText className="w-4 h-4" aria-hidden="true" /> Open authorization detail
-                </button>
+                  className="w-full rounded-md border border-adm-border bg-adm-surface p-2.5 text-[14px]" />
               </div>
               {!canDecide && (
-                <p className="text-[11.5px] text-muted-foreground">Intake decisions require a manager role; the server enforces this independently.</p>
+                <p className="text-[12px] text-adm-muted">Intake decisions require a manager role; the server enforces this independently.</p>
               )}
+            </div>
+            <div className="border-t border-adm-border px-5 py-3 space-y-2">
+              <div className="grid grid-cols-[1fr_auto_auto] gap-2">
+                <button onClick={() => void decide(drawer, "authorize")} disabled={busy || !canDecide || drawer.state !== "AWAITING_MANAGER_AUTHORIZATION"}
+                  title={drawer.state !== "AWAITING_MANAGER_AUTHORIZATION" ? "Only vehicles awaiting authorization can be authorized" : undefined}
+                  className={cn(BTN_PRIMARY, (busy || !canDecide || drawer.state !== "AWAITING_MANAGER_AUTHORIZATION") && "opacity-50")}>
+                  Authorize for Get Ready
+                </button>
+                <button onClick={() => void decide(drawer, "hold")} disabled={busy || !canDecide} className={cn(BTN_SECONDARY, (busy || !canDecide) && "opacity-50")}>Hold</button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger className={cn(BTN_SECONDARY, "gap-1")}>More <ChevronDown className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => navigate(`/get-ready-command/${drawer.vehicleId}`)}>Open detail</DropdownMenuItem>
+                    <DropdownMenuItem disabled={busy || !canDecide} onSelect={() => void decide(drawer, "info")}>Request information</DropdownMenuItem>
+                    <DropdownMenuItem disabled={busy || !canDecide} onSelect={() => void decide(drawer, "wholesale")}>Wholesale</DropdownMenuItem>
+                    <DropdownMenuItem disabled={busy || !canDecide} onSelect={() => void decide(drawer, "remove")}>Remove</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
           </aside>
         </>
       )}
-    </div>
+    </PageBody>
   );
 }

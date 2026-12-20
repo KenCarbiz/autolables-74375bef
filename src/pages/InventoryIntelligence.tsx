@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { toast } from "sonner";
 import {
-  AlertTriangle, ExternalLink, Loader2, RefreshCw, Radar, Search,
+  Search,
 } from "lucide-react";
+import { downloadCsv } from "@/lib/csvExport";
+import { vehicleStockNumber } from "@/lib/vehicleStockNumber";
+import { PageBody, PageHeader, Panel, WorkTable, Th, Td, Button, LinkButton, StatusText, FilterSelect, InlineNote, QueryState, type Tone } from "@/components/product";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
-import { useEntitlements } from "@/hooks/useEntitlements";
-import { hasWindowStickerPermission } from "@/lib/permissions/windowStickerPermissions";
-import { useWindowSticker } from "@/hooks/useWindowSticker";
 import {
   buildIntelligenceRow, STAGE_TONE, type PipelineStage, type VehicleIntelligenceRow,
 } from "@/lib/documents/inventoryIntelligence";
@@ -23,19 +20,22 @@ import { DOCUMENT_FAMILIES, DOCUMENT_FAMILY_IDS, familyForDocumentType } from "@
 // no combined score anywhere on this page, because a combined score would
 // hide exactly the case a dealer needs to act on.
 
-const TONE_CLASS: Record<string, string> = {
-  good: "bg-emerald-50 text-emerald-700",
-  warn: "bg-amber-50 text-amber-700",
-  bad: "bg-rose-50 text-rose-700",
-  info: "bg-blue-50 text-blue-700",
-  muted: "bg-muted text-muted-foreground",
+const STAGE_TONE_MAP: Record<string, Tone> = {
+  good: "success", warn: "warning", bad: "danger", info: "info", muted: "neutral",
 };
 
-const Stage = ({ stage }: { stage: PipelineStage }) => (
-  <span className={`inline-flex text-al-meta font-bold uppercase tracking-wide px-1.5 py-0.5 rounded whitespace-nowrap ${TONE_CLASS[STAGE_TONE[stage]]}`}>
-    {stage}
-  </span>
-);
+// Compact status text: unknown and not-applicable stay distinct words, not
+// repeated bright badges.
+const Stage = ({ stage }: { stage: PipelineStage }) =>
+  stage === "Not Applicable"
+    ? <span className="text-adm-muted" aria-label="Not applicable">-</span>
+    : <StatusText tone={STAGE_TONE_MAP[STAGE_TONE[stage]] ?? "neutral"} className="whitespace-nowrap">{stage === "Enrichment Pending" ? "Pending" : stage}</StatusText>;
+
+const COLUMNS: Array<{ key: string; label: string; ids: Array<(typeof DOCUMENT_FAMILY_IDS)[number]> }> = [
+  { key: "oem", label: "OEM sticker", ids: ["oem_window_sticker_reproduction"] },
+  { key: "addendum", label: "Addendum", ids: ["new_vehicle_addendum", "used_vehicle_addendum"] },
+  { key: "bg", label: "Buyers Guide", ids: ["ftc_buyers_guide"] },
+];
 
 interface Vehicle {
   id: string;
@@ -45,6 +45,7 @@ interface Vehicle {
   status: string | null;
   updated_at: string | null;
   mc_attributes: Record<string, unknown> | null;
+  sticker_snapshot?: Record<string, unknown> | null;
 }
 
 interface StickerRecord {
@@ -60,29 +61,36 @@ interface DocRow {
   document_type: string;
   document_status: string;
   version: number;
+  approved_at: string | null;
+  updated_at: string | null;
 }
 
 interface Row {
   vehicle: Vehicle;
   intel: VehicleIntelligenceRow;
+  dates: Record<string, string | null>;
 }
+
+const shortDate = (iso: string | null | undefined): string | null => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "2-digit" });
+};
 
 const fmtWhen = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—";
 
 export default function InventoryIntelligence() {
   const { tenant } = useTenant();
-  const { isAdmin } = useAuth();
-  const { member } = useEntitlements();
   const tenantId = tenant?.id && tenant.id !== "house" ? tenant.id : null;
-  const canRegenerate = hasWindowStickerPermission(member?.role, "window_sticker.regenerate", isAdmin);
-  const { generate, busy } = useWindowSticker();
 
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [onlyBlocked, setOnlyBlocked] = useState(false);
-  const [working, setWorking] = useState<string | null>(null);
+  const [condition, setCondition] = useState("all");
+  const [docFilter, setDocFilter] = useState("all");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     if (!tenantId) return;
@@ -91,7 +99,7 @@ export default function InventoryIntelligence() {
       // deno-lint-ignore no-explicit-any
       const { data: vehicles, error: vErr } = await (supabase as any)
         .from("vehicle_listings")
-        .select("id, vin, ymm, condition, status, updated_at, mc_attributes")
+        .select("id, vin, ymm, condition, status, updated_at, mc_attributes, sticker_snapshot")
         .eq("tenant_id", tenantId)
         .order("updated_at", { ascending: false })
         .limit(150);
@@ -109,7 +117,7 @@ export default function InventoryIntelligence() {
       // deno-lint-ignore no-explicit-any
       const { data: docs } = ids.length ? await (supabase as any)
         .from("generated_documents")
-        .select("vehicle_id, document_type, document_status, version")
+        .select("vehicle_id, document_type, document_status, version, approved_at, updated_at")
         .eq("tenant_id", tenantId).in("vehicle_id", ids) : { data: [] };
       const docsByVehicle = new Map<string, DocRow[]>();
       for (const d of (docs || []) as DocRow[]) {
@@ -120,14 +128,17 @@ export default function InventoryIntelligence() {
         const mc = (vehicle.mc_attributes || {}) as Record<string, unknown>;
         const rec = byVehicle.get(vehicle.id);
         const statuses: Record<string, string | null> = {};
+        const dates: Record<string, string | null> = {};
         for (const d of docsByVehicle.get(vehicle.id) || []) {
           const family = familyForDocumentType(d.document_type, vehicle.condition);
           if (!family) continue;
           // Newest version wins.
           statuses[family.id] = d.document_status;
+          dates[family.id] = d.approved_at ?? d.updated_at ?? null;
         }
         return {
           vehicle,
+          dates,
           intel: buildIntelligenceRow({
             condition: vehicle.condition,
             imported: true,
@@ -152,152 +163,148 @@ export default function InventoryIntelligence() {
     const term = query.trim().toLowerCase();
     return rows.filter((r) => {
       if (onlyBlocked && !r.intel.blocker) return false;
+      if (condition !== "all" && r.vehicle.condition !== condition) return false;
+      if (docFilter !== "all") {
+        const col = COLUMNS.find((c) => c.key === docFilter);
+        const stages = col ? col.ids.map((id) => r.intel.families.find((x) => x.family === id)?.stage) : [];
+        if (!stages.some((st) => st && STAGE_TONE[st] !== "good" && st !== "Not Applicable")) return false;
+      }
       if (!term) return true;
       return `${r.vehicle.vin ?? ""} ${r.vehicle.ymm ?? ""}`.toLowerCase().includes(term);
     });
-  }, [rows, query, onlyBlocked]);
+  }, [rows, query, onlyBlocked, condition, docFilter]);
 
-  const processVin = async (vehicleId: string) => {
-    if (!tenantId) return;
-    setWorking(vehicleId);
-    try {
-      await generate(tenantId, vehicleId);
-      toast.success("Processed — the pipeline state below is refreshed.");
-      await load();
-    } catch (e) {
-      toast.error(`Couldn't process that vehicle: ${String((e as Error).message || e)}`);
-    } finally {
-      setWorking(null);
-    }
+  const exportRows = filtered ? (selected.size ? filtered.filter((r) => selected.has(r.vehicle.id)) : filtered) : null;
+
+  const exportCsv = () => {
+    if (!exportRows) return;
+    const head = ["Stock #", "Vehicle", "VIN", "Source data", ...DOCUMENT_FAMILY_IDS.map((id) => DOCUMENT_FAMILIES[id].adminTitle), "Blocker"];
+    const body = exportRows.map(({ vehicle, intel }) => [
+      vehicleStockNumber(vehicle) ?? "",
+      vehicle.ymm ?? "",
+      vehicle.vin ?? "",
+      intel.sourceStage,
+      ...DOCUMENT_FAMILY_IDS.map((id) => intel.families.find((x) => x.family === id)?.stage ?? ""),
+      intel.blocker ?? "",
+    ]);
+    downloadCsv("inventory-intelligence.csv", [head, ...body]);
   };
 
   if (!tenantId) {
-    return <div className="p-4 md:p-6"><p className="text-sm text-muted-foreground">Select a dealership to view inventory intelligence.</p></div>;
+    return (
+      <PageBody>
+        <PageHeader title="Inventory Intelligence" description="What the ingest pipeline did to each vehicle, per document family." />
+        <InlineNote tone="info" title="Select a dealership">Inventory intelligence is shown for one dealership at a time.</InlineNote>
+      </PageBody>
+    );
   }
 
   const blockedCount = rows?.filter((r) => r.intel.blocker).length ?? 0;
 
   return (
-    <div className="p-4 md:p-6">
-      <div className="max-w-[1600px] mx-auto space-y-4">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-al-page text-foreground inline-flex items-center gap-2">
-              <Radar className="w-5 h-5 text-blue-600" /> Inventory Intelligence
-            </h1>
-            <p className="text-[12.5px] text-muted-foreground mt-0.5">
-              What the ingest pipeline did to each vehicle, per document family. No combined score — a vehicle can be
-              approved on one document and blocked on another.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={load}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-[13px] font-semibold hover:bg-muted/40"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh
-          </button>
+    <PageBody width="wide">
+      <PageHeader
+        title="Inventory Intelligence"
+        description="Document status and source data for each vehicle."
+      />
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="relative flex-1 min-w-[220px] max-w-md">
+          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-adm-muted" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="VIN, year, make or model"
+            className="w-full h-9 pl-8 pr-3 rounded-[6px] border border-adm-border bg-adm-surface text-[14px]"
+            aria-label="Filter inventory"
+          />
         </div>
-
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="VIN, year, make or model"
-                className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-[13px]"
-                aria-label="Filter inventory"
-              />
-            </div>
-            <label className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-foreground">
-              <input type="checkbox" checked={onlyBlocked} onChange={(e) => setOnlyBlocked(e.target.checked)} />
-              Needs attention only{blockedCount ? ` (${blockedCount})` : ""}
-            </label>
-          </div>
-
-          {error && (
-            <p className="text-[12px] text-rose-600 inline-flex items-start gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" /> Couldn't load inventory: {error}
-            </p>
-          )}
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-[12.5px]">
-              <thead>
-                <tr className="text-left text-al-meta uppercase tracking-wide text-muted-foreground border-b border-border">
-                  <th className="py-2 pr-3 font-semibold">Vehicle</th>
-                  <th className="py-2 pr-3 font-semibold">Source data</th>
-                  {DOCUMENT_FAMILY_IDS.map((id) => (
-                    <th key={id} className="py-2 pr-3 font-semibold whitespace-nowrap">
-                      {DOCUMENT_FAMILIES[id].adminTitle}
-                    </th>
-                  ))}
-                  <th className="py-2 pr-3 font-semibold">Blocker</th>
-                  <th className="py-2 font-semibold">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {filtered === null && (
-                  <tr><td colSpan={9} className="py-3 text-muted-foreground">Loading inventory…</td></tr>
-                )}
-                {filtered?.length === 0 && (
-                  <tr><td colSpan={9} className="py-3 text-muted-foreground">No vehicles match.</td></tr>
-                )}
-                {filtered?.map(({ vehicle, intel }) => (
-                  <tr key={vehicle.id} className="align-top">
-                    <td className="py-2.5 pr-3">
-                      <span className="block font-semibold text-foreground">{vehicle.ymm || "Vehicle"}</span>
-                      <span className="block text-[11px] font-mono text-muted-foreground">{vehicle.vin || "no VIN"}</span>
-                      <span className="block text-[11px] text-muted-foreground">
-                        {intel.conditionClass} · refreshed {fmtWhen(vehicle.updated_at)}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3"><Stage stage={intel.sourceStage} /></td>
-                    {DOCUMENT_FAMILY_IDS.map((id) => {
-                      const f = intel.families.find((x) => x.family === id);
-                      return (
-                        <td key={id} className="py-2.5 pr-3">
-                          {f ? <Stage stage={f.stage} /> : null}
-                        </td>
-                      );
-                    })}
-                    <td className="py-2.5 pr-3 max-w-[260px]">
-                      {intel.blocker
-                        ? <span className="text-[11.5px] text-amber-700">{intel.blocker}</span>
-                        : <span className="text-[11.5px] text-muted-foreground">—</span>}
-                    </td>
-                    <td className="py-2.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <Link
-                          to={`/vehicle-file/${vehicle.id}`}
-                          className="h-7 px-2 rounded border border-border text-[11.5px] font-semibold hover:bg-muted/40 inline-flex items-center gap-1"
-                        >
-                          <ExternalLink className="w-3 h-3" /> File
-                        </Link>
-                        {canRegenerate && (
-                          <button
-                            type="button"
-                            onClick={() => processVin(vehicle.id)}
-                            disabled={busy || working === vehicle.id}
-                            className="h-7 px-2 rounded border border-border text-[11.5px] font-semibold hover:bg-muted/40 inline-flex items-center gap-1 disabled:opacity-50"
-                          >
-                            {working === vehicle.id
-                              ? <Loader2 className="w-3 h-3 animate-spin" />
-                              : <RefreshCw className="w-3 h-3" />}
-                            Process
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <FilterSelect label="Filter by condition" value={condition} onChange={setCondition}
+          options={[{ value: "all", label: "All conditions" }, { value: "new", label: "New" }, { value: "used", label: "Used" }, { value: "cpo", label: "Certified" }]} />
+        <FilterSelect label="Filter by status" value={onlyBlocked ? "attention" : "all"} onChange={(v) => setOnlyBlocked(v === "attention")}
+          options={[{ value: "all", label: "All statuses" }, { value: "attention", label: `Needs attention${blockedCount ? ` (${blockedCount})` : ""}` }]} />
+        <FilterSelect label="Filter by document" value={docFilter} onChange={setDocFilter}
+          options={[{ value: "all", label: "All documents" }, ...COLUMNS.map((c) => ({ value: c.key, label: `${c.label} not approved` }))]} />
+        <Button variant="primary" className="ml-auto" onClick={exportCsv} disabled={!exportRows || exportRows.length === 0}>
+          {selected.size ? `Export ${selected.size} selected` : "Export"}
+        </Button>
       </div>
-    </div>
+
+      {error && (
+        <InlineNote tone="danger" title="Could not load inventory" action={<Button size="sm" onClick={load}>Retry</Button>}>{error}</InlineNote>
+      )}
+
+      <Panel flush>
+        <QueryState
+          status={filtered === null ? "loading" : error ? "error" : filtered.length === 0 ? "empty" : "ready"}
+          errorTitle="Inventory intelligence could not be read."
+          onRetry={load}
+          emptyTitle="No vehicles match"
+          emptyDetail="Clear the search or the attention filter to widen the list."
+        >
+          <WorkTable className="[&_th]:px-1.5 [&_td]:px-1.5 [&_td]:py-2" caption="Document pipeline by vehicle and family" minWidth={780}>
+            <thead>
+              <tr>
+                <Th className="w-8">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all vehicles"
+                    checked={!!filtered && filtered.length > 0 && filtered.every((r) => selected.has(r.vehicle.id))}
+                    onChange={(e) => setSelected(e.target.checked && filtered ? new Set(filtered.map((r) => r.vehicle.id)) : new Set())}
+                    className="h-4 w-4 accent-[#2457D6]"
+                  />
+                </Th>
+                <Th className="whitespace-nowrap">Stock #</Th>
+                <Th>Vehicle</Th>
+                <Th>VIN</Th>
+                <Th>Source data</Th>
+                {COLUMNS.map((c) => <Th key={c.key} className="whitespace-nowrap">{c.label}</Th>)}
+                <Th>Blocker</Th>
+                <Th align="right">Review</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered?.map(({ vehicle, intel, dates }) => (
+                <tr key={vehicle.id} className="h-12 hover:bg-adm-workspace">
+                  <Td className="w-8">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${vehicle.ymm || vehicle.vin || "vehicle"}`}
+                      checked={selected.has(vehicle.id)}
+                      onChange={(e) => setSelected((prev) => { const n = new Set(prev); if (e.target.checked) n.add(vehicle.id); else n.delete(vehicle.id); return n; })}
+                      className="h-4 w-4 accent-[#2457D6]"
+                    />
+                  </Td>
+                  <Td className="whitespace-nowrap font-mono text-[12px] text-adm-muted">{vehicleStockNumber(vehicle) ?? "Unknown"}</Td>
+                  <Td className="max-w-[290px] truncate whitespace-nowrap text-[13px] font-medium text-adm-ink" title={vehicle.ymm || undefined}>{vehicle.ymm || "Vehicle"}</Td>
+                  <Td className="whitespace-nowrap font-mono text-[11px] text-adm-muted" title={vehicle.vin || undefined}>{vehicle.vin ? `…${vehicle.vin.slice(-8)}` : "Unknown"}</Td>
+                  <Td><Stage stage={intel.sourceStage} /></Td>
+                  {COLUMNS.map((c) => {
+                    const f = c.ids.map((id) => intel.families.find((x) => x.family === id)).find((x) => x && x.stage !== "Not Applicable") ?? intel.families.find((x) => x.family === c.ids[0]);
+                    const date = f ? shortDate(dates[f.family]) : null;
+                    return (
+                      <Td key={c.key}>
+                        {f ? <Stage stage={f.stage} /> : null}
+                        {f && date && f.stage !== "Not Applicable" && <span className="block text-[11px] leading-[14px] tabular-nums text-adm-muted">{date}</span>}
+                      </Td>
+                    );
+                  })}
+                  <Td className="max-w-[170px]">
+                    {intel.blocker
+                      ? <span className="line-clamp-2 break-words text-[13px] leading-[16px] font-medium text-adm-warning" title={intel.blocker}>{intel.blocker}</span>
+                      : <span className="text-[12px] text-adm-muted">None</span>}
+                  </Td>
+                  <Td align="right">
+                    <div className="flex items-center justify-end gap-3 whitespace-nowrap text-[14px] font-semibold">
+                      <LinkButton size="sm" to={`/vehicle-file/${vehicle.id}`}>Review</LinkButton>
+                    </div>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </WorkTable>
+        </QueryState>
+      </Panel>
+    </PageBody>
   );
 }

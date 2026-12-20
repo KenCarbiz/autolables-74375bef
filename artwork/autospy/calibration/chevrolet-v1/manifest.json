@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "oem": "Chevrolet",
+  "identity": {
+    "year": 2026,
+    "model": "Silverado 1500",
+    "trim": "LT",
+    "color": "Silver (OEM paint code pending verification)"
+  },
+  "proofs": [
+    {
+      "purpose": "inventory",
+      "profileId": "inventory-front-right-v1",
+      "file": "artwork/autospy/calibration/chevrolet-v1/inventory.png",
+      "status": "missing"
+    },
+    {
+      "purpose": "morning",
+      "profileId": "morning-front-left-v1",
+      "file": "artwork/autospy/calibration/chevrolet-v1/morning.png",
+      "status": "missing"
+    },
+    {
+      "purpose": "vin",
+      "profileId": "vin-head-on-v1",
+      "file": "artwork/autospy/calibration/chevrolet-v1/vin.png",
+      "status": "missing"
+    }
+  ]
+}

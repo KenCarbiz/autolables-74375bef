@@ -105,3 +105,47 @@ verify_jwt = false
 
 [functions.integration-health]
 verify_jwt = false
+
+# files-inventory-notify receives Files.com folder webhooks, which carry no
+# Supabase JWT. Authentication is the X-Files-Signature-V2 HMAC in the handler.
+[functions.files-inventory-notify]
+verify_jwt = false
+
+# link-previews answers the homepage og:image for share crawlers, which send no
+# JWT. Settings reads and writes re-check has_role admin in the function.
+[functions.link-previews]
+verify_jwt = false
+
+# autofilm-mpi-ingest is called by AutoFilm with an HMAC signature, not a user
+# JWT. The function refuses anything unsigned (AUTOFILM_MPI_SECRET).
+[functions.autofilm-mpi-ingest]
+verify_jwt = false
+
+# autocurb-handoff is pulled by AutoCurb with an HMAC signature, not a user
+# JWT. The function refuses anything unsigned (AUTOCURB_HANDOFF_SECRET).
+[functions.autocurb-handoff]
+verify_jwt = false
+
+[functions.autofilm-ownership-ingest]
+verify_jwt = false
+
+# autospy authenticates every route itself: staff ops resolve the bearer and
+# answer 404 without paid access, staff-projection needs x-lookup-secret, and
+# billing-event needs the AUTOSPY_BILLING_SECRET HMAC from AutoCurb.
+[functions.autospy]
+verify_jwt = false
+
+# Morning publications are read only through authenticated staff requests.
+# Keep gateway verification on in addition to the scoped server authority check.
+[functions.autospy-morning-reports]
+verify_jwt = true
+
+# In-app inbox reads and explicit acknowledgements require a user JWT and
+# independently re-check current recipient and delivery authority.
+[functions.autospy-morning-notifications]
+verify_jwt = true
+
+# autospy-studio serves the private prospect demo site with no JWT. Its admin
+# routes re-check has_role admin inside the function; /site checks the link.
+[functions.autospy-studio]
+verify_jwt = false
