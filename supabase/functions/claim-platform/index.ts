@@ -91,7 +91,7 @@ serve(async (req) => {
       .upsert({
         tenant_id: tenantId,
         display_name: "AutoLabels.io",
-        tagline: "Clear. Compliant. Consistent.",
+        tagline: "Clear. Consistent. Compliant.",
         source: "manual",
         completed_at: new Date().toISOString(),
       }, { onConflict: "tenant_id" });
