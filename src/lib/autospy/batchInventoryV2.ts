@@ -5,7 +5,7 @@ export type SelectedDealer = { rooftopId: string; providerDealerId: string };
 // One provider request as dispatched: what was asked and what came back. The
 // ledger settles each one; a request with no HTTP answer is billing-uncertain.
 export type BatchRequest = { providerIds: string[]; page: number; status: number | null; numFound: number | null; listings: number | null };
-export type BatchResult = { rows: InventoryRow[]; complete: boolean; pages: number; issues: string[]; requests: BatchRequest[] };
+export type BatchResult = { rows: InventoryRow[]; complete: boolean; pages: number; issues: string[]; requests: BatchRequest[]; duplicates: number };
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj | null => v !== null && typeof v === "object" && !Array.isArray(v) ? v as Obj : null;
 const id = (v: unknown): string | null => typeof v === "string" && v.trim() ? v.trim() : typeof v === "number" && Number.isSafeInteger(v) ? String(v) : null;
@@ -25,7 +25,8 @@ export async function collectBatchedInventory(
   const batches = planBatch(selected.map(d => d.providerDealerId), config.maxIds);
   const byProvider = new Map(selected.map(d => [d.providerDealerId, d.rooftopId]));
   const rows: InventoryRow[] = [], issues: string[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
+  let duplicates = 0;
   const requests: BatchRequest[] = [];
   let pages = 0;
   for (const batch of batches) {
@@ -74,8 +75,16 @@ export async function collectBatchedInventory(
         const row = parseInventoryRow(listing, byProvider.get(owner)!, now.toISOString());
         if (!row) { issues.push("invalid_listing"); continue; }
         const key = JSON.stringify([owner, row.observation.vin]);
-        if (seen.has(key)) { issues.push("duplicate_vin"); continue; }
-        seen.add(key); rows.push(row);
+        // The same car advertised twice by one rooftop (e.g. on two websites)
+        // is one vehicle: keep the most recently seen advertisement.
+        const prior = seen.get(key);
+        if (prior !== undefined) {
+          duplicates++;
+          const seenAt = (r: InventoryRow) => r.observation.observedAt ? Date.parse(r.observation.observedAt) : -Infinity;
+          if (seenAt(row) > seenAt(rows[prior])) rows[prior] = row;
+          continue;
+        }
+        seen.set(key, rows.length); rows.push(row);
       }
       consumed += body.listings.length;
       if (consumed === expected) { finished = true; break; }
@@ -83,5 +92,5 @@ export async function collectBatchedInventory(
     }
     if (!finished) issues.push("incomplete_batch");
   }
-  return { rows, complete: batches.length > 0 && issues.length === 0, pages, issues: [...new Set(issues)], requests };
+  return { rows, complete: batches.length > 0 && issues.length === 0, pages, issues: [...new Set(issues)], requests, duplicates };
 }
