@@ -12,6 +12,7 @@ const REFUSALS: Record<string, string> = {
   invalid_decision: "Choose verify or reject.",
   reason_required: "Say why the proof is rejected (up to 500 characters).",
   already_reviewed: "Another reviewer already decided this proof. Reload to see the decision.",
+  proof_incomplete: "This proof has no photo or no installer signature, so it cannot be verified. Reject it with a reason instead.",
 };
 
 export function reviewRefusal(message: string | null | undefined): string {

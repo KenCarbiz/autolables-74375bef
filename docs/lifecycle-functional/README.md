@@ -194,3 +194,22 @@ Ken applied the three Increment B SQL files on Dec 17 (verified live: 5 function
 **Checks.** Typecheck is clean. `bun run test`: 795 files, 12,560 passed, 34 skipped. The build passes, with no Selawik and no design-fixture route in `dist`.
 
 **Behavior change when merged.** Every delivery now needs `cleared_for_delivery`, and live has 0 such vehicles today. Signed deals will stay in "Signed" until the K-208 clearance flow clears them. Today non-admin staff are already refused by the signed-addendum guard.
+
+## 12. Install proof review corrected (Dec 20 2026)
+
+The Dec 17 `20261217130000_install_proof_review.sql` could not work on the hosted schema, and its test fixture hid both reasons:
+
+- `install_proofs.is_verified` is a generated column (photo and installer signature). Every review failed with "column is_verified can only be updated to DEFAULT", and a pending proof still read as verified and cleared its installed line.
+- `install_proofs` is append-only evidence, so the guard refused every review update.
+
+The file in `supabase/proposed/` is now the corrected version, and `20261220100000_install_proof_review_readers.sql` is its follow-up.
+
+- **Gate column.** `is_verified` is generated from photo, signature and `review_state = 'verified'` (PostgreSQL 17 `SET EXPRESSION`), so every reader of it respects review.
+- **Evidence guard.** The review columns are registered with the guard. The file refuses if any proof is already in the evidence ledger.
+- **Transition guard.** It allows only pending to verified or rejected, with a reviewer and, to reject, a reason. A review cannot verify a proof without a photo and signature (`proof_incomplete`).
+- **Readers.** `equipment_has_verified_proof` and the passport's `get_install_proofs_public` skip pending and rejected proofs.
+- **No change while review is off.** With `require_install_review` off (the default) nothing changes for any dealer.
+
+**Tests.** `supabase/tests/install_proof_review/run.sh` uses the hosted column set and the real evidence guard: 103 assertions, plain and guarded. The same files ran unmodified on PostgreSQL 17.12, including `SET EXPRESSION`.
+
+**Staging.** Applied as migrations 0005 and 0006 on Dec 20. The checksums of the functions on staging match these files.

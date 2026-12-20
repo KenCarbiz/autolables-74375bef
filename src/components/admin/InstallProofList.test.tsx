@@ -47,6 +47,14 @@ describe("install proof review on the vehicle's install list", () => {
     expect(rpc).toHaveBeenCalledWith("review_install_proof", { p_proof_id: "p1", p_decision: "reject", p_reason: "Wrong VIN in photo" });
   });
 
+  it("verifying a proof without a photo or signature shows the server's refusal", async () => {
+    rows = [proof({ review_state: "pending" })];
+    rpc.mockResolvedValue({ data: null, error: { message: "proof_incomplete" } });
+    render(<InstallProofList vin="5N1DL1FS0TC330815" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Verify" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/no photo or no installer signature/);
+  });
+
   it("a role without review permission sees the state but no actions", async () => {
     role = "salesperson";
     rows = [proof({ review_state: "pending" })];
