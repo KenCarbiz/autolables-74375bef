@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import filmCompleted from "./__fixtures__/autofilm_inspection_completed.json";
 import curbAppraisal from "./__fixtures__/autocurb_private_appraisal.json";
-import { decideApply, type InboxRowForApply } from "./applyDecision.ts";
-import type { EnvelopeV1 } from "./envelope.ts";
+import { decideApply, type InboxRowForApply } from "../../../functions/_shared/integrations/applyDecision.ts";
+import type { EnvelopeV1 } from "../../../functions/_shared/integrations/envelope.ts";
 
 const TENANT_A = "11111111-1111-4111-8111-111111111111";
 const TENANT_B = "22222222-2222-4222-8222-222222222222";

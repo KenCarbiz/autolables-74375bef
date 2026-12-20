@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sha256Hex, sign, signingMessage, timingSafeEqualHex, verify, withinSkew } from "./signing.ts";
+import { sha256Hex, sign, signingMessage, timingSafeEqualHex, verify, withinSkew } from "../../../functions/_shared/integrations/signing.ts";
 
 describe("signing", () => {
   it("builds the domain-separated message", () => {

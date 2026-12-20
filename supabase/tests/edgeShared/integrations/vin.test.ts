@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeCheckDigit, validateVin } from "./vin.ts";
+import { computeCheckDigit, validateVin } from "../../../functions/_shared/integrations/vin.ts";
 
 describe("vin", () => {
   it("normalizes case and whitespace without padding or guessing", () => {

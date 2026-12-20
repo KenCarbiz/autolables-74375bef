@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { BACKOFF_SCHEDULE_SECONDS, jitteredDelaySeconds, nextRetry } from "./backoff.ts";
+import { BACKOFF_SCHEDULE_SECONDS, jitteredDelaySeconds, nextRetry } from "../../../functions/_shared/integrations/backoff.ts";
 
 describe("backoff (OPS-02)", () => {
   it("follows 1m, 5m, 30m, 2h, 6h, 24h with no jitter at the midpoint", () => {

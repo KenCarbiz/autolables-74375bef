@@ -80,7 +80,7 @@ if [ "${SKIP_DENO:-0}" != "1" ]; then
 fi
 
 if [ "${SKIP_VITEST:-0}" != "1" ]; then
-  (cd "$ROOT" && bunx vitest run supabase/functions/_shared/integrations) >"$LOGS/vitest.log" 2>&1
+  (cd "$ROOT" && bunx vitest run supabase/tests/edgeShared/integrations) >"$LOGS/vitest.log" 2>&1
   rc=$?
   summary=$(grep -E "^\s+Tests " "$LOGS/vitest.log" | tail -1 | sed 's/^ *//')
   record "vitest integration unit tests: $summary" "$([ $rc = 0 ] && echo PASS || echo FAIL)" "$LOGS/vitest.log"
