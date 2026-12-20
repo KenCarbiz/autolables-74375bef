@@ -8912,6 +8912,67 @@ export type Database = {
           },
         ]
       }
+      getready_notification_deliveries: {
+        Row: {
+          attempt_id: string
+          claimed_at: string
+          created_by: string | null
+          dept: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          provider_status: number | null
+          recipient_hint: string
+          recipient_key: string
+          recipient_label: string | null
+          recipient_ref: string | null
+          status: string
+          tenant_id: string
+          vehicle_instance_id: string | null
+          vin: string
+          work_order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id: string
+          claimed_at?: string
+          created_by?: string | null
+          dept: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          provider_status?: number | null
+          recipient_hint: string
+          recipient_key: string
+          recipient_label?: string | null
+          recipient_ref?: string | null
+          status?: string
+          tenant_id: string
+          vehicle_instance_id?: string | null
+          vin: string
+          work_order_id: string
+        }
+        Update: {
+          attempt_id?: string
+          claimed_at?: string
+          created_by?: string | null
+          dept?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          provider_status?: number | null
+          recipient_hint?: string
+          recipient_key?: string
+          recipient_label?: string | null
+          recipient_ref?: string | null
+          status?: string
+          tenant_id?: string
+          vehicle_instance_id?: string | null
+          vin?: string
+          work_order_id?: string
+        }
+        Relationships: []
+      }
       handoff_tokens: {
         Row: {
           consumed_at: string | null
@@ -24829,6 +24890,29 @@ export type Database = {
         }
       }
       get_vehicle_ready: { Args: { _token: string }; Returns: Json }
+      getready_delivery_claim: {
+        Args: {
+          p_attempt_id: string
+          p_created_by?: string
+          p_dept: string
+          p_email: string
+          p_recipient_label?: string
+          p_recipient_ref?: string
+          p_tenant_id: string
+          p_vin: string
+          p_work_order_id: string
+        }
+        Returns: Json
+      }
+      getready_delivery_finish: {
+        Args: {
+          p_delivery_id: string
+          p_error?: string
+          p_provider_status?: number
+          p_sent: boolean
+        }
+        Returns: boolean
+      }
       getready_upsert_addendum_line: {
         Args: { p_product_id: string; p_tenant_id: string; p_vin: string }
         Returns: string
