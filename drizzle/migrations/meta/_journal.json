@@ -624,6 +624,20 @@
       "when": 1797482261005,
       "tag": "0088_marketcheck_baseline_no_syndication",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797772491973,
+      "tag": "0089_install_proof_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797772501679,
+      "tag": "0090_install_proof_review_readers",
+      "breakpoints": true
     }
   ]
 }
