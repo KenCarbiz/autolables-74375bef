@@ -88,6 +88,15 @@ verify_jwt = true
 [functions.market-valuation-write]
 verify_jwt = false
 
+# RooftopOS integration spine: one function, routed /ingest, /apply, /dispatch,
+# /health. Every route returns 503 integrations_disabled unless
+# ROOFTOP_INTEGRATIONS_ENABLED is "true" and authenticates in code, so the gateway
+# JWT check is off. /ingest verifies an HMAC signature over the raw body (the
+# sender is another app and mints no Supabase JWT); /apply and /dispatch accept
+# only the service role or the cron secret; /health requires a platform-admin JWT.
+[functions.rooftop-integrations]
+verify_jwt = false
+
 # files-inventory-notify receives Files.com folder webhooks, which carry no
 # Supabase JWT. Authentication is the X-Files-Signature-V2 HMAC in the handler.
 [functions.files-inventory-notify]

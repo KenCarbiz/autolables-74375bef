@@ -13,7 +13,8 @@ import StickerTemplatesAdminPanel from "@/components/admin/StickerTemplatesAdmin
 import PassportEngagementDashboard from "@/components/admin/PassportEngagementDashboard";
 import MarketcheckApiUsagePanel from "@/components/admin/MarketcheckApiUsagePanel";
 import ProviderBudgetsPanel from "@/components/admin/ProviderBudgetsPanel";
-import { Store, Users, Award, ShieldCheck, RefreshCw, CreditCard, KeyRound, LayoutTemplate, Activity, DollarSign, Wallet, Radar } from "lucide-react";
+import IntegrationHealthPanel from "@/components/admin/IntegrationHealthPanel";
+import { Store, Users, Award, ShieldCheck, RefreshCw, CreditCard, KeyRound, LayoutTemplate, Activity, DollarSign, Wallet, Radar, Network } from "lucide-react";
 
 const PlatformAutospy = lazy(() => import("@/components/admin/PlatformAutospy"));
 const PlatformAutospyAppearance = lazy(() => import("@/components/admin/PlatformAutospyAppearance"));
@@ -28,8 +29,8 @@ const PlatformAutospyAppearance = lazy(() => import("@/components/admin/Platform
 // whole route on isAdmin = true.
 // ──────────────────────────────────────────────────────────────
 
-type PlatformTab = "health" | "tenants" | "members" | "entitlements" | "audit" | "recalls" | "billing" | "stripe" | "templates" | "passport-engagement" | "api-usage" | "budgets" | "autospy" | "autospy-appearance";
-const VALID: PlatformTab[] = ["health", "tenants", "members", "entitlements", "audit", "recalls", "billing", "stripe", "templates", "passport-engagement", "api-usage", "budgets", "autospy", "autospy-appearance"];
+type PlatformTab = "health" | "tenants" | "members" | "entitlements" | "audit" | "recalls" | "billing" | "stripe" | "templates" | "passport-engagement" | "api-usage" | "budgets" | "autospy" | "autospy-appearance" | "integration-health";
+const VALID: PlatformTab[] = ["health", "tenants", "members", "entitlements", "audit", "recalls", "billing", "stripe", "templates", "passport-engagement", "api-usage", "budgets", "autospy", "autospy-appearance", "integration-health"];
 
 const TABS: { id: PlatformTab; label: string; icon: typeof Store }[] = [
   { id: "tenants",      label: "Tenants",      icon: Store },
@@ -45,6 +46,7 @@ const TABS: { id: PlatformTab; label: string; icon: typeof Store }[] = [
   { id: "budgets",      label: "Budgets & alerts", icon: Wallet },
   { id: "autospy",      label: "AutoSpy territories & offers", icon: Radar },
   { id: "autospy-appearance", label: "AutoSpy access screen appearance", icon: Radar },
+  { id: "integration-health", label: "Integration health", icon: Network },
 ];
 
 const PRIMARY: PlatformTab[] = ["tenants", "members", "entitlements", "templates", "audit"];
@@ -114,6 +116,7 @@ const PlatformAdmin = () => {
           {tab === "budgets"      && <ProviderBudgetsPanel />}
           {tab === "autospy"      && <Suspense fallback={null}><PlatformAutospy /></Suspense>}
           {tab === "autospy-appearance" && <Suspense fallback={null}><PlatformAutospyAppearance /></Suspense>}
+          {tab === "integration-health" && <IntegrationHealthPanel />}
         </section>
       </PageBody>
     </div>
