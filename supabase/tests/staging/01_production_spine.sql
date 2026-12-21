@@ -1404,7 +1404,9 @@ CREATE POLICY "Users can accept their own membership" ON public.tenant_members A
    FROM tenant_members tm
   WHERE (tm.id = tenant_members.id)))));
 DROP POLICY IF EXISTS "Admins can view all roles" ON public.user_roles;
-CREATE POLICY "Admins can view all roles" ON public.user_roles AS PERMISSIVE FOR SELECT TO public
+-- Staging difference: production has TO public here, which Lovable Cloud refuses
+-- because anon cannot execute has_role; signed-in behaviour is identical.
+CREATE POLICY "Admins can view all roles" ON public.user_roles AS PERMISSIVE FOR SELECT TO authenticated
   USING (has_role(( SELECT auth.uid() AS uid), 'admin'::app_role));
 DROP POLICY IF EXISTS "Users can view own roles" ON public.user_roles;
 CREATE POLICY "Users can view own roles" ON public.user_roles AS PERMISSIVE FOR SELECT TO public
