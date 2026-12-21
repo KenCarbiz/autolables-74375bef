@@ -67,6 +67,7 @@ step "local platform stub" "$S/local_platform_stub.sql"
 step "00 isolation (empty project)" "$S/00_isolation_check.sql" PASS
 if [ "${SPINE_SOURCE:-production}" = production ]; then
   step "01 production spine" "$S/01_production_spine.sql"
+  step "01b vault key functions" "$S/01b_vault_key_functions.sql"
   step "01 production spine, re-run" "$S/01_production_spine.sql"
 else
   step "01 dependencies" "$S/01_dependencies.sql"
@@ -114,6 +115,7 @@ step "03 rollback" "$S/03_rollback.sql" PASS
 step "00 isolation (after rollback)" "$S/00_isolation_check.sql" PASS
 if [ "${SPINE_SOURCE:-production}" = production ]; then
   step "spine re-apply" "$S/01_production_spine.sql"
+  step "01b re-apply" "$S/01b_vault_key_functions.sql"
 else
   step "spine re-apply" "$S/rooftopos_spine.sql"
 fi

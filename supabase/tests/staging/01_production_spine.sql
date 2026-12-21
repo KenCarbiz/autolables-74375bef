@@ -903,22 +903,6 @@ BEGIN
 END;
 $function$
 ;
-CREATE OR REPLACE FUNCTION public.integration_connection_secrets(p_connection_id uuid)
- RETURNS TABLE(key_id text, secret text)
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-  SELECT k.key_id, s.decrypted_secret
-  FROM public.integration_connection_keys k
-  JOIN public.integration_connections c ON c.id = k.connection_id
-  JOIN vault.decrypted_secrets s ON s.name = k.vault_secret_name
-  WHERE k.connection_id = p_connection_id
-    AND k.status IN ('active','retiring')
-    AND (k.not_after IS NULL OR k.not_after > now())
-    AND c.status = 'active';
-$function$
-;
 CREATE OR REPLACE FUNCTION public.integration_delivery_allowed(p_tenant uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -942,23 +926,6 @@ AS $function$
          status = CASE WHEN p_dead THEN 'dead' ELSE status END
    WHERE id = p_inbox_id AND status IN ('received','held')
   RETURNING attempts;
-$function$
-;
-CREATE OR REPLACE FUNCTION public.integration_key_secret(p_key_id text)
- RETURNS text
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'vault'
-AS $function$
-  SELECT s.decrypted_secret
-  FROM public.integration_connection_keys k
-  JOIN public.integration_connections c ON c.id = k.connection_id
-  JOIN vault.decrypted_secrets s ON s.name = k.vault_secret_name
-  WHERE k.key_id = p_key_id
-    AND k.status IN ('active','retiring')
-    AND (k.not_after IS NULL OR k.not_after > now())
-    AND c.status = 'active'
-  LIMIT 1;
 $function$
 ;
 CREATE OR REPLACE FUNCTION public.integration_quarantine(r integration_inbox, p_reason text)
@@ -1255,10 +1222,8 @@ REVOKE ALL ON FUNCTION current_tenant_id() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION has_role(uuid,app_role) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION integration_apply_event(uuid,jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION integration_claim_inbox(integer,integer) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION integration_connection_secrets(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION integration_delivery_allowed(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION integration_fail_inbox(uuid,text,integer,boolean) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION integration_key_secret(text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION integration_quarantine(integration_inbox,text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION integration_record_source_version(uuid,text,bigint) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION integration_replay_inbox(uuid,uuid[],text) FROM PUBLIC, anon, authenticated;
@@ -1285,10 +1250,8 @@ GRANT EXECUTE ON FUNCTION has_role(uuid,app_role) TO authenticated;
 GRANT EXECUTE ON FUNCTION has_role(uuid,app_role) TO service_role;
 GRANT EXECUTE ON FUNCTION integration_apply_event(uuid,jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION integration_claim_inbox(integer,integer) TO service_role;
-GRANT EXECUTE ON FUNCTION integration_connection_secrets(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION integration_delivery_allowed(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION integration_fail_inbox(uuid,text,integer,boolean) TO service_role;
-GRANT EXECUTE ON FUNCTION integration_key_secret(text) TO service_role;
 GRANT EXECUTE ON FUNCTION integration_quarantine(integration_inbox,text) TO service_role;
 GRANT EXECUTE ON FUNCTION integration_record_source_version(uuid,text,bigint) TO service_role;
 GRANT EXECUTE ON FUNCTION integration_replay_inbox(uuid,uuid[],text) TO service_role;
