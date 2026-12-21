@@ -40,7 +40,7 @@ out(sec, ord, sub, line) AS (
   UNION ALL
   SELECT 6, 1, p.proname||':'||g.r, format('GRANT EXECUTE ON FUNCTION %s TO %I;', p.oid::regprocedure, g.r)
     FROM procs p JOIN pg_proc pp ON pp.oid=p.oid, LATERAL (SELECT CASE WHEN x.grantee=0 THEN 'public' ELSE pg_get_userbyid(x.grantee) END r FROM aclexplode(coalesce(pp.proacl, acldefault('f', pp.proowner))) x WHERE x.privilege_type='EXECUTE') g
-    WHERE g.r IN ('anon','authenticated','service_role','public')
+    WHERE g.r IN ('anon','authenticated','service_role')
   UNION ALL
   SELECT 7, rel.ord, rel.relname, CASE WHEN rel.relrowsecurity THEN format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', rel.relname) ELSE format('-- RLS off on %I in production', rel.relname) END FROM rel
   UNION ALL
