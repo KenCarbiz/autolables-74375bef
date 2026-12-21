@@ -21,6 +21,16 @@ BEGIN
     RAISE EXCEPTION 'p2_20: refusing to run, non-synthetic tenants present: %', v_other;
   END IF;
 
+  IF to_regclass('public.repair_item_status_history') IS NOT NULL THEN
+    -- Synthetic-tenant reset only: the table is append-only by trigger.
+    ALTER TABLE public.repair_item_status_history DISABLE TRIGGER USER;
+    DELETE FROM public.repair_item_status_history h USING public.repair_items r
+     WHERE h.repair_item_id = r.id AND r.tenant_id IN ('5ea90000-0000-4000-8000-00000000000a', '5ea90000-0000-4000-8000-00000000000b');
+    ALTER TABLE public.repair_item_status_history ENABLE TRIGGER USER;
+  END IF;
+  IF to_regclass('public.vehicle_identity_quarantine') IS NOT NULL THEN
+    DELETE FROM public.vehicle_identity_quarantine WHERE tenant_id IN ('5ea90000-0000-4000-8000-00000000000a', '5ea90000-0000-4000-8000-00000000000b');
+  END IF;
   DELETE FROM public.repair_items WHERE tenant_id IN ('5ea90000-0000-4000-8000-00000000000a', '5ea90000-0000-4000-8000-00000000000b');
   DELETE FROM public.inspection_evidence WHERE tenant_id IN ('5ea90000-0000-4000-8000-00000000000a', '5ea90000-0000-4000-8000-00000000000b');
   DELETE FROM public.integration_outbox WHERE tenant_id IN ('5ea90000-0000-4000-8000-00000000000a', '5ea90000-0000-4000-8000-00000000000b');

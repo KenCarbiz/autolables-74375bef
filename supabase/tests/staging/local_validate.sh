@@ -65,9 +65,14 @@ runner() {
 
 step "local platform stub" "$S/local_platform_stub.sql"
 step "00 isolation (empty project)" "$S/00_isolation_check.sql" PASS
-step "01 dependencies" "$S/01_dependencies.sql"
-step "01 dependencies, re-run" "$S/01_dependencies.sql"
-step "spine migration" "$ROOT/supabase/tests/staging/rooftopos_spine.sql"
+if [ "${SPINE_SOURCE:-production}" = production ]; then
+  step "01 production spine" "$S/01_production_spine.sql"
+  step "01 production spine, re-run" "$S/01_production_spine.sql"
+else
+  step "01 dependencies" "$S/01_dependencies.sql"
+  step "01 dependencies, re-run" "$S/01_dependencies.sql"
+  step "spine migration" "$S/rooftopos_spine.sql"
+fi
 step "00 isolation (after spine)" "$S/00_isolation_check.sql" PASS
 step "04 verify schema" "$S/04_verify_schema.sql" PASS
 step "02 seed" "$S/02_seed_synthetic.sql" rooftopos-staging-b-native
@@ -107,7 +112,11 @@ kill "$SHIM_PID" 2>/dev/null; wait "$SHIM_PID" 2>/dev/null; SHIM_PID=""
 
 step "03 rollback" "$S/03_rollback.sql" PASS
 step "00 isolation (after rollback)" "$S/00_isolation_check.sql" PASS
-step "spine re-apply" "$ROOT/supabase/tests/staging/rooftopos_spine.sql"
+if [ "${SPINE_SOURCE:-production}" = production ]; then
+  step "spine re-apply" "$S/01_production_spine.sql"
+else
+  step "spine re-apply" "$S/rooftopos_spine.sql"
+fi
 step "00 isolation (after re-apply)" "$S/00_isolation_check.sql" PASS
 step "04 verify schema (after re-apply)" "$S/04_verify_schema.sql" PASS
 step "02 seed (after re-apply)" "$S/02_seed_synthetic.sql" rooftopos-staging-b-native
