@@ -77,6 +77,14 @@ describe("instant-vin/1 shared fixtures", () => {
     it(`response-${name}.json is the service's own answer`, async () => check(`response-${name}`, slim(await run())));
   }
 
+  it("sticker-preview-ready.svg is the renderer's own drawing of the ready fixture", async () => {
+    const svg = (await RESPONSES.ready()).body.sticker?.preview_svg ?? "";
+    const file = resolve(DIR, "sticker-preview-ready.svg");
+    if (UPDATE) writeFileSync(file, svg);
+    expect(svg.length).toBeGreaterThan(1000);
+    expect(readFileSync(file, "utf8")).toBe(svg);
+  });
+
   it("gate-cases.json is the decode gate's own truth table", () => {
     const vins = { valid: "1HGCM82633A004352", bad_check_digit: "1HGCM82643A004352", ambiguous_character: "1HGCM82633AO04352", short: "1HGCM82633A00435", non_na: "JN8AZ3BEXV9730011" };
     const cases: Array<Record<string, unknown>> = [];
