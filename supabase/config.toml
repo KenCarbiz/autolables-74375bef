@@ -29,6 +29,15 @@ verify_jwt = false
 [functions.autofilm-feed]
 verify_jwt = false
 
+# instant-vin is called by AutoFilm with the same shared secret header
+# (x-lookup-secret) and no Supabase JWT, so the gateway default would 401 every
+# sister-app call before the handler ran. The function is not public: it
+# verifies the secret in constant time, or a signed-in member of the tenant
+# with an active plan, before any inventory read, pull authorization or
+# provider call.
+[functions.instant-vin]
+verify_jwt = false
+
 # public-document-asset mints a short-lived signed URL for one asset of one
 # currently PUBLISHED vehicle document. Shoppers on /v/:slug are anonymous,
 # so JWT verification is off; the function guards itself (slug is the only

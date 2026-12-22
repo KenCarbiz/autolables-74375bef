@@ -543,6 +543,9 @@ describe("edge function gateway configuration", () => {
       "record-engagement": false,
       "vehicle-lookup": false,
       "autofilm-feed": false,
+      // AutoFilm presents x-lookup-secret and no Supabase JWT; the handler
+      // authenticates the secret or a tenant member before anything is spent.
+      "instant-vin": false,
       "public-document-asset": false,
       "oem-brochure": true,
       "oem-owners-manual": true,
