@@ -1,0 +1,179 @@
+{
+ "vin": "7SAYGDEE0TF900007",
+ "condition": "new",
+ "title": "Factory Window Sticker",
+ "identity": {
+  "year": "2026",
+  "make": "Tesla",
+  "model": "Model Y",
+  "trim": "LONG RANGE ALL-WHEEL DRIVE"
+ },
+ "pricing": {
+  "baseMsrp": 48990,
+  "destinationCharge": 1390,
+  "optionsTotal": 1000,
+  "totalMsrp": 51630
+ },
+ "packages": [],
+ "options": [
+  {
+   "name": "Pearl White Multi-Coat",
+   "code": null,
+   "msrp": 1000
+  },
+  {
+   "name": "Black Premium Interior",
+   "code": null,
+   "msrp": null,
+   "included": true
+  },
+  {
+   "name": "19-Inch Crossflow Wheels",
+   "code": null,
+   "msrp": null,
+   "included": true
+  }
+ ],
+ "standardEquipment": {
+  "safety_features": [
+   "Active Safety Features",
+   "Automatic Emergency Braking",
+   "Blind Spot Collision Warning",
+   "Lane Departure Avoidance",
+   "Forward Collision Warning",
+   "Side Collision Avoidance",
+   "Eight Cameras",
+   "Front & Rear Parking Sensors",
+   "Child Safety Locks & Manual Rear Door Locks",
+   "Sentry Mode",
+   "Electronic Stability Control",
+   "Traction Control"
+  ],
+  "mechanical": [
+   "Dual Motor All-Wheel Drive",
+   "Long Range Battery",
+   "Regenerative Braking System",
+   "Sport Mode"
+  ],
+  "exterior": [
+   "LED Headlights",
+   "LED Taillights & Side Markers",
+   "Power Folding, Heated Side Mirrors",
+   "Flush Door Handles",
+   "Front Trunk",
+   "Acoustic Glass",
+   "Rain-Sensing Windshield Wipers",
+   "UV & Infrared Protection Glass"
+  ],
+  "interior": [
+   "15.4-Inch Center Touchscreen",
+   "8-Inch Rear Touchscreen",
+   "Premium Seating Surfaces",
+   "Heated Front Seats",
+   "12-Way Power Adjustable Front Seats",
+   "60/40 Split Folding Rear Seats",
+   "Dual-Zone Climate Control",
+   "Heated Steering Wheel",
+   "Power Liftgate",
+   "Auto-Dimming Mirrors",
+   "Ambient Interior Lighting",
+   "Premium Audio System",
+   "Wi-Fi Connectivity",
+   "USB-C Ports (Front & Rear)",
+   "Wireless Phone Charging",
+   "Over-the-Air Software Updates",
+   "Mobile Connector",
+   "Access to Tesla Supercharger Network"
+  ]
+ },
+ "keyFeatures": {},
+ "colors": {
+  "exterior": {
+   "name": "Pearl White Multi-Coat",
+   "code": null
+  },
+  "interior": {
+   "name": "Black Premium",
+   "code": null
+  }
+ },
+ "assembly": {
+  "plant": "Fremont",
+  "city": "Fremont, California",
+  "country": "USA"
+ },
+ "mechanical": {
+  "engine": "DUAL ELECTRIC MOTORS",
+  "transmission": "SINGLE-SPEED",
+  "drivetrain": "ALL-WHEEL DRIVE"
+ },
+ "stockNumber": "T260184",
+ "transportMethod": "TRUCK",
+ "factoryCodes": {
+  "location": null,
+  "emissions": "ZEV",
+  "sequence": null,
+  "order": null,
+  "dealer": null
+ },
+ "epa": {
+  "city": 125,
+  "highway": 109,
+  "combined": 117,
+  "annualFuelCost": 550,
+  "ghgScore": 10,
+  "rangeMiles": 320,
+  "fuelType": "Electric",
+  "smogScore": 10,
+  "gallonsPer100Miles": null,
+  "fiveYearCostDifference": 5250,
+  "classNote": null
+ },
+ "safety": null,
+ "dealerRole": "original_delivery",
+ "dealer": {
+  "name": "Tesla Motors, Inc.",
+  "address": "1234 Tesla Road",
+  "city": "Fremont",
+  "state": "CA",
+  "zip": "94538",
+  "phone": null
+ },
+ "passportUrl": "",
+ "barcodePayload": "7SAYGDEE0TF900007",
+ "generic": false,
+ "disclaimers": [
+  "AutoLabels manufacturer-style reproduction generated from verified vehicle data. Not an original Tesla-issued Monroney label.",
+  "Digitally prepared by AutoLabels.io"
+ ],
+ "nhtsaNotRated": true,
+ "warranty": {
+  "basic": "4-Year/50,000-Mile Basic Vehicle Limited Warranty",
+  "powertrain": "8-Year/120,000-Mile Battery & Drive Unit Limited Warranty",
+  "corrosion": "12-Year/Unlimited-Mile Corrosion Limited Warranty",
+  "roadside": "4-Year/50,000-Mile Roadside Assistance",
+  "emissions": "5-Year/60,000-Mile Safety Restraint System Limited Warranty"
+ },
+ "partsContent": [
+  {
+   "label": "U.S./Canadian parts content (carline)",
+   "value": "50%"
+  },
+  {
+   "label": "Major foreign parts content",
+   "value": "Mexico 20%"
+  },
+  {
+   "label": "Final assembly point",
+   "value": "Fremont, California, USA"
+  },
+  {
+   "label": "Country of origin - motor assembly",
+   "value": "United States"
+  },
+  {
+   "label": "Country of origin - battery cells",
+   "value": "United States"
+  }
+ ]
+}

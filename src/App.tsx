@@ -75,6 +75,7 @@ const AdminV2 = lazy(() => import("./pages/AdminV2"));
 // DEV branch so a production bundle carries neither the route nor the chunk.
 const AdminDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/admin/AdminDesignFixture")) : null;
 const LifecycleDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/lifecycle/LifecycleDesignFixture")) : null;
+const InstantStickerFixture = import.meta.env.DEV ? lazy(() => import("./pages/instantSticker/InstantStickerFixture")) : null;
 const AutospyDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospy/AutospyDesignFixture")) : null;
 const ConsoleDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/platformConsole/ConsoleDesignFixture")) : null;
 const AdminSmokeTest = lazy(() => import("./pages/AdminSmokeTest"));
@@ -185,6 +186,8 @@ const CpoSheet = lazy(() => import("./pages/CpoSheet"));
 const DescriptionStudio = lazy(() => import("./pages/DescriptionStudio"));
 const DescriptionOperations = lazy(() => import("./pages/DescriptionOperations"));
 const VinCommandCenter = lazy(() => import("./pages/VinCommandCenter"));
+const InstantSticker = lazy(() => import("./pages/InstantSticker"));
+const InstantStickerAdmin = lazy(() => import("./pages/InstantStickerAdmin"));
 const OperationsCommandCenter = lazy(() => import("./pages/OperationsCommandCenter"));
 const GetReadyCommand = lazy(() => import("./pages/GetReadyCommand"));
 const ManagerIntake = lazy(() => import("./pages/ManagerIntake"));
@@ -360,6 +363,7 @@ const App = () => (
                       <Route path="/dev/factory-sticker-preview" element={<FactoryStickerWorkspace fixture />} />
                       <Route path="/dev/theme-lab" element={<ThemeLab />} />
                       {LifecycleDesignFixture && <Route path="/lifecycle/design-fixture/:screen" element={<LifecycleDesignFixture />} />}
+                      {InstantStickerFixture && <Route path="/instant-sticker-fixture/:screen?" element={<InstantStickerFixture />} />}
                       <Route path="/q/:token" element={<QrRedirect />} />
 
                       <Route element={<GatedLayout />}>
@@ -449,6 +453,8 @@ const App = () => (
                         {/* Per-vehicle command surfaces. Each renders a
                             pick-a-vehicle empty state when reached bare. */}
                         <Route path="/command-center" element={<OperationsCommandCenter />} />
+                        <Route path="/instant-sticker" element={<InstantSticker />} />
+                        <Route path="/admin/instant-sticker" element={<InstantStickerAdmin />} />
                         <Route path="/vin-command" element={<VinCommandCenter />} />
                         <Route path="/vin-command/:vehicleId" element={<VinCommandCenter />} />
                         {/* Fleet-level intake queue; per-vehicle authorization

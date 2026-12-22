@@ -1,0 +1,208 @@
+{
+ "vin": "5N1DL1HT0TC900001",
+ "condition": "used",
+ "title": "Factory Window Sticker",
+ "identity": {
+  "year": "2026",
+  "make": "INFINITI",
+  "model": "QX60",
+  "trim": "SPORT"
+ },
+ "pricing": {
+  "baseMsrp": 89450,
+  "destinationCharge": 1995,
+  "optionsTotal": 4250,
+  "totalMsrp": 95695
+ },
+ "packages": [
+  {
+   "name": "EQUIPMENT GROUP SENSORY",
+   "code": null,
+   "msrp": 3400,
+   "contents": [
+    "Bose 24-Speaker Premium Audio System",
+    "Head-Up Display",
+    "Quilted Semi-Aniline Leather Seating Surfaces",
+    "Power Running Boards w/ LED Accent Lighting",
+    "Advanced Air Filtration System",
+    "Wireless Charging Pad",
+    "Cargo Area Protector"
+   ]
+  }
+ ],
+ "options": [
+  {
+   "name": "22\" Dark Painted Alloy Wheels",
+   "code": "P02",
+   "msrp": 1200
+  },
+  {
+   "name": "Illuminated Kick Plates",
+   "code": "B92",
+   "msrp": 350
+  },
+  {
+   "name": "Premium Paint - Majestic White Pearl",
+   "code": "L11",
+   "msrp": 450
+  },
+  {
+   "name": "3rd Row Entertainment System",
+   "code": "Z66",
+   "msrp": 1800
+  },
+  {
+   "name": "Cargo Package",
+   "code": "J01",
+   "msrp": 250,
+   "contents": [
+    "Cargo Net",
+    "Cargo Blocks",
+    "First Aid Kit"
+   ]
+  },
+  {
+   "name": "Roof Cross Bars",
+   "code": "R01",
+   "msrp": 200
+  }
+ ],
+ "standardEquipment": {
+  "exterior": [
+   "LED Headlights w/ Signature Digital Piano Key Lighting",
+   "LED Daytime Running Lights",
+   "LED Front and Rear Fog Lights",
+   "Power Heated Outside Mirrors w/ LED Turn Signals",
+   "Power Folding Outside Mirrors w/ Memory and Reverse Tilt-Down",
+   "Privacy Glass",
+   "Acoustic Laminated Front Side Glass",
+   "Hands-Free Power Liftgate w/ Motion Activated Open",
+   "Roof Rails",
+   "22-Inch Aluminum-Alloy Wheels w/ All-Season Tires",
+   "Rain-Sensing Front Wipers",
+   "Rear Window Wiper w/ Washer",
+   "Front and Rear Parking Sensors",
+   "Tow Hitch Receiver w/ 7-Pin Connector"
+  ],
+  "interior": [
+   "Semi-Aniline Leather-Appointed Seating Surfaces",
+   "Zero Gravity Front Seats w/ Heating, Ventilation and Driver Seat Memory",
+   "Heated 2nd Row Captain's Chairs",
+   "Heated 3rd Row Seats",
+   "Power Tilt & Telescopic Steering Column w/ Memory",
+   "Tri-Zone Automatic Temperature Control",
+   "Heated Leather-Wrapped Steering Wheel",
+   "Genuine Open-Pore Wood Trim",
+   "Ambient Interior Lighting",
+   "Power Sunshade - 2nd Row",
+   "Power Windows w/ Auto Up/Down",
+   "Panoramic Moonroof",
+   "Digital Rearview Mirror",
+   "Tri-Zone Automatic Climate Control"
+  ],
+  "functional": [
+   "5.6L V8 DOHC 32-Valve Engine w/ Variable Valve Event & Lift",
+   "9-Speed Automatic Transmission",
+   "Intelligent 4WD w/ 2-Speed Transfer Case & Tow Mode",
+   "Adaptive Air Suspension",
+   "ProPILOT Assist (Adaptive Cruise Control & Lane Centering)",
+   "Intelligent Around View Monitor w/ Moving Object Detection",
+   "Intelligent Cruise Control",
+   "Drive Mode Selector",
+   "Hill Start Assist",
+   "Hydraulic Body Motion Control",
+   "Power Brakes w/ Brake Assist",
+   "Trailer Sway Control",
+   "Integrated Trailer Brake Controller",
+   "Remote Engine Start w/ Intelligent Climate Control"
+  ],
+  "safety_security": [
+   "Predictive Forward Collision Warning w/ Automatic Emergency Braking",
+   "Blind Spot Intervention",
+   "Rear Cross Traffic Alert",
+   "Lane Departure Warning and Prevention",
+   "High Beam Assist",
+   "Intelligent Lane Intervention",
+   "Traffic Sign Recognition",
+   "Driver Attention Alert",
+   "10 Airbags (Incl. Driver Knee Airbag)",
+   "LATCH System (2nd Row Outboard)",
+   "Tire Pressure Monitoring System w/ Individual Tire Display",
+   "Vehicle Security System w/ Immobilizer",
+   "SOS Emergency Call"
+  ]
+ },
+ "keyFeatures": {},
+ "colors": {
+  "exterior": {
+   "name": "Majestic White",
+   "code": "QAB"
+  },
+  "interior": {
+   "name": "Graphite",
+   "code": "G"
+  }
+ },
+ "assembly": {
+  "plant": "Canton",
+  "city": "Canton",
+  "country": "MS USA"
+ },
+ "mechanical": {
+  "engine": "2.0L VC-TURBO I4",
+  "transmission": "9-SPEED A/T",
+  "drivetrain": "AWD"
+ },
+ "stockNumber": "25QX80SENS12345",
+ "transportMethod": "Truck",
+ "factoryCodes": {
+  "location": "USA",
+  "emissions": "50 STATE",
+  "sequence": "012345",
+  "order": "000123",
+  "dealer": "12345"
+ },
+ "epa": {
+  "city": 15,
+  "highway": 20,
+  "combined": 17,
+  "annualFuelCost": 3250,
+  "ghgScore": 3,
+  "rangeMiles": null,
+  "fuelType": "Gasoline",
+  "smogScore": 5,
+  "gallonsPer100Miles": 5.9,
+  "fiveYearCostDifference": -5000,
+  "classNote": "Standard SUVs range from 14 to 105 MPG. The best vehicle rates 140 MPGe."
+ },
+ "safety": {
+  "overall": null,
+  "frontalDriver": null,
+  "frontalPassenger": null,
+  "sideFront": null,
+  "sideRear": null,
+  "rollover": 5
+ },
+ "dealerRole": "original_delivery",
+ "dealer": {
+  "name": "Harte INFINITI",
+  "address": "1 Weston Park Ave",
+  "city": "Hartford",
+  "state": "CT",
+  "zip": "06103",
+  "phone": "860-555-0140"
+ },
+ "passportUrl": "",
+ "barcodePayload": "5N1DL1HT0TC900001",
+ "generic": false,
+ "disclaimers": [
+  "AutoLabels-generated Factory Build & Original MSRP Record created from VIN-specific vehicle data. This is not the original manufacturer Monroney label and is not a replacement for any federally required label on a new motor vehicle."
+ ],
+ "warranty": {
+  "basic": "4-Year/60,000-Mile Basic Limited Warranty",
+  "powertrain": "6-Year/70,000-Mile Powertrain Limited Warranty",
+  "corrosion": "7-Year/Unlimited-Mile Corrosion Limited Warranty",
+  "roadside": null,
+  "emissions": null
+ }
+}

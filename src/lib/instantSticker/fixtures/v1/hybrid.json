@@ -1,0 +1,151 @@
+{
+ "vin": "KM8JCCD10TU900003",
+ "condition": "new",
+ "title": "Factory Window Sticker",
+ "identity": {
+  "year": "2026",
+  "make": "Hyundai",
+  "model": "Tucson Hybrid",
+  "trim": "LIMITED AWD"
+ },
+ "pricing": {
+  "baseMsrp": 42590,
+  "destinationCharge": 1395,
+  "optionsTotal": null,
+  "totalMsrp": 44195,
+  "portOptionsTotal": 210
+ },
+ "packages": [],
+ "options": [],
+ "standardEquipment": {
+  "mechanical": [
+   "1.6L Turbocharged GDI I4 Hybrid - 231 HP Combined",
+   "Permanent-Magnet Synchronous Drive Motor",
+   "1.49 kWh Lithium-Ion Polymer Battery",
+   "6-Speed Automatic Transmission",
+   "HTRAC All Wheel Drive",
+   "Regenerative Braking w/ Drive Mode Select"
+  ],
+  "safety_features": [
+   "Hyundai SmartSense",
+   "Forward Collision-Avoidance Assist w/ Junction Turning",
+   "Highway Driving Assist 2",
+   "Blind-Spot View Monitor",
+   "Surround View Monitor",
+   "Remote Smart Parking Assist",
+   "Safe Exit Warning"
+  ],
+  "interior": [
+   "Leather Seating Surfaces",
+   "Heated & Ventilated Front Seats",
+   "Panoramic Curved Display w/ 12.3-Inch Navigation",
+   "Bose Premium Audio",
+   "Heated Steering Wheel",
+   "Digital Key 2",
+   "Wireless Apple CarPlay & Android Auto"
+  ],
+  "exterior": [
+   "19-Inch Alloy Wheels",
+   "LED Projection Headlamps",
+   "Panoramic Sunroof",
+   "Hands-Free Smart Liftgate",
+   "Power-Folding Heated Mirrors"
+  ]
+ },
+ "keyFeatures": {},
+ "colors": {
+  "exterior": {
+   "name": "Amazon Gray",
+   "code": "A5G"
+  },
+  "interior": {
+   "name": "Black",
+   "code": "BLK"
+  }
+ },
+ "assembly": {
+  "plant": "Ulsan",
+  "city": "Ulsan",
+  "country": "South Korea"
+ },
+ "mechanical": {
+  "engine": "1.6L T-GDI HYBRID",
+  "transmission": "6-SPEED A/T",
+  "drivetrain": "HTRAC AWD"
+ },
+ "stockNumber": "H2660488",
+ "transportMethod": "OCEAN",
+ "factoryCodes": {
+  "location": null,
+  "emissions": "50 STATE",
+  "sequence": null,
+  "order": null,
+  "dealer": "FL044"
+ },
+ "epa": {
+  "city": 38,
+  "highway": 38,
+  "combined": 38,
+  "annualFuelCost": 1300,
+  "ghgScore": 8,
+  "rangeMiles": null,
+  "fuelType": "Hybrid Gasoline-Electric",
+  "smogScore": 7,
+  "gallonsPer100Miles": 2.6,
+  "fiveYearCostDifference": 2250,
+  "classNote": null
+ },
+ "safety": null,
+ "dealerRole": "original_delivery",
+ "dealer": {
+  "name": "Hyundai of North Miami",
+  "address": "16600 NW 2nd Ave",
+  "city": "Miami",
+  "state": "FL",
+  "zip": "33169",
+  "phone": null
+ },
+ "passportUrl": "",
+ "barcodePayload": "KM8JCCD10TU900003",
+ "generic": false,
+ "disclaimers": [
+  "Vehicle information compiled from verified manufacturer, regulatory and dealer data. This document may not be the original manufacturer-issued label.",
+  "Digitally prepared by AutoLabels.io"
+ ],
+ "portOptions": [
+  {
+   "name": "Carpeted Floor Mats",
+   "code": "FM",
+   "msrp": 210
+  }
+ ],
+ "warranty": {
+  "basic": "5-Year/60,000-Mile New Vehicle Limited Warranty",
+  "powertrain": "10-Year/100,000-Mile Powertrain Limited Warranty",
+  "corrosion": "7-Year/Unlimited-Mile Anti-Perforation Warranty",
+  "roadside": "5-Year/Unlimited-Mile Roadside Assistance",
+  "emissions": "3-Year/36,000-Mile Complimentary Maintenance"
+ },
+ "partsContent": [
+  {
+   "label": "U.S./Canadian parts content (carline)",
+   "value": "1%"
+  },
+  {
+   "label": "Major foreign parts content",
+   "value": "Korea 85%"
+  },
+  {
+   "label": "Final assembly point",
+   "value": "Ulsan, South Korea"
+  },
+  {
+   "label": "Country of origin - engine",
+   "value": "Korea"
+  },
+  {
+   "label": "Country of origin - transmission",
+   "value": "Korea"
+  }
+ ]
+}
