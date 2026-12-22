@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as pdfLib from "pdf-lib";
-import { runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
+import { pullAuthorized, runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
 import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
 import { vinVerdict, type InventoryVerdict } from "../../functions/instant-vin/contract.ts";
 import { runRenderPipeline } from "../../../src/lib/factorySticker/render/contract";
@@ -154,5 +154,41 @@ describe("instant-vin normalizer copy", () => {
       const imports = [...fn("instant-vin", file).matchAll(/from "(\.\.?\/[^"]+)"/g)].map((m) => m[1]);
       for (const i of imports) expect(i.startsWith("./") || i.startsWith("../_shared/"), `${file}: ${i}`).toBe(true);
     }
+  });
+});
+
+describe("the owner's authorization for one pull", () => {
+  const sql = readFileSync(resolve("supabase/proposed/instant_vin_pull_authorization.sql"), "utf8");
+  const index = readFileSync(resolve("supabase/functions/instant-vin/index.ts"), "utf8");
+
+  it("only an explicit yes authorizes", () => {
+    expect(pullAuthorized({ data: [{ authorized: true, reason: null }], error: null })).toEqual({ ok: true });
+    expect(pullAuthorized({ data: { authorized: true }, error: null })).toEqual({ ok: true });
+    expect(pullAuthorized({ data: [{ authorized: false, reason: "monthly_cap" }], error: null })).toEqual({ ok: false, reason: "pull_monthly_cap" });
+    expect(pullAuthorized({ data: [{ authorized: false }], error: null })).toEqual({ ok: false, reason: "pull_not_authorized" });
+    expect(pullAuthorized({ data: [{ authorized: "true" }], error: null }).ok).toBe(false);
+    for (const data of [null, undefined, [], "yes", 1]) expect(pullAuthorized({ data, error: null })).toEqual({ ok: false, reason: "pull_gate_unavailable" });
+    expect(pullAuthorized({ data: [{ authorized: true }], error: { code: "PGRST202" } })).toEqual({ ok: false, reason: "pull_gate_unavailable" });
+  });
+
+  it("the function asks for authorization before the budget gate and before the provider", () => {
+    const auth = index.indexOf('admin.rpc("instant_vin_authorize_pull"');
+    expect(auth).toBeGreaterThan(-1);
+    expect(auth).toBeLessThan(index.indexOf("admitProviderCall(admin"));
+    expect(index.indexOf("admitProviderCall(admin")).toBeLessThan(index.indexOf("fetch(`${url}?api_key="));
+    expect(index.indexOf("if (FIXTURES_ON)")).toBeLessThan(auth);
+  });
+
+  it("the proposal ships off, capped at zero, and touches nothing that exists", () => {
+    expect(sql).toMatch(/enabled boolean NOT NULL DEFAULT false/);
+    expect(sql).toMatch(/monthly_pull_cap integer NOT NULL DEFAULT 0/);
+    expect(sql).toMatch(/per_tenant_monthly_cap integer NOT NULL DEFAULT 0/);
+    expect(sql).toMatch(/pg_advisory_xact_lock/);
+    const code = sql.replace(/^--.*$/gm, "");
+    expect(code).not.toMatch(/provider_call_|marketcheck_|ALTER TABLE public\.(?!instant_vin_)|DROP |UPDATE public|DELETE FROM/);
+    expect([...code.matchAll(/CREATE OR REPLACE FUNCTION public\.(\w+)/g)].map((m) => m[1])).toEqual(["instant_vin_authorize_pull"]);
+    expect(code).toMatch(/REVOKE ALL ON FUNCTION public\.instant_vin_authorize_pull\(uuid, text, text\) FROM PUBLIC, anon, authenticated/);
+    expect((code.match(/ENABLE ROW LEVEL SECURITY/g) || []).length).toBe(2);
+    expect(code).toMatch(/GRANT SELECT, INSERT ON public\.instant_vin_pulls TO service_role/);
   });
 });

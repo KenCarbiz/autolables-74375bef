@@ -20,7 +20,7 @@ export interface InstantVinDeps {
   switches(tenantId: string): Promise<InstantVinSwitches>;
   /** The server's own answer about this tenant's inventory. A failed read is lookup_failure, never a miss. */
   inventory(tenantId: string, vin: string): Promise<InventoryVerdict>;
-  decode(tenantId: string, vin: string): Promise<DecodeOutcome>;
+  decode(tenantId: string, vin: string, via: "member" | "sister_app"): Promise<DecodeOutcome>;
   epa(facts: { ymm: string; trim: string | null; payload: unknown }): Promise<EpaInput>;
   nhtsa(car: { year: string; make: string; model: string; drive: string | null }): Promise<NhtsaInput>;
   render(data: FactoryStickerRenderData, theme: FactoryStickerTheme): Promise<FactoryStickerRenderResult>;
@@ -83,7 +83,7 @@ export async function runInstantVin(req: InstantVinRequest, deps: InstantVinDeps
     if (!admitted.admit) return refusal(200, admitted.state, admitted.reason);
     const tInventory = Date.now();
 
-    const decoded = await deps.decode(who.tenantId, vin);
+    const decoded = await deps.decode(who.tenantId, vin, who.via);
     if (!decoded.ok) {
       deps.log("instant_vin_decode_refused", { reason: decoded.reason, via: who.via });
       const state: InstantVinState = decoded.reason === "provider_unsupported" ? "unsupported"
@@ -138,4 +138,16 @@ export async function runInstantVin(req: InstantVinRequest, deps: InstantVinDeps
   })();
   deps.inflight.set(key, work);
   try { return await work; } finally { deps.inflight.delete(key); }
+}
+
+// The owner's authorization for one pull (instant_vin_authorize_pull). Anything
+// but an explicit yes refuses: a missing function, an error and an unreadable
+// row all mean no decode is requested.
+export function pullAuthorized(answer: { data: unknown; error: unknown }): { ok: true } | { ok: false; reason: string } {
+  if (answer.error) return { ok: false, reason: "pull_gate_unavailable" };
+  const row = Array.isArray(answer.data) ? answer.data[0] : answer.data;
+  if (!row || typeof row !== "object") return { ok: false, reason: "pull_gate_unavailable" };
+  const r = row as { authorized?: unknown; reason?: unknown };
+  if (r.authorized === true) return { ok: true };
+  return { ok: false, reason: typeof r.reason === "string" && r.reason ? `pull_${r.reason}` : "pull_not_authorized" };
 }

@@ -18,7 +18,7 @@ import { lookupEpa } from "../_shared/epaLookup.ts";
 import { lookupNhtsaSafety } from "../_shared/nhtsaSafety.ts";
 import { decodedFactsFrom } from "../_shared/neovinRecovery.ts";
 import { renderFactorySticker } from "../_shared/factorySticker/render.ts";
-import { runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "./service.ts";
+import { pullAuthorized, runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "./service.ts";
 import { INSTANT_VIN_FIXTURES } from "./fixtures.ts";
 import type { InventoryVerdict } from "./contract.ts";
 
@@ -81,13 +81,15 @@ Deno.serve(async (req) => {
       return (feed.data || []).length ? "match" : "confirmed_miss";
     },
 
-    async decode(tid, vin): Promise<DecodeOutcome> {
+    async decode(tid, vin, via): Promise<DecodeOutcome> {
       if (FIXTURES_ON) {
         const payload = INSTANT_VIN_FIXTURES[vin];
         return payload ? { ok: true, payload, fixture: true } : { ok: false, reason: "provider_unsupported", detail: "no_fixture" };
       }
       if (!MC_KEY) return { ok: false, reason: "not_configured" };
       const url = `${MC_BASE}/decode/car/neovin/${encodeURIComponent(vin)}/specs`;
+      const pull = pullAuthorized(await admin.rpc("instant_vin_authorize_pull", { p_tenant_id: tid, p_vin: vin, p_via: via }));
+      if (!pull.ok) return { ok: false, reason: "budget_refused", detail: pull.reason };
       const gate = await admitProviderCall(admin, { url, caller: "instant-vin", tenantId: tid, vin, purpose: "instant_vin_miss", priority: 2 });
       if (!gate.admitted) return { ok: false, reason: "budget_refused", detail: gate.reason ?? null };
       try {
