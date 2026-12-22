@@ -9265,6 +9265,74 @@ export type Database = {
         }
         Relationships: []
       }
+      instant_vin_authorization: {
+        Row: {
+          enabled: boolean
+          id: number
+          monthly_pull_cap: number
+          note: string | null
+          per_tenant_monthly_cap: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: number
+          monthly_pull_cap?: number
+          note?: string | null
+          per_tenant_monthly_cap?: number
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          id?: number
+          monthly_pull_cap?: number
+          note?: string | null
+          per_tenant_monthly_cap?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      instant_vin_pulls: {
+        Row: {
+          at: string
+          id: number
+          requested_via: string
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          id?: never
+          requested_via: string
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          at?: string
+          id?: never
+          requested_via?: string
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instant_vin_pulls_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vin_pulls_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integration_connection_keys: {
         Row: {
           connection_id: string
@@ -24962,6 +25030,15 @@ export type Database = {
       installs_block_finalize: {
         Args: { _tenant_id: string; _vin: string }
         Returns: boolean
+      }
+      instant_vin_authorize_pull: {
+        Args: { p_tenant_id: string; p_via: string; p_vin: string }
+        Returns: {
+          authorized: boolean
+          month_pulls: number
+          monthly_pull_cap: number
+          reason: string
+        }[]
       }
       integration_apply_event: {
         Args: { p_inbox_id: string; p_plan: Json }
