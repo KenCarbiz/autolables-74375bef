@@ -130,12 +130,49 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
       dialog.showModal();
     };
 
+    const demo = q<HTMLDialogElement>("#alm-demo");
+    let demoTrigger: HTMLElement | null = null;
+    const onDemoClose = () => {
+      document.documentElement.classList.remove("alm-demo-open");
+      demoTrigger?.focus({ preventScroll: true });
+      demoTrigger = null;
+    };
+    demo?.addEventListener("close", onDemoClose);
+    const openDemo = (trigger: HTMLElement) => {
+      closeMenus();
+      if (!demo) {
+        q<HTMLInputElement>("#inquiry input[name=name]")?.focus();
+        return;
+      }
+      if (demo.open) return;
+      demoTrigger = trigger;
+      document.documentElement.classList.add("alm-demo-open");
+      demo.showModal();
+      const body = demo.querySelector<HTMLElement>(".demo-body");
+      if (body) body.scrollTop = 0;
+    };
+
     const onClick = (e: MouseEvent) => {
       const target = e.target as Element;
+      const plainClick = !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+      const demoLink = target.closest<HTMLAnchorElement>("a[data-demo]");
+      if (demoLink && plainClick) {
+        e.preventDefault();
+        openDemo(demoLink);
+        return;
+      }
+      if (target.closest("[data-demo-close]") || (demo?.open && target === demo)) {
+        demo?.close();
+        return;
+      }
       const a = target.closest<HTMLAnchorElement>("a[data-link]");
-      if (a && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      if (a && plainClick) {
         e.preventDefault();
         q<HTMLDialogElement>("#original-addendum-dialog")?.close();
+        if (demo?.open) {
+          demoTrigger = null;
+          demo.close();
+        }
         closeMenus();
         navigate(a.getAttribute("href") ?? "/");
         return;
@@ -232,11 +269,12 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
       if (wasOpen) q<HTMLButtonElement>(".menu-toggle")?.focus();
     };
 
-    const form = q<HTMLFormElement>("#inquiry");
+    const forms = qa<HTMLFormElement>("form[data-inquiry]");
     const onSubmit = async (e: SubmitEvent) => {
       e.preventDefault();
+      const form = e.currentTarget as HTMLFormElement | null;
       if (!form || submitting) return;
-      const status = q("#form-status");
+      const status = form.querySelector<HTMLElement>(".form-status");
       const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
       if (!form.reportValidity()) return;
       if (field(form, "website")) {
@@ -279,7 +317,7 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
       form.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select").forEach((el) => (el.disabled = true));
       if (status) status.textContent = "Thank you. Your request was received and we will be in touch shortly.";
     };
-    form?.addEventListener("submit", onSubmit);
+    forms.forEach((f) => f.addEventListener("submit", onSubmit));
 
     root.addEventListener("click", onClick);
     document.addEventListener("keydown", onKey);
@@ -291,7 +329,9 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
     return () => {
       root.removeEventListener("click", onClick);
       document.removeEventListener("keydown", onKey);
-      form?.removeEventListener("submit", onSubmit);
+      forms.forEach((f) => f.removeEventListener("submit", onSubmit));
+      demo?.removeEventListener("close", onDemoClose);
+      document.documentElement.classList.remove("alm-demo-open");
       hoverStages.forEach((el) => {
         el.removeEventListener("mouseenter", enter);
         el.removeEventListener("mouseleave", leave);
