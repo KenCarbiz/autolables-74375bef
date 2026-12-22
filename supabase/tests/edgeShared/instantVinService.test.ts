@@ -1,0 +1,138 @@
+// Executes the real request flow and the real renderer on synthetic fixtures.
+import { describe, expect, it } from "vitest";
+import * as pdfLib from "pdf-lib";
+import { runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../../functions/_shared/instantVinService.ts";
+import { INSTANT_VIN_FIXTURES } from "../../functions/_shared/instantVinFixtures.ts";
+import { vinVerdict, type InventoryVerdict } from "../../functions/_shared/instantVin.ts";
+import { runRenderPipeline } from "../../../src/lib/factorySticker/render/contract";
+import type { PdfLibModule } from "../../../src/lib/factorySticker/render/toPdf";
+
+const QX60 = "5N1DL1FS7TC000017";
+const NO_BUILD = "JN1BJ1CW0LW000029";
+
+interface Calls { inventory: number; decode: number; epa: number; nhtsa: number; render: number }
+const deps = (over: Partial<InstantVinDeps> = {}, calls: Calls = { inventory: 0, decode: 0, epa: 0, nhtsa: 0, render: 0 }) => {
+  const d: InstantVinDeps = {
+    now: () => "2026-12-22T00:00:00.000Z",
+    authorize: async () => ({ tenantId: "t1", via: "member" }),
+    switches: async () => ({ master: true, rooftop: true, automaticMiss: true }),
+    inventory: async () => { calls.inventory++; return "confirmed_miss"; },
+    decode: async (_t, vin): Promise<DecodeOutcome> => {
+      calls.decode++;
+      const payload = INSTANT_VIN_FIXTURES[vin];
+      return payload ? { ok: true, payload, fixture: true } : { ok: false, reason: "provider_unsupported" };
+    },
+    epa: async () => { calls.epa++; return { error: "no_option_match" }; },
+    nhtsa: async () => { calls.nhtsa++; return null; },
+    render: async (data, theme) => { calls.render++; return runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule); },
+    inflight: new Map<string, Promise<InstantVinResponse>>(),
+    log: () => {},
+    ...over,
+  };
+  return { d, calls };
+};
+
+describe("fixture VINs", () => {
+  it("are valid VINs", () => {
+    for (const vin of Object.keys(INSTANT_VIN_FIXTURES)) expect(vinVerdict(vin).ok).toBe(true);
+  });
+});
+
+describe("runInstantVin refuses before any spend", () => {
+  const cases: Array<[string, Partial<InstantVinDeps>, { vin: string; entryKind?: string }, string]> = [
+    ["an invalid VIN", {}, { vin: "5N1DL1FS5TC000017" }, "candidate"],
+    ["a stock entry", {}, { vin: QX60, entryKind: "stock" }, "confirmed_miss"],
+    ["an unauthorized caller", { authorize: async () => null }, { vin: QX60 }, "unauthorized"],
+    ["the master switch off", { switches: async () => ({ master: false, rooftop: true, automaticMiss: true }) }, { vin: QX60 }, "disabled"],
+    ["the rooftop switch off", { switches: async () => ({ master: true, rooftop: false, automaticMiss: true }) }, { vin: QX60 }, "disabled"],
+    ["automatic miss off", { switches: async () => ({ master: true, rooftop: true, automaticMiss: false }) }, { vin: QX60 }, "disabled"],
+  ];
+  for (const [name, over, req, state] of cases) {
+    it(`${name}: ${state}, no inventory read and no decode`, async () => {
+      const { d, calls } = deps(over);
+      const out = await runInstantVin(req, d);
+      expect(out.body.state).toBe(state);
+      expect(calls).toMatchObject({ inventory: 0, decode: 0, render: 0 });
+    });
+  }
+  const inv: Array<[InventoryVerdict, string]> = [["match", "match"], ["ambiguous_match", "ambiguous_match"], ["lookup_failure", "lookup_failure"], ["not_checked", "lookup_failure"]];
+  for (const [verdict, state] of inv) {
+    it(`inventory ${verdict}: ${state}, no decode`, async () => {
+      const { d, calls } = deps({ inventory: async () => verdict });
+      const out = await runInstantVin({ vin: QX60 }, d);
+      expect(out.body.state).toBe(state);
+      expect(calls.decode).toBe(0);
+    });
+  }
+});
+
+describe("runInstantVin on a confirmed miss", () => {
+  it("decodes once and draws the sticker on the existing renderer", async () => {
+    const { d, calls } = deps();
+    const out = await runInstantVin({ vin: QX60 }, d);
+    expect(calls).toMatchObject({ inventory: 1, decode: 1, epa: 1, nhtsa: 1, render: 1 });
+    expect(out.body.result?.vin).toBe(QX60);
+    expect(out.body.result?.pricing).toMatchObject({ base_msrp_cents: 5865000, options_total_cents: 159500, destination_cents: 139500, stated_total_cents: 6164000, calculated_total_cents: 6164000 });
+    expect(out.body.result?.template.status).toBe("selected");
+    expect(out.body.sticker?.preview_svg).toContain(QX60);
+    expect(out.body.sticker?.pdf_base64).toBeUndefined();
+    expect(out.body.result?.epa).toEqual({ status: "missing", reason: "no_option_match" });
+    expect(out.body.state).toBe("partial");
+  });
+
+  it("returns the PDF only when asked", async () => {
+    const { d } = deps();
+    const out = await runInstantVin({ vin: QX60, want: "pdf" }, d);
+    expect(atob(out.body.sticker!.pdf_base64!).slice(0, 5)).toBe("%PDF-");
+  });
+
+  it("buys one decode for two concurrent scans of the same VIN", async () => {
+    const { d, calls } = deps();
+    const [a, b] = await Promise.all([runInstantVin({ vin: QX60 }, d), runInstantVin({ vin: QX60 }, d)]);
+    expect(calls.decode).toBe(1);
+    expect(a.body.state).toBe(b.body.state);
+    expect(d.inflight.size).toBe(0);
+  });
+
+  it("keeps one tenant's in-flight decode away from another tenant", async () => {
+    const calls: Calls = { inventory: 0, decode: 0, epa: 0, nhtsa: 0, render: 0 };
+    const inflight = new Map<string, Promise<InstantVinResponse>>();
+    const a = deps({ inflight }, calls).d;
+    const b = deps({ inflight, authorize: async () => ({ tenantId: "t2", via: "member" }) }, calls).d;
+    await Promise.all([runInstantVin({ vin: QX60 }, a), runInstantVin({ vin: QX60 }, b)]);
+    expect(calls.decode).toBe(2);
+  });
+
+  const failures: Array<[DecodeOutcome & { ok: false }, string]> = [
+    [{ ok: false, reason: "provider_timeout" }, "unavailable"],
+    [{ ok: false, reason: "provider_rate_limited" }, "unavailable"],
+    [{ ok: false, reason: "provider_unsupported" }, "unsupported"],
+    [{ ok: false, reason: "budget_refused" }, "disabled"],
+    [{ ok: false, reason: "not_configured" }, "disabled"],
+  ];
+  for (const [outcome, state] of failures) {
+    it(`${outcome.reason}: ${state}, with no result and no sticker`, async () => {
+      const { d, calls } = deps({ decode: async () => outcome });
+      const out = await runInstantVin({ vin: QX60 }, d);
+      expect(out.body).toMatchObject({ state, reason: outcome.reason });
+      expect(out.body.result).toBeUndefined();
+      expect(calls.render).toBe(0);
+    });
+  }
+
+  it("answers a decode with no build data without a sticker or a price", async () => {
+    const { d } = deps();
+    const out = await runInstantVin({ vin: NO_BUILD }, d);
+    expect(["unsupported", "unavailable"]).toContain(out.body.state);
+    expect(out.body.sticker ?? null).toBeNull();
+    expect(out.body.result?.pricing.base_msrp_cents ?? null).toBeNull();
+  });
+
+  it("still answers when EPA or NHTSA throws", async () => {
+    const { d } = deps({ epa: async () => { throw new Error("x"); }, nhtsa: async () => { throw new Error("y"); } });
+    const out = await runInstantVin({ vin: QX60 }, d);
+    expect(out.body.result?.epa.status).toBe("source_unavailable");
+    expect(out.body.result?.nhtsa.status).toBe("source_unavailable");
+    expect(out.body.sticker).not.toBeNull();
+  });
+});
