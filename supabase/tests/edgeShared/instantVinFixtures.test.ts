@@ -89,7 +89,7 @@ describe("instant-vin/1 shared fixtures", () => {
                 entryKind, vin: vinVerdict(vin), inventory, authorized: flags[0],
                 masterEnabled: flags[1], rooftopEnabled: flags[2], automaticMissEnabled: flags[3], cancelled,
               };
-              cases.push({ vin_case: vinName, vin, verdict: vinVerdict(vin), ...input, vin_verdict: undefined, expect: decideDecode(input) });
+              cases.push({ ...input, vin_case: vinName, vin, verdict: vinVerdict(vin), expect: decideDecode(input) });
             }
           }
         }
