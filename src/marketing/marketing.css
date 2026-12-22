@@ -865,3 +865,9 @@ html.alm-demo-open{overflow:hidden;scrollbar-gutter:stable}
 .alm .alm-demo .demo-utility:focus-visible{outline:2px solid var(--demo-accent);outline-offset:2px}
 @media(max-width:767px){.alm .alm-demo{width:calc(100vw - 16px);max-height:calc(100dvh - max(24px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));border-radius:14px}.alm .alm-demo .demo-head{gap:9px;padding-left:12px}.alm .alm-demo .demo-badge{width:34px;height:34px}.alm .alm-demo .demo-booking{display:block;padding:4px 14px 14px}.alm .alm-demo .demo-host{display:none}.alm .alm-demo .demo-form{display:block;padding:0;border:0;border-radius:0}.alm .alm-demo .demo-form .form-pair{grid-template-columns:1fr;gap:0}}
 @media(max-width:370px){.alm .alm-demo .demo-head-copy h2{overflow-wrap:anywhere}}
+
+.alm .alm-demo .demo-cal-choice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 16px 0}
+.alm .alm-demo .demo-cal-choice h3{margin:0 0 3px;font-size:1.05rem}
+.alm .alm-demo .demo-cal-choice p{font-size:.9rem;color:var(--demo-muted)}
+.alm .alm-demo .demo-cal-choice .button{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:767px){.alm .alm-demo .demo-cal-choice{padding:14px 14px 10px}.alm .alm-demo .demo-cal-choice .button{justify-content:center;width:100%}}
