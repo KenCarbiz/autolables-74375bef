@@ -1,13 +1,13 @@
 # ──────────────────────────────────────────────────────────────
-# CI — enforce compliance logic + typecheck + build on every push.
+# CI — enforce compliance logic + typecheck + build on PRs and main.
 #
 # These tests exist for one reason: the red-team hard-block, SB 766
 # return flow, state engine, and E-SIGN hash chain are legally
 # load-bearing. If they drift silently, a dealer signs a deal
 # against a regressed rule and the FTC / state AG has a case.
 #
-# This workflow runs `bun run test` + typecheck + build so a push
-# that breaks any of them shows red before merge.
+# Run the complete suite once per PR revision and again on main.
+# Before opening a PR, run the same checks locally or dispatch CI manually.
 # ──────────────────────────────────────────────────────────────
 
 name: CI
@@ -16,14 +16,13 @@ on:
   push:
     branches:
       - main
-      - 'claude/**'
-      - chatgpt/marketpass-generation-admin-integrated-20261215
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
