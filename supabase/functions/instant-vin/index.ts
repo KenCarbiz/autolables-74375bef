@@ -18,9 +18,9 @@ import { lookupEpa } from "../_shared/epaLookup.ts";
 import { lookupNhtsaSafety } from "../_shared/nhtsaSafety.ts";
 import { decodedFactsFrom } from "../_shared/neovinRecovery.ts";
 import { renderFactorySticker } from "../_shared/factorySticker/render.ts";
-import { runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../_shared/instantVinService.ts";
-import { INSTANT_VIN_FIXTURES } from "../_shared/instantVinFixtures.ts";
-import type { InventoryVerdict } from "../_shared/instantVin.ts";
+import { runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "./service.ts";
+import { INSTANT_VIN_FIXTURES } from "./fixtures.ts";
+import type { InventoryVerdict } from "./contract.ts";
 
 const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
 const MC_BASE = "https://api.marketcheck.com/v2";

@@ -4,9 +4,9 @@
 import {
   composeInstantVin, decideDecode, vinVerdict, INSTANT_VIN_CONTRACT,
   type EpaInput, type InstantVinComposition, type InstantVinState, type InventoryVerdict, type NhtsaInput,
-} from "./instantVin.ts";
-import { NHTSA_SAFETY_VERSION } from "./nhtsaSafety.ts";
-import type { FactoryStickerRenderData, FactoryStickerRenderResult, FactoryStickerTheme } from "./factorySticker/lib/render/contract.ts";
+} from "./contract.ts";
+import { NHTSA_SAFETY_VERSION } from "../_shared/nhtsaSafety.ts";
+import type { FactoryStickerRenderData, FactoryStickerRenderResult, FactoryStickerTheme } from "../_shared/factorySticker/lib/render/contract.ts";
 
 export interface InstantVinSwitches { master: boolean; rooftop: boolean; automaticMiss: boolean }
 export type DecodeOutcome =

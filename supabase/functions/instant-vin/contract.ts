@@ -2,14 +2,14 @@
 // authorized inventory is decoded once, enriched with EPA and NHTSA, and
 // rendered on the existing approved factory sticker templates. Nothing here
 // performs I/O or writes inventory; the edge function supplies the payloads.
-import { structuredSheet } from "./neovinSheet.ts";
-import { neovinBody } from "./neovinExtract.ts";
-import { decodedFactsFrom } from "./neovinRecovery.ts";
-import { normalizeForSticker, type NormalizeResult } from "../factory-sticker-orchestrate/normalize.ts";
-import { planGeneration, type GenerationPlan } from "./factorySticker/lib/generationPlan.ts";
-import type { FactoryStickerRenderData, FactoryStickerTheme } from "./factorySticker/lib/render/contract.ts";
-import type { EpaRecord } from "./epaLookup.ts";
-import { NHTSA_SAFETY_VERSION, type NhtsaSafetyRecord } from "./nhtsaSafety.ts";
+import { structuredSheet } from "../_shared/neovinSheet.ts";
+import { neovinBody } from "../_shared/neovinExtract.ts";
+import { decodedFactsFrom } from "../_shared/neovinRecovery.ts";
+import { normalizeForSticker, type NormalizeResult } from "./normalize.ts";
+import { planGeneration, type GenerationPlan } from "../_shared/factorySticker/lib/generationPlan.ts";
+import type { FactoryStickerRenderData, FactoryStickerTheme } from "../_shared/factorySticker/lib/render/contract.ts";
+import type { EpaRecord } from "../_shared/epaLookup.ts";
+import { NHTSA_SAFETY_VERSION, type NhtsaSafetyRecord } from "../_shared/nhtsaSafety.ts";
 
 export const INSTANT_VIN_CONTRACT = "instant-vin/1";
 export const INSTANT_VIN_TEMPLATE_VERSION = "1.0.0";

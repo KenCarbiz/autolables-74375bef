@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   composeInstantVin, decideDecode, toCents, vinVerdict, INSTANT_VIN_CONTRACT, INSTANT_VIN_STATES,
   type DecodeAdmissionInput,
-} from "../../functions/_shared/instantVin.ts";
+} from "../../functions/instant-vin/contract.ts";
 import { NHTSA_SAFETY_VERSION, type NhtsaSafetyRecord } from "../../functions/_shared/nhtsaSafety.ts";
 import type { EpaRecord } from "../../functions/_shared/epaLookup.ts";
 import { AVAILABLE_ONLY, FACTS_ONLY, PACKAGES_AND_EDGE_PRICES, QX80_PARTIAL_BUILD_SPECS } from "./__fixtures__/neovinResponses.ts";

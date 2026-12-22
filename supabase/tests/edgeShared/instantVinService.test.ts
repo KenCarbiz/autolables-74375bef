@@ -1,9 +1,11 @@
 // Executes the real request flow and the real renderer on synthetic fixtures.
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import * as pdfLib from "pdf-lib";
-import { runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../../functions/_shared/instantVinService.ts";
-import { INSTANT_VIN_FIXTURES } from "../../functions/_shared/instantVinFixtures.ts";
-import { vinVerdict, type InventoryVerdict } from "../../functions/_shared/instantVin.ts";
+import { runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
+import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
+import { vinVerdict, type InventoryVerdict } from "../../functions/instant-vin/contract.ts";
 import { runRenderPipeline } from "../../../src/lib/factorySticker/render/contract";
 import type { PdfLibModule } from "../../../src/lib/factorySticker/render/toPdf";
 
@@ -134,5 +136,23 @@ describe("runInstantVin on a confirmed miss", () => {
     expect(out.body.result?.epa.status).toBe("source_unavailable");
     expect(out.body.result?.nhtsa.status).toBe("source_unavailable");
     expect(out.body.sticker).not.toBeNull();
+  });
+});
+
+// Lovable uploads a function's own folder plus _shared, never another
+// function's folder, and _shared is at its size ceiling. So instant-vin carries
+// its own copy of the sticker normalizer, and this fails when the copy drifts.
+describe("instant-vin normalizer copy", () => {
+  const fn = (dir: string, file: string) => readFileSync(resolve(__dirname, "../../functions", dir, file), "utf8");
+  for (const file of ["normalize.ts", "oemLabelCopy.ts"]) {
+    it(`${file} is identical to factory-sticker-orchestrate's`, () => {
+      expect(fn("instant-vin", file)).toBe(fn("factory-sticker-orchestrate", file));
+    });
+  }
+  it("imports nothing from another function's folder", () => {
+    for (const file of ["index.ts", "contract.ts", "service.ts", "fixtures.ts", "normalize.ts", "oemLabelCopy.ts"]) {
+      const imports = [...fn("instant-vin", file).matchAll(/from "(\.\.?\/[^"]+)"/g)].map((m) => m[1]);
+      for (const i of imports) expect(i.startsWith("./") || i.startsWith("../_shared/"), `${file}: ${i}`).toBe(true);
+    }
   });
 });
