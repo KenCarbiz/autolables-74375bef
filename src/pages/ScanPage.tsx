@@ -27,6 +27,9 @@ import {
   Camera,
 } from "lucide-react";
 import VinBarcodeScanner from "@/components/scan/VinBarcodeScanner";
+import InstantVinPanel from "@/components/scan/InstantVinPanel";
+import { askInstantVin, type InstantVinView } from "@/lib/instantVin";
+import { supabase } from "@/integrations/supabase/client";
 import Seo from "@/components/Seo";
 
 const ScanPage = () => {
@@ -72,6 +75,8 @@ const ScanPage = () => {
   const [factoryData, setFactoryData] = useState<NhtsaMsrpData | null>(null);
   const [showEquipment, setShowEquipment] = useState(false);
   const [added, setAdded] = useState(false);
+  const [instant, setInstant] = useState<InstantVinView | null>(null);
+  const decodeRun = useRef(0);
 
   // Focus the VIN field whenever the camera isn't up (no camera, or the user
   // closed the scanner) so manual entry is ready without an extra tap.
@@ -94,6 +99,9 @@ const ScanPage = () => {
       return;
     }
 
+    const run = ++decodeRun.current;
+    setInstant(null);
+
     // Decode basic YMM
     const result = await decode(v);
     if (!result) return;
@@ -106,6 +114,17 @@ const ScanPage = () => {
     if (factory) {
       setFactoryData(factory);
     }
+
+    // The function checks this dealer's inventory and its own switches, and
+    // answers with a result only for a VIN it confirmed is not in inventory.
+    if (!user) return;
+    const view = await askInstantVin(v, async (body) => {
+      const { data, error } = await supabase.functions.invoke("instant-vin", { body });
+      if (!error) return { data, status: 200 };
+      const refused = "context" in error && error.context instanceof Response ? error.context : null;
+      return { data: refused ? await refused.json().catch(() => null) : null, status: refused ? refused.status : null };
+    });
+    if (run === decodeRun.current) setInstant(view);
   };
 
   const handleAddToQueue = async () => {
@@ -171,6 +190,8 @@ const ScanPage = () => {
     setNotes("");
     setDecoded(null);
     setFactoryData(null);
+    decodeRun.current += 1;
+    setInstant(null);
     setShowEquipment(false);
     setAdded(false);
     setCondition(null);
@@ -346,6 +367,8 @@ const ScanPage = () => {
                     )}
                   </div>
                 )}
+
+                {instant && <InstantVinPanel view={instant} />}
 
                 {/* Step 1 — required condition gate. The rest of the
                     form stays hidden until the user picks New or

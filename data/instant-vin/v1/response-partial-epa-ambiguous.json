@@ -1,0 +1,150 @@
+{
+  "status": 200,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "partial",
+    "result": {
+      "contract": "instant-vin/1",
+      "vin": "5N1DL1FS7TC000017",
+      "generated_at": "2026-12-22T00:00:00.000Z",
+      "document_label": "Reconstructed factory build report",
+      "disclosure": "Reconstructed factory build report compiled from licensed decode data and public EPA and NHTSA records. It is not the original manufacturer-issued Monroney label and is not an FTC Buyers Guide.",
+      "identity": {
+        "year": {
+          "status": "available",
+          "value": "2026"
+        },
+        "make": {
+          "status": "available",
+          "value": "INFINITI"
+        },
+        "model": {
+          "status": "available",
+          "value": "QX60"
+        },
+        "trim": {
+          "status": "available",
+          "value": "Luxe"
+        },
+        "version": {
+          "status": "available",
+          "value": "Luxe AWD"
+        },
+        "body": {
+          "status": "available",
+          "value": "SUV"
+        },
+        "engine": {
+          "status": "available",
+          "value": "2.0L I4 Turbo"
+        },
+        "transmission": {
+          "status": "available",
+          "value": "Automatic"
+        },
+        "drivetrain": {
+          "status": "available",
+          "value": "AWD"
+        },
+        "fuel_type": {
+          "status": "available",
+          "value": "Premium Unleaded"
+        }
+      },
+      "colors": {
+        "exterior": {
+          "status": "available",
+          "value": {
+            "name": "Deep Bordeaux",
+            "code": "RCF"
+          }
+        },
+        "interior": {
+          "status": "available",
+          "value": {
+            "name": "Graphite Leather",
+            "code": "G"
+          }
+        }
+      },
+      "persisted": false,
+      "state": "partial",
+      "installed": [
+        {
+          "code": "L92",
+          "name": "Cargo Package",
+          "msrp_cents": 90000,
+          "kind": "package",
+          "contents": [
+            "Cargo Area Protector"
+          ]
+        },
+        {
+          "code": "E10",
+          "name": "Premium Paint",
+          "msrp_cents": 69500,
+          "kind": "option",
+          "contents": []
+        }
+      ],
+      "unverified_options": [],
+      "standard_equipment_count": 3,
+      "pricing": {
+        "currency": "USD",
+        "base_msrp_cents": 5865000,
+        "options_total_cents": 159500,
+        "destination_cents": 139500,
+        "stated_total_cents": 6164000,
+        "calculated_total_cents": 6164000,
+        "reconciliation": "MATCHED",
+        "reasons": []
+      },
+      "epa": {
+        "status": "ambiguous",
+        "reason": "ambiguous_option"
+      },
+      "nhtsa": {
+        "status": "rated",
+        "ratings": {
+          "overall": 5,
+          "frontalDriver": 4,
+          "frontalPassenger": 5,
+          "sideFront": 5,
+          "sideRear": 5,
+          "rollover": 4
+        },
+        "vehicle_ids": [
+          20417
+        ],
+        "evidence": "single_variant"
+      },
+      "template": {
+        "status": "selected",
+        "template_key": null,
+        "layout_family": "luxury-factory-technical",
+        "theme_version": "infiniti-us-2026-v2",
+        "approved_master": false
+      },
+      "provenance": {
+        "decode": {
+          "source": "marketcheck_neovin",
+          "record_source": "build_specs",
+          "partial": false,
+          "parser_version": 2,
+          "fixture": true
+        },
+        "epa_source": null,
+        "nhtsa_source": "api.nhtsa.gov",
+        "nhtsa_version": "nhtsa-safety-v1"
+      },
+      "missing": [
+        "epa_economy",
+        "epa:ambiguous"
+      ]
+    },
+    "sticker": {
+      "preview_svg": "<svg data-fixture=\"placeholder\"/>",
+      "pages": 1
+    }
+  }
+}

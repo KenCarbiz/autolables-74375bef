@@ -1,0 +1,144 @@
+{
+  "status": 200,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "unavailable",
+    "result": {
+      "contract": "instant-vin/1",
+      "vin": "JN1BJ1CW0LW000029",
+      "generated_at": "2026-12-22T00:00:00.000Z",
+      "document_label": "Reconstructed factory build report",
+      "disclosure": "Reconstructed factory build report compiled from licensed decode data and public EPA and NHTSA records. It is not the original manufacturer-issued Monroney label and is not an FTC Buyers Guide.",
+      "identity": {
+        "year": {
+          "status": "available",
+          "value": "2020"
+        },
+        "make": {
+          "status": "available",
+          "value": "NISSAN"
+        },
+        "model": {
+          "status": "available",
+          "value": "Rogue Sport"
+        },
+        "trim": {
+          "status": "available",
+          "value": "SV"
+        },
+        "version": {
+          "status": "missing",
+          "reason": "decode_missing_version"
+        },
+        "body": {
+          "status": "missing",
+          "reason": "decode_missing_body_type"
+        },
+        "engine": {
+          "status": "missing",
+          "reason": "decode_missing_engine"
+        },
+        "transmission": {
+          "status": "missing",
+          "reason": "decode_missing_transmission"
+        },
+        "drivetrain": {
+          "status": "missing",
+          "reason": "decode_missing_drivetrain"
+        },
+        "fuel_type": {
+          "status": "missing",
+          "reason": "decode_missing_fuel_type"
+        }
+      },
+      "colors": {
+        "exterior": {
+          "status": "missing",
+          "reason": "decode_missing_exterior_color"
+        },
+        "interior": {
+          "status": "missing",
+          "reason": "decode_missing_interior_color"
+        }
+      },
+      "persisted": false,
+      "state": "unavailable",
+      "installed": [],
+      "unverified_options": [],
+      "standard_equipment_count": 0,
+      "pricing": {
+        "currency": "USD",
+        "base_msrp_cents": null,
+        "options_total_cents": null,
+        "destination_cents": null,
+        "stated_total_cents": null,
+        "calculated_total_cents": null,
+        "reconciliation": "NOT_RUN",
+        "reasons": []
+      },
+      "epa": {
+        "status": "matched",
+        "label_basis": "current_epa_estimate",
+        "record": {
+          "vehicleId": 49001,
+          "matchedOption": "2026 INFINITI QX60 AWD",
+          "city": 22,
+          "highway": 28,
+          "combined": 24,
+          "annualFuelCost": 2450,
+          "co2TailpipeGpm": 368,
+          "ghgScore": 5,
+          "rangeMiles": null,
+          "fuelType": "Premium Gasoline",
+          "atvType": null,
+          "matchBasis": {
+            "matcher_version": "epa-match-v7",
+            "powertrain": "gas",
+            "record_powertrain": "gas",
+            "drive": "4",
+            "liters": "2.0",
+            "candidates": 1
+          },
+          "matcherVersion": "epa-match-v7",
+          "source": "fueleconomy.gov",
+          "checkedAt": "2026-12-22T00:00:00.000Z"
+        }
+      },
+      "nhtsa": {
+        "status": "rated",
+        "ratings": {
+          "overall": 5,
+          "frontalDriver": 4,
+          "frontalPassenger": 5,
+          "sideFront": 5,
+          "sideRear": 5,
+          "rollover": 4
+        },
+        "vehicle_ids": [
+          20417
+        ],
+        "evidence": "single_variant"
+      },
+      "template": {
+        "status": "unsupported",
+        "reason": "decode_insufficient"
+      },
+      "provenance": {
+        "decode": {
+          "source": "marketcheck_neovin",
+          "record_source": "used_mc_listing",
+          "partial": false,
+          "parser_version": 0,
+          "fixture": true
+        },
+        "epa_source": "fueleconomy.gov",
+        "nhtsa_source": "api.nhtsa.gov",
+        "nhtsa_version": "nhtsa-safety-v1"
+      },
+      "missing": [
+        "build_sheet"
+      ]
+    },
+    "sticker": null
+  }
+}
