@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import Seo from "@/components/Seo";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  DEMO_CALENDAR_URL,
   INTEREST_KEYS,
   MARKETING_DESCRIPTIONS,
   MARKETING_PATHS,
@@ -20,11 +21,15 @@ import {
   type MarketingPage,
   type PlanKey,
 } from "./content";
+import { createCalNamespace, parseCalUrl, whenCalScript } from "./calEmbed";
 import "./marketing.css";
 
 type Theme = "light" | "dark";
 
 const INQUIRY_SOURCE = "marketing_dealer_inquiry";
+// Long enough for a slow dealership network, short enough that nobody is left
+// watching a spinner; a late linkReady still wins over the failure card.
+const CAL_LOAD_DEADLINE_MS = 10000;
 
 function mountScene(root: HTMLElement, page: MarketingPage) {
   const main = root.querySelector<HTMLElement>(".page");
@@ -132,7 +137,40 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
 
     const demo = q<HTMLDialogElement>("#alm-demo");
     let demoTrigger: HTMLElement | null = null;
+    let stopEmbed: (() => void) | null = null;
+    const startEmbed = () => {
+      const host = demo?.querySelector<HTMLElement>("[data-cal-embed]");
+      if (!demo || !host) return;
+      let live = true;
+      const setState = (state: "loading" | "ready" | "blocked") => {
+        if (live) demo.dataset.state = state;
+      };
+      setState("loading");
+      const { origin, calLink, params } = parseCalUrl(DEMO_CALENDAR_URL);
+      const ns = createCalNamespace(origin);
+      const onReady = () => setState("ready");
+      const onFailed = () => setState("blocked");
+      ns.api("on", { action: "linkReady", callback: onReady });
+      ns.api("on", { action: "linkFailed", callback: onFailed });
+      ns.api("inline", { elementOrSelector: host, calLink, config: { ...params, layout: "month_view", theme: "light" } });
+      ns.api("ui", { theme: "light", hideEventTypeDetails: false, layout: "month_view" });
+      void whenCalScript().then((ok) => {
+        if (!ok) onFailed();
+      });
+      const timer = window.setTimeout(() => {
+        if (demo.dataset.state === "loading") setState("blocked");
+      }, CAL_LOAD_DEADLINE_MS);
+      stopEmbed = () => {
+        live = false;
+        window.clearTimeout(timer);
+        ns.api("off", { action: "linkReady", callback: onReady });
+        ns.api("off", { action: "linkFailed", callback: onFailed });
+        host.replaceChildren();
+        stopEmbed = null;
+      };
+    };
     const onDemoClose = () => {
+      stopEmbed?.();
       document.documentElement.classList.remove("alm-demo-open");
       demoTrigger?.focus({ preventScroll: true });
       demoTrigger = null;
@@ -148,8 +186,7 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
       demoTrigger = trigger;
       document.documentElement.classList.add("alm-demo-open");
       demo.showModal();
-      const body = demo.querySelector<HTMLElement>(".demo-body");
-      if (body) body.scrollTop = 0;
+      startEmbed();
     };
 
     const onClick = (e: MouseEvent) => {
@@ -331,6 +368,7 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
       document.removeEventListener("keydown", onKey);
       forms.forEach((f) => f.removeEventListener("submit", onSubmit));
       demo?.removeEventListener("close", onDemoClose);
+      stopEmbed?.();
       document.documentElement.classList.remove("alm-demo-open");
       hoverStages.forEach((el) => {
         el.removeEventListener("mouseenter", enter);

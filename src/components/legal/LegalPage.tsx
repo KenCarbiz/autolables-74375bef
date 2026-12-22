@@ -1,5 +1,5 @@
-import { ReactNode } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { ReactNode, useEffect } from "react";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import Seo from "@/components/Seo";
 import Logo from "@/components/brand/Logo";
 import { LEGAL_LINKS, LEGAL_ALIASES, LEGAL_CONTACTS } from "./legalLinks";
@@ -35,8 +35,8 @@ export function Section({ id, n, title, children }: { id?: string; n: number; ti
   );
 }
 
-export const Sub = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="mt-3">
+export const Sub = ({ id, title, children }: { id?: string; title: string; children: ReactNode }) => (
+  <div id={id} className="mt-3 scroll-mt-24">
     <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
     <div className="mt-1.5 space-y-2 text-[15px] leading-relaxed text-slate-700">{children}</div>
   </div>
@@ -54,14 +54,20 @@ export default function LegalPage({
   title,
   path,
   intro,
+  updated = LAST_UPDATED,
   children,
 }: {
   title: string;
   path: string;
   intro?: ReactNode;
+  updated?: string;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+  }, [hash]);
   return (
     <div className="min-h-screen bg-white text-slate-900 antialiased">
       <Seo title={`AutoLabels — ${title}`} description={`${title} for AutoLabels.io.`} path={path} />
@@ -80,7 +86,7 @@ export default function LegalPage({
 
       <main className="mx-auto max-w-3xl px-6 py-12 lg:py-16">
         <h1 className="font-display text-3xl font-black tracking-tighter text-slate-900 sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-sm text-slate-500">Last updated {LAST_UPDATED}</p>
+        <p className="mt-2 text-sm text-slate-500">Last updated {updated}</p>
         {intro && <div className="mt-5 text-[15px] leading-relaxed text-slate-700">{intro}</div>}
         <div className="mt-8 space-y-8">{children}</div>
       </main>

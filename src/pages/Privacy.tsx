@@ -4,6 +4,7 @@ const Privacy = () => (
   <LegalPage
     title="Privacy Policy"
     path="/privacy"
+    updated="December 22, 2026"
     intro={
       <p>
         AutoCurb LLC operates AutoLabels (autolabels.io). This policy explains what personal information we
@@ -40,6 +41,14 @@ const Privacy = () => (
             "For demo requests on our marketing pages: name, work email, dealership, optional phone and workflow interest.",
           ]}
         />
+      </Sub>
+      <Sub id="booking-privacy" title="Demo scheduling">
+        <p>
+          Request a Demo on our marketing pages opens a scheduling page run by Cal.com inside the page. Opening
+          it loads Cal.com in your browser, which receives your IP address and browser details. What you enter
+          there (name, email, time zone and booking answers) goes to Cal.com and to us as the booking owner,
+          under Cal.com&apos;s own terms and privacy policy.
+        </p>
       </Sub>
       <Sub title="From the dealership">
         <p>
@@ -101,7 +110,7 @@ const Privacy = () => (
         items={[
           <><strong>The dealership</strong> you interact with receives your form submissions, signing records and engagement activity about its vehicles.</>,
           <><strong>Service providers (sub-processors)</strong> that process data for us: Supabase (database, authentication, file storage and server functions); Lovable (application hosting); Signal House (text-message delivery, receiving your phone number and the message text); Resend, or SendGrid where configured (email delivery, receiving the recipient address and message); and, for vehicle-data and dealer features, MarketCheck, Black Book, VinAudit and MonroneyLabels, which receive VINs and vehicle details, not your contact information; the AI providers named above; Firecrawl, which renders dealer web pages; Google Places (a dealership&apos;s public review rating); and Stripe for dealer billing. The U.S. government sources NHTSA and EPA are queried by VIN or vehicle. We have not verified each provider&apos;s contract terms or data-use terms and do not state them here.</>,
-          <><strong>Other services your browser contacts:</strong> Google Fonts (your IP address and browser request) and ipify (your IP address during signing).</>,
+          <><strong>Other services your browser contacts:</strong> Google Fonts (your IP address and browser request), ipify (your IP address during signing) and Cal.com (your IP address and browser request when you open demo scheduling).</>,
           <><strong>Legal and safety:</strong> where required by law or legal process, or to protect rights, safety and the Services.</>,
           <><strong>Business transfers:</strong> if AutoCurb LLC is involved in a merger, financing, or sale of assets, information may transfer under this policy.</>,
         ]}
