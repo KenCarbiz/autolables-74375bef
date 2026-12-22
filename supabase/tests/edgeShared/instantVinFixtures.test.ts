@@ -1,0 +1,104 @@
+// The versioned fixtures both apps' clients are tested against. They are the
+// real service output on synthetic decodes: UPDATE_INSTANT_VIN_FIXTURES=1
+// rewrites them, and without it any drift from the service fails here.
+import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import * as pdfLib from "pdf-lib";
+import { runInstantVin, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
+import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
+import { decideDecode, vinVerdict, type DecodeAdmissionInput, type InventoryVerdict } from "../../functions/instant-vin/contract.ts";
+import { NHTSA_SAFETY_VERSION } from "../../functions/_shared/nhtsaSafety.ts";
+import { runRenderPipeline } from "../../../src/lib/factorySticker/render/contract";
+import type { PdfLibModule } from "../../../src/lib/factorySticker/render/toPdf";
+
+const DIR = resolve(__dirname, "../../../data/instant-vin/v1");
+const UPDATE = process.env.UPDATE_INSTANT_VIN_FIXTURES === "1";
+const QX60 = "5N1DL1FS7TC000017";
+const NOW = "2026-12-22T00:00:00.000Z";
+
+const deps = (over: Partial<InstantVinDeps> = {}): InstantVinDeps => ({
+  now: () => NOW,
+  authorize: async () => ({ tenantId: "t1", via: "member" }),
+  switches: async () => ({ master: true, rooftop: true, automaticMiss: true }),
+  inventory: async () => "confirmed_miss",
+  decode: async (_t, vin) => INSTANT_VIN_FIXTURES[vin] ? { ok: true, payload: INSTANT_VIN_FIXTURES[vin], fixture: true } : { ok: false, reason: "provider_unsupported" },
+  epa: async () => ({
+    vehicleId: 49001, matchedOption: "2026 INFINITI QX60 AWD", city: 22, highway: 28, combined: 24, annualFuelCost: 2450,
+    co2TailpipeGpm: 368, ghgScore: 5, rangeMiles: null, fuelType: "Premium Gasoline", atvType: null,
+    matchBasis: { matcher_version: "epa-match-v7", powertrain: "gas", record_powertrain: "gas", drive: "4", liters: "2.0", candidates: 1 },
+    matcherVersion: "epa-match-v7", source: "fueleconomy.gov", checkedAt: NOW,
+  }),
+  nhtsa: async () => ({
+    source: "api.nhtsa.gov", version: NHTSA_SAFETY_VERSION, checkedAt: NOW, status: "verified",
+    ratings: { overall: 5, frontalDriver: 4, frontalPassenger: 5, sideFront: 5, sideRear: 5, rollover: 4 },
+    safetyConcerns: [], vehicleIds: [20417], vehicleDescriptions: ["2026 INFINITI QX60 SUV AWD"], matchEvidence: "single_variant",
+  }),
+  render: (data, theme) => runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule),
+  inflight: new Map<string, Promise<InstantVinResponse>>(),
+  log: () => {},
+  ...over,
+});
+
+// The drawing is megabytes of SVG; clients are tested on its presence, not its bytes.
+const slim = (r: InstantVinResponse) => {
+  const body = JSON.parse(JSON.stringify(r.body));
+  if (body.sticker) body.sticker.preview_svg = "<svg data-fixture=\"placeholder\"/>";
+  delete body.timings_ms;
+  return { status: r.status, body };
+};
+
+const inv = (v: InventoryVerdict) => ({ inventory: async () => v });
+const RESPONSES: Record<string, () => Promise<InstantVinResponse>> = {
+  "ready": () => runInstantVin({ vin: QX60 }, deps()),
+  "partial-epa-ambiguous": () => runInstantVin({ vin: QX60 }, deps({ epa: async () => ({ error: "ambiguous_option" }) })),
+  "unsupported-no-build": () => runInstantVin({ vin: "JN1BJ1CW0LW000029" }, deps()),
+  "match": () => runInstantVin({ vin: QX60 }, deps(inv("match"))),
+  "ambiguous-match": () => runInstantVin({ vin: QX60 }, deps(inv("ambiguous_match"))),
+  "lookup-failure": () => runInstantVin({ vin: QX60 }, deps(inv("lookup_failure"))),
+  "unauthorized": () => runInstantVin({ vin: QX60 }, deps({ authorize: async () => null })),
+  "disabled": () => runInstantVin({ vin: QX60 }, deps({ switches: async () => ({ master: false, rooftop: false, automaticMiss: false }) })),
+  "invalid-vin": () => runInstantVin({ vin: "5N1DL1FS5TC000017" }, deps()),
+  "provider-timeout": () => runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "provider_timeout" }) })),
+  "provider-rate-limited": () => runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "provider_rate_limited" }) })),
+  "budget-refused": () => runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "budget_refused" }) })),
+};
+
+const check = (name: string, value: unknown, lines = false) => {
+  const file = resolve(DIR, `${name}.json`);
+  const text = lines ? `[\n${(value as unknown[]).map((v) => JSON.stringify(v)).join(",\n")}\n]\n` : `${JSON.stringify(value, null, 2)}\n`;
+  if (UPDATE) writeFileSync(file, text);
+  expect(existsSync(file), `${name}.json is missing; run with UPDATE_INSTANT_VIN_FIXTURES=1`).toBe(true);
+  expect(readFileSync(file, "utf8")).toBe(text);
+};
+
+describe("instant-vin/1 shared fixtures", () => {
+  for (const [name, run] of Object.entries(RESPONSES)) {
+    it(`response-${name}.json is the service's own answer`, async () => check(`response-${name}`, slim(await run())));
+  }
+
+  it("gate-cases.json is the decode gate's own truth table", () => {
+    const vins = { valid: "1HGCM82633A004352", bad_check_digit: "1HGCM82643A004352", ambiguous_character: "1HGCM82633AO04352", short: "1HGCM82633A00435", non_na: "JN8AZ3BEXV9730011" };
+    const cases: Array<Record<string, unknown>> = [];
+    for (const [vinName, vin] of Object.entries(vins)) {
+      for (const entryKind of ["vin", "stock"] as const) {
+        for (const inventory of ["match", "ambiguous_match", "confirmed_miss", "lookup_failure", "not_checked"] as const) {
+          for (const flags of [[true, true, true, true], [false, true, true, true], [true, false, true, true], [true, true, false, true], [true, true, true, false]]) {
+            for (const cancelled of flags.every(Boolean) ? [false, true] : [false]) {
+              const input: DecodeAdmissionInput = {
+                entryKind, vin: vinVerdict(vin), inventory, authorized: flags[0],
+                masterEnabled: flags[1], rooftopEnabled: flags[2], automaticMissEnabled: flags[3], cancelled,
+              };
+              cases.push({ vin_case: vinName, vin, verdict: vinVerdict(vin), ...input, vin_verdict: undefined, expect: decideDecode(input) });
+            }
+          }
+        }
+      }
+    }
+    const admitted = cases.filter((c) => (c.expect as { admit: boolean }).admit);
+    expect(admitted.length).toBe(2);
+    for (const c of admitted) expect(c).toMatchObject({ entryKind: "vin", inventory: "confirmed_miss", authorized: true, cancelled: false });
+    check("gate-cases", cases.map(({ vin: v, vin_case, verdict, entryKind, inventory, authorized, masterEnabled, rooftopEnabled, automaticMissEnabled, cancelled, expect: e }) =>
+      ({ vin_case, vin: v, verdict, entryKind, inventory, authorized, masterEnabled, rooftopEnabled, automaticMissEnabled, cancelled, expect: e })), true);
+  });
+});

@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "unavailable",
+    "reason": "provider_timeout"
+  }
+}
