@@ -79,6 +79,8 @@ export type DecodeRefusalReason =
   | "deadline_exceeded"
   /** A request_id already used by a claim that has settled without a decode to show: send a new request_id. */
   | "duplicate_request"
+  /** The provider policy allows one paid decode of a VIN per rooftop inside its repeat window, and this one was bought: nothing was bought again. */
+  | "already_decoded"
   /** The rooftop is in approval mode and no platform admin has approved this VIN: nothing was bought. */
   | "approval_required"
   /** The claim ledger's own store decisions, answered like the edge's store checks. */
@@ -341,6 +343,7 @@ function decodeRefusal(outcome: DecodeOutcome & { ok: false }): InstantVinRespon
       return refusal(200, "disabled", outcome.reason, extra);
     case "gate_unavailable":
     case "duplicate_request":
+    case "already_decoded":
       return refusal(200, "unavailable", outcome.reason, extra);
     // The ledger saw the store change after the edge checked it: the same answers as the edge's checks.
     case "store_required":
@@ -991,6 +994,7 @@ export async function liveDecode(d: LiveDecodeDeps, tenantId: string, vin: strin
   try { gate = await d.admit(); } catch (_e) { gate = { admitted: false, eventId: null, reason: "gate_unavailable" }; }
   if (!gate.admitted) {
     await settle("not_sent", null, null, null);
+    if (gate.reason === "call_policy" && gate.policyReason === "vin_repeat_window") return { ok: false, reason: "already_decoded" };
     return gateDown(gate)
       ? { ok: false, reason: "gate_unavailable", detail: "provider_gate_unavailable" }
       : { ok: false, reason: "budget_refused", detail: gate.reason ?? null };

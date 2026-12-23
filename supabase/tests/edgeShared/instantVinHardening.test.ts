@@ -435,6 +435,14 @@ describe("liveDecode: one purchase, every outcome settled", () => {
     expect((await runInstantVin({ vin: QX60 }, deps({ decode: (t, v, c) => liveDecode(d, t, v, c) }))).body).toMatchObject({ state: "disabled", reason: "budget_refused", detail: "claim_tenant_daily_cap" });
   });
 
+  it("a VIN the provider policy will not sell again yet answers already_decoded (unavailable), never disabled, and buys nothing", async () => {
+    const { d, log } = live({ admit: async () => ({ admitted: false, eventId: null, reason: "call_policy", policyReason: "vin_repeat_window" }) });
+    const out = await runInstantVin({ vin: QX60 }, deps({ decode: (t, v, c) => liveDecode(d, t, v, c) }));
+    expect(out.body).toEqual({ contract: "instant-vin/1", state: "unavailable", reason: "already_decoded" });
+    expect(log.settled).toEqual(["not_sent"]);
+    expect(log.asked).not.toContain("request");
+  });
+
   it("PERF-7: a missing claims function is remembered per isolate and asked again after the re-check interval", async () => {
     let clock = 0;
     const probe = claimsProbe(60_000, () => clock);

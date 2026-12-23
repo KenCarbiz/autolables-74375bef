@@ -77,6 +77,7 @@ const REASON_TEXT: Record<string, Text> = {
   emergency_stop: EMERGENCY,
   gate_unavailable: n("danger", "The lookup could not be checked", `A check that decides whether a lookup may run did not answer, so none was started. ${NOTHING} Try again shortly.`, "retry"),
   deadline_exceeded: n("warning", "instant-vin ran out of time before starting the lookup", `It answers within a few seconds and too little of that time was left to buy a decode. ${NOTHING} Try again.`, "retry"),
+  already_decoded: n("neutral", "This VIN was already bought in the last few days", `The decode provider sells one lookup of a VIN per rooftop in a set period, seven days unless it has been changed, and this rooftop has used it. ${NOTHING} A sticker opened in the last 30 minutes can still be reopened in the tab that opened it.`),
   duplicate_request: n("warning", "That request was already used", "The same request was sent again after it had already ended without a sticker, so asking about it again looked nothing up and charged nothing. Try again sends a new request.", "retry"),
   internal_error: n("danger", "instant-vin failed while answering", "Nothing was drawn. Try again; if it keeps failing, report it with the reference below.", "retry", "maybe"),
   role_not_permitted: n("danger", "Your role cannot look VINs up", `Only roles that create documents can use Instant VIN at this dealership. ${NOTHING}`),
