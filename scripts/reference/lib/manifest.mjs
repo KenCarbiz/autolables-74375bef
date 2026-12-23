@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 export const DATASETS = ["epa_vehicles", "nhtsa_ncap"];
 export const ROW_DRIFT_LIMIT = 0.2;
@@ -45,17 +45,50 @@ export const BUNDLED_DATASETS = ["nhtsa_ncap"];
 /** File name of a shard key, as store.ts shardFile() writes it ("LAND ROVER" -> LAND_ROVER). */
 export const shardFile = (key) => String(key).replace(/[^A-Za-z0-9-]/g, "_");
 
-/** Gzipped JSON per shard key (a model year, or a make); byte-identical for identical input (gzip header time is 0). */
+/**
+ * Gzipped JSON per shard key (a model year, or a make); byte-identical for identical input (gzip header time is 0).
+ * raw_sha256 / raw_bytes pin the uncompressed JSON, which is what the bundled pack carries.
+ */
 export function writeShards(root, dataset, revision, shards) {
   const out = {};
   for (const [key, body] of Object.entries(shards).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const file = `${dataset}/${revision}/${shardFile(key)}.json.gz`;
-    const bytes = gzipSync(Buffer.from(JSON.stringify(sortKeys(body))), { level: 9 });
+    const raw = Buffer.from(JSON.stringify(sortKeys(body)));
+    const bytes = gzipSync(raw, { level: 9 });
     mkdirSync(dirname(join(root, file)), { recursive: true });
     writeFileSync(join(root, file), bytes);
-    out[key] = { file, sha256: sha256(bytes), bytes: bytes.length, rows: body.rows };
+    out[key] = { file, sha256: sha256(bytes), bytes: bytes.length, raw_sha256: sha256(raw), raw_bytes: raw.length, rows: body.rows };
   }
   return out;
+}
+
+/** The shard file's uncompressed JSON, after its gzip bytes are checked against the manifest. */
+function shardJson(root, s) {
+  const bytes = readFileSync(join(root, s.file));
+  if (bytes.length !== s.bytes || sha256(bytes) !== s.sha256) throw new Error(`bundled_shard_mismatch:${s.file}`);
+  return gunzipSync(bytes);
+}
+
+/**
+ * Adds raw_sha256 / raw_bytes to every shard entry that lacks them and whose
+ * file is on disk (manifests written before the bundled pack). Returns how
+ * many entries it pinned.
+ */
+export function pinRawShards(m, root) {
+  let pinned = 0;
+  for (const d of DATASETS) {
+    for (const rev of Object.values(m.datasets[d]?.revisions ?? {})) {
+      for (const [key, s] of Object.entries(rev.shards ?? {})) {
+        if (s.raw_sha256 && Number.isInteger(s.raw_bytes)) continue;
+        if (!existsSync(join(root, s.file))) continue;
+        const raw = shardJson(root, s);
+        const { rows, ...rest } = s;
+        rev.shards[key] = { ...rest, raw_sha256: sha256(raw), raw_bytes: raw.length, ...(rows === undefined ? {} : { rows }) };
+        pinned++;
+      }
+    }
+  }
+  return pinned;
 }
 
 /**
@@ -113,11 +146,21 @@ export function rollback(m, dataset) {
   return ds;
 }
 
-/** What the edge module pins for one dataset: revision, provenance and one hash per shard. */
+/**
+ * What the edge module pins for one dataset: revision, provenance and one hash
+ * per shard. A bundled dataset's shards also pin the uncompressed JSON the
+ * pack in bundled.ts carries.
+ */
 export function activeEntry(m, dataset) {
   const ds = m.datasets[dataset];
   const rev = ds?.active ? ds.revisions[ds.active] : null;
   if (!rev) return null;
+  const bundled = BUNDLED_DATASETS.includes(dataset);
+  const pin = (s) => {
+    if (!bundled) return [s.sha256, s.bytes];
+    if (!s.raw_sha256 || !Number.isInteger(s.raw_bytes)) throw new Error(`bundled_shard_unpinned:${s.file}; run node scripts/reference/build.mjs sync`);
+    return [s.sha256, s.bytes, s.raw_sha256, s.raw_bytes];
+  };
   return {
     revision: ds.active, retrievedAt: rev.retrieved_at, sourceUrl: rev.source_url, sourceSha256: rev.sha256,
     modelYears: rev.model_years, schema: rev.schema ?? 1, shardKey: rev.shard_key ?? "model_year",
@@ -125,7 +168,7 @@ export function activeEntry(m, dataset) {
     ...(rev.supplements?.length
       ? { supplements: rev.supplements.map((s) => ({ sourceUrl: s.source_url, sourceSha256: s.content_sha256, retrievedAt: s.retrieved_at, modelYears: s.model_years, variants: s.variants })) }
       : {}),
-    shards: Object.fromEntries(Object.entries(rev.shards ?? {}).map(([k, s]) => [k, [s.sha256, s.bytes]])),
+    shards: Object.fromEntries(Object.entries(rev.shards ?? {}).map(([k, s]) => [k, pin(s)])),
   };
 }
 
@@ -157,8 +200,8 @@ export function renderActiveModule(m) {
     "  rows: number;",
     "  /** Rows captured from api.nhtsa.gov for model years the flat file does not carry; sourceSha256 is the capture's content hash. */",
     "  supplements?: { sourceUrl: string; sourceSha256: string; retrievedAt: string; modelYears: number[]; variants: number }[];",
-    "  /** Shard key to [sha256, bytes] of its gzipped shard. */",
-    "  shards: Record<string, [string, number]>;",
+    "  /** Shard key to [sha256, bytes] of its gzipped shard; a bundled dataset adds [rawSha256, rawBytes] of the uncompressed JSON the pack in bundled.ts carries. */",
+    "  shards: Record<string, [sha256: string, bytes: number, rawSha256?: string, rawBytes?: number]>;",
     "}",
     "",
     "export interface ReferenceStatus { pending: { revision: string; status: string; detail: string | null } | null }",
@@ -170,24 +213,70 @@ export function renderActiveModule(m) {
   ].join("\n");
 }
 
-/** The active revisions' shards of BUNDLED_DATASETS as base64, keyed by their path under data/reference. */
-export function renderBundledModule(m, root, datasets = BUNDLED_DATASETS) {
-  const lines = [];
+export const PACK_SCHEMA = 1;
+
+/** The active revisions' shards of BUNDLED_DATASETS, uncompressed, as the pack's JSON document: {"schema":1,"shards":{<path under data/reference>: <JSON text>}}. */
+export function bundledPackDocument(m, root, datasets = BUNDLED_DATASETS) {
+  const shards = [];
   for (const d of datasets) {
     const ds = m.datasets[d];
     const rev = ds?.active ? ds.revisions[ds.active] : null;
-    for (const s of Object.values(rev?.shards ?? {}).sort((a, b) => (a.file < b.file ? -1 : 1))) {
-      const bytes = readFileSync(join(root, s.file));
-      if (bytes.length !== s.bytes || sha256(bytes) !== s.sha256) throw new Error(`bundled_shard_mismatch:${s.file}`);
-      lines.push(`  ${JSON.stringify(s.file)}: ${JSON.stringify(bytes.toString("base64"))},`);
+    for (const s of Object.values(rev?.shards ?? {})) {
+      const raw = shardJson(root, s);
+      if (!s.raw_sha256 || !Number.isInteger(s.raw_bytes)) throw new Error(`bundled_shard_unpinned:${s.file}; run node scripts/reference/build.mjs sync`);
+      if (raw.length !== s.raw_bytes || sha256(raw) !== s.raw_sha256) throw new Error(`bundled_shard_mismatch:${s.file}`);
+      const text = raw.toString("utf8");
+      if (!Buffer.from(text, "utf8").equals(raw)) throw new Error(`bundled_shard_not_utf8:${s.file}`);
+      shards.push([s.file, text]);
     }
   }
+  shards.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return JSON.stringify({ schema: PACK_SCHEMA, shards: Object.fromEntries(shards) });
+}
+
+const PACK_LINE = /^ {2}(sha256|bytes|base64): (.+),$/gm;
+
+/** The pack a generated bundled.ts carries: its declared sha256 and length, its gzip bytes, and the document they inflate to (null when unreadable). */
+export function readBundledModule(text) {
+  const fields = Object.fromEntries([...String(text).matchAll(PACK_LINE)].map(([, k, v]) => [k, JSON.parse(v)]));
+  if (typeof fields.base64 !== "string") return null;
+  const gzip = Buffer.from(fields.base64, "base64");
+  let document = null;
+  try {
+    const { buffer, engine } = gunzipSync(gzip, { info: true });
+    document = engine.bytesWritten === gzip.length ? buffer.toString("utf8") : null;
+  } catch (_e) {
+    document = null;
+  }
+  return { sha256: fields.sha256 ?? null, bytes: fields.bytes ?? null, gzip, document };
+}
+
+/**
+ * bundled.ts: one gzip -9 pack, base64, of bundledPackDocument plus the pack's
+ * sha256 and length. gzip output differs between zlib builds (Node and Bun
+ * already disagree), so when `previous` (the module as it stands) carries a
+ * pack that inflates to exactly this document, its bytes are kept and the
+ * module is rewritten from them; sync --check therefore compares content, not
+ * one zlib's output.
+ */
+export function renderBundledModule(m, root, { datasets = BUNDLED_DATASETS, previous = null } = {}) {
+  const document = bundledPackDocument(m, root, datasets);
+  const kept = previous ? readBundledModule(previous) : null;
+  const gzip = kept && kept.document === document ? kept.gzip : gzipSync(Buffer.from(document), { level: 9 });
+  const revisions = datasets.flatMap((d) => (m.datasets[d]?.active ? [`${d}/${m.datasets[d].active}`] : []));
+  const texts = Object.values(JSON.parse(document).shards);
+  const rawBytes = texts.reduce((n, t) => n + Buffer.byteLength(t), 0);
   return [
     "// Generated by scripts/reference/build.mjs from data/reference. Do not edit by hand.",
-    "// The active NHTSA revision's gzipped shards, base64, keyed by their path under",
-    "// data/reference. store.ts checks each against the sha256 active.ts pins before use.",
-    "export const BUNDLED_SHARDS: Record<string, string> = {",
-    ...lines,
+    "// The active NHTSA revision's shards as one gzip pack, base64. The pack inflates",
+    "// to {\"schema\":1,\"shards\":{<path under data/reference>: <uncompressed shard JSON>}}.",
+    "// store.ts checks the pack's sha256 and length before inflating it (once per",
+    "// isolate), then each shard against the rawSha256 / rawBytes active.ts pins.",
+    `// ${revisions.length ? revisions.join(", ") : "no bundled revision"}: ${texts.length} shard(s), ${rawBytes} bytes of shard JSON.`,
+    "export const BUNDLED_PACK: { sha256: string; bytes: number; base64: string } = {",
+    `  sha256: ${JSON.stringify(sha256(gzip))},`,
+    `  bytes: ${gzip.length},`,
+    `  base64: ${JSON.stringify(gzip.toString("base64"))},`,
     "};",
     "",
   ].join("\n");

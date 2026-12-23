@@ -158,7 +158,7 @@ const report = {
   nhtsa: {
     revision: nhtsa.revision,
     shards: { count: shards.length, total_bytes: shards.reduce((a, s) => a + s.bytes, 0), total_uncompressed_bytes: shards.reduce((a, s) => a + s.uncompressed_bytes, 0), largest_bytes: Math.max(...shards.map((s) => s.bytes)), per_make: shards },
-    cold_shard_load_and_first_lookup: { ...stats(cold), method: `fresh cache per call; one lookup per make x ${COLD_ROUNDS} rounds from the bundled source; includes base64 decode, sha256 check, gunzip, JSON.parse and the match` },
+    cold_shard_load_and_first_lookup: { ...stats(cold), method: `fresh shard cache per call; one lookup per make x ${COLD_ROUNDS} rounds from the bundled source; includes the shard's sha256 check, JSON.parse and the match. The pack itself (base64 decode, sha256, gunzip, parse) is inflated once per isolate, on the first call, and counted only there` },
     warm_lookup: { ...stats(warm), method: `${WARM} lookups over random (year, make, model, drive) of the 24 largest makes with those shards resident`, outcomes, shards_resident: nhtsaLoads },
   },
   epa: {
@@ -173,7 +173,7 @@ const report = {
     limit_bytes: 4_300_000, shared_bytes: shared, largest_function: largest[0], largest_function_bytes: largest[1],
     total_bytes: shared + largest[1], headroom_bytes: 4_300_000 - (shared + largest[1]),
     reference_module_bytes: referenceCode, reference_data_in_edge_tree_bytes: size(join(fnRoot, "instant-vin/reference/bundled.ts")),
-    note: "the active NHTSA shards ship in instant-vin/reference/bundled.ts (base64 of the pinned gzip files); EPA shards are read from INSTANT_VIN_REFERENCE_EPA_URL",
+    note: "the active NHTSA shards ship in instant-vin/reference/bundled.ts (one gzip pack, base64, of their uncompressed JSON); EPA shards are read from INSTANT_VIN_REFERENCE_EPA_URL",
   },
   contract_shape: { epa: asEpa === null ? "null" : "value", nhtsa: asNhtsa?.status ?? null },
   infiniti_qx_agreement: infiniti,

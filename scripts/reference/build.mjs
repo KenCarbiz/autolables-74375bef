@@ -15,6 +15,8 @@
 // Common options: --root <dir> (default data/reference), --active-module <file>
 // (default supabase/functions/instant-vin/reference/active.ts), --bundled-module
 // <file> (default .../reference/bundled.ts), --min-year <yyyy>.
+// sync also pins raw_sha256 / raw_bytes on any manifest shard entry that lacks
+// them; sync --check reports manifest.json, active.ts or bundled.ts out of date.
 // A revision that fails validation is recorded as rejected and can never be
 // activated. Only nhtsa-capture (api.nhtsa.gov) and epa-download
 // (www.fueleconomy.gov) make requests, each to its one official host.
@@ -27,7 +29,7 @@ import { buildNhtsa, nameKey, NHTSA_DATASET, NHTSA_FIELDS, NHTSA_MIN_YEAR, NHTSA
 import { apiRows, canonical, NHTSA_API_BASE, requestSummary, walkModelYear } from "./lib/nhtsaApi.mjs";
 import { buildEpa, EPA_DATASET, EPA_EMISSIONS_URL, EPA_FIELDS, EMISSIONS_FIELDS, EPA_MIN_YEAR, EPA_VEHICLES_URL } from "./lib/epa.mjs";
 import {
-  activate, loadManifest, registerRevision, renderActiveModule, renderBundledModule, revisionId, rollback, saveManifest, sha256, writeShards,
+  activate, loadManifest, pinRawShards, registerRevision, renderActiveModule, renderBundledModule, revisionId, rollback, saveManifest, sha256, writeShards,
 } from "./lib/manifest.mjs";
 import { sourceText } from "./lib/zip.mjs";
 
@@ -38,9 +40,21 @@ export const DEFAULT_BUNDLED_MODULE = join(repo, "supabase/functions/instant-vin
 export const NHTSA_SCHEMA = 2;
 export const EPA_SCHEMA = 1;
 
-export function writeModules(m, { root, activeModule = DEFAULT_ACTIVE_MODULE, bundledModule = DEFAULT_BUNDLED_MODULE }) {
-  writeFileSync(activeModule, renderActiveModule(m));
-  writeFileSync(bundledModule, renderBundledModule(m, root));
+const readIfThere = (f) => (existsSync(f) ? readFileSync(f, "utf8") : "");
+
+/** active.ts and bundled.ts as the manifest says they should read; `pinned` counts shard entries that just gained their raw pins. */
+export function renderModules(m, { root, activeModule = DEFAULT_ACTIVE_MODULE, bundledModule = DEFAULT_BUNDLED_MODULE }) {
+  const pinned = pinRawShards(m, root);
+  return {
+    pinned,
+    files: [[activeModule, renderActiveModule(m)], [bundledModule, renderBundledModule(m, root, { previous: readIfThere(bundledModule) })]],
+  };
+}
+
+export function writeModules(m, mods) {
+  const { pinned, files } = renderModules(m, mods);
+  if (pinned) saveManifest(mods.root, m);
+  for (const [f, body] of files) writeFileSync(f, body);
 }
 
 const retrieved = (opt, file) => opt ?? statSync(file).mtime.toISOString();
@@ -334,13 +348,13 @@ async function main(argv) {
     }
     case "sync": {
       const m = loadManifest(root);
-      const want = [[mods.activeModule, renderActiveModule(m)], [mods.bundledModule, renderBundledModule(m, root)]];
       if (opt.check) {
-        const stale = want.filter(([f, body]) => (existsSync(f) ? readFileSync(f, "utf8") : "") !== body).map(([f]) => f);
+        const { pinned, files } = renderModules(m, mods);
+        const stale = [...(pinned ? [join(root, "manifest.json")] : []), ...files.filter(([f, body]) => readIfThere(f) !== body).map(([f]) => f)];
         if (stale.length) { console.error(`out of date: ${stale.join(", ")}; run node scripts/reference/build.mjs sync`); return 1; }
         return 0;
       }
-      for (const [f, body] of want) writeFileSync(f, body);
+      writeModules(m, mods);
       return 0;
     }
     default:

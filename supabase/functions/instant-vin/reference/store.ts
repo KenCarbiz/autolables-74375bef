@@ -4,20 +4,27 @@
 // substituted file is never read as data.
 //
 // Where the bytes come from: NHTSA's active shards ship inside this function
-// (bundled.ts, base64 of the same gzip files), so a deployed function answers
-// with no network and no data directory. EPA's index does not fit the
+// (bundled.ts, one gzip pack of their uncompressed JSON, checked against its
+// own sha256 before it is inflated once per isolate, then shard by shard
+// against the raw pins in active.ts), so a deployed function answers with no
+// network and no data directory. EPA's index does not fit the
 // function's upload budget; it is read from INSTANT_VIN_REFERENCE_EPA_URL, a
 // base URL holding the same files (epa_vehicles/<revision>/<year>.json.gz),
 // and is checked against the same pins. Without that URL EPA answers "not
 // covered" and fueleconomy.gov answers instead.
 import { ACTIVE_REFERENCE, REFERENCE_STATUS, type ActiveReferenceDataset, type ReferenceStatus } from "./active.ts";
-import { BUNDLED_SHARDS } from "./bundled.ts";
+import { BUNDLED_PACK } from "./bundled.ts";
 
 export type ReferenceDataset = "epa_vehicles" | "nhtsa_ncap";
 export type { ActiveReferenceDataset, ReferenceStatus };
 
-/** null = the file is not there. Throwing means the read failed and may succeed later. */
-export interface ShardSource { read(path: string): Promise<Uint8Array | null>; kind?: "bundled" | "url" | "custom" }
+/**
+ * null = the file is not there. Throwing means the read failed and may succeed later.
+ * encoding "identity": read() answers the shard's uncompressed JSON, checked against the raw pins; otherwise the gzip file.
+ */
+export interface ShardSource { read(path: string): Promise<Uint8Array | null>; kind?: "bundled" | "url" | "custom"; encoding?: "gzip" | "identity" }
+
+export interface BundledPack { sha256: string; bytes: number; base64: string }
 
 type DenoFs = { readFile(path: URL): Promise<Uint8Array> };
 type DenoEnv = { env?: { get(name: string): string | undefined } };
@@ -55,9 +62,33 @@ const fromBase64 = (s: string): Uint8Array => {
   return out;
 };
 
-/** The shards shipped in bundled.ts, by the same relative path a URL source serves them at. */
-export function bundledSource(shards: Record<string, string> = BUNDLED_SHARDS): ShardSource {
-  return { kind: "bundled", read: async (path) => (Object.hasOwn(shards, path) ? fromBase64(shards[path]) : null) };
+const opened = new WeakMap<BundledPack, Promise<Record<string, string>>>();
+
+/** Every failure here, a wrong hash or length included, is shard_integrity: the pack is compiled in, so retrying cannot help. */
+async function openPack(pack: BundledPack): Promise<Record<string, string>> {
+  try {
+    const bytes = fromBase64(pack.base64);
+    if (bytes.byteLength !== pack.bytes || await sha256Hex(bytes) !== pack.sha256) throw new Error("pack_hash");
+    const doc = JSON.parse(await gunzipText(bytes)) as { schema?: unknown; shards?: unknown } | null;
+    if (doc?.schema !== 1 || !doc.shards || typeof doc.shards !== "object") throw new Error("pack_schema");
+    return doc.shards as Record<string, string>;
+  } catch (_e) {
+    throw new Error("shard_integrity");
+  }
+}
+
+/** The shards packed in bundled.ts, uncompressed, by the same relative path a URL source serves their gzip files at. */
+export function bundledSource(pack: BundledPack = BUNDLED_PACK): ShardSource {
+  return {
+    kind: "bundled",
+    encoding: "identity",
+    async read(path) {
+      let shards = opened.get(pack);
+      if (!shards) opened.set(pack, (shards = openPack(pack)));
+      const all = await shards;
+      return Object.hasOwn(all, path) && typeof all[path] === "string" ? new TextEncoder().encode(all[path]) : null;
+    },
+  };
 }
 
 const NO_SOURCE: ShardSource = { kind: "custom", read: async () => { throw new Error("source_not_configured"); } };
@@ -133,11 +164,15 @@ async function gunzipText(bytes: Uint8Array): Promise<string> {
 }
 
 async function fetchShard(dataset: ReferenceDataset, pinned: ActiveReferenceDataset, key: string): Promise<unknown> {
-  const [hash, size] = pinned.shards[key];
-  const bytes = await sourceOf(dataset).read(shardPath(dataset, pinned.revision, key));
+  const source = sourceOf(dataset);
+  const identity = source.encoding === "identity";
+  const [gzipSha, gzipBytes, rawSha, rawBytes] = pinned.shards[key];
+  const [hash, size] = identity ? [rawSha, rawBytes] : [gzipSha, gzipBytes];
+  const bytes = await source.read(shardPath(dataset, pinned.revision, key));
   if (!bytes) throw new Error("shard_missing");
-  if (bytes.byteLength !== size || await sha256Hex(bytes) !== hash) throw new Error("shard_integrity");
-  const shard = JSON.parse(await gunzipText(bytes)) as Record<string, unknown>;
+  if (!hash || bytes.byteLength !== size || await sha256Hex(bytes) !== hash) throw new Error("shard_integrity");
+  const text = identity ? new TextDecoder().decode(bytes) : await gunzipText(bytes);
+  const shard = JSON.parse(text) as Record<string, unknown>;
   const keyField = pinned.shardKey === "make" ? shard.make : shard.year;
   if (shard.schema !== pinned.schema || shard.dataset !== dataset || shard.revision !== pinned.revision || String(keyField) !== key) {
     throw new Error("shard_mismatch");

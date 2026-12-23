@@ -17,7 +17,8 @@ import { sessionKey } from "../../functions/instant-vin/session.ts";
 import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
 import { composeInstantVin, INSTANT_VIN_TEMPLATES_REVISION, type EpaInput, type NhtsaInput } from "../../functions/instant-vin/contract.ts";
 import { canonicalJson, decodeRevision } from "../../functions/instant-vin/revision.ts";
-import { configureReference, referenceEpa, referenceNhtsa, referenceRevision } from "../../functions/instant-vin/reference/index.ts";
+import { bundledSource, configureReference, referenceDiagnostics, referenceEpa, referenceNhtsa, referenceRevision } from "../../functions/instant-vin/reference/index.ts";
+import { BUNDLED_PACK } from "../../functions/instant-vin/reference/bundled.ts";
 import { buildRenderLayout, runRenderPipeline } from "../../functions/_shared/factorySticker/lib/render/contract.ts";
 import { layoutToSvg } from "../../functions/_shared/factorySticker/lib/render/previewSvg.ts";
 import type { PdfLibModule } from "../../functions/_shared/factorySticker/lib/render/toPdf.ts";
@@ -375,6 +376,19 @@ describe("INSTANT_VIN_REFERENCE=local", () => {
       expect(referenceRevision().nhtsa).toMatch(/^ncap-\d{8}-[0-9a-f]{8}$/);
       expect(out.body.result?.nhtsa).toMatchObject({ status: "rated", ratings: { overall: 5, frontalDriver: 4, frontalPassenger: 4, sideFront: 5, sideRear: 5, rollover: 4 } });
       expect(out.body.timings_ms!.nhtsa).toBeLessThan(500);
+    } finally {
+      configureReference();
+    }
+  });
+
+  it("a bundled pack that fails its integrity check leaves NHTSA to the live lookup", async () => {
+    configureReference({ sources: { nhtsa_ncap: bundledSource({ ...BUNDLED_PACK, sha256: "0".repeat(64) }) } });
+    try {
+      const calls = fresh();
+      const out = await runInstantVin({ vin: QX60 }, deps({ referenceLocal: true, referenceRevision, referenceEpa, referenceNhtsa }, calls));
+      expect(calls).toMatchObject({ nhtsa: 1 });
+      expect(out.body.data_revision?.nhtsa).toBe("live:api.nhtsa.gov");
+      expect(Object.values(referenceDiagnostics().failed)).toEqual(["shard_integrity"]);
     } finally {
       configureReference();
     }

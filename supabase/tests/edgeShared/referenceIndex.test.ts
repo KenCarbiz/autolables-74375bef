@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -10,7 +11,8 @@ import {
   type ReferenceEpaRecord, type ReferenceNhtsaRecord, type ShardSource,
 } from "../../functions/instant-vin/reference/index.ts";
 import { API_DATASET, FLAT_FILE_DATASET, matchNhtsa, type NhtsaShard } from "../../functions/instant-vin/reference/nhtsa.ts";
-import { BUNDLED_SHARDS } from "../../functions/instant-vin/reference/bundled.ts";
+import { BUNDLED_PACK } from "../../functions/instant-vin/reference/bundled.ts";
+import { loadShard } from "../../functions/instant-vin/reference/store.ts";
 import { epaDrive, epaFromShard, localEpaClient, optionText, type EpaShard } from "../../functions/instant-vin/reference/epa.ts";
 import type { ActiveReferenceDataset } from "../../functions/instant-vin/reference/store.ts";
 import { ACTIVE_REFERENCE } from "../../functions/instant-vin/reference/active.ts";
@@ -258,17 +260,96 @@ describe("shard loading", () => {
     expect(referenceDiagnostics().failed[`nhtsa_ncap/${REV}/INFINITI`]).toBe("reference_http_503");
   });
 
-  it("by default reads NHTSA from the shards bundled in the function, byte for byte the pinned files", async () => {
+  const sha = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex");
+  const flipHex = (h: string) => (h[0] === "0" ? "1" : "0") + h.slice(1);
+  const pathOf = (make: string) => `nhtsa_ncap/${REV}/${make.replace(/[^A-Za-z0-9-]/g, "_")}.json.gz`;
+
+  it("by default reads NHTSA from the pack bundled in the function: each shard is the pinned file's JSON, parsed to the same record", async () => {
     configureReference();
-    const keys = Object.keys(BUNDLED_SHARDS).sort();
-    expect(keys).toEqual(Object.keys(NHTSA_PINNED.shards).map((k) => `nhtsa_ncap/${REV}/${k.replace(/[^A-Za-z0-9-]/g, "_")}.json.gz`).sort());
+    const packed = Buffer.from(BUNDLED_PACK.base64, "base64");
+    expect([packed.length, sha(packed)]).toEqual([BUNDLED_PACK.bytes, BUNDLED_PACK.sha256]);
+    const doc = JSON.parse(gunzipSync(packed).toString("utf8")) as { schema: number; shards: Record<string, string> };
+    expect(doc.schema).toBe(1);
+    expect(Object.keys(doc.shards)).toEqual(Object.keys(NHTSA_PINNED.shards).map(pathOf).sort());
     const bundled = bundledSource();
-    for (const k of keys) {
-      const fromBundle = Buffer.from((await bundled.read(k))!);
-      expect(fromBundle.equals(readFileSync(join(REPO, "data/reference", k))), k).toBe(true);
+    expect(bundled).toMatchObject({ kind: "bundled", encoding: "identity" });
+    for (const [make, [gzipSha, gzipBytes, rawSha, rawBytes]] of Object.entries(NHTSA_PINNED.shards)) {
+      const file = readFileSync(join(REPO, "data/reference", pathOf(make)));
+      expect([file.length, sha(file)], make).toEqual([gzipBytes, gzipSha]);
+      const raw = Buffer.from((await bundled.read(pathOf(make)))!);
+      expect(raw.equals(gunzipSync(file)), make).toBe(true);
+      expect([raw.length, sha(raw)], make).toEqual([rawBytes, rawSha]);
+      const loaded = await loadShard<NhtsaShard>("nhtsa_ncap", make);
+      expect(JSON.stringify(loaded?.shard), make).toBe(JSON.stringify(shardOf(make)));
     }
+    expect(await bundled.read(`nhtsa_ncap/${REV}/NO_SUCH_MAKE.json.gz`)).toBeNull();
+    expect(referenceDiagnostics().failed).toEqual({});
     expect(await referenceNhtsa({ year: "2027", make: "INFINITI", model: "QX65", drive: "AWD" })).toMatchObject({ status: "verified" });
     expect(referenceHealth().nhtsa).toMatchObject({ revision: REV, status: "active", source: "bundled", rows: 12825, model_years: [2011, 2027], supplements: [{ model_years: [2027], variants: 386 }] });
+  });
+
+  it("answers every lookup from the bundled pack exactly as from the committed gzip files", async () => {
+    const cars: { year: string; make: string; model: string; drive: string | null; body: string | null }[] = [];
+    for (const make of Object.keys(NHTSA_PINNED.shards)) {
+      for (const [year, models] of Object.entries(shardOf(make).years)) {
+        for (const model of Object.keys(models)) for (const [drive, body] of DRIVE_BODY) cars.push({ year, make, model, drive, body });
+      }
+    }
+    const answers = async () => { const out: string[] = []; for (const car of cars) out.push(JSON.stringify(await referenceNhtsa(car))); return out; };
+    configureReference();
+    const fromPack = await answers();
+    configureReference({ source: repoSource });
+    const fromFiles = await answers();
+    expect(cars.length).toBeGreaterThan(80000);
+    expect(fromPack.filter((a, i) => a !== fromFiles[i])).toEqual([]);
+    expect(fromPack.filter((a) => a !== "null").length).toBeGreaterThan(80000);
+  }, 120_000);
+
+  it("inflates the pack once per isolate, on the first bundled read", async () => {
+    const pack = { ...BUNDLED_PACK };
+    const atob = vi.spyOn(globalThis, "atob");
+    try {
+      const a = bundledSource(pack), b = bundledSource(pack);
+      expect(atob).not.toHaveBeenCalled();
+      configureReference({ sources: { nhtsa_ncap: a } });
+      await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD" });
+      await Promise.all([b.read(pathOf("MAZDA")), a.read(pathOf("TOYOTA")), b.read(pathOf("NISSAN"))]);
+      expect(atob).toHaveBeenCalledTimes(1);
+    } finally {
+      atob.mockRestore();
+    }
+  });
+
+  it("refuses a pack that is not the one bundled.ts pins, shard by shard, and leaves those makes to the live lookup", async () => {
+    const flip = (s: string, at: number) => s.slice(0, at) + (s[at] === "A" ? "B" : "A") + s.slice(at + 1);
+    const bad = [
+      { ...BUNDLED_PACK, base64: flip(BUNDLED_PACK.base64, 4000) },
+      { ...BUNDLED_PACK, sha256: "0".repeat(64) },
+      { ...BUNDLED_PACK, bytes: BUNDLED_PACK.bytes - 1 },
+      { ...BUNDLED_PACK, base64: `${BUNDLED_PACK.base64.slice(0, 100)}*${BUNDLED_PACK.base64.slice(101)}` },
+    ];
+    for (const pack of bad) {
+      configureReference({ sources: { nhtsa_ncap: bundledSource(pack) } });
+      expect(await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD" })).toBeNull();
+      expect(await referenceNhtsa({ year: "2024", make: "MAZDA", model: "CX-5", drive: "AWD" })).toBeNull();
+      expect(referenceDiagnostics().failed).toEqual({ [`nhtsa_ncap/${REV}/INFINITI`]: "shard_integrity", [`nhtsa_ncap/${REV}/MAZDA`]: "shard_integrity" });
+      expect(referenceHealth().nhtsa).toMatchObject({ source: "bundled", failed_shards: { INFINITI: "shard_integrity", MAZDA: "shard_integrity" } });
+    }
+  });
+
+  it("refuses one bundled shard whose JSON is not the one active.ts pins, and still answers the others", async () => {
+    const [gzipSha, gzipBytes, rawSha, rawBytes] = NHTSA_PINNED.shards.INFINITI;
+    const wrongHash = { ...NHTSA_PINNED, shards: { ...NHTSA_PINNED.shards, INFINITI: [gzipSha, gzipBytes, flipHex(rawSha!), rawBytes] as typeof NHTSA_PINNED.shards.INFINITI } };
+    const wrongSize = { ...NHTSA_PINNED, shards: { ...NHTSA_PINNED.shards, INFINITI: [gzipSha, gzipBytes, rawSha, rawBytes! + 1] as typeof NHTSA_PINNED.shards.INFINITI } };
+    const unpinned = { ...NHTSA_PINNED, shards: { ...NHTSA_PINNED.shards, INFINITI: [gzipSha, gzipBytes] as typeof NHTSA_PINNED.shards.INFINITI } };
+    for (const active of [wrongHash, wrongSize, unpinned]) {
+      configureReference({ active: { nhtsa_ncap: active } });
+      expect(await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD" })).toBeNull();
+      expect(await referenceNhtsa({ year: "2024", make: "MAZDA", model: "CX-5", drive: "AWD" })).toMatchObject({ status: "verified" });
+      expect(referenceDiagnostics().failed).toEqual({ [`nhtsa_ncap/${REV}/INFINITI`]: "shard_integrity" });
+    }
+    configureReference({ source: repoSource, active: { nhtsa_ncap: unpinned } });
+    expect(await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD" })).toMatchObject({ status: "verified" });
   });
 
   it("names the active revisions and why EPA has none", () => {

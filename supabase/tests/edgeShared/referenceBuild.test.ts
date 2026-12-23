@@ -9,7 +9,9 @@ import { join, resolve } from "node:path";
 import { parseCsv } from "../../../scripts/reference/lib/csv.mjs";
 import { buildNhtsa, star } from "../../../scripts/reference/lib/nhtsa.mjs";
 import { buildEpa } from "../../../scripts/reference/lib/epa.mjs";
-import { activate, loadManifest, renderActiveModule, renderBundledModule, rollback, saveManifest } from "../../../scripts/reference/lib/manifest.mjs";
+import {
+  activate, bundledPackDocument, loadManifest, readBundledModule, renderActiveModule, renderBundledModule, rollback, saveManifest,
+} from "../../../scripts/reference/lib/manifest.mjs";
 import { buildEpaRevision, buildNhtsaRevision, downloadOfficial, epaDownloadAndBuild, readCapture, recordPending } from "../../../scripts/reference/build.mjs";
 import { apiRows, canonical, limitedClient, requestSummary, walkModelYear, WALK_LIMITS } from "../../../scripts/reference/lib/nhtsaApi.mjs";
 import { fixtureRows, writeFixture } from "../../../scripts/reference/fixtures/epa-fixture.mjs";
@@ -389,7 +391,8 @@ describe("EPA: one command from fueleconomy.gov's ZIP files to the active revisi
     const active = readFileSync(mods.activeModule, "utf8");
     expect(active).toContain(`"revision":"${r.built.id}"`);
     expect(active).toContain('"shardKey":"model_year"');
-    expect(readFileSync(mods.bundledModule, "utf8")).not.toContain("epa_vehicles/");
+    const pack = readBundledModule(readFileSync(mods.bundledModule, "utf8"))!;
+    expect(JSON.parse(pack.document!)).toEqual({ schema: 1, shards: {} });
     expect(r.messages[0]).toContain(`under epa_vehicles/${r.built.id}/`);
   });
 
@@ -438,17 +441,77 @@ describe("the committed index", () => {
     expect(Object.values(e.revisions).map((r) => (r as { status: string }).status)).toEqual(["pending_download", "pending_download"]);
   });
 
+  const BUNDLED = join(REPO, "supabase/functions/instant-vin/reference/bundled.ts");
+  type Shard = { file: string; sha256: string; bytes: number; raw_sha256: string; raw_bytes: number };
+
   it("every shard on disk is the one the manifest, active.ts and bundled.ts pin", () => {
     for (const id of [FLAT, MERGED]) {
       const rev = m.datasets.nhtsa_ncap.revisions[id];
       expect(Object.keys(rev.shards).length, id).toBeGreaterThan(50);
-      for (const s of Object.values(rev.shards) as { file: string; sha256: string; bytes: number }[]) {
+      for (const s of Object.values(rev.shards) as Shard[]) {
         const bytes = readFileSync(join(ROOT, s.file));
         expect([bytes.length, sha(bytes)], s.file).toEqual([s.bytes, s.sha256]);
+        const raw = gunzipSync(bytes);
+        expect([raw.length, sha(raw)], s.file).toEqual([s.raw_bytes, s.raw_sha256]);
       }
     }
     expect(readFileSync(join(REPO, "supabase/functions/instant-vin/reference/active.ts"), "utf8")).toBe(renderActiveModule(m));
-    expect(readFileSync(join(REPO, "supabase/functions/instant-vin/reference/bundled.ts"), "utf8")).toBe(renderBundledModule(m, ROOT));
+    const text = readFileSync(BUNDLED, "utf8");
+    expect(text).toBe(renderBundledModule(m, ROOT, { previous: text }));
+  });
+
+  it("bundled.ts is one gzip pack of every active shard's uncompressed JSON, keyed by its path, with its own sha256 and length", () => {
+    const pack = readBundledModule(readFileSync(BUNDLED, "utf8"))!;
+    expect([pack.gzip.length, sha(pack.gzip)]).toEqual([pack.bytes, pack.sha256]);
+    expect(pack.document).toBe(bundledPackDocument(m, ROOT));
+    const doc = JSON.parse(pack.document!) as { schema: number; shards: Record<string, string> };
+    expect(doc.schema).toBe(1);
+    const shards = Object.values(m.datasets.nhtsa_ncap.revisions[MERGED].shards) as Shard[];
+    expect(Object.keys(doc.shards)).toEqual(shards.map((s) => s.file).sort());
+    for (const s of shards) {
+      expect(doc.shards[s.file], s.file).toBe(gunzipSync(readFileSync(join(ROOT, s.file))).toString("utf8"));
+      expect([Buffer.byteLength(doc.shards[s.file]), sha(doc.shards[s.file])], s.file).toEqual([s.raw_bytes, s.raw_sha256]);
+    }
+    expect(pack.gzip.length).toBeLessThan(shards.reduce((n, s) => n + s.bytes, 0));
+  });
+
+  it("renders the pack deterministically, keeps a pack another zlib made when it holds the same document, and replaces one that does not", () => {
+    const fresh = renderBundledModule(m, ROOT);
+    expect(renderBundledModule(m, ROOT)).toBe(fresh);
+    const doc = bundledPackDocument(m, ROOT);
+    const other = gzipSync(Buffer.from(doc), { level: 1 });
+    const foreign = fresh.replace(/^ {2}sha256: .+,$/m, `  sha256: "${sha(other)}",`).replace(/^ {2}bytes: .+,$/m, `  bytes: ${other.length},`)
+      .replace(/^ {2}base64: .+,$/m, `  base64: "${other.toString("base64")}",`);
+    expect(renderBundledModule(m, ROOT, { previous: foreign })).toBe(foreign);
+    const lying = foreign.replace(/^ {2}bytes: .+,$/m, "  bytes: 1,");
+    expect(renderBundledModule(m, ROOT, { previous: lying })).toBe(foreign);
+    const stale = gzipSync(Buffer.from(doc.replace("INFINITI", "INFINITY")), { level: 9 });
+    expect(renderBundledModule(m, ROOT, { previous: foreign.replace(/^ {2}base64: .+,$/m, `  base64: "${stale.toString("base64")}",`) })).toBe(fresh);
+    const trailing = Buffer.concat([other, Buffer.from([0, 0, 0, 0])]);
+    expect(renderBundledModule(m, ROOT, { previous: foreign.replace(/^ {2}base64: .+,$/m, `  base64: "${trailing.toString("base64")}",`) })).toBe(fresh);
+  });
+
+  it("sync --check flags a tampered pack and a manifest without raw pins, and sync repairs both", () => {
+    const root = temp();
+    const mod = join(root, "active.ts");
+    const run = (...a: string[]) => spawnSync(process.execPath, [join(REPO, "scripts/reference/build.mjs"), ...a, "--root", root, "--active-module", mod], { encoding: "utf8" });
+    expect(run("nhtsa", "--source", EXCERPT, "--retrieved-at", "2026-12-22T00:00:00Z", "--min-year", "2024", "--activate").status).toBe(0);
+    expect(run("sync", "--check").status).toBe(0);
+    const bundled = join(root, "bundled.ts");
+    const good = readFileSync(bundled, "utf8");
+    writeFileSync(bundled, good.replace(/^ {2}sha256: "[0-9a-f]/m, (x) => x.slice(0, -1) + (x.endsWith("0") ? "1" : "0")));
+    const tampered = run("sync", "--check");
+    expect(tampered.status).toBe(1);
+    expect(tampered.stderr).toContain("bundled.ts");
+    const mm = loadManifest(root);
+    for (const s of Object.values(mm.datasets.nhtsa_ncap.revisions[mm.datasets.nhtsa_ncap.active].shards) as Partial<Shard>[]) { delete s.raw_sha256; delete s.raw_bytes; }
+    saveManifest(root, mm);
+    const unpinned = run("sync", "--check");
+    expect(unpinned.status).toBe(1);
+    expect(unpinned.stderr).toContain("manifest.json");
+    expect(run("sync").status).toBe(0);
+    expect(run("sync", "--check").status).toBe(0);
+    expect(readFileSync(bundled, "utf8")).toBe(good);
   });
 
   it("rolling back restores the flat-file-only revision and its bundle", () => {
@@ -457,7 +520,12 @@ describe("the committed index", () => {
     expect(back.datasets.nhtsa_ncap).toMatchObject({ active: FLAT, previous: MERGED });
     expect(renderActiveModule(back)).toContain(`"revision":"${FLAT}"`);
     expect(renderActiveModule(back)).not.toContain('"supplements":');
-    expect(renderBundledModule(back, ROOT)).toContain(`nhtsa_ncap/${FLAT}/INFINITI.json.gz`);
+    const flatShards = Object.values(back.datasets.nhtsa_ncap.revisions[FLAT].shards) as Shard[];
+    const infiniti = flatShards.find((s) => s.file === `nhtsa_ncap/${FLAT}/INFINITI.json.gz`)!;
+    expect(renderActiveModule(back)).toContain(`"INFINITI":["${infiniti.sha256}",${infiniti.bytes},"${infiniti.raw_sha256}",${infiniti.raw_bytes}]`);
+    const doc = JSON.parse(readBundledModule(renderBundledModule(back, ROOT))!.document!) as { shards: Record<string, string> };
+    expect(Object.keys(doc.shards)).toEqual(flatShards.map((s) => s.file).sort());
+    expect(sha(doc.shards[infiniti.file])).toBe(infiniti.raw_sha256);
   });
 
   it("the capture holds every request it sent and hashes to its recorded content hash", () => {
