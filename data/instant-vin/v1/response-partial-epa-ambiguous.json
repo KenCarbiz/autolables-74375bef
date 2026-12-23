@@ -156,7 +156,7 @@
       "decode": "neovin:ad440389b5f3",
       "epa": "live:fueleconomy.gov",
       "nhtsa": "live:api.nhtsa.gov",
-      "templates": "1.0.0"
+      "templates": "1.7.1"
     },
     "session": "ivs1.fixture-placeholder.sealed",
     "session_expires_at": "2026-12-22T00:30:00.000Z",
