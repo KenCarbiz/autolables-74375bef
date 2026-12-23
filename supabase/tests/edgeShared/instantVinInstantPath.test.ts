@@ -388,7 +388,7 @@ describe("INSTANT_VIN_REFERENCE=local", () => {
       const out = await runInstantVin({ vin: QX60 }, deps({ referenceLocal: true, referenceRevision, referenceEpa, referenceNhtsa }, calls));
       expect(calls).toMatchObject({ nhtsa: 1 });
       expect(out.body.data_revision?.nhtsa).toBe("live:api.nhtsa.gov");
-      expect(Object.values(referenceDiagnostics().failed)).toEqual(["shard_integrity"]);
+      expect(Object.entries(referenceDiagnostics().failed).filter(([k]) => k.startsWith("nhtsa_ncap/")).map(([, reason]) => reason)).toEqual(["shard_integrity"]);
     } finally {
       configureReference();
     }

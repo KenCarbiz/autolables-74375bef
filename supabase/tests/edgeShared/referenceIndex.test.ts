@@ -26,6 +26,7 @@ import { activeEntry, loadManifest } from "../../../scripts/reference/lib/manife
 const REPO = resolve(__dirname, "../../..");
 const NHTSA_PINNED = ACTIVE_REFERENCE.nhtsa_ncap as ActiveReferenceDataset;
 const REV = NHTSA_PINNED.revision;
+const EPA_REV = "epa-20261223-5aedc6ba";
 const NHTSA_DIR = join(REPO, "data/reference/nhtsa_ncap", REV);
 const shardOf = (make: string) => JSON.parse(gunzipSync(readFileSync(join(NHTSA_DIR, `${make.replace(/[^A-Za-z0-9-]/g, "_")}.json.gz`))).toString("utf8")) as NhtsaShard;
 const CAPTURE_FILE = join(REPO, "data/reference/nhtsa_api/api-2027-20261223-348e1259.json.gz");
@@ -352,11 +353,10 @@ describe("shard loading", () => {
     expect(await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD" })).toMatchObject({ status: "verified" });
   });
 
-  it("names the active revisions and why EPA has none", () => {
-    expect(referenceRevision()).toEqual({ epa: null, nhtsa: REV });
+  it("names the active revisions, and that EPA has nothing to read from until its URL is set", () => {
+    expect(referenceRevision()).toEqual({ epa: EPA_REV, nhtsa: REV });
     const epa = referenceHealth().epa;
-    expect(epa).toMatchObject({ revision: null, status: "pending_download", source: "none", rows: null });
-    expect(epa.pending?.detail).toContain("HTTP 503");
+    expect(epa).toMatchObject({ revision: EPA_REV, status: "source_not_configured", source: "none", rows: 16331, model_years: [2015, 2027] });
   });
 
   it("reads EPA only from an https INSTANT_VIN_REFERENCE_EPA_URL, checked against the same pins", async () => {
@@ -385,8 +385,24 @@ describe("shard loading", () => {
 const decode = (o: Record<string, unknown>) => ({ ymm: `${o.year} ${o.make} ${o.model}`, trim: (o.trim as string | null) ?? null, payload: o });
 
 describe("EPA with the committed revision", () => {
-  it("answers null for every car while the EPA revision is pending its download", async () => {
-    expect(await referenceEpa(decode({ year: "2026", make: "Hyundai", model: "Tucson", trim: "SE", drivetrain: "AWD", engine: "2.5L I4", powertrain_type: "Combustion" }))).toBeNull();
+  const tucson = decode({ year: "2026", make: "Hyundai", model: "Tucson", trim: "SE", drivetrain: "AWD", engine: "2.5L I4", transmission: "Automatic", fuel_type: "Regular Unleaded", powertrain_type: "Combustion" });
+
+  it("answers null for every car while no EPA URL is configured, so the caller asks the live service", async () => {
+    expect(await referenceEpa(tucson)).toBeNull();
+    expect(referenceDiagnostics().failed).toEqual({ [`epa_vehicles/${EPA_REV}/2026`]: "source_not_configured" });
+  });
+
+  it("answers from the committed year shards: the figures the repository's stored fueleconomy.gov records carry", async () => {
+    configureReference({ sources: { epa_vehicles: urlSource(pathToFileURL(join(REPO, "data/reference/"))) } });
+    const r = await referenceEpa(tucson) as ReferenceEpaRecord;
+    expect(r).toMatchObject({ vehicleId: 49500, city: 24, highway: 30, combined: 26 });
+    expect(r.reference).toMatchObject({ revision: EPA_REV, sourceSha256: "5aedc6ba26b38ffbfa7c5995a3c686b51af7151b7becc63e350a4d94ca4e25b4" });
+    const car = (o: Record<string, unknown>) => referenceEpa(decode({ transmission: "Automatic", powertrain_type: "Combustion", ...o }));
+    expect(await car({ year: "2019", make: "INFINITI", model: "Q50", trim: "LUXE", drivetrain: "AWD", engine: "3.0L V6 Turbo" })).toMatchObject({ vehicleId: 40708, city: 19, highway: 27, combined: 22 });
+    expect(await car({ year: "2025", make: "INFINITI", model: "QX60", trim: "LUXE", drivetrain: "AWD", engine: "2.0L I4 Turbo" })).toMatchObject({ vehicleId: 48290, combined: 24 });
+    expect(await car({ year: "2025", make: "Mercedes-Benz", model: "AMG C63 S E Performance", trim: null, drivetrain: "AWD", engine: "2.0L I4 Turbo", powertrain_type: "PHEV" })).toMatchObject({ vehicleId: 49018, rangeMiles: 1 });
+    expect(await car({ year: "2014", make: "Chrysler", model: "Town and Country", trim: null, drivetrain: "FWD" })).toBeNull();
+    expect(referenceDiagnostics().failed).toEqual({});
   });
 });
 
