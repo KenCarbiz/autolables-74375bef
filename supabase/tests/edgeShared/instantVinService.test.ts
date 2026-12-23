@@ -432,12 +432,14 @@ describe("the edge function's wiring", () => {
   });
   it("the claims proposal adds and never alters the live gate or provider ledgers", () => {
     const code = claims.replace(/^--.*$/gm, "");
-    expect(code).not.toMatch(/provider_call_|marketcheck_|DROP TABLE|DELETE FROM|UPDATE public\.(?!instant_vin_claims SET status)/);
+    expect(code).not.toMatch(/provider_call_|marketcheck_|DROP TABLE|DELETE FROM|UPDATE public\.(?!instant_vin_claims\b|instant_vin_pull_approvals\b)/);
     expect(code).not.toMatch(/FUNCTION public\.instant_vin_authorize_pull/);
     expect(code).toMatch(/ON DELETE RESTRICT/);
     expect(code).not.toMatch(/ON DELETE CASCADE/);
-    expect(code).toMatch(/date_trunc\('month', now\(\), 'UTC'\)/);
-    expect(code).toMatch(/pg_advisory_xact_lock\(hashtext\('instant_vin'\), hashtext\('claim_decode'\)\)/);
+    expect(code).toMatch(/date_trunc\('month', now\(\) AT TIME ZONE 'UTC'\) AT TIME ZONE 'UTC'/);
+    // One lock shared with the live v1 gate, so v1 and claim callers stay atomic together during rollout.
+    expect(code).toMatch(/pg_advisory_xact_lock\(hashtext\('instant_vin_authorize_pull'\)\)/);
+    expect(code).not.toMatch(/hashtext\('claim_decode'\)/);
     expect(code).toMatch(/p_via IS NULL OR p_via NOT IN/);
   });
 });
