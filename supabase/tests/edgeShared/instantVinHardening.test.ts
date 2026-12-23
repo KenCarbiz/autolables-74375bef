@@ -323,6 +323,55 @@ describe("liveDecode: one purchase, every outcome settled", () => {
     expect(nokey.log.asked).toEqual([]);
   });
 
+  it("with defer, the decode is returned before the ledger is written, and the ledger is still written in full", async () => {
+    let releaseLedger: () => void = () => {};
+    const ledgerOpen = new Promise<void>((r) => { releaseLedger = r; });
+    const deferred: Promise<unknown>[] = [];
+    let clock = 1000;
+    let settledMs: number | null = null;
+    const base = live();
+    const { d, log } = live({
+      nowMs: () => clock,
+      request: async () => { clock += 120; return base.d.request(new AbortController().signal); },
+      record: async (e, status, b, note, h) => { await ledgerOpen; await base.d.record(e, status, b, note, h); },
+      settle: async (a) => { await ledgerOpen; settledMs = a.p_latency_ms; return base.d.settle(a); },
+      defer: (work) => { deferred.push(work); },
+    }, base.log);
+    // Without defer this would hang on the gated ledger; with it the answer is already here.
+    const out = await liveDecode(d, TENANT, QX60, CTX);
+    expect(out).toMatchObject({ ok: true, claimId: 9 });
+    expect(deferred).toHaveLength(1);
+    expect(log.settled).toEqual([]);
+    expect(log.recorded).toEqual([]);
+    // The ledger runs afterwards and records the provider's time, not the time it waited.
+    clock += 5000;
+    releaseLedger();
+    await deferred[0];
+    expect(log.settled).toEqual(["succeeded"]);
+    expect(log.recorded).toEqual(["200"]);
+    expect(settledMs).toBe(120);
+  });
+
+  it("with defer, a failed or slow provider is still settled, and a ledger that throws never surfaces", async () => {
+    const deferred: Promise<unknown>[] = [];
+    const net = live({ defer: (w) => { deferred.push(w); }, request: async () => { throw new TypeError("network"); } });
+    expect(await liveDecode(net.d, TENANT, QX60, CTX)).toEqual({ ok: false, reason: "provider_error", detail: "network" });
+    await Promise.all(deferred);
+    expect(net.log.settled).toEqual(["error"]);
+    const broken = live({ defer: (w) => { deferred.push(w); }, settle: async () => { throw new Error("db down"); }, record: async () => { throw new Error("db down"); } });
+    expect(await liveDecode(broken.d, TENANT, QX60, CTX)).toMatchObject({ ok: true });
+    await expect(Promise.all(deferred)).resolves.toBeDefined();
+  });
+
+  it("a claim the provider gate refuses is settled not_sent before the refusal is returned, deferred or not", async () => {
+    const deferred: Promise<unknown>[] = [];
+    const { d, log } = live({ defer: (w) => { deferred.push(w); }, admit: async () => ({ admitted: false, eventId: null, reason: "budget" }) });
+    const out = await liveDecode(d, TENANT, QX60, CTX);
+    expect(out).toMatchObject({ ok: false, reason: "budget_refused" });
+    expect(log.settled).toEqual(["not_sent"]);
+    expect(deferred).toHaveLength(0);
+  });
+
   it("COR-10 / SEC-14: a request that fails without an answer is provider_error, settled error; a timeout is provider_timeout, settled uncertain", async () => {
     const net = live({ request: async () => { throw new TypeError("error sending request for url (https://api.marketcheck.com/v2/x?api_key=SECRET): connection refused"); } });
     const n = await liveDecode(net.d, TENANT, QX60, CTX);
@@ -603,5 +652,17 @@ describe("the edge reads the body through the cap before anything else", () => {
     expect(handle.indexOf("readJsonObject(req")).toBeLessThan(handle.indexOf('body.admin === "summary"'));
     expect(handle).toMatch(/return reply\(413, \{ error: "payload_too_large" \}\)/);
     expect(index).not.toMatch(/req\.json\(\)/);
+  });
+});
+
+describe("the first answer does not wait on bookkeeping or on a slow live source", () => {
+  const index = readFileSync(resolve("supabase/functions/instant-vin/index.ts"), "utf8");
+  it("the edge binding hands the post-provider ledger writes to the runtime's waitUntil", () => {
+    const decode = index.slice(index.indexOf("return liveDecode({"), index.indexOf("}, tid, vin, ctx);"));
+    expect(decode).toMatch(/defer: waitUntil,/);
+    expect(index).toMatch(/if \(rt\?\.waitUntil\) rt\.waitUntil\(p\); else p\.catch\(\(\) => \{\}\);/);
+  });
+  it("the preview's enrichment budget defaults to 300 ms and stays configurable", () => {
+    expect(index).toMatch(/const ENRICH_BUDGET_MS = num\("INSTANT_VIN_ENRICH_BUDGET_MS", 300, 0, 5000\);/);
   });
 });
