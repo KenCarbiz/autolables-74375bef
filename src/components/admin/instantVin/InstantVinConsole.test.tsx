@@ -133,9 +133,10 @@ describe("InstantVinConsole master, products and caps", () => {
     expect(writes(calls)).toEqual([]);
   });
 
-  it("says the hidden AutoLabels screen does not switch rooftops off", async () => {
+  it("says the AutoLabels screen is shown and may reach instant-vin", async () => {
     setup("live");
-    expect((await screen.findAllByText(/It does not switch rooftops off/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/scan-to-sticker screen is shown to AutoLabels users/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/may reach instant-vin/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/not been turned on for any dealership/)).toBeNull();
   });
 });

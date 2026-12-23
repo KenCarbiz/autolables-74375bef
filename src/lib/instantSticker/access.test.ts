@@ -31,14 +31,14 @@ describe("instantStickerAccess", () => {
     expect(instantStickerAccess({ ...allowed, featureEnabled: false })).toEqual({ denial: "feature_off" });
   });
 
-  it("ships with both production switches off", () => {
-    expect(INSTANT_STICKER_FLAGS).toEqual({ enabled: false, liveProvider: false });
+  it("ships with both production switches on (owner decision 2026-12-23)", () => {
+    expect(INSTANT_STICKER_FLAGS).toEqual({ enabled: true, liveProvider: true });
   });
 });
 
 describe("instantVinLookupsOn", () => {
-  it("is off in this build, so publishing the frontend starts no lookup from /scan or /instant-sticker", () => {
-    expect(instantVinLookupsOn()).toBe(false);
+  it("is on in this build: /scan and /instant-sticker may ask instant-vin, which still decides every request", () => {
+    expect(instantVinLookupsOn()).toBe(true);
   });
 
   it("needs both the screen and live lookups on", () => {
