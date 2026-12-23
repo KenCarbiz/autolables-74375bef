@@ -1,0 +1,297 @@
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Expand, Maximize, Minimize, Minus, Plus, Scan } from "lucide-react";
+import { AdminButton, ICON, SkeletonBlock } from "@/components/admin/v2/primitives";
+import { cn } from "@/lib/utils";
+import { svgPageSize } from "./stickerFiles";
+
+// The server's own drawing (preview_svg), shown as an image so nothing inside
+// it can run on the page. Zoom by the buttons, by pinching, by ctrl-scroll or
+// trackpad pinch, and by the keyboard (+, -, 0 fit, 1 actual size, F full
+// screen); the point under the fingers or the pointer stays put.
+
+const PT_TO_PX = 96 / 72;
+const MIN_ZOOM = 0.25;
+const MAX_ZOOM = 4;
+const STEP = 1.25;
+const PAD = 16;
+
+export const zoomPercent = (scale: number): number => Math.round((scale / PT_TO_PX) * 100);
+export const clampScale = (scale: number, fit: number): number =>
+  Math.min(MAX_ZOOM * PT_TO_PX, Math.max(Math.min(fit, MIN_ZOOM * PT_TO_PX), scale));
+
+export interface StickerViewerProps {
+  svg: string;
+  title: string;
+  vin: string;
+  /** Fires once the drawing has decoded and is on screen. */
+  onShown?: () => void;
+  /** Download, print and share, shown in the toolbar. */
+  actions?: ReactNode;
+  className?: string;
+}
+
+const imageUrl = (svg: string): string =>
+  typeof URL !== "undefined" && typeof URL.createObjectURL === "function" && typeof Blob !== "undefined"
+    ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }))
+    : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+export default function StickerViewer({ svg, title, vin, onShown, actions, className }: StickerViewerProps) {
+  const page = useMemo(() => svgPageSize(svg) ?? { width: 792, height: 612 }, [svg]);
+  const src = useMemo(() => imageUrl(svg), [svg]);
+  useEffect(() => () => { if (src.startsWith("blob:")) URL.revokeObjectURL(src); }, [src]);
+
+  const keysId = useId();
+  const rootRef = useRef<HTMLElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [full, setFull] = useState<"off" | "native" | "overlay">("off");
+  const [mode, setMode] = useState<"fit" | "custom">("fit");
+  const [custom, setCustom] = useState(PT_TO_PX);
+  const [loaded, setLoaded] = useState(false);
+  const shownRef = useRef(false);
+
+  const fit = useMemo(() => {
+    if (!box.w) return 1;
+    const byWidth = Math.max(0.05, (box.w - PAD * 2) / page.width);
+    if (full === "off") return byWidth;
+    return Math.max(0.05, Math.min(byWidth, (box.h - PAD * 2) / page.height));
+  }, [box, page, full]);
+  const scale = mode === "fit" ? fit : custom;
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
+
+  useEffect(() => {
+    setLoaded(false);
+    shownRef.current = false;
+  }, [src]);
+
+  useLayoutEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const measure = () => setBox({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [full]);
+
+  // Keep the point under the fingers, the pointer or the centre where it was.
+  const pending = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null);
+  const zoomTo = useCallback((next: number, focal?: { x: number; y: number }) => {
+    const el = viewportRef.current;
+    const prev = scaleRef.current;
+    const target = clampScale(next, fit);
+    if (el) {
+      const fx = focal?.x ?? el.clientWidth / 2;
+      const fy = focal?.y ?? el.clientHeight / 2;
+      pending.current = { x: (el.scrollLeft + fx - PAD) / prev, y: (el.scrollTop + fy - PAD) / prev, fx, fy };
+    }
+    setMode("custom");
+    setCustom(target);
+  }, [fit]);
+
+  useLayoutEffect(() => {
+    const el = viewportRef.current;
+    const p = pending.current;
+    if (!el || !p) return;
+    pending.current = null;
+    el.scrollLeft = p.x * scale + PAD - p.fx;
+    el.scrollTop = p.y * scale + PAD - p.fy;
+  }, [scale]);
+
+  const zoomIn = () => zoomTo(scale * STEP);
+  const zoomOut = () => zoomTo(scale / STEP);
+  const toFit = () => { pending.current = null; setMode("fit"); };
+  const toActual = () => zoomTo(PT_TO_PX);
+
+  useEffect(() => {
+    const onChange = () => {
+      if (document.fullscreenElement === rootRef.current) setFull("native");
+      else setFull((f) => (f === "native" ? "off" : f));
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  const enterFull = async () => {
+    setMode("fit");
+    const el = rootRef.current;
+    if (el && typeof el.requestFullscreen === "function" && document.fullscreenEnabled !== false) {
+      try {
+        await el.requestFullscreen();
+        return;
+      } catch {
+        // An iPhone and some embedded browsers refuse element full screen; the overlay stands in.
+      }
+    }
+    setFull("overlay");
+  };
+  const exitFull = async () => {
+    setMode("fit");
+    if (full === "native" && document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+    setFull("off");
+  };
+  const toggleFull = () => { void (full === "off" ? enterFull() : exitFull()); };
+
+  useEffect(() => {
+    if (full !== "overlay") return;
+    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") { setMode("fit"); setFull("off"); } };
+    window.addEventListener("keydown", onKey);
+    viewportRef.current?.focus();
+    return () => window.removeEventListener("keydown", onKey);
+  }, [full]);
+
+  // Ctrl-scroll and a trackpad pinch arrive as wheel events with ctrlKey set.
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      zoomTo(scaleRef.current * Math.exp(-e.deltaY * 0.01), { x: e.clientX - r.left, y: e.clientY - r.top });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [zoomTo]);
+
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; scale: number } | null>(null);
+  const spread = () => {
+    const [a, b] = [...pointers.current.values()];
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+  };
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "touch") return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) pinch.current = { dist: spread().dist || 1, scale: scaleRef.current };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size !== 2 || !pinch.current) return;
+    const s = spread();
+    const r = e.currentTarget.getBoundingClientRect();
+    zoomTo(pinch.current.scale * (s.dist / pinch.current.dist), { x: s.cx - r.left, y: s.cy - r.top });
+  };
+  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const act: Record<string, () => void> = { "+": zoomIn, "=": zoomIn, "-": zoomOut, _: zoomOut, "0": toFit, "1": toActual, f: toggleFull, F: toggleFull };
+    const run = act[e.key];
+    if (run) { e.preventDefault(); run(); }
+  };
+
+  const shown = () => {
+    setLoaded(true);
+    if (!shownRef.current) { shownRef.current = true; onShown?.(); }
+  };
+
+  const pct = zoomPercent(scale);
+  const isFull = full !== "off";
+  const w = page.width * scale;
+  const h = page.height * scale;
+  const alt = `Reconstructed factory build report for ${title}, VIN ${vin}`;
+
+  return (
+    <section
+      ref={rootRef}
+      aria-label="Sticker viewer"
+      data-fullscreen={isFull ? full : undefined}
+      className={cn(
+        "flex min-w-0 flex-col gap-2",
+        isFull && "bg-[#1b2027] p-3 text-white",
+        full === "overlay" && "fixed inset-0 z-[60]",
+        full === "native" && "h-full w-full",
+        className,
+      )}
+    >
+      <div role="toolbar" aria-label="Sticker view controls" className="flex flex-wrap items-center gap-2">
+        <div className={cn("flex items-center rounded-md border", isFull ? "border-white/25" : "border-adm-border bg-adm-surface")}>
+          <ToolButton label="Zoom out" onClick={zoomOut} dark={isFull} disabled={scale <= clampScale(0, fit) + 1e-6}><Minus className={ICON.button} aria-hidden="true" /></ToolButton>
+          <output aria-live="polite" aria-label={`Zoom ${pct} percent`} className={cn("min-w-[56px] px-1 text-center text-[13px] font-semibold tabular-nums", isFull ? "text-white" : "text-adm-ink")}>
+            {pct}%
+          </output>
+          <ToolButton label="Zoom in" onClick={zoomIn} dark={isFull} disabled={scale >= MAX_ZOOM * PT_TO_PX - 1e-6}><Plus className={ICON.button} aria-hidden="true" /></ToolButton>
+        </div>
+        <ToolButton label={isFull ? "Fit to screen" : "Fit to width"} onClick={toFit} dark={isFull} pressed={mode === "fit"} bordered><Scan className={ICON.button} aria-hidden="true" /></ToolButton>
+        <ToolButton label="Actual size" onClick={toActual} dark={isFull} pressed={mode === "custom" && Math.abs(scale - PT_TO_PX) < 1e-3} bordered><Expand className={ICON.button} aria-hidden="true" /></ToolButton>
+        <ToolButton label={isFull ? "Exit full screen" : "Full screen"} onClick={toggleFull} dark={isFull} bordered>
+          {isFull ? <Minimize className={ICON.button} aria-hidden="true" /> : <Maximize className={ICON.button} aria-hidden="true" />}
+        </ToolButton>
+        {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">{actions}</div>}
+      </div>
+
+      <div
+        ref={viewportRef}
+        tabIndex={0}
+        role="group"
+        aria-roledescription="zoomable sticker"
+        aria-label={`${alt}. Zoom ${pct} percent.`}
+        aria-describedby={keysId}
+        aria-keyshortcuts="+ - 0 1 F"
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        style={{ touchAction: "pan-x pan-y" }}
+        className={cn(
+          "relative overflow-auto rounded-[6px] border focus-visible:outline focus-visible:outline-2 focus-visible:outline-adm-primary",
+          isFull ? "min-h-0 flex-1 border-white/15 bg-[#2a313b]" : "border-adm-border bg-adm-preview",
+        )}
+      >
+        <div className="flex" style={{ width: Math.max(w + PAD * 2, box.w || 0), minHeight: h + PAD * 2, padding: PAD }}>
+          <div className="relative m-auto flex-shrink-0 bg-white shadow-sm" style={{ width: w, height: h }} data-product-surface="document">
+            {!loaded && <SkeletonBlock className="absolute inset-0 rounded-none" />}
+            <img
+              src={src}
+              alt={alt}
+              width={page.width}
+              height={page.height}
+              decoding="async"
+              draggable={false}
+              {...{ elementtiming: "instant-sticker" }}
+              onLoad={shown}
+              className={cn("block h-full w-full select-none transition-opacity duration-150", loaded ? "opacity-100" : "opacity-0")}
+            />
+          </div>
+        </div>
+      </div>
+      <p id={keysId} className={cn("text-[12px] leading-[18px]", isFull ? "text-white/70" : "text-adm-muted")}>
+        Pinch or use plus and minus to zoom, 0 to fit, 1 for actual size, F for full screen{isFull ? ", Escape to leave it" : ""}.
+      </p>
+    </section>
+  );
+}
+
+function ToolButton({ label, onClick, children, dark, pressed, bordered, disabled }: {
+  label: string; onClick: () => void; children: ReactNode; dark: boolean; pressed?: boolean; bordered?: boolean; disabled?: boolean;
+}) {
+  return (
+    <AdminButton
+      variant="ghost"
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "min-h-[40px] min-w-[40px] px-2 max-sm:min-w-[44px]",
+        dark ? "text-white hover:bg-white/10" : "text-adm-ink",
+        bordered && (dark ? "border border-white/25" : "border border-adm-border bg-adm-surface"),
+        pressed && (dark ? "bg-white/15" : "bg-adm-selected text-adm-primary"),
+      )}
+    >
+      {children}
+    </AdminButton>
+  );
+}

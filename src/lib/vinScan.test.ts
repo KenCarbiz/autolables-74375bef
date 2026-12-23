@@ -1,5 +1,35 @@
 import { describe, it, expect } from "vitest";
-import { normalizeScannedVin } from "./vinScan";
+import { expectedCheckDigit, normalizeScannedVin, vinCheckDigit } from "./vinScan";
+
+describe("vinCheckDigit", () => {
+  it("passes a North American VIN whose 9th character matches", () => {
+    expect(vinCheckDigit("1HGCM82633A004352")).toBe("passed");
+    expect(vinCheckDigit("5N1DL1FS7TC000017")).toBe("passed");
+    expect(expectedCheckDigit("1HGCM82633A004352")).toBe("3");
+  });
+
+  it("fails a North American VIN with one character changed", () => {
+    expect(vinCheckDigit("1HGCM82643A004352")).toBe("failed");
+    expect(vinCheckDigit("5N1DL1FS5TC000017")).toBe("failed");
+  });
+
+  it("does not apply the rule outside North America", () => {
+    expect(vinCheckDigit("JN1BJ1CW0LW000029")).toBe("not_applicable");
+    expect(vinCheckDigit("WBA00000000000000")).toBe("not_applicable");
+  });
+
+  it("fails anything that is not 17 VIN characters", () => {
+    expect(vinCheckDigit("1HGCM82633AO04352")).toBe("failed");
+    expect(vinCheckDigit("1HGCM82633A00435")).toBe("failed");
+    expect(expectedCheckDigit("1HGCM82633AO04352")).toBeNull();
+  });
+
+  it("computes X for a remainder of 10", () => {
+    const base = "1M8GDM9A_KP042788";
+    const expect10 = expectedCheckDigit(base.replace("_", "X"));
+    expect(expect10).toBe("X");
+  });
+});
 
 const VIN = "1HGCM82633A004352";
 

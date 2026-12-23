@@ -1,9 +1,275 @@
+// Client for the shared instant-vin edge function, contract "instant-vin/1".
+//
+// The server is the authority: it checks the caller, the rooftop switches,
+// the tenant's inventory and the pull allowance, and it draws the sticker.
+// This module only builds requests, reads answers and refuses anything that
+// does not carry the contract it was written against. Every field added after
+// the first release (reuse_token, reuse_expires_at, data_revision, render
+// mode) is optional, so an answer from a server without them still reads.
+
 export const INSTANT_VIN_CONTRACT = "instant-vin/1";
+export const INSTANT_VIN_FUNCTION = "instant-vin";
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 const known = (v: unknown): string | null => (isObj(v) && v.status === "available" ? str(v.value) : null);
+const int = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
+
+// ---------------------------------------------------------------------------
+// Wire types. These mirror supabase/functions/instant-vin/contract.ts; the
+// suite reads data/instant-vin/v1 through them so a drift fails a test.
+
+export type Availability<T> = { status: "available"; value: T } | { status: "missing"; reason: string };
+export type InstantVinIdentityKey = "year" | "make" | "model" | "trim" | "version" | "body" | "engine" | "transmission" | "drivetrain" | "fuel_type";
+
+export interface InstantVinItem { code: string | null; name: string; msrp_cents: number | null; kind: "option" | "package"; contents: string[] }
+
+export const INSTANT_VIN_RESULT_STATES = ["complete", "partial", "unsupported", "unavailable"] as const;
+export type InstantVinResultState = typeof INSTANT_VIN_RESULT_STATES[number];
+
+export interface InstantVinResult {
+  contract: typeof INSTANT_VIN_CONTRACT;
+  vin: string;
+  state: InstantVinResultState;
+  generated_at: string;
+  document_label: string;
+  disclosure: string;
+  identity: Partial<Record<InstantVinIdentityKey, Availability<string>>>;
+  colors: { exterior?: Availability<{ name: string; code: string | null }>; interior?: Availability<{ name: string; code: string | null }> };
+  installed: InstantVinItem[];
+  unverified_options: string[];
+  standard_equipment_count: number;
+  pricing: {
+    currency: "USD";
+    base_msrp_cents: number | null;
+    options_total_cents: number | null;
+    destination_cents: number | null;
+    stated_total_cents: number | null;
+    calculated_total_cents: number | null;
+    reconciliation: string;
+    reasons: string[];
+  };
+  epa: { status: string; reason?: string; label_basis?: string; record?: Json };
+  nhtsa: { status: string; reason?: string; ratings?: Json; vehicle_ids?: number[]; evidence?: string };
+  template: { status: string; reason?: string; template_key?: string | null; layout_family?: string; theme_version?: string; approved_master?: boolean };
+  provenance: {
+    decode: { source: string; record_source: string | null; partial: boolean; parser_version: number; fixture: boolean };
+    epa_source: string | null;
+    nhtsa_source: string | null;
+    nhtsa_version: string;
+  };
+  missing: string[];
+  persisted: false;
+}
+
+/** "neovin:<12 hex>" for the decode; "local:<revision>", "live:<host>" or "none" for EPA and NHTSA; the template version. */
+export interface InstantVinDataRevision { decode: string | null; epa: string | null; nhtsa: string | null; templates: string | null }
+
+export type InstantVinLookupRequest = { mode?: "lookup"; vin: string; tenant_id: string; entry_kind?: "vin"; want?: "data" | "pdf" };
+export type InstantVinRenderRequest = { mode: "render"; tenant_id: string; reuse_token: string; want: "svg" | "pdf" };
+export type InstantVinRequest = InstantVinLookupRequest | InstantVinRenderRequest;
+
+export interface InstantVinWireAnswer { status: number | null; data: unknown }
+export type InstantVinTransport = (body: InstantVinRequest, options?: { signal?: AbortSignal }) => Promise<InstantVinWireAnswer>;
+
+export const lookupRequest = (vin: string, tenantId: string, want: "data" | "pdf" = "data"): InstantVinLookupRequest =>
+  // mode is left out: "lookup" is the default, and the first release ignores the key either way.
+  ({ vin, tenant_id: tenantId, want });
+
+export const renderRequest = (tenantId: string, token: string, want: "svg" | "pdf"): InstantVinRenderRequest =>
+  ({ mode: "render", tenant_id: tenantId, reuse_token: token, want });
+
+// ---------------------------------------------------------------------------
+// Reading an answer.
+
+export interface InstantVinSticker { previewSvg: string | null; pdfBase64: string | null; pages: number | null }
+export interface InstantVinReuse { token: string; expiresAt: string | null }
+
+/** What the screen can tell a person about a refusal. Derived from state, reason and detail together. */
+export type InstantVinRefusal =
+  | "invalid_vin" | "stock_entry" | "unauthorized" | "disabled" | "not_configured" | "emergency_stop"
+  | "budget" | "duplicate_recent_pull" | "in_flight" | "inventory_match" | "inventory_ambiguous"
+  | "inventory_unconfirmed" | "unsupported" | "provider_unavailable" | "cancelled"
+  | "reuse_unavailable" | "reuse_invalid" | "reuse_expired" | "reuse_tenant_mismatch" | "unknown";
+
+export type InstantVinAnswer =
+  | {
+    kind: "result";
+    mode: "lookup" | "render";
+    httpStatus: number | null;
+    /** The result's own completeness, also for a render answer whose envelope says "ready". */
+    state: InstantVinResultState;
+    result: InstantVinResult;
+    sticker: InstantVinSticker | null;
+    reuse: InstantVinReuse | null;
+    dataRevision: InstantVinDataRevision | null;
+    timings: Record<string, number> | null;
+  }
+  | {
+    kind: "refusal";
+    mode: "lookup" | "render";
+    httpStatus: number | null;
+    state: string;
+    reason: string;
+    detail: string | null;
+    refusal: InstantVinRefusal;
+    retryAfterSeconds: number | null;
+  }
+  | {
+    kind: "broken";
+    mode: "lookup" | "render";
+    httpStatus: number | null;
+    why: "contract_mismatch" | "malformed" | "vin_mismatch" | "no_answer" | "not_deployed";
+  };
+
+export function classifyRefusal(state: string, reason: string, detail: string | null, mode: "lookup" | "render"): InstantVinRefusal {
+  const words = `${reason} ${detail ?? ""}`.toLowerCase();
+  const has = (token: string) => new RegExp(`(^|[^a-z_])(pull_)?${token}($|[^a-z_])`).test(words);
+  for (const r of ["reuse_unavailable", "reuse_invalid", "reuse_expired", "reuse_tenant_mismatch"] as const) if (has(r)) return r;
+  // A server that predates render mode reads the request as a lookup with no VIN.
+  if (mode === "render" && state === "candidate") return "reuse_unavailable";
+  // The pull ledger's own reason is more specific than the envelope's, so it is read first.
+  if (has("emergency_stop")) return "emergency_stop";
+  if (has("duplicate_recent_pull")) return "duplicate_recent_pull";
+  if (has("in_flight")) return "in_flight";
+  if (["daily_cap", "tenant_daily_cap", "monthly_cap", "tenant_monthly_cap"].some(has)) return "budget";
+  if (["not_authorized", "product_disabled", "sister_app_disabled"].some(has)) return "disabled";
+  if (has("not_configured")) return "not_configured";
+  if (["budget_refused", "budget_exhausted"].some(has)) return "budget";
+  if (state === "candidate") return "invalid_vin";
+  if (state === "confirmed_miss" && has("stock_entry")) return "stock_entry";
+  if (state === "unauthorized") return "unauthorized";
+  if (state === "cancelled") return "cancelled";
+  if (state === "match") return "inventory_match";
+  if (state === "ambiguous_match") return "inventory_ambiguous";
+  if (state === "lookup_failure") return "inventory_unconfirmed";
+  if (state === "disabled" || has("disabled")) return "disabled";
+  if (state === "unsupported" || has("provider_unsupported")) return "unsupported";
+  if (state === "unavailable") return "provider_unavailable";
+  return "unknown";
+}
+
+const retryAfter = (body: Json, now: number): number | null => {
+  const seconds = int(body.retry_after_seconds);
+  if (seconds !== null && seconds >= 0) return seconds;
+  const at = str(body.retry_at);
+  const when = at ? Date.parse(at) : NaN;
+  return Number.isFinite(when) ? Math.max(0, Math.ceil((when - now) / 1000)) : null;
+};
+
+const RESULT_STATE_SET = new Set<string>(INSTANT_VIN_RESULT_STATES);
+
+function readResult(v: unknown): InstantVinResult | null {
+  if (!isObj(v) || v.contract !== INSTANT_VIN_CONTRACT) return null;
+  if (!str(v.vin) || !RESULT_STATE_SET.has(String(v.state)) || !isObj(v.identity) || !isObj(v.pricing)) return null;
+  const arr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : []);
+  const prov = isObj(v.provenance) ? v.provenance : {};
+  const decode = isObj(prov.decode) ? prov.decode : {};
+  return {
+    ...(v as unknown as InstantVinResult),
+    installed: arr<InstantVinItem>(v.installed),
+    unverified_options: arr<string>(v.unverified_options),
+    missing: arr<string>(v.missing),
+    colors: isObj(v.colors) ? (v.colors as InstantVinResult["colors"]) : {},
+    epa: isObj(v.epa) ? (v.epa as InstantVinResult["epa"]) : { status: "not_requested" },
+    nhtsa: isObj(v.nhtsa) ? (v.nhtsa as InstantVinResult["nhtsa"]) : { status: "not_requested" },
+    template: isObj(v.template) ? (v.template as InstantVinResult["template"]) : { status: "unsupported" },
+    provenance: {
+      decode: {
+        source: str(decode.source) ?? "unknown", record_source: str(decode.record_source),
+        partial: decode.partial === true, parser_version: int(decode.parser_version) ?? 0, fixture: decode.fixture === true,
+      },
+      epa_source: str(prov.epa_source), nhtsa_source: str(prov.nhtsa_source), nhtsa_version: str(prov.nhtsa_version) ?? "",
+    },
+  };
+}
+
+function readRevision(v: unknown): InstantVinDataRevision | null {
+  if (!isObj(v)) return null;
+  const rev = { decode: str(v.decode), epa: str(v.epa), nhtsa: str(v.nhtsa), templates: str(v.templates) };
+  return Object.values(rev).some((x) => x !== null) ? rev : null;
+}
+
+function readTimings(v: unknown): Record<string, number> | null {
+  if (!isObj(v)) return null;
+  const out: Record<string, number> = {};
+  for (const [k, n] of Object.entries(v)) if (typeof n === "number" && Number.isFinite(n)) out[k] = n;
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * One answer from instant-vin, read without trusting it. expect.vin is the
+ * VIN that was asked about: a result for any other VIN is refused, so a
+ * mixed-up answer can never put one car's sticker on another's screen.
+ */
+export function parseInstantVinAnswer(answer: InstantVinWireAnswer, expect: { mode: "lookup" | "render"; vin?: string; now?: number }): InstantVinAnswer {
+  const { mode } = expect;
+  const httpStatus = answer.status;
+  const body = answer.data;
+  if (!isObj(body)) {
+    return { kind: "broken", mode, httpStatus, why: httpStatus === 404 ? "not_deployed" : "no_answer" };
+  }
+  if (body.contract !== INSTANT_VIN_CONTRACT) return { kind: "broken", mode, httpStatus, why: "contract_mismatch" };
+  const state = str(body.state) ?? "";
+  if (body.result !== undefined && body.result !== null) {
+    const result = readResult(body.result);
+    if (!result || !(RESULT_STATE_SET.has(state) || state === "ready")) return { kind: "broken", mode, httpStatus, why: "malformed" };
+    if (expect.vin && result.vin.toUpperCase() !== expect.vin.toUpperCase()) return { kind: "broken", mode, httpStatus, why: "vin_mismatch" };
+    const s = isObj(body.sticker) ? body.sticker : null;
+    const token = str(body.reuse_token);
+    return {
+      kind: "result", mode, httpStatus,
+      state: state === "ready" ? result.state : (state as InstantVinResultState),
+      result,
+      sticker: s ? { previewSvg: str(s.preview_svg), pdfBase64: str(s.pdf_base64), pages: int(s.pages) } : null,
+      reuse: token ? { token, expiresAt: str(body.reuse_expires_at) } : null,
+      dataRevision: readRevision(body.data_revision),
+      timings: readTimings(body.timings_ms),
+    };
+  }
+  if (!state) return { kind: "broken", mode, httpStatus, why: "malformed" };
+  const reason = str(body.reason) ?? "";
+  const detail = str(body.detail);
+  return {
+    kind: "refusal", mode, httpStatus, state, reason, detail,
+    refusal: classifyRefusal(state, reason, detail, mode),
+    retryAfterSeconds: retryAfter(body, expect.now ?? Date.now()),
+  };
+}
+
+/** True when the answer carries a drawing a person may be shown. */
+export const drawable = (a: Extract<InstantVinAnswer, { kind: "result" }>): boolean =>
+  !!a.sticker?.previewSvg && (a.state === "complete" || a.state === "partial");
+
+export interface InvokeLike {
+  (name: string, options: { body: InstantVinRequest; signal?: AbortSignal }): Promise<{ data: unknown; error: unknown }>;
+}
+
+/**
+ * supabase.functions.invoke as a transport. A refusal arrives as an HTTP
+ * error whose body is still the contract's answer, so it is read back.
+ */
+export function invokeTransport(invoke: InvokeLike): InstantVinTransport {
+  return async (body, options) => {
+    const { data, error } = await invoke(INSTANT_VIN_FUNCTION, { body, signal: options?.signal });
+    if (!error) return { data, status: 200 };
+    const ctx = isObj(error) && "context" in error ? (error as { context: unknown }).context : null;
+    const refused = typeof Response !== "undefined" && ctx instanceof Response ? ctx : null;
+    if (!refused) throw error instanceof Error ? error : new Error("instant_vin_request_failed");
+    return { data: await refused.clone().json().catch(() => null), status: refused.status };
+  };
+}
+
+export function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// The short read-out the /scan page shows under a decoded VIN.
 
 export interface InstantVinPriceRow {
   key: string;
@@ -33,9 +299,7 @@ export function centsToDollars(cents: unknown): string | null {
   return (cents < 0 ? "-$" : "$") + whole + (frac ? "." + String(frac).padStart(2, "0") : "");
 }
 
-const RESULT_STATES = ["complete", "partial", "unsupported", "unavailable"] as const;
-
-function epaLine(epa: unknown): string {
+export function epaLine(epa: unknown): string {
   if (isObj(epa) && epa.status === "matched" && isObj(epa.record)) {
     const r = epa.record;
     const part = (v: unknown, word: string) => (typeof v === "number" && v ? `${v} ${word}` : null);
@@ -47,7 +311,7 @@ function epaLine(epa: unknown): string {
   return "EPA fuel economy: no matching EPA record.";
 }
 
-function safetyLine(nhtsa: unknown): string {
+export function safetyLine(nhtsa: unknown): string {
   if (isObj(nhtsa) && nhtsa.status === "rated" && isObj(nhtsa.ratings)) {
     const overall = nhtsa.ratings.overall;
     return typeof overall === "number"
@@ -60,17 +324,15 @@ function safetyLine(nhtsa: unknown): string {
   return "NHTSA crash-test ratings: the tested variant could not be matched, so none is shown.";
 }
 
-export function readInstantVin(body: unknown, vin: string): InstantVinView | null {
-  if (!isObj(body) || body.contract !== INSTANT_VIN_CONTRACT) return null;
-  const state = RESULT_STATES.find((s) => s === body.state);
-  const result = isObj(body.result) ? body.result : null;
-  if (!state || !result) return null;
-  if (String(result.vin ?? "").toUpperCase() !== vin.toUpperCase()) return null;
-
-  const id = isObj(result.identity) ? result.identity : {};
+export function vehicleTitle(result: unknown): string {
+  const id = isObj(result) && isObj(result.identity) ? result.identity : {};
   const head = [known(id.year), known(id.make), known(id.model)].filter(Boolean).join(" ");
-  const pricing = isObj(result.pricing) ? result.pricing : {};
-  const priceRows = (
+  return [head, known(id.trim)].filter(Boolean).join(" ") || "Decoded vehicle";
+}
+
+export function priceRows(result: unknown): InstantVinPriceRow[] {
+  const pricing = isObj(result) && isObj(result.pricing) ? result.pricing : {};
+  return (
     [
       ["base", "Base MSRP", pricing.base_msrp_cents],
       ["options", "Factory options", pricing.options_total_cents],
@@ -81,30 +343,42 @@ export function readInstantVin(body: unknown, vin: string): InstantVinView | nul
     const value = centsToDollars(cents);
     return value === null ? [] : [{ key, label, value }];
   });
-  const hasTotal = centsToDollars(pricing.stated_total_cents) !== null;
+}
+
+export function pricingNote(result: unknown): string {
+  const pricing = isObj(result) && isObj(result.pricing) ? result.pricing : {};
+  if (centsToDollars(pricing.stated_total_cents) === null) return "The decode did not include a total MSRP.";
+  return pricing.reconciliation === "MATCHED"
+    ? "The total equals base MSRP, factory options and destination from the decode."
+    : "The total could not be confirmed against the itemized prices. Treat it as a reference.";
+}
+
+export function readInstantVin(body: unknown, vin: string): InstantVinView | null {
+  if (!isObj(body) || body.contract !== INSTANT_VIN_CONTRACT) return null;
+  const state = INSTANT_VIN_RESULT_STATES.find((s) => s === body.state);
+  const result = isObj(body.result) ? body.result : null;
+  if (!state || !result) return null;
+  if (String(result.vin ?? "").toUpperCase() !== vin.toUpperCase()) return null;
+
   const svg = isObj(body.sticker) ? str(body.sticker.preview_svg) : null;
-  const drawable = svg !== null && (state === "complete" || state === "partial");
+  const canDraw = svg !== null && (state === "complete" || state === "partial");
 
   return {
     vin: vin.toUpperCase(),
     completeness: state,
-    title: [head, known(id.trim)].filter(Boolean).join(" ") || "Decoded vehicle",
-    note: !drawable
+    title: vehicleTitle(result),
+    note: !canDraw
       ? "This VIN was decoded, but a build report can't be drawn for it. The details the decode returned are below."
       : state === "partial"
         ? "This VIN was decoded. Some details could not be confirmed and are marked below."
         : "This VIN was decoded. The build report below is reconstructed from the decode.",
-    priceRows,
-    pricingNote: !hasTotal
-      ? "The decode did not include a total MSRP."
-      : pricing.reconciliation === "MATCHED"
-        ? "The total equals base MSRP, factory options and destination from the decode."
-        : "The total could not be confirmed against the itemized prices. Treat it as a reference.",
+    priceRows: priceRows(result),
+    pricingNote: pricingNote(result),
     epaLine: epaLine(result.epa),
     safetyLine: safetyLine(result.nhtsa),
     label: str(result.document_label) ?? "Reconstructed factory build report",
     disclosure: str(result.disclosure),
-    imageSrc: drawable ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) : null,
+    imageSrc: canDraw ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) : null,
   };
 }
 

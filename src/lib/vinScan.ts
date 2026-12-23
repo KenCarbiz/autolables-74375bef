@@ -29,6 +29,41 @@ export type VinScanOutcome = VinScanReading | VinScanRejection;
 
 const MAX_PAYLOAD = 40;
 
+const TRANSLIT: Record<string, number> = {
+  A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, J: 1, K: 2, L: 3, M: 4, N: 5, P: 7, R: 9,
+  S: 2, T: 3, U: 4, V: 5, W: 6, X: 7, Y: 8, Z: 9,
+};
+const WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+
+export type VinCheckDigit = "passed" | "failed" | "not_applicable";
+
+/** The position-9 character a 17-character VIN must carry, or null when it holds a character no VIN may use. */
+export const expectedCheckDigit = (vin: string): string | null => {
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return null;
+  let sum = 0;
+  for (let i = 0; i < 17; i++) {
+    const c = vin[i];
+    sum += (c >= "0" && c <= "9" ? Number(c) : TRANSLIT[c]) * WEIGHTS[i];
+  }
+  return sum % 11 === 10 ? "X" : String(sum % 11);
+};
+
+/**
+ * The same rule instant-vin applies before it will look a VIN up: the check
+ * digit is mandatory for North American manufacturer codes (first character
+ * 1 to 5) and position 9 is free everywhere else.
+ */
+export const vinCheckDigit = (vin: string): VinCheckDigit => {
+  const v = String(vin ?? "").trim().toUpperCase();
+  const expect = expectedCheckDigit(v);
+  if (expect === null) return "failed";
+  if (!/^[1-5]/.test(v)) return "not_applicable";
+  return v[8] === expect ? "passed" : "failed";
+};
+
+export const CHECK_DIGIT_MESSAGE =
+  "The check digit (the 9th character) does not match the rest of this VIN, so one character was misread or mistyped. Compare it with the door-jamb label or the dashboard plate.";
+
 const strip = (raw: string): string => String(raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 const ocrFix = (candidate: string): string => candidate.replace(/I/g, "1").replace(/[OQ]/g, "0");
