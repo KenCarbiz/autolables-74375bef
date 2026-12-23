@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
@@ -38,6 +39,9 @@ vi.mock("@/components/scan/VinBarcodeScanner", () => ({
 }));
 
 import ScanPage from "./ScanPage";
+import { resetInstantVinSwitch } from "@/lib/instantVin";
+import { InstantStickerFlow, pageRegistry } from "@/lib/instantSticker/flow";
+import { pageReuseStore } from "@/lib/instantSticker/sessionReuse";
 
 describe("/scan with this build's Instant Sticker flags off", () => {
   it("decodes the VIN for free and sends nothing to instant-vin, not even a read of the stores", async () => {
@@ -70,5 +74,71 @@ describe("/scan once the flags are on (a later, approved build)", () => {
     await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
     expect(invoke).toHaveBeenCalledWith("instant-vin", { body: expect.objectContaining({ vin: "5N1DL1FS7TC000017", tenant_id: "00000000-0000-4000-8000-000000000001", store_id: "00000000-0000-4000-8000-0000000005a1", want: "preview" }) });
     flags.on = false;
+  });
+});
+
+describe("/scan and /instant-sticker in the same tab (COR2-04)", () => {
+  const VIN = "5N1DL1FS7TC000017";
+  const TENANT = "00000000-0000-4000-8000-000000000001";
+  const STORE = "00000000-0000-4000-8000-0000000005a1";
+  const ready = () => {
+    const { body } = JSON.parse(readFileSync("data/instant-vin/v1/response-ready.json", "utf8")) as { body: Record<string, unknown> };
+    (body.sticker as Record<string, unknown>).preview_svg = readFileSync("data/instant-vin/v1/sticker-preview-ready.svg", "utf8");
+    return body;
+  };
+
+  it("keeps the decode /scan bought where the Instant Sticker screen reads it, so opening it there sends no second lookup", async () => {
+    flags.on = true;
+    invoke.mockReset();
+    resetInstantVinSwitch();
+    pageReuseStore().clear();
+    pageRegistry().decoded.clear();
+    invoke.mockResolvedValue({ data: ready(), error: null } as never);
+    render(<MemoryRouter><ScanPage /></MemoryRouter>);
+    await waitFor(() => expect(from).toHaveBeenCalledWith("dealer_stores"));
+    fireEvent.change(screen.getByPlaceholderText("Tap Open camera or type 17-char VIN"), { target: { value: VIN } });
+    expect(await screen.findByText("2026 INFINITI QX60 Luxe")).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledTimes(1);
+
+    // The same person, tenant, store and VIN on the scanner: the copy, with its decode session, is already there.
+    const key = { userId: "u1", tenantId: TENANT, storeId: STORE, vin: VIN };
+    expect(pageReuseStore().get(key)).toMatchObject({ token: "ivs1.fixture-placeholder.sealed", previewSvg: expect.stringContaining("<svg") });
+    expect(window.sessionStorage.getItem(`instant-vin.reuse.v2:u1:${TENANT}:${STORE}:${VIN}`)).toContain("ivs1.fixture-placeholder.sealed");
+    const call = vi.fn();
+    const flow = new InstantStickerFlow({
+      identity: { userId: "u1", tenantId: TENANT, storeId: STORE }, access: { denial: null },
+      inventory: { origin: "live", byVin: async () => ({ status: "miss" }) }, instantVin: { origin: "live", call },
+      store: pageReuseStore(), liveLookups: true, canRepurchase: false,
+    });
+    flow.submit(VIN, "typed");
+    await waitFor(() => expect(flow.getState().steps.inventory).toBe("done"));
+    expect(flow.getState()).toMatchObject({ phase: "sticker", via: "held", sticker: { token: "ivs1.fixture-placeholder.sealed" } });
+    expect(call).not.toHaveBeenCalled();
+    expect(invoke).toHaveBeenCalledTimes(1);
+    flags.on = false;
+  });
+
+  it("does not ask again on its own after a lookup that got no answer: that one may have been bought", async () => {
+    flags.on = true;
+    invoke.mockReset();
+    resetInstantVinSwitch();
+    pageReuseStore().clear();
+    pageRegistry().decoded.clear();
+    invoke.mockResolvedValue({ data: null, error: new Error("Failed to fetch") } as never);
+    const first = render(<MemoryRouter><ScanPage /></MemoryRouter>);
+    await waitFor(() => expect(from).toHaveBeenCalledWith("dealer_stores"));
+    fireEvent.change(screen.getByPlaceholderText("Tap Open camera or type 17-char VIN"), { target: { value: VIN } });
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(window.sessionStorage.getItem(`instant-vin.decoded.v2:u1:${TENANT}:${VIN}`)).toMatch(/\|sent\|/));
+    first.unmount();
+    const decodes = decode.mock.calls.length;
+    render(<MemoryRouter><ScanPage /></MemoryRouter>);
+    fireEvent.change(screen.getByPlaceholderText("Tap Open camera or type 17-char VIN"), { target: { value: VIN } });
+    await waitFor(() => expect(decode.mock.calls.length).toBeGreaterThan(decodes));
+    await new Promise((r) => setTimeout(r, 80));
+    expect(invoke).toHaveBeenCalledTimes(1);
+    flags.on = false;
+    pageReuseStore().clear();
+    pageRegistry().decoded.clear();
   });
 });

@@ -71,7 +71,8 @@ export async function isReadablePdf(blob: Blob | null | undefined): Promise<bool
 export type OutputRefusal = "unauthorized" | "unreadable";
 
 export type PrintOutcome =
-  | { ok: true; via: "frame" | "tab" }
+  /** download: this browser shows no PDF itself, so the file was saved under its own name for the person to print. */
+  | { ok: true; via: "frame" | "tab" | "download" }
   /** blocked: the browser refused both the print frame and a new tab; the caller offers a fresh tap or the download. */
   | { ok: false; reason: OutputRefusal | "blocked" };
 
@@ -91,6 +92,8 @@ export interface OutputEnv {
   nav: Navigator;
   /** iPhone and iPad print a PDF frame as the page around it, so they open the file in a tab instead. */
   appleTouch: boolean;
+  /** navigator.pdfViewerEnabled; false where the browser hands every PDF to a download. Undefined where it does not say. */
+  pdfViewer?: boolean;
   /** How long to wait for the print frame to load before falling back to a tab. */
   frameTimeoutMs: number;
 }
@@ -98,7 +101,10 @@ export interface OutputEnv {
 const isAppleTouch = (nav: Navigator): boolean =>
   /iPad|iPhone|iPod/.test(nav.userAgent) || (nav.platform === "MacIntel" && (nav.maxTouchPoints ?? 0) > 1);
 
-const defaultEnv = (): OutputEnv => ({ doc: document, win: window, nav: navigator, appleTouch: isAppleTouch(navigator), frameTimeoutMs: 10_000 });
+const defaultEnv = (): OutputEnv => ({
+  doc: document, win: window, nav: navigator, appleTouch: isAppleTouch(navigator), frameTimeoutMs: 10_000,
+  pdfViewer: (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled,
+});
 
 const later = (fn: () => void, ms: number) => { setTimeout(fn, ms); };
 
@@ -123,11 +129,17 @@ export async function downloadPdf(blob: Blob, { authorized, meta }: OutputOption
  * which is this page's own origin, and that frame's print dialog is opened.
  * Where a browser will not print a PDF frame (iPhone, iPad, or a viewer the
  * page may not script) the PDF opens in a new tab, where the system's own
- * print is one tap away.
+ * print is one tap away. A browser with no PDF viewer of its own would turn
+ * the frame, and then the tab, into two unnamed downloads: there the file is
+ * saved once, under its document-label name, and the caller says so.
  */
 export async function printPdf(blob: Blob, { authorized, meta }: OutputOptions, env: OutputEnv = defaultEnv()): Promise<PrintOutcome> {
   if (!authorized) return { ok: false, reason: "unauthorized" };
   if (!(await isReadablePdf(blob))) return { ok: false, reason: "unreadable" };
+  if (env.pdfViewer === false) {
+    const saved = await downloadPdf(blob, { authorized, meta }, env);
+    return saved.ok ? { ok: true, via: "download" } : saved;
+  }
   const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
   later(() => URL.revokeObjectURL(url), 120_000);
 

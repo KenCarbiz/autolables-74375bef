@@ -92,7 +92,43 @@ describe("VinOcrConfirm verified and unverified readings (UI-03, COR-05)", () =>
     unmount();
     render(<VinOcrConfirm candidates={[cand("1HGCM82633A004352", "passed", true)]} text="" onConfirm={vi.fn()} onRetry={vi.fn()} onType={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Use this VIN" })).toBeDisabled();
-    expect(screen.getByText("Look-alike change")).toBeInTheDocument();
+    expect(screen.getByText(/passes only after the reader changed a look-alike character/)).toBeInTheDocument();
+  });
+
+  it("never calls a reading verified when only a look-alike change makes its check digit pass (UI2-03)", () => {
+    const onConfirm = vi.fn();
+    render(<VinOcrConfirm candidates={[cand("5N1DL1FS7TC000017", "passed", true), cand("SN1DL1FS7TC000017", "not_applicable")]} text="" onConfirm={onConfirm} onRetry={vi.fn()} onType={vi.fn()} />);
+    const row = document.querySelector("[data-candidate-check]")!;
+    expect(row).toHaveAttribute("data-candidate-check", "corrected");
+    expect(row).not.toHaveTextContent(/Verified/);
+    expect(row).toHaveTextContent("Corrected by the reader, not verified: compare it with the VIN on the car");
+    expect(row).toHaveTextContent("Z read as 2 at position 7 (look-alike)");
+    const mark = row.querySelector("[data-check]")!;
+    expect(mark).toHaveAttribute("data-check", "corrected");
+    // Amber with a warning triangle at 20px, not the green check.
+    expect(mark.className).toContain("text-[#B45309]");
+    expect(mark.className).not.toContain("text-[#047857]");
+    expect(mark.querySelector("svg")?.getAttribute("class")).toContain("lucide-triangle-alert");
+    expect(mark.querySelector("svg")?.getAttribute("class")).toContain("h-5 w-5");
+    expect(row.className).toContain("border-dashed");
+    expect(document.querySelector(".text-\\[\\#047857\\]")).toBeNull();
+
+    // Picking it does not turn it into a verified VIN under the field either.
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    const verdict = document.querySelector("[data-verdict]")!;
+    expect(verdict).toHaveAttribute("data-verdict", "corrected");
+    expect(verdict).toHaveTextContent("Corrected by the reader, not verified");
+    expect(verdict).not.toHaveTextContent(/^Verified/);
+    fireEvent.click(screen.getByRole("button", { name: "Use this VIN" }));
+    expect(onConfirm).toHaveBeenCalledWith("5N1DL1FS7TC000017");
+  });
+
+  it("calls the same VIN verified once the person has typed it themselves", () => {
+    render(<VinOcrConfirm candidates={[cand("5N1DL1FS7TC000017", "passed", true)]} text="" onConfirm={vi.fn()} onRetry={vi.fn()} onType={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("VIN to look up"), { target: { value: "5N1DL1FS7TC000017" } });
+    const verdict = document.querySelector("[data-verdict]")!;
+    expect(verdict).toHaveAttribute("data-verdict", "passed");
+    expect(verdict).toHaveTextContent("Verified: check digit matches");
   });
 
   it("gives the reader's raw text a 44px disclosure toggle", () => {

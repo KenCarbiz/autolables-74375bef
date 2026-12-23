@@ -17,13 +17,17 @@ import type { InstantVinDataRevision, InstantVinEnrichment, InstantVinResult, In
 
 export const REUSE_KEY_PREFIX = "instant-vin.reuse.v2:";
 /**
- * That this tab has had a decode for a VIN, when, and for which store; no
- * provider data. It is kept per user, tenant and VIN across stores, as the
- * server's own duplicate check is, so a second paid lookup of the VIN for
- * another store of the dealer group is never sent without the person's say-so.
+ * Where this tab stands with a paid lookup of a VIN, when, and for which
+ * store; no provider data. It is kept per user, tenant and VIN across stores,
+ * as the server's own duplicate check is, so a second paid lookup of the VIN
+ * for another store of the dealer group is never sent without the person's
+ * say-so. It is written when the lookup is sent, not when its answer arrives:
+ * a lookup whose answer was lost may still have been bought.
  */
 export const DECODED_KEY_PREFIX = "instant-vin.decoded.v2:";
 const DECODED_MARK_MS = 24 * 3600 * 1000;
+/** Expired copies are looked for at most this often, not on every read. */
+export const SWEEP_EVERY_MS = 60_000;
 export const DEFAULT_REUSE_TTL_S = 1800;
 const MAX_REUSE_TTL_S = 3600;
 /** Previews larger than this stay in memory only; a reload then presents the session for the drawing again. */
@@ -47,10 +51,20 @@ export interface ReuseRecord extends ReuseKey {
   sessionReuse?: InstantVinSessionReuse | null;
 }
 
+/**
+ * sent: a lookup went out and no answer has said how it ended, so it may have
+ * been bought. decoded: its sticker reached this tab. lost: the allowance says
+ * it was bought, or may have been, and no sticker reached this tab.
+ */
+export type DecodedState = "sent" | "decoded" | "lost";
+
 export interface DecodedMark {
   at: number;
   /** The store the decode was for; null for a tenant with no store on record. */
   storeId: string | null;
+  state: DecodedState;
+  /** The request_id of a lookup still unanswered, so asking again is the same request and not a new purchase. */
+  requestId: string | null;
 }
 
 export interface ReuseStore {
@@ -62,7 +76,9 @@ export interface ReuseStore {
   clear(): void;
   /** Remembers, for this tab, that a decode of the VIN was bought, so a later lookup is never sent without the person's say-so. */
   markDecoded?(key: ReuseKey, at: number): void;
-  /** This tab's last decode of the VIN for any store of the tenant, or null. */
+  /** Sets where the tab stands with a paid lookup of the VIN (for any store of the tenant); null forgets it. */
+  setMark?(key: ReuseKey, mark: DecodedMark | null): void;
+  /** Where this tab stands with a paid lookup of the VIN, for any store of the tenant, or null. */
   decodedAt?(key: ReuseKey): DecodedMark | null;
 }
 
@@ -72,13 +88,23 @@ const scopeOf = (k: ReuseKey): string => `${k.userId}:${k.tenantId}:${k.storeId 
 const keyOf = (k: ReuseKey): string => `${REUSE_KEY_PREFIX}${scopeOf(k)}`;
 const markOf = (k: ReuseKey): string => `${DECODED_KEY_PREFIX}${k.userId}:${k.tenantId}:${k.vin.toUpperCase()}`;
 const STORE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// "<at>|<store or ->" is a decode that arrived (also every mark written before lookups were marked when sent);
+// "<at>|<store or ->|<state>|<request id>" names the state.
 const readMark = (raw: string | null): DecodedMark | null => {
   if (raw === null) return null;
-  const [at, store] = raw.split("|");
+  const [at, store, state, requestId] = raw.split("|");
   const n = Number(at);
   if (!Number.isFinite(n)) return null;
-  return { at: n, storeId: store && STORE_ID.test(store) ? store : null };
+  return {
+    at: n, storeId: store && STORE_ID.test(store) ? store : null,
+    state: state === "sent" || state === "lost" ? state : "decoded",
+    requestId: state === "sent" && requestId && STORE_ID.test(requestId) ? requestId : null,
+  };
 };
+const writeMark = (m: DecodedMark): string =>
+  m.state === "decoded" ? `${m.at}|${m.storeId ?? "-"}` : `${m.at}|${m.storeId ?? "-"}|${m.state}|${m.state === "sent" ? m.requestId ?? "" : ""}`;
+// A stored copy states its expiry first, so looking for expired copies reads a few characters of each and parses none.
+const EXPIRY_HEAD = /^\{"expiresAt":(\d+)[,}]/;
 
 /**
  * The session's lifetime as the server stated it: its expiry minus the decode
@@ -124,8 +150,25 @@ export function createReuseStore(options: { storage: StorageLike | null; now?: (
     try { storage?.removeItem(k); } catch { /* storage refused; memory is already clear */ }
   };
 
+  const expiryOf = (raw: string | null): number | null => {
+    if (!raw) return null;
+    const head = EXPIRY_HEAD.exec(raw.slice(0, 40));
+    if (head) return Number(head[1]);
+    // A copy written before the expiry led: read it whole, once, to decide.
+    try {
+      const r = JSON.parse(raw) as Partial<ReuseRecord> | null;
+      return r && typeof r.expiresAt === "number" ? r.expiresAt : null;
+    } catch {
+      return null;
+    }
+  };
+
+  // Housekeeping only: get() checks the expiry of the one copy it is asked for, so this never has to run for a read to be right.
+  let sweptAt = Number.NEGATIVE_INFINITY;
   const sweep = () => {
     const t = now();
+    if (t - sweptAt < SWEEP_EVERY_MS && t >= sweptAt) return;
+    sweptAt = t;
     for (const [k, r] of memory) if (r.expiresAt <= t) memory.delete(k);
     if (!storage) return;
     try {
@@ -133,38 +176,45 @@ export function createReuseStore(options: { storage: StorageLike | null; now?: (
       for (let i = 0; i < storage.length; i++) {
         const k = storage.key(i);
         if (!k || !k.startsWith(REUSE_KEY_PREFIX)) continue;
-        try {
-          const r = JSON.parse(storage.getItem(k) ?? "null") as Partial<ReuseRecord> | null;
-          if (!r || typeof r.expiresAt !== "number" || r.expiresAt <= t) stale.push(k);
-        } catch {
-          stale.push(k);
-        }
+        const expiresAt = expiryOf(storage.getItem(k));
+        if (expiresAt === null || expiresAt <= t) stale.push(k);
       }
       for (const k of stale) storage.removeItem(k);
     } catch { /* storage unavailable */ }
   };
+
+  const serialize = ({ expiresAt, ...rest }: ReuseRecord): string => JSON.stringify({ expiresAt, ...rest });
 
   const write = (record: ReuseRecord) => {
     if (!storage || !record.token) return;
     const k = keyOf(record);
     const body = record.previewSvg && record.previewSvg.length > maxSvg ? { ...record, previewSvg: null } : record;
     try {
-      storage.setItem(k, JSON.stringify(body));
+      storage.setItem(k, serialize(body));
     } catch {
       // Over quota: keep the token and the result, and let the session redraw.
-      try { storage.setItem(k, JSON.stringify({ ...record, previewSvg: null })); } catch { /* memory copy stands */ }
+      try { storage.setItem(k, serialize({ ...record, previewSvg: null })); } catch { /* memory copy stands */ }
     }
   };
 
   const marks = new Map<string, DecodedMark>();
 
+  const setMark = (key: ReuseKey, mark: DecodedMark | null) => {
+    const k = markOf(key);
+    if (mark === null) {
+      marks.delete(k);
+      try { storage?.removeItem(k); } catch { /* memory is already clear */ }
+      return;
+    }
+    marks.set(k, mark);
+    try { storage?.setItem(k, writeMark(mark)); } catch { /* memory mark stands */ }
+  };
+
   return {
     markDecoded(key, at) {
-      const k = markOf(key);
-      const mark = { at, storeId: key.storeId };
-      marks.set(k, mark);
-      try { storage?.setItem(k, `${at}|${key.storeId ?? "-"}`); } catch { /* memory mark stands */ }
+      setMark(key, { at, storeId: key.storeId, state: "decoded", requestId: null });
     },
+    setMark,
     decodedAt(key) {
       const k = markOf(key);
       let mark = marks.get(k) ?? null;
@@ -182,7 +232,11 @@ export function createReuseStore(options: { storage: StorageLike | null; now?: (
       sweep();
       const k = keyOf(key);
       const hit = memory.get(k);
-      if (hit) return hit;
+      if (hit) {
+        if (hit.expiresAt > now()) return hit;
+        remove(k);
+        return null;
+      }
       if (!storage) return null;
       try {
         const raw = storage.getItem(k);
@@ -237,3 +291,12 @@ export function sessionReuseStore(maxSvgChars?: number): ReuseStore {
   }
   return createReuseStore({ storage, maxSvgChars });
 }
+
+let pageStore: ReuseStore | null = null;
+/**
+ * One store for the whole page load. Every screen that can buy a decode
+ * (/scan and /instant-sticker) keeps its copies here, so a VIN decoded on one
+ * opens on the other with no second lookup, also when the server issued no
+ * session and the copy lives in memory only.
+ */
+export const pageReuseStore = (): ReuseStore => (pageStore ??= sessionReuseStore());

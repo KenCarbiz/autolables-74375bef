@@ -65,6 +65,17 @@ describe("vinOcrCandidates", () => {
     expect(vinOcrCandidates(text(VIN)).some((c) => c.corrections.some((f) => f.kind === "repair"))).toBe(false);
   });
 
+  it("never proposes a letter in the last four characters, which are digits on every VIN with a check digit (UI2-03)", () => {
+    // The plate reads 5N1DL1FS5TC000017, whose check digit fails. Swapping its 14th character, 0, for D would pass.
+    const out = vinOcrCandidates(text("5N1DL1FS5TC000017"));
+    expect(out.map((c) => c.vin)).not.toContain("5N1DL1FS5TC00D017");
+    for (const c of out) for (const f of c.corrections) if (f.kind === "repair" && f.position >= 14) expect(f.as).toMatch(/[0-9]/);
+    expect(out.find((c) => c.vin === "5N1DL1FS5TC000017")?.checkDigit).toBe("failed");
+    // A letter read there is still turned back into the digit it stands for.
+    const back = vinOcrCandidates(text("5N1DL1FS7TC00D017"));
+    expect(back.find((c) => c.vin === READY_VIN)?.corrections).toEqual([{ position: 14, read: "D", as: "0", kind: "repair" }]);
+  });
+
   it("offers the North American VIN a first character read as S stands for, for the person to pick", () => {
     const out = vinOcrCandidates(text(`S${READY_VIN.slice(1)}`));
     expect(out.map((c) => [c.vin, c.checkDigit])).toEqual(expect.arrayContaining([[`S${READY_VIN.slice(1)}`, "not_applicable"], [READY_VIN, "passed"]]));
@@ -234,6 +245,8 @@ describe("ocrPreselect", () => {
   it("asks the person when several pass, when the only pass is a look-alike swap, or when nothing can be checked", () => {
     expect(ocrPreselect([cand(VIN, "passed"), cand("5N1DL1FS7TC000017", "passed")])).toEqual({ kind: "pick", why: "several_verified" });
     expect(ocrPreselect([cand(VIN, "passed", true)])).toEqual({ kind: "pick", why: "repaired" });
+    // Several readings that pass only after a swap are still not verified readings.
+    expect(ocrPreselect([cand(VIN, "passed", true), cand("5N1DL1FS7TC000017", "passed", true)])).toEqual({ kind: "pick", why: "repaired" });
     expect(ocrPreselect([cand("JN1BJ1CW0LW000029", "not_applicable")])).toEqual({ kind: "pick", why: "unverified" });
     expect(ocrPreselect([cand("1HGCM82643A004352", "failed")])).toEqual({ kind: "pick", why: "failed" });
     expect(ocrPreselect([])).toEqual({ kind: "none" });

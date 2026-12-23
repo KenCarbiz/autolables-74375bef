@@ -49,10 +49,12 @@ export interface StickerActionsProps {
   output?: Partial<StickerOutput>;
 }
 
-type Note = { text: string; offer?: "relookup" };
+/** info: what was done instead, not a failure. */
+type Note = { text: string; offer?: "relookup"; tone?: "info" };
 
 const UNREADABLE = "The PDF that came back could not be read, so nothing was saved, printed or shared. Try again.";
 const NOT_PREPARED = "The PDF could not be prepared.";
+const PRINT_DOWNLOADED = "This browser has no PDF viewer of its own, so the PDF was downloaded instead of opened for printing. Open the downloaded file to print it.";
 
 export function useStickerActions({
   authorized, meta, ready = true, loadPdf, onWarm, fallbackSvg, onRelookup, output,
@@ -105,7 +107,7 @@ export function useStickerActions({
       if (!r.ok) {
         if (r.reason === "blocked") setAgain("print");
         else setNote({ text: UNREADABLE });
-      }
+      } else if (r.via === "download") setNote({ text: PRINT_DOWNLOADED, tone: "info" });
       return;
     }
     // No PDF without a new lookup: the drawing on screen prints instead (the PDF is drawn from the same layout).
@@ -155,7 +157,11 @@ export function useStickerActions({
   const notes = (
     <>
       {note && (
-        <p role="alert" className="mt-2 text-[13px] leading-[18px] text-adm-danger" data-sticker-output="note">
+        <p
+          role={note.tone === "info" ? "status" : "alert"}
+          className={cn("mt-2 text-[13px] leading-[18px]", note.tone === "info" ? "text-adm-ink" : "text-adm-danger")}
+          data-sticker-output="note"
+        >
           {note.text}
           {note.offer === "relookup" && onRelookup && (
             <AdminButton variant="outline" size="sm" className={cn("ml-2 align-middle", TOUCH_TARGET)} onClick={onRelookup}>Look it up again</AdminButton>

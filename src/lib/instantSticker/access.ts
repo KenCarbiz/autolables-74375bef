@@ -1,3 +1,4 @@
+import { hasDealerCapability, type DealerRole } from "@/lib/permissions/dealerRoleCapabilities";
 import type { AccessDenial, InstantStickerAccess } from "./contract";
 
 export interface AccessInput {
@@ -31,3 +32,15 @@ export function instantStickerAccess(input: AccessInput): InstantStickerAccess {
           : null;
   return { denial };
 }
+
+/**
+ * Whether instant-vin lets this membership role confirm buying a VIN again
+ * inside the reuse window (confirm_repurchase). The server reads the role on
+ * the person's membership row and allows it only for the manager roles: the
+ * ones that create documents and also approve printing
+ * (INSTANT_VIN_REPURCHASE_ROLES in supabase/functions/instant-vin/service.ts).
+ * A platform administrator's console access is not a membership role, so it
+ * does not count here; the server would answer repurchase_not_permitted.
+ */
+export const mayRepurchaseLookup = (role: DealerRole): boolean =>
+  hasDealerCapability(role, "can_create_documents") && hasDealerCapability(role, "can_approve_print");

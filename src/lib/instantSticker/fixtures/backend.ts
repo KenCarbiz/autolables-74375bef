@@ -11,8 +11,12 @@
 // READY_VIN and PARTIAL_VIN answer like the live per-pull gate (every
 // sessionless lookup is a new decode). LEDGER_VIN answers like the claims
 // ledger: in flight on another scan first, then decoded recently, and sold
-// again only with confirm_repurchase. DEFERRED_VIN's first answer leaves EPA
-// deferred; want="enrich" with its session fills it in.
+// again only with confirm_repurchase. As on the ledger, a request_id that was
+// answered decode_in_flight gets duplicate_request if it is sent again: only a
+// new request_id is a new question. DEFERRED_VIN's first answer leaves EPA
+// deferred; want="enrich" with its session fills it in. With loseFirstAnswer
+// the first decode is bought and its answer never arrives; the VIN then
+// answers recently_decoded, as the ledger does for a decode it holds.
 //
 // With `stores` the stand-in answers like the store-level server
 // (STORE-CONTRACT.md): store_required for a tenant with several stores and no
@@ -139,11 +143,11 @@ export const FLOW_SCENARIOS: readonly FixtureScenario[] = [
   { id: "timeout", label: "Provider timeout", entry: SCENARIO_VINS.timeout, expects: "Error with a retry" },
   { id: "rateLimited", label: "Provider rate limit", entry: SCENARIO_VINS.rateLimited, expects: "Error with a retry" },
   { id: "unauthorized", label: "Not authorized", entry: SCENARIO_VINS.unauthorized, expects: "Server refused the caller" },
-  { id: "network", label: "Network failure", entry: SCENARIO_VINS.network, expects: "Retried with the same request id" },
+  { id: "network", label: "Network failure", entry: SCENARIO_VINS.network, expects: "Try again asks about the same request" },
   { id: "contractMismatch", label: "Contract mismatch", entry: SCENARIO_VINS.contractMismatch, expects: "Answer is not shown" },
   { id: "invalid", label: "Invalid check digit", entry: "5N1DL1FS5TC000017", expects: "Rejected before any lookup" },
   { id: "stockMiss", label: "Stock number", entry: "N90999", expects: "Checked against inventory only" },
-  { id: "slow", label: "Slow lookup, for cancelling", entry: SCENARIO_VINS.slow, expects: "Cancel keeps the answer for a rescan" },
+  { id: "slow", label: "Slow lookup, for cancelling", entry: SCENARIO_VINS.slow, expects: "Cancel, or no answer after 15 seconds" },
 ];
 
 /** Six made-up stores of one dealer group, for the store picker. */
@@ -178,6 +182,8 @@ export interface FixtureBackendOptions {
   stores?: FixtureStores;
   /** Echo this store_id on results instead of the one asked for (a mixed-up answer). */
   echoStore?: string;
+  /** The first decode is bought and its answer is lost on the way back; the ledger then holds that VIN as recently decoded. */
+  loseFirstAnswer?: boolean;
 }
 
 export interface FixtureCalls {
@@ -245,6 +251,10 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
   const revisions = { ...(meta as { revisions: Record<string, string> }).revisions, ...(metaFlow as { revisions: Record<string, string> }).revisions };
   // The claims ledger for LEDGER_VIN and the charge-uncertain VIN, per tenant: what it last answered.
   const ledger = new Map<string, { step: "in_flight" | "decoded"; requestId: string | null }>();
+  // Request ids the ledger answered decode_in_flight: it replays that decision, which reads as duplicate_request.
+  const refusedInFlight = new Set<string>();
+  // loseFirstAnswer: the tenant and VIN whose decode was bought with its answer lost.
+  let lost: string | null = options.loseFirstAnswer ? "" : null;
 
   const enrichmentOf = (body: Body) => (body.enrichment && typeof body.enrichment === "object" ? body.enrichment : { epa: "complete", nhtsa: "complete" });
   const dataRevision = (vin: string, body: Body) => {
@@ -307,11 +317,24 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
     const tenantId = req.tenant_id;
     const confirm = req.confirm_repurchase === true;
     const requestId = typeof req.request_id === "string" ? req.request_id : null;
+    if (requestId && refusedInFlight.has(requestId)) {
+      return { status: 200, data: clone(refusal(200, "unavailable", "duplicate_request", { detail: "claim_duplicate_request" }).body) };
+    }
+    if (lost !== null && RESULTS[vin]) {
+      const bought = `${tenantId}:${vin}`;
+      if (lost === "") {
+        lost = bought;
+        if (calls) calls.decodes += 1;
+        return "network";
+      }
+      if (lost === bought && !confirm) return { status: 200, data: clone(recentlyDecodedAnswer.body) };
+    }
     if (vin === LEDGER_VIN) {
       const key = `${tenantId}:${storeId ?? "-"}:${vin}`;
       const was = ledger.get(key);
       if (!was) {
         ledger.set(key, { step: "in_flight", requestId });
+        if (requestId) refusedInFlight.add(requestId);
         return { status: 200, data: clone({ ...inFlightAnswer.body, retry_after_ms: 1000, retry_after_seconds: 1 }) };
       }
       if (!confirm) {
@@ -327,6 +350,7 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
     if (RESULTS[vin]) return issue(vin, tenantId, storeId, want);
     const r = REFUSALS[vin];
     if (r === "not_deployed" || r === "network" || r === "slow") return r;
+    if (vin === SCENARIO_VINS.inFlight && requestId) refusedInFlight.add(requestId);
     if (r) return { status: r.status, data: clone(r.body) };
     return { status: 200, data: { contract: INSTANT_VIN_CONTRACT, state: "unsupported", reason: "provider_unsupported", detail: "no_fixture" } };
   };

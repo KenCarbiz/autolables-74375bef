@@ -207,6 +207,9 @@ export function vinOcrCandidates(reading: OcrReading, limit = 5): VinOcrCandidat
       // come from elsewhere, and so escapes its check digit.
       for (let p = 0; p < (checkDigit === "failed" ? 17 : 1); p++) {
         for (const alt of LOOKALIKE[vin[p]] ?? []) {
+          // A VIN that carries a check digit ends in four digits (49 CFR 565.15: the last four characters
+          // are numeric for every vehicle type), so a letter is never proposed there.
+          if (p >= 13 && !/[0-9]/.test(alt)) continue;
           const repaired = vin.slice(0, p) + alt + vin.slice(p + 1);
           if (vinCheckDigit(repaired) !== "passed") continue;
           const fixes = [...corrections.filter((f) => f.position !== p + 1), { position: p + 1, read: w.chars[p], as: alt, kind: "repair" as const }];
@@ -236,7 +239,9 @@ export type OcrPick = "several_verified" | "repaired" | "unverified" | "failed";
  * reading whose check digit passes, read as printed (a fold of I, O or Q
  * aside), is preselected; it still waits for the person's tap. When several
  * pass, when the only pass needs a look-alike swap, or when nothing can be
- * checked, nothing is selected and the person picks or types the VIN.
+ * checked, nothing is selected and the person picks or types the VIN. A
+ * reading that passes only after a swap is never counted as verified, however
+ * many of them there are.
  */
 export function ocrPreselect(candidates: VinOcrCandidate[]): { kind: "verified"; vin: string } | { kind: "pick"; why: OcrPick } | { kind: "none" } {
   if (!candidates.length) return { kind: "none" };
@@ -245,7 +250,7 @@ export function ocrPreselect(candidates: VinOcrCandidate[]): { kind: "verified";
   const asRead = verified.filter((c) => !c.corrections.some((f) => f.kind === "repair"));
   if (asRead.length === 1) return { kind: "verified", vin: asRead[0].vin };
   if (asRead.length > 1) return { kind: "pick", why: "several_verified" };
-  if (verified.length) return { kind: "pick", why: verified.length > 1 ? "several_verified" : "repaired" };
+  if (verified.length) return { kind: "pick", why: "repaired" };
   return { kind: "pick", why: candidates.some((c) => c.checkDigit === "not_applicable") ? "unverified" : "failed" };
 }
 
