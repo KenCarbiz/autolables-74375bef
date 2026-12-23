@@ -1,7 +1,7 @@
 -- Behaviour of the PROPOSED Instant VIN Super Admin controls on the claim
--- ledger: instant_vin_decode_claims.sql, 20261223090100 and 20261223090200,
--- applied in that order, each twice. Runs after 00_stub.sql on a throwaway
--- database. Every line that does not print PASS raises.
+-- ledger: instant_vin_decode_claims.sql, 20261223090100, 20261223090200 and
+-- the follow-up 20261223100000, applied in that order, each twice. Runs after
+-- 00_stub.sql on a throwaway database. Every line that does not print PASS raises.
 
 -- Seed data the way production holds it, before the settings guard exists.
 INSERT INTO auth.users (id, email) VALUES
@@ -44,6 +44,12 @@ INSERT INTO public.dealer_profiles (tenant_id, settings) VALUES
 \ir ../../proposed/20261223090100_instant_vin_admin_controls.sql
 \ir ../../proposed/20261223090200_instant_vin_settings_guard.sql
 \ir ../../proposed/20261223090200_instant_vin_settings_guard.sql
+-- What the three applied files leave, for the follow-up's rollback check in 40_rollback.sql.
+\ir 05_fingerprint.sql
+SELECT fingerprint.take('applied') > 0;
+\ir ../../proposed/20261223100000_instant_vin_followup.sql
+\ir ../../proposed/20261223100000_instant_vin_followup.sql
+SELECT fingerprint.take('followup') > 0;
 
 CREATE SCHEMA t;
 GRANT USAGE ON SCHEMA t TO anon, authenticated, service_role;
@@ -129,6 +135,11 @@ SELECT t.ok(
   AND NOT has_function_privilege('sandbox_exec', 'public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean,uuid)', 'EXECUTE')
   AND to_regprocedure('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean)') IS NULL,
   'A5 only service_role claims and settles, and only the signature with p_store_id exists');
+SELECT t.ok((SELECT bool_and(NOT has_function_privilege(r, 'public.instant_vin_authorize_pull(uuid,text,text)', 'EXECUTE'))
+             FROM (VALUES ('anon'), ('authenticated'), ('service_role'), ('sandbox_exec')) a(r))
+            AND has_function_privilege('service_role', 'public.instant_vin_settle_claim(bigint,text,integer,integer,bigint)', 'EXECUTE')
+            AND has_function_privilege('service_role', 'public.instant_vin_admin_summary(integer)', 'EXECUTE'),
+  'A5 with the ledger in place no API role may call the v1 gate; the edge keeps claim, settle and summary');
 SELECT t.ok((SELECT bool_and(NOT has_function_privilege(r, f, 'EXECUTE'))
              FROM (VALUES ('anon'), ('authenticated'), ('service_role'), ('sandbox_exec')) a(r)
              CROSS JOIN (VALUES ('public.instant_vin_require_platform_admin()'), ('public.instant_vin_spend(timestamptz,timestamptz)'),
@@ -152,9 +163,11 @@ SELECT t.ok((SELECT bool_and(NOT has_table_privilege('service_role', tbl, p))
              CROSS JOIN (VALUES ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) b(p))
   AND NOT has_table_privilege('service_role', 'public.instant_vin_tenant_authorization', 'DELETE')
   AND NOT has_table_privilege('service_role', 'public.instant_vin_tenant_authorization', 'TRUNCATE')
-  AND has_table_privilege('service_role', 'public.instant_vin_tenant_authorization', 'UPDATE')
+  AND NOT has_table_privilege('service_role', 'public.instant_vin_tenant_authorization', 'INSERT')
+  AND NOT has_table_privilege('service_role', 'public.instant_vin_tenant_authorization', 'UPDATE')
+  AND has_table_privilege('service_role', 'public.instant_vin_tenant_authorization', 'SELECT')
   AND has_table_privilege('service_role', 'public.instant_vin_claims', 'SELECT'),
-  'A7 service_role reads the claim ledger, cannot write or erase it, and cannot delete a rooftop allowlist row');
+  'A7 service_role reads the claim ledger, cannot write or erase it, and reads a rooftop allowlist row without being able to write or delete it');
 -- Lovable reserves its read role and refuses migrations that change it, so the files leave it at the
 -- platform default (SELECT, INSERT, as on the 0093 tables); it can never update or delete a ledger row.
 SELECT t.ok((SELECT bool_and(has_table_privilege('sandbox_exec', tbl, 'SELECT') AND has_table_privilege('sandbox_exec', tbl, 'INSERT')
