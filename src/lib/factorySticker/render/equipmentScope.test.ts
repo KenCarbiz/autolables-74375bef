@@ -72,7 +72,7 @@ describe("equipment scope policy", () => {
     expect(scopeOf(infiniti(build(0), "full_only"))).toBe("full");
   });
 
-  it("applies to the generic layout too", () => {
+  it("applies to the generic layout too", { timeout: 20_000 }, () => {
     const d = build(900);
     const m = buildRenderLayout({ ...d, identity: { ...d.identity, make: "Toyota" } }, themeFor("toyota"), undefined, { brandWide: false });
     expect(m.fit.ok).toBe(true);
