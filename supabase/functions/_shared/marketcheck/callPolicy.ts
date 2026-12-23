@@ -84,6 +84,8 @@ export interface PolicyInput {
   product: string;
   nowMs: number;
   autospyCompetitor?: boolean;
+  /** An authorized person confirmed buying this VIN again: the repeat window does not apply. */
+  repeatConfirmed?: boolean;
 }
 
 export type PolicyDecision = { admitted: true } | { admitted: false; reason: PolicyRefusal };
@@ -109,7 +111,7 @@ export function decideCallPolicy(input: PolicyInput, facts: ScopeFacts | null): 
       if (facts.listing.archived) return { admitted: false, reason: "archived" };
       if (facts.listing.storeId && facts.storeIsPrimary !== true) return { admitted: false, reason: "not_primary_store" };
     }
-    if (!input.essential && facts.lastBillableAtMs != null) {
+    if (!input.essential && !input.repeatConfirmed && facts.lastBillableAtMs != null) {
       const age = input.nowMs - facts.lastBillableAtMs;
       if (age >= REPEAT_GRACE_MS && age < config.vinTtlHours * 3600_000) return { admitted: false, reason: "vin_repeat_window" };
     }
@@ -181,12 +183,12 @@ export const normalizeVin = (vin: string | null | undefined): string | null => {
 
 export async function checkCallPolicy(
   db: Partial<QueryClient> | null | undefined,
-  a: { caller: string; essential: boolean; tenantId: string | null; vin: string | null; product: string; autospyCompetitor?: boolean },
+  a: { caller: string; essential: boolean; tenantId: string | null; vin: string | null; product: string; autospyCompetitor?: boolean; repeatConfirmed?: boolean },
   config: CallPolicyConfig = readCallPolicy(),
   nowMs: number = Date.now(),
 ): Promise<PolicyDecision> {
   const autospyCompetitor = a.autospyCompetitor === true && a.caller === AUTOSPY_COMPETITOR_CALLER;
-  const input: PolicyInput = { config, essential: autospyCompetitor ? false : a.essential, tenantId: a.tenantId, vin: normalizeVin(a.vin), product: a.product, nowMs, autospyCompetitor };
+  const input: PolicyInput = { config, essential: autospyCompetitor ? false : a.essential, tenantId: a.tenantId, vin: normalizeVin(a.vin), product: a.product, nowMs, autospyCompetitor, repeatConfirmed: a.repeatConfirmed === true };
   let decision: PolicyDecision;
   if (!(autospyCompetitor && config.mode !== "off") && (config.mode !== "primary_only" || !input.tenantId)) {
     decision = decideCallPolicy(input, null);

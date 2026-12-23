@@ -79,8 +79,6 @@ export type DecodeRefusalReason =
   | "deadline_exceeded"
   /** A request_id already used by a claim that has settled without a decode to show: send a new request_id. */
   | "duplicate_request"
-  /** The provider policy allows one paid decode of a VIN per rooftop inside its repeat window, and this one was bought: nothing was bought again. */
-  | "already_decoded"
   /** The rooftop is in approval mode and no platform admin has approved this VIN: nothing was bought. */
   | "approval_required"
   /** The claim ledger's own store decisions, answered like the edge's store checks. */
@@ -343,7 +341,6 @@ function decodeRefusal(outcome: DecodeOutcome & { ok: false }): InstantVinRespon
       return refusal(200, "disabled", outcome.reason, extra);
     case "gate_unavailable":
     case "duplicate_request":
-    case "already_decoded":
       return refusal(200, "unavailable", outcome.reason, extra);
     // The ledger saw the store change after the edge checked it: the same answers as the edge's checks.
     case "store_required":
@@ -912,7 +909,7 @@ export interface LiveDecodeDeps {
   claimRow(requestId: string): Promise<{ data: unknown; error: unknown }>;
   pull(args: Record<string, unknown>): Promise<{ data: unknown; error: unknown }>;
   settle(args: { p_claim_id: number; p_outcome: string; p_http_status: number | null; p_latency_ms: number | null; p_provider_event_id: number | null }): Promise<unknown>;
-  admit(): Promise<ProviderAdmission>;
+  admit(repeatConfirmed?: boolean): Promise<ProviderAdmission>;
   record(eventId: number | null, status: number | null, bodyText: string | null, note: string | null, headers: ProviderAnswer["headers"]): Promise<unknown>;
   /** The one NeoVIN request. Never retried. */
   request(signal: AbortSignal): Promise<ProviderAnswer>;
@@ -991,10 +988,10 @@ export async function liveDecode(d: LiveDecodeDeps, tenantId: string, vin: strin
     : quietly(() => d.settle({ p_claim_id: claimId as number, p_outcome: outcome, p_http_status: status, p_latency_ms: ms, p_provider_event_id: eventId }));
 
   let gate: ProviderAdmission;
-  try { gate = await d.admit(); } catch (_e) { gate = { admitted: false, eventId: null, reason: "gate_unavailable" }; }
+  try { gate = await d.admit(ctx.confirmRepurchase === true); } catch (_e) { gate = { admitted: false, eventId: null, reason: "gate_unavailable" }; }
   if (!gate.admitted) {
     await settle("not_sent", null, null, null);
-    if (gate.reason === "call_policy" && gate.policyReason === "vin_repeat_window") return { ok: false, reason: "already_decoded" };
+    if (gate.reason === "call_policy" && gate.policyReason === "vin_repeat_window") return { ok: false, reason: "recently_decoded" };
     return gateDown(gate)
       ? { ok: false, reason: "gate_unavailable", detail: "provider_gate_unavailable" }
       : { ok: false, reason: "budget_refused", detail: gate.reason ?? null };

@@ -81,6 +81,13 @@ describe("decideCallPolicy", () => {
     expect(decideCallPolicy(input(), facts({ lastBillableAtMs: NOW - REPEAT_GRACE_MS + 1000 }))).toEqual({ admitted: true });
     expect(decideCallPolicy(input(), facts({ lastBillableAtMs: NOW - 169 * 3600_000 }))).toEqual({ admitted: true });
   });
+  it("lets a confirmed repurchase through the repeat window and nothing else", () => {
+    const again = input({ repeatConfirmed: true });
+    expect(decideCallPolicy(again, facts({ lastBillableAtMs: NOW - 3 * 3600_000 }))).toEqual({ admitted: true });
+    expect(decideCallPolicy(again, facts({ lastBillableAtMs: NOW - 3 * 3600_000, monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
+    expect(decideCallPolicy(again, facts({ listing: { archived: true, storeId: null } }))).toMatchObject({ reason: "archived" });
+    expect(decideCallPolicy(again, null)).toMatchObject({ reason: "policy_unavailable" });
+  });
   it("stops non-essential calls at the monthly limit and lets the feed through", () => {
     expect(decideCallPolicy(input(), facts({ monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
     expect(decideCallPolicy(input({ vin: null, essential: true }), facts({ monthBillable: 3000 }))).toEqual({ admitted: true });

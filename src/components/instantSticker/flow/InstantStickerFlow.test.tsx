@@ -262,7 +262,7 @@ describe("InstantStickerFlow ledger answers", () => {
     const t = mount();
     t.type(LEDGER_VIN);
     expect(await screen.findByTestId("instant-sticker-waiting")).toHaveTextContent(/being looked up right now.*Asking again in 1 s/);
-    expect(await screen.findByText("This VIN was looked up a few minutes ago", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText("This VIN was already looked up recently", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText("unavailable / recently_decoded / claim_recently_decoded")).toBeInTheDocument();
     expect(t.calls.lookup).toBe(2);
     fireEvent.click(screen.getByRole("button", { name: "Look it up again" }));
@@ -276,7 +276,7 @@ describe("InstantStickerFlow ledger answers", () => {
   it("puts a notice's action under its text on a phone, and lets the reference break (UI2-01)", async () => {
     const t = mount();
     t.type(LEDGER_VIN);
-    const title = await screen.findByText("This VIN was looked up a few minutes ago", {}, { timeout: 3000 });
+    const title = await screen.findByText("This VIN was already looked up recently", {}, { timeout: 3000 });
     const note = title.closest("[role='status'],[role='alert']")!;
     expect(note.className).toContain("max-sm:flex-wrap");
     expect(note.className).toContain("max-sm:[&>div:last-child]:basis-full");

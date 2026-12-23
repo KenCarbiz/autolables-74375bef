@@ -656,7 +656,7 @@ describe("reloads and the first release's answers", () => {
     const t = setup();
     t.flow.submit(SCENARIO_VINS.duplicate, "typed");
     const v = await done(t.flow);
-    expect(v.outcome).toMatchObject({ kind: "notice", notice: { code: "pull_duplicate_recent_pull", title: "This VIN was looked up a few minutes ago", offer: "none" } });
+    expect(v.outcome).toMatchObject({ kind: "notice", notice: { code: "pull_duplicate_recent_pull", title: "This VIN was already looked up recently", offer: "none" } });
     expect(t.calls.decodes).toBe(0);
   });
 });
