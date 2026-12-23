@@ -122,6 +122,34 @@ describe("checkCallPolicy against the database", () => {
     expect(db.from).toHaveBeenCalledWith("dealer_stores");
   });
 
+  it("asks its independent reads together, not one after another", async () => {
+    // Each read answers only once all three have been asked. Read one at a time, the first would
+    // wait forever for the others and this test would time out.
+    let asked = 0;
+    let release: () => void = () => {};
+    const allAsked = new Promise<void>((r) => { release = r; });
+    const gated = (a: Answer) => () => { asked += 1; if (asked >= 3) release(); return allAsked.then(() => a) as unknown as Answer; };
+    const eventsGate = (() => { const count = gated({ count: 42, error: null }); const rows = gated({ data: [], error: null });
+      return (filters: string[]) => (filters.some((f) => f.startsWith("select:") && f.includes("head")) ? count() : rows()); })();
+    const db = fakeDb({ provider_call_events: eventsGate, vehicle_listings: gated({ data: [], error: null }) });
+    const r = await checkCallPolicy(db, { caller: "t", essential: false, tenantId: "t1", vin: VIN, product: "inventory_search" }, cfg(), NOW);
+    expect(asked).toBe(3);
+    expect(r).toMatchObject({ admitted: false });
+  }, 2000);
+
+  it("refuses when the month count or the last-call read fails, whichever answers first", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const listing = { data: [{ archived_at: null, owning_store_id: "s1" }], error: null };
+    const store = { data: [{ is_primary_inventory_store: true }], error: null };
+    const badCount = (filters: string[]): Answer => filters.some((f) => f.startsWith("select:") && f.includes("head")) ? { count: null, error: { message: "boom" } } : { data: [], error: null };
+    const badLast = (filters: string[]): Answer => filters.some((f) => f.startsWith("select:") && f.includes("head")) ? { count: 42, error: null } : { data: null, error: { message: "boom" } };
+    for (const provider_call_events of [badCount, badLast]) {
+      const r = await checkCallPolicy(fakeDb({ provider_call_events, vehicle_listings: listing, dealer_stores: store }), { caller: "t", essential: false, tenantId: "t1", vin: VIN, product: "inventory_search" }, cfg(), NOW);
+      expect(r).toMatchObject({ admitted: false, reason: "policy_unavailable" });
+    }
+    warn.mockRestore();
+  });
+
   it("refuses when any read fails", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const db = fakeDb({ provider_call_events: events, vehicle_listings: { data: null, error: { message: "boom" } } });
