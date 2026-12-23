@@ -14,8 +14,11 @@ select pg_temp.expect(split_part(pg_temp.claim(:T1, :V1),':',1), 'not_authorized
 update instant_vin_authorization set enabled = true, daily_pull_cap = 3, updated_by = 'test';
 -- 2. tenant not on the allowlist
 select pg_temp.expect(split_part(pg_temp.claim(:T1, :V1),':',1), 'tenant_not_authorized', 'tenant without allowlist row refuses');
-insert into instant_vin_tenant_authorization (tenant_id, enabled, monthly_cap, daily_cap, per_employee_daily_cap, autofilm_rooftop_id, updated_by)
-values (:T1, true, 50, 10, 2, :R1, 'test');
+insert into instant_vin_tenant_authorization (tenant_id, enabled, monthly_cap, daily_cap, per_employee_daily_cap, autofilm_enabled, autofilm_rooftop_id, updated_by)
+values (:T1, true, 50, 10, 2, false, :R1, 'test');
+-- 2b. AutoFilm is off for the rooftop until it is switched on
+select pg_temp.expect(split_part(pg_temp.claim(:T1, :V1, 'sister_app', null, null, :R1),':',1), 'sister_app_not_enabled', 'AutoFilm not switched on for the rooftop refuses');
+update instant_vin_tenant_authorization set autofilm_enabled = true where tenant_id = :T1;
 -- 3. rooftop binding on the sister path
 select pg_temp.expect(split_part(pg_temp.claim(:T1, :V1, 'sister_app', null, null, 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),':',1), 'rooftop_mismatch', 'wrong AutoFilm rooftop refuses');
 select pg_temp.expect(split_part(pg_temp.claim(:T1, :V1, 'sister_app', null, null, null),':',1), 'rooftop_mismatch', 'missing AutoFilm rooftop refuses');
@@ -37,7 +40,7 @@ select pg_temp.expect(pg_temp.claim(:T2, :V2, 'member', 'cccccccc-cccc-cccc-cccc
 -- 7. daily global cap: 3 authorized so far (V1 x2, V2 x1)
 select public.instant_vin_settle_claim((select max(id) from instant_vin_claims where vin=:V2 and decision='authorized'), 'succeeded', 200, 800, null);
 select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A004352', 'sister_app', null, null, :R1),':',1), 'daily_cap', 'daily global cap holds');
--- 8. not_sent and rate_limited do not count
+-- 8. not_sent (the shared gate refused before sending) does not count
 update instant_vin_authorization set daily_pull_cap = 4;
 select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A004352', 'sister_app', null, null, :R1),':',1), 'authorized', 'fourth slot');
 select public.instant_vin_settle_claim((select max(id) from instant_vin_claims where decision='authorized'), 'not_sent', null, null, null);
@@ -58,8 +61,9 @@ select pg_temp.expect(split_part(pg_temp.claim(:T1, '3VWFE21C04M000001', 'sister
 -- 11. tenant monthly cap via the LEAST of tenant and global per-tenant caps
 update instant_vin_tenant_authorization set monthly_cap = 7 where tenant_id = :T1;
 select pg_temp.expect(split_part(pg_temp.claim(:T1, '4T1B11HK5JU000001', 'sister_app', null, null, :R1),':',1), 'tenant_monthly_cap', 'tenant monthly cap holds');
--- 12. legacy live pulls count toward the month
+-- 12. legacy live pulls count toward the month (and the day: the daily cap is lifted here to see the month)
 update instant_vin_tenant_authorization set monthly_cap = 100 where tenant_id = :T1;
+update instant_vin_authorization set daily_pull_cap = 1000;
 insert into instant_vin_pulls (tenant_id, vin, requested_via) select :T1, '5YJ3E1EA7JF000001', 'sister_app' from generate_series(1, 95);
 select pg_temp.expect(split_part(pg_temp.claim(:T1, '4T1B11HK5JU000001', 'sister_app', null, null, :R1),':',1), 'monthly_cap', 'legacy pulls count toward the global month');
 -- 13. constraints and invalid input

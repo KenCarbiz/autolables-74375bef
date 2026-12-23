@@ -1,6 +1,18 @@
 -- Rollback for 20261223090200_instant_vin_settings_guard.sql: restores the
--- production merge_dealer_settings read on 2026-12-23 and the 0093 grants.
+-- production merge_dealer_settings read on 2026-12-23 (md5 of
+-- pg_get_functiondef d10f008ed8da583f91d4d2b519e7b708), removes the
+-- dealer_profiles triggers, and puts back the 0093 grants and foreign key as
+-- production has them: service_role=arwdDxtm and sandbox_exec=ar on both
+-- tables, the pulls sequence rwU for anon, authenticated and service_role,
+-- and ON DELETE CASCADE from instant_vin_pulls to tenants.
 -- Audit rows written while the guard was in place are kept.
+BEGIN;
+
+DROP TRIGGER IF EXISTS dealer_profiles_00_instant_vin_guard ON public.dealer_profiles;
+DROP TRIGGER IF EXISTS dealer_profiles_instant_vin_audit ON public.dealer_profiles;
+DROP FUNCTION IF EXISTS public.dealer_profiles_instant_vin_guard();
+DROP FUNCTION IF EXISTS public.dealer_profiles_instant_vin_audit();
+DROP FUNCTION IF EXISTS public.instant_vin_settings_sanctioned();
 
 CREATE OR REPLACE FUNCTION public.merge_dealer_settings(_tenant_id uuid, _patch jsonb)
  RETURNS boolean
@@ -123,6 +135,28 @@ $function$;
 REVOKE ALL ON FUNCTION public.merge_dealer_settings(uuid, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.merge_dealer_settings(uuid, jsonb) TO authenticated, service_role;
 
-GRANT UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.instant_vin_pulls TO service_role;
+GRANT INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.instant_vin_pulls TO service_role;
 GRANT DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.instant_vin_authorization TO service_role;
-GRANT USAGE, SELECT, UPDATE ON SEQUENCE public.instant_vin_pulls_id_seq TO anon, authenticated;
+GRANT USAGE, SELECT, UPDATE ON SEQUENCE public.instant_vin_pulls_id_seq TO anon, authenticated, service_role;
+DO $$
+BEGIN
+  IF current_setting('server_version_num')::integer >= 170000 THEN
+    EXECUTE 'GRANT MAINTAIN ON public.instant_vin_pulls, public.instant_vin_authorization TO service_role';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN
+    EXECUTE 'GRANT SELECT, INSERT ON public.instant_vin_pulls, public.instant_vin_authorization TO sandbox_exec';
+  END IF;
+END $$;
+
+DO $$
+DECLARE v_name text;
+BEGIN
+  FOR v_name IN SELECT conname FROM pg_constraint
+                 WHERE conrelid = 'public.instant_vin_pulls'::regclass AND contype = 'f' AND confrelid = 'public.tenants'::regclass LOOP
+    EXECUTE format('ALTER TABLE public.instant_vin_pulls DROP CONSTRAINT %I', v_name);
+  END LOOP;
+  ALTER TABLE public.instant_vin_pulls
+    ADD CONSTRAINT instant_vin_pulls_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+END $$;
+
+COMMIT;
