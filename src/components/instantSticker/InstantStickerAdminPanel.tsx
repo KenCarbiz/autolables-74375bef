@@ -4,10 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdminCard, AdminTable, StatusChip, Td, Th } from "@/components/admin/v2/primitives";
 import InstantVinConsole from "@/components/admin/instantVin/InstantVinConsole";
 import { createFixtureRpc, isFixtureScenario } from "@/components/admin/instantVin/fixture";
+import { TEMPLATE_CATALOG } from "@/lib/factorySticker/oem/templateCatalog";
 import type { VinIntelligenceReport } from "@/lib/instantSticker/contract";
 import { coverageSummary, templateCoverage } from "@/lib/instantSticker/coverage";
 import { FUEL_LABEL, prepareSticker } from "@/lib/instantSticker/prepare";
-import type { AdminRpc, RpcError, Verdict } from "@/lib/instantVinAdmin";
+import { servesLabel, type AdminRpc, type RpcError, type Verdict } from "@/lib/instantVinAdmin";
 
 /**
  * Development sample for the fixture route. Only `reports` is read now: the
@@ -17,14 +18,14 @@ import type { AdminRpc, RpcError, Verdict } from "@/lib/instantVinAdmin";
  */
 export interface AdminSample {
   datasetRevision: string;
-  rooftops: Array<{ name: string; permitted: boolean }>;
-  budget: { monthlyLookups: number; used: number };
-  providers: Array<{ name: string; state: "Operational" | "Degraded" | "Down"; checked: string }>;
   reports: VinIntelligenceReport[];
 }
 
 // The bundled reference manifest, when the reference-data build has produced one.
 const MANIFEST: unknown = Object.values(import.meta.glob("/data/reference/manifest.json", { eager: true, import: "default" }))[0] ?? null;
+
+// A catalog template whose trim repeats its model ("Spectre Spectre") reads once.
+const SERVES = new Map(TEMPLATE_CATALOG.map((t) => [t.id, servesLabel(t.source)]));
 
 type RpcCall = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: RpcError | null }>;
 const liveRpc: AdminRpc = (fn, args) => (supabase.rpc as unknown as RpcCall).call(supabase, fn, args);
@@ -67,9 +68,9 @@ export default function InstantStickerAdminPanel({ sample, onStatus, manifest = 
           </thead>
           <tbody>
             {coverage.map((row) => (
-              <tr key={row.key}>
+              <tr key={row.key} data-testid="ivadmin-coverage-row">
                 <Td className="font-semibold">{row.make}</Td>
-                <Td>{row.scope}</Td>
+                <Td>{SERVES.get(row.key) ?? row.scope}</Td>
                 <Td>{row.fuel.map((f) => FUEL_LABEL[f]).join(", ")}</Td>
                 <Td><StatusChip tone={row.approved ? "success" : "warning"}>{row.status}</StatusChip></Td>
                 <Td className="font-mono text-[12px] text-adm-muted">{row.key}</Td>

@@ -1,61 +1,101 @@
-// Super Admin controls for Instant VIN: the client side of proposed migration
-// 20261223090100 (instant_vin_admin_overview, _update, _set_rooftop). Parsing,
-// validation and verdicts only; the server repeats every check and is the
-// authority. Nothing here reads the database by itself or calls a provider.
+// Super Admin controls for Instant VIN: the client side of the proposed claim
+// ledger (instant_vin_decode_claims.sql) and its admin RPCs (20261223090100).
+// Parsing, validation and verdicts only; the server repeats every check and is
+// the authority. Nothing here reads the database by itself or calls a provider.
 
+export const INSTANT_VIN_CLAIMS_PROPOSAL = "instant_vin_decode_claims.sql";
 export const INSTANT_VIN_ADMIN_MIGRATION = "20261223090100";
-export const INSTANT_VIN_LEDGER_MIGRATION = "20261223090000";
+export const INSTANT_VIN_GUARD_MIGRATION = "20261223090200";
 
 export const INSTANT_VIN_ADMIN_RPC = {
   overview: "instant_vin_admin_overview",
   update: "instant_vin_admin_update",
   setRooftop: "instant_vin_admin_set_rooftop",
+  approvePull: "instant_vin_admin_approve_pull",
+  revokeApproval: "instant_vin_admin_revoke_approval",
+  reconcile: "instant_vin_admin_reconcile",
 } as const;
 
 /** The same limits the SQL enforces. */
-export const INSTANT_VIN_LIMITS = { maxCap: 100000, maxDuplicateWindowMinutes: 10080, noteMin: 5, noteMax: 500 } as const;
+export const INSTANT_VIN_LIMITS = {
+  maxCap: 100000,
+  reuseWindowMaxSeconds: 86400,
+  pendingTimeoutMinSeconds: 5,
+  pendingTimeoutMaxSeconds: 600,
+  approvalMaxMinutes: 1440,
+  noteMin: 5,
+  noteMax: 500,
+} as const;
 
-/** The edge function's NeoVIN decode timeout (supabase/functions/instant-vin/index.ts). */
-export const DECODE_TIMEOUT_MS = 4000;
+/** The edge function's default NeoVIN decode timeout (INSTANT_VIN_DECODE_TIMEOUT_MS). */
+export const DECODE_TIMEOUT_MS = 4500;
 
 /** Function environment switches. None is readable from the browser. */
 export const INSTANT_VIN_ENV_SWITCHES: ReadonlyArray<{ name: string; label: string; detail: string }> = [
   { name: "INSTANT_VIN_MASTER", label: "Master switch", detail: "\"on\" lets the instant-vin function answer at all. Any other value refuses every lookup as disabled." },
   { name: "INSTANT_VIN_FIXTURES", label: "Synthetic fixtures", detail: "\"on\" answers from synthetic fixtures and never calls the provider." },
-  { name: "INSTANT_VIN_REUSE_SECRET", label: "Reuse tokens", detail: "When set, a ready lookup returns a signed token so the PDF is drawn without a second decode." },
+  { name: "INSTANT_VIN_SESSION_KEY", label: "Decode session", detail: "Seals the decode session that preview, PDF, print and share reuse, so one VIN is bought once." },
   { name: "INSTANT_VIN_REFERENCE", label: "Reference data", detail: "\"local\" reads EPA and NHTSA from the bundled government index; anything else keeps the live lookups." },
-  { name: "AUTOLABELS_LOOKUP_SECRET", label: "AutoFilm secret", detail: "The shared secret AutoFilm presents as x-lookup-secret. Unset refuses every AutoFilm call." },
+  { name: "INSTANT_VIN_SISTER_SECRET", label: "AutoFilm secret", detail: "The secret AutoFilm presents as x-lookup-secret (AUTOLABELS_LOOKUP_SECRET until it is set). Unset refuses every AutoFilm call." },
 ];
 
 export type Tone = "neutral" | "success" | "warning" | "danger" | "info";
+export type ApprovalMode = "automatic" | "approval_required";
 
 export interface PullAuthorization {
   enabled: boolean;
   monthlyPullCap: number;
   perTenantMonthlyCap: number;
-  dailyPullCap: number | null;
-  perTenantDailyCap: number | null;
-  duplicateWindowMinutes: number;
+  dailyPullCap: number;
+  reuseWindowSeconds: number;
+  pendingTimeoutSeconds: number;
   productAutolabels: boolean;
   productAutofilm: boolean;
   emergencyStop: boolean;
   emergencyNote: string | null;
+  emergencyAt: string | null;
   note: string | null;
   updatedAt: string | null;
   updatedBy: string | null;
 }
 
-export interface HealthWindow {
+export interface Spend {
+  month: { claims: number; legacy: number; total: number; cap: number; perTenantCap: number; byProduct: { autolabels: number; autofilm: number } };
+  day: { claims: number; legacy: number; total: number; cap: number };
+}
+
+export interface Percentiles { n: number; p50: number | null; p95: number | null }
+export interface LatencyWindow { since: string | null; requests: Percentiles; decoded: Percentiles; reused: Percentiles; provider: Percentiles }
+
+export interface ProviderWindow {
   since: string | null;
   total: number;
-  finished: number;
-  inFlight: number;
+  ok: number;
+  errors: number;
+  refused: number;
   unrecorded: number;
   byOutcome: Record<string, number>;
-  byHttpStatus: Record<string, number>;
-  lastErrorAt: string | null;
   lastOkAt: string | null;
-  latency: { samples: number; p50: number | null; p95: number | null };
+  lastErrorAt: string | null;
+}
+export interface ProviderHealth {
+  available: boolean;
+  day: ProviderWindow;
+  week: ProviderWindow;
+  account: { monthlyCallCap: number | null; enabled: boolean | null; monthCalls: number | null } | null;
+}
+
+export interface RooftopLedger {
+  enabled: boolean;
+  monthlyCap: number;
+  dailyCap: number;
+  perEmployeeDailyCap: number;
+  autofilmEnabled: boolean;
+  autofilmRooftopId: string | null;
+  approvalMode: ApprovalMode;
+  note: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
 }
 
 export interface RooftopRow {
@@ -63,53 +103,78 @@ export interface RooftopRow {
   name: string;
   isActive: boolean;
   autolabelsStatus: string | null;
-  settingsPresent: boolean;
-  settingsValid: boolean;
-  enabled: boolean;
-  automaticMiss: boolean;
-  autofilm: boolean;
-  monthPulls: number;
-  dayPulls: number;
-  lastPullAt: string | null;
+  ledger: RooftopLedger | null;
+  settings: { present: boolean; valid: boolean; enabled: boolean; automaticMiss: boolean; autofilm: boolean };
+  inSync: boolean;
+  spend: { month: number; day: number; employeeMaxDay: number; monthCap: number | null; dayCap: number | null; employeeDayCap: number | null; lastAt: string | null };
+  lastClaim: { at: string; decision: string } | null;
+  openApprovals: number;
+  awaitingApproval: number;
 }
 
-export interface RecentPull {
+export interface Approval {
+  id: number;
+  tenantId: string;
+  tenantName: string | null;
+  vin: string;
+  grantedBy: string | null;
+  grantedAt: string | null;
+  expiresAt: string | null;
+  note: string | null;
+  consumedAt: string | null;
+  consumedClaimId: number | null;
+  revokedAt: string | null;
+  state: "open" | "consumed" | "revoked" | "expired";
+}
+
+export interface ApprovalRequest { tenantId: string; tenantName: string | null; vin: string; attempts: number; lastAt: string | null; openApproval: boolean }
+
+export interface RecentClaim {
   id: number;
   at: string;
   tenantId: string;
   tenantName: string | null;
   vin: string;
   requestedVia: string;
-  product: string | null;
-  outcome: string | null;
+  decision: string;
+  status: string;
+  repurchaseConfirmed: boolean;
   httpStatus: number | null;
   latencyMs: number | null;
+  settledAt: string | null;
+  settledBy: string | null;
 }
 
 export interface InstantVinAdminOverview {
   generatedAt: string | null;
   window: { timezone: string | null; monthStart: string | null; dayStart: string | null };
   authorization: PullAuthorization | null;
-  functions: { authorizePullV1: boolean; authorizePullV2: boolean; finishPull: boolean };
-  pulls: { month: number; day: number; monthByProduct: { autolabels: number; autofilm: number } };
-  health: { day: HealthWindow; week: HealthWindow };
+  functions: { claimDecode: boolean; settleClaim: boolean; authorizePullV1: boolean; adminSummary: boolean; settingsGuard: boolean };
+  spend: Spend;
+  decisions: { today: Record<string, number>; month: Record<string, number>; statusToday: Record<string, number>; statusMonth: Record<string, number> };
+  latency: { day: LatencyWindow; week: LatencyWindow };
+  provider: ProviderHealth;
   rooftops: RooftopRow[];
   rooftopsTotal: number;
-  recentPulls: RecentPull[];
+  approvals: Approval[];
+  approvalRequests: ApprovalRequest[];
+  recentClaims: RecentClaim[];
+  stalePending: number;
 }
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
+const obj = (v: unknown): Json => (isObj(v) ? v : {});
 const num = (v: unknown, fallback = 0): number => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
 const numOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 const bool = (v: unknown): boolean => v === true;
 const counts = (v: unknown): Record<string, number> => {
-  if (!isObj(v)) return {};
   const out: Record<string, number> = {};
-  for (const [k, n] of Object.entries(v)) if (typeof n === "number" && Number.isFinite(n)) out[k] = n;
+  for (const [k, n] of Object.entries(obj(v))) if (typeof n === "number" && Number.isFinite(n)) out[k] = n;
   return out;
 };
+const list = (v: unknown): Json[] => (Array.isArray(v) ? v.filter(isObj) : []);
 
 function parseAuthorization(v: unknown): PullAuthorization | null {
   if (!isObj(v)) return null;
@@ -117,80 +182,210 @@ function parseAuthorization(v: unknown): PullAuthorization | null {
     enabled: bool(v.enabled),
     monthlyPullCap: num(v.monthly_pull_cap),
     perTenantMonthlyCap: num(v.per_tenant_monthly_cap),
-    dailyPullCap: numOrNull(v.daily_pull_cap),
-    perTenantDailyCap: numOrNull(v.per_tenant_daily_cap),
-    duplicateWindowMinutes: num(v.duplicate_window_minutes, 60),
+    dailyPullCap: num(v.daily_pull_cap),
+    reuseWindowSeconds: num(v.reuse_window_seconds, 1800),
+    pendingTimeoutSeconds: num(v.pending_timeout_seconds, 30),
     productAutolabels: v.product_autolabels !== false,
     productAutofilm: v.product_autofilm !== false,
     emergencyStop: bool(v.emergency_stop),
     emergencyNote: str(v.emergency_note),
+    emergencyAt: str(v.emergency_at),
     note: str(v.note),
     updatedAt: str(v.updated_at),
     updatedBy: str(v.updated_by),
   };
 }
 
-function parseHealth(v: unknown): HealthWindow {
-  const w = isObj(v) ? v : {};
-  const lat = isObj(w.latency_ms) ? w.latency_ms : {};
+const percentiles = (v: unknown): Percentiles => { const p = obj(v); return { n: num(p.n), p50: numOrNull(p.p50), p95: numOrNull(p.p95) }; };
+const latencyWindow = (v: unknown): LatencyWindow => {
+  const w = obj(v);
+  return { since: str(w.since), requests: percentiles(w.requests), decoded: percentiles(w.decoded), reused: percentiles(w.reused), provider: percentiles(w.provider) };
+};
+const providerWindow = (v: unknown): ProviderWindow => {
+  const w = obj(v);
   return {
-    since: str(w.since),
-    total: num(w.total),
-    finished: num(w.finished),
-    inFlight: num(w.in_flight),
-    unrecorded: num(w.unrecorded),
-    byOutcome: counts(w.by_outcome),
-    byHttpStatus: counts(w.by_http_status),
-    lastErrorAt: str(w.last_error_at),
-    lastOkAt: str(w.last_ok_at),
-    latency: { samples: num(lat.samples), p50: numOrNull(lat.p50), p95: numOrNull(lat.p95) },
+    since: str(w.since), total: num(w.total), ok: num(w.ok), errors: num(w.errors), refused: num(w.refused), unrecorded: num(w.unrecorded),
+    byOutcome: counts(w.by_outcome), lastOkAt: str(w.last_ok_at), lastErrorAt: str(w.last_error_at),
+  };
+};
+
+function parseLedger(v: unknown): RooftopLedger | null {
+  if (!isObj(v)) return null;
+  return {
+    enabled: bool(v.enabled),
+    monthlyCap: num(v.monthly_cap),
+    dailyCap: num(v.daily_cap),
+    perEmployeeDailyCap: num(v.per_employee_daily_cap),
+    autofilmEnabled: bool(v.autofilm_enabled),
+    autofilmRooftopId: str(v.autofilm_rooftop_id),
+    approvalMode: v.approval_mode === "approval_required" ? "approval_required" : "automatic",
+    note: str(v.note),
+    updatedAt: str(v.updated_at),
+    updatedBy: str(v.updated_by),
   };
 }
 
+function parseRooftop(r: Json): RooftopRow {
+  const s = obj(r.settings);
+  const sp = obj(r.spend);
+  const last = obj(r.last_claim);
+  return {
+    tenantId: String(r.tenant_id ?? ""),
+    name: str(r.name) ?? "Unnamed dealership",
+    isActive: r.is_active !== false,
+    autolabelsStatus: str(r.autolabels_status),
+    ledger: parseLedger(r.ledger),
+    settings: { present: bool(s.present), valid: s.valid !== false, enabled: bool(s.enabled), automaticMiss: bool(s.automatic_miss), autofilm: bool(s.autofilm) },
+    inSync: r.in_sync !== false,
+    spend: {
+      month: num(sp.month), day: num(sp.day), employeeMaxDay: num(sp.employee_max_day),
+      monthCap: numOrNull(sp.month_cap), dayCap: numOrNull(sp.day_cap), employeeDayCap: numOrNull(sp.employee_day_cap), lastAt: str(sp.last_at),
+    },
+    lastClaim: str(last.at) && str(last.decision) ? { at: str(last.at) as string, decision: str(last.decision) as string } : null,
+    openApprovals: num(r.open_approvals),
+    awaitingApproval: num(r.awaiting_approval),
+  };
+}
+
+const APPROVAL_STATES = ["open", "consumed", "revoked", "expired"] as const;
+
 /** Reads the overview RPC's answer; null when it is not the schema this screen knows. */
 export function parseOverview(raw: unknown): InstantVinAdminOverview | null {
-  if (!isObj(raw) || raw.schema !== 1) return null;
-  const win = isObj(raw.window) ? raw.window : {};
-  const fn = isObj(raw.functions) ? raw.functions : {};
-  const pulls = isObj(raw.pulls) ? raw.pulls : {};
-  const byProduct = isObj(pulls.month_by_product) ? pulls.month_by_product : {};
-  const health = isObj(raw.health) ? raw.health : {};
-  const rooftops = Array.isArray(raw.rooftops) ? raw.rooftops.filter(isObj) : [];
-  const recent = Array.isArray(raw.recent_pulls) ? raw.recent_pulls.filter(isObj) : [];
+  if (!isObj(raw) || raw.schema !== 2) return null;
+  const win = obj(raw.window);
+  const fn = obj(raw.functions);
+  const spend = obj(raw.spend);
+  const sm = obj(spend.month);
+  const sd = obj(spend.day);
+  const byProduct = obj(sm.by_product);
+  const dec = obj(raw.decisions);
+  const lat = obj(raw.latency);
+  const prov = obj(raw.provider);
+  const account = isObj(prov.account) ? prov.account : null;
+  const rooftops = list(raw.rooftops);
   return {
     generatedAt: str(raw.generated_at),
     window: { timezone: str(win.timezone), monthStart: str(win.month_start), dayStart: str(win.day_start) },
     authorization: parseAuthorization(raw.authorization),
-    functions: { authorizePullV1: bool(fn.authorize_pull_v1), authorizePullV2: bool(fn.authorize_pull_v2), finishPull: bool(fn.finish_pull) },
-    pulls: { month: num(pulls.month), day: num(pulls.day), monthByProduct: { autolabels: num(byProduct.autolabels), autofilm: num(byProduct.autofilm) } },
-    health: { day: parseHealth(health["24h"]), week: parseHealth(health["7d"]) },
-    rooftops: rooftops.map((r) => ({
-      tenantId: String(r.tenant_id ?? ""),
-      name: str(r.name) ?? "Unnamed dealership",
-      isActive: r.is_active !== false,
-      autolabelsStatus: str(r.autolabels_status),
-      settingsPresent: bool(r.settings_present),
-      settingsValid: r.settings_valid !== false,
-      enabled: bool(r.enabled),
-      automaticMiss: bool(r.automatic_miss),
-      autofilm: bool(r.autofilm),
-      monthPulls: num(r.month_pulls),
-      dayPulls: num(r.day_pulls),
-      lastPullAt: str(r.last_pull_at),
-    })),
+    functions: {
+      claimDecode: bool(fn.claim_decode), settleClaim: bool(fn.settle_claim), authorizePullV1: bool(fn.authorize_pull_v1),
+      adminSummary: bool(fn.admin_summary), settingsGuard: bool(fn.settings_guard),
+    },
+    spend: {
+      month: {
+        claims: num(sm.claims), legacy: num(sm.legacy), total: num(sm.total), cap: num(sm.cap), perTenantCap: num(sm.per_tenant_cap),
+        byProduct: { autolabels: num(byProduct.autolabels), autofilm: num(byProduct.autofilm) },
+      },
+      day: { claims: num(sd.claims), legacy: num(sd.legacy), total: num(sd.total), cap: num(sd.cap) },
+    },
+    decisions: { today: counts(dec.today), month: counts(dec.month), statusToday: counts(dec.status_today), statusMonth: counts(dec.status_month) },
+    latency: { day: latencyWindow(lat["24h"]), week: latencyWindow(lat["7d"]) },
+    provider: {
+      available: bool(prov.available),
+      day: providerWindow(prov["24h"]),
+      week: providerWindow(prov["7d"]),
+      account: account ? { monthlyCallCap: numOrNull(account.monthly_call_cap), enabled: typeof account.enabled === "boolean" ? account.enabled : null, monthCalls: numOrNull(account.month_calls) } : null,
+    },
+    rooftops: rooftops.map(parseRooftop),
     rooftopsTotal: num(raw.rooftops_total, rooftops.length),
-    recentPulls: recent.map((p) => ({
-      id: num(p.id),
-      at: str(p.at) ?? "",
-      tenantId: String(p.tenant_id ?? ""),
-      tenantName: str(p.tenant_name),
-      vin: str(p.vin) ?? "",
-      requestedVia: str(p.requested_via) ?? "",
-      product: str(p.product),
-      outcome: str(p.outcome),
-      httpStatus: numOrNull(p.http_status),
-      latencyMs: numOrNull(p.latency_ms),
+    approvals: list(raw.approvals).map((a) => ({
+      id: num(a.id),
+      tenantId: String(a.tenant_id ?? ""),
+      tenantName: str(a.tenant_name),
+      vin: str(a.vin) ?? "",
+      grantedBy: str(a.granted_by),
+      grantedAt: str(a.granted_at),
+      expiresAt: str(a.expires_at),
+      note: str(a.note),
+      consumedAt: str(a.consumed_at),
+      consumedClaimId: numOrNull(a.consumed_claim_id),
+      revokedAt: str(a.revoked_at),
+      state: APPROVAL_STATES.find((s) => s === a.state) ?? "expired",
     })),
+    approvalRequests: list(raw.approval_requests).map((q) => ({
+      tenantId: String(q.tenant_id ?? ""), tenantName: str(q.tenant_name), vin: str(q.vin) ?? "", attempts: num(q.attempts),
+      lastAt: str(q.last_at), openApproval: bool(q.open_approval),
+    })),
+    recentClaims: list(raw.recent_claims).map((c) => ({
+      id: num(c.id),
+      at: str(c.at) ?? "",
+      tenantId: String(c.tenant_id ?? ""),
+      tenantName: str(c.tenant_name),
+      vin: str(c.vin) ?? "",
+      requestedVia: str(c.requested_via) ?? "",
+      decision: str(c.decision) ?? "unknown",
+      status: str(c.status) ?? "unknown",
+      repurchaseConfirmed: bool(c.repurchase_confirmed),
+      httpStatus: numOrNull(c.http_status),
+      latencyMs: numOrNull(c.latency_ms),
+      settledAt: str(c.settled_at),
+      settledBy: str(c.settled_by),
+    })),
+    stalePending: num(raw.stale_pending),
+  };
+}
+
+export interface ReconcileReport {
+  applied: boolean;
+  generatedAt: string | null;
+  pendingTimeoutSeconds: number | null;
+  stale: { count: number; claims: Array<{ claimId: number; tenantId: string; vin: string; at: string | null; ageSeconds: number }> };
+  settled: number;
+  providerEventsAvailable: boolean;
+  claimsWithoutEvent: { count: number; claims: Array<{ claimId: number; tenantId: string; vin: string; at: string | null; status: string }> };
+  eventsWithoutClaim: { count: number; events: Array<{ eventId: number; tenantId: string | null; vin: string | null; at: string | null; outcome: string; legacyPullId: number | null }> } | null;
+  totals: {
+    month: { claims: number; legacyUnlinked: number; legacyLinked: number; legacyRows: number; total: number; cap: number; providerEvents: number | null };
+    day: { claims: number; legacyUnlinked: number; total: number; cap: number };
+  };
+  rooftops: Array<{ tenantId: string; name: string | null; month: { claims: number; legacy: number; total: number; cap: number | null }; day: { total: number; cap: number | null }; overCap: boolean }>;
+}
+
+export function parseReconcile(raw: unknown): ReconcileReport | null {
+  if (!isObj(raw) || raw.ok !== true) return null;
+  const stale = obj(raw.stale_pending);
+  const cwe = obj(raw.claims_without_event);
+  const ewc = isObj(raw.events_without_claim) ? raw.events_without_claim : null;
+  const totals = obj(raw.totals);
+  const tm = obj(totals.month);
+  const td = obj(totals.day);
+  return {
+    applied: bool(raw.applied),
+    generatedAt: str(raw.generated_at),
+    pendingTimeoutSeconds: numOrNull(raw.pending_timeout_seconds),
+    stale: {
+      count: num(stale.count),
+      claims: list(stale.claims).map((c) => ({ claimId: num(c.claim_id), tenantId: String(c.tenant_id ?? ""), vin: str(c.vin) ?? "", at: str(c.at), ageSeconds: num(c.age_seconds) })),
+    },
+    settled: num(raw.settled),
+    providerEventsAvailable: bool(raw.provider_events_available),
+    claimsWithoutEvent: {
+      count: num(cwe.count),
+      claims: list(cwe.claims).map((c) => ({ claimId: num(c.claim_id), tenantId: String(c.tenant_id ?? ""), vin: str(c.vin) ?? "", at: str(c.at), status: str(c.status) ?? "unknown" })),
+    },
+    eventsWithoutClaim: ewc ? {
+      count: num(ewc.count),
+      events: list(ewc.events).map((e) => ({
+        eventId: num(e.event_id), tenantId: str(e.tenant_id), vin: str(e.vin), at: str(e.at), outcome: str(e.outcome) ?? "unknown", legacyPullId: numOrNull(e.legacy_pull_id),
+      })),
+    } : null,
+    totals: {
+      month: {
+        claims: num(tm.claims), legacyUnlinked: num(tm.legacy_unlinked), legacyLinked: num(tm.legacy_linked), legacyRows: num(tm.legacy_rows),
+        total: num(tm.total), cap: num(tm.cap), providerEvents: numOrNull(tm.provider_events),
+      },
+      day: { claims: num(td.claims), legacyUnlinked: num(td.legacy_unlinked), total: num(td.total), cap: num(td.cap) },
+    },
+    rooftops: list(raw.rooftops).map((r) => {
+      const m = obj(r.month);
+      const d = obj(r.day);
+      return {
+        tenantId: String(r.tenant_id ?? ""), name: str(r.name),
+        month: { claims: num(m.claims), legacy: num(m.legacy), total: num(m.total), cap: numOrNull(m.cap) },
+        day: { total: num(d.total), cap: numOrNull(d.cap) },
+        overCap: bool(r.over_cap),
+      };
+    }),
   };
 }
 
@@ -214,6 +409,8 @@ const INVALID_TEXT: Record<string, string> = {
   emergency_note_required: "A reason is required to stop pulls",
   emergency_note_requires_stop: "An emergency note goes only with an emergency stop",
   emergency_stop_engaged: "The emergency stop is engaged",
+  enabled_required: "Say whether Instant VIN is on for this rooftop",
+  settings_unreadable: "This rooftop's settings cannot be read",
   invalid_tenant: "A dealership is required",
   unknown_tenant: "That dealership does not exist",
 };
@@ -248,20 +445,22 @@ async function call(rpc: AdminRpc, fn: string, args?: Record<string, unknown>): 
   }
 }
 
+const shapeFailure = (what: string): AdminResult<never> => ({ ok: false, failure: { kind: "failed", message: `The ${what} came back in a shape this screen does not read.` } });
+
 export async function loadOverview(rpc: AdminRpc): Promise<AdminResult<InstantVinAdminOverview>> {
   const r = await call(rpc, INSTANT_VIN_ADMIN_RPC.overview);
   if (!r.ok) return r;
   const overview = parseOverview(r.value);
-  return overview ? { ok: true, value: overview } : { ok: false, failure: { kind: "failed", message: "The overview came back in a shape this screen does not read." } };
+  return overview ? { ok: true, value: overview } : shapeFailure("overview");
 }
 
 export type AuthorizationPatch = Partial<{
   enabled: boolean;
   monthly_pull_cap: number;
   per_tenant_monthly_cap: number;
-  daily_pull_cap: number | null;
-  per_tenant_daily_cap: number | null;
-  duplicate_window_minutes: number;
+  daily_pull_cap: number;
+  reuse_window_seconds: number;
+  pending_timeout_seconds: number;
   product_autolabels: boolean;
   product_autofilm: boolean;
   emergency_stop: boolean;
@@ -270,95 +469,197 @@ export type AuthorizationPatch = Partial<{
   reason: string;
 }>;
 
+const changedKeys = (v: unknown): string[] => (isObj(v) && Array.isArray(v.changed) ? v.changed.filter((k): k is string => typeof k === "string") : []);
+
 export async function updateAuthorization(rpc: AdminRpc, patch: AuthorizationPatch): Promise<AdminResult<{ changed: string[] }>> {
   const r = await call(rpc, INSTANT_VIN_ADMIN_RPC.update, { p_patch: patch });
-  if (!r.ok) return r;
-  const changed = isObj(r.value) && Array.isArray(r.value.changed) ? r.value.changed.filter((k): k is string => typeof k === "string") : [];
-  return { ok: true, value: { changed } };
+  return r.ok ? { ok: true, value: { changed: changedKeys(r.value) } } : r;
 }
 
-export interface RooftopChange { tenantId: string; enabled?: boolean | null; automaticMiss?: boolean | null; autofilm?: boolean | null }
+export type RooftopPatch = Partial<{
+  enabled: boolean;
+  automatic_miss: boolean;
+  autofilm: boolean;
+  autofilm_rooftop_id: string | null;
+  monthly_cap: number;
+  daily_cap: number;
+  per_employee_daily_cap: number;
+  approval_mode: ApprovalMode;
+  note: string | null;
+  reason: string;
+}>;
 
-export async function setRooftop(rpc: AdminRpc, change: RooftopChange): Promise<AdminResult<{ changed: boolean }>> {
-  const r = await call(rpc, INSTANT_VIN_ADMIN_RPC.setRooftop, {
-    p_tenant_id: change.tenantId,
-    p_enabled: change.enabled ?? null,
-    p_automatic_miss: change.automaticMiss ?? null,
-    p_autofilm: change.autofilm ?? null,
-  });
-  if (!r.ok) return r;
-  return { ok: true, value: { changed: isObj(r.value) && r.value.changed === true } };
+/** One rooftop, atomically: its ledger row and dealer_profiles.settings.instant_vin. */
+export async function setRooftop(rpc: AdminRpc, tenantId: string, patch: RooftopPatch): Promise<AdminResult<{ changed: boolean }>> {
+  const r = await call(rpc, INSTANT_VIN_ADMIN_RPC.setRooftop, { p_tenant_id: tenantId, p_patch: patch });
+  return r.ok ? { ok: true, value: { changed: isObj(r.value) && r.value.changed === true } } : r;
 }
 
-// ── Budget form ──────────────────────────────────────────────────────────
+export async function approvePull(rpc: AdminRpc, tenantId: string, vin: string, minutes: number, note: string | null): Promise<AdminResult<{ approvalId: number | null; expiresAt: string | null; superseded: number }>> {
+  const r = await call(rpc, INSTANT_VIN_ADMIN_RPC.approvePull, { p_tenant_id: tenantId, p_vin: vin, p_minutes: minutes, p_note: note });
+  if (!r.ok) return r;
+  const v = obj(r.value);
+  return { ok: true, value: { approvalId: numOrNull(v.approval_id), expiresAt: str(v.expires_at), superseded: Array.isArray(v.superseded) ? v.superseded.length : 0 } };
+}
+
+export async function revokeApproval(rpc: AdminRpc, approvalId: number, reason: string | null): Promise<AdminResult<{ changed: boolean }>> {
+  const r = await call(rpc, INSTANT_VIN_ADMIN_RPC.revokeApproval, { p_approval_id: approvalId, p_reason: reason });
+  return r.ok ? { ok: true, value: { changed: isObj(r.value) && r.value.changed === true } } : r;
+}
+
+export async function reconcile(rpc: AdminRpc, apply: boolean): Promise<AdminResult<ReconcileReport>> {
+  const r = await call(rpc, INSTANT_VIN_ADMIN_RPC.reconcile, { p_apply: apply });
+  if (!r.ok) return r;
+  const report = parseReconcile(r.value);
+  return report ? { ok: true, value: report } : shapeFailure("reconciliation");
+}
+
+// ── Forms ────────────────────────────────────────────────────────────────
+
+const wholeNumber = (raw: string, lo: number, hi: number): number | null => {
+  const t = raw.trim().replace(/,/g, "");
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  return n >= lo && n <= hi ? n : null;
+};
+const fmtLimit = (n: number) => n.toLocaleString("en-US");
 
 export interface BudgetDraft {
   monthlyPullCap: string;
   perTenantMonthlyCap: string;
   dailyPullCap: string;
-  perTenantDailyCap: string;
-  duplicateWindowMinutes: string;
+  reuseWindowMinutes: string;
+  pendingTimeoutSeconds: string;
   note: string;
 }
+
+const minutesText = (seconds: number): string => (seconds % 60 === 0 ? String(seconds / 60) : (seconds / 60).toFixed(2).replace(/0+$/, "").replace(/\.$/, ""));
 
 export const budgetDraftFrom = (a: PullAuthorization): BudgetDraft => ({
   monthlyPullCap: String(a.monthlyPullCap),
   perTenantMonthlyCap: String(a.perTenantMonthlyCap),
-  dailyPullCap: a.dailyPullCap === null ? "" : String(a.dailyPullCap),
-  perTenantDailyCap: a.perTenantDailyCap === null ? "" : String(a.perTenantDailyCap),
-  duplicateWindowMinutes: String(a.duplicateWindowMinutes),
+  dailyPullCap: String(a.dailyPullCap),
+  reuseWindowMinutes: minutesText(a.reuseWindowSeconds),
+  pendingTimeoutSeconds: String(a.pendingTimeoutSeconds),
   note: a.note ?? "",
 });
 
-const wholeNumber = (raw: string, max: number): number | null => {
-  const t = raw.trim().replace(/,/g, "");
-  if (!/^\d+$/.test(t)) return null;
-  const n = Number(t);
-  return n <= max ? n : null;
-};
-
 /**
  * The patch for the keys that changed, or the problems that stop it being
- * sent. Mirrors the cross-checks in instant_vin_admin_update: per-rooftop
- * caps cannot exceed their global cap and a daily cap cannot exceed its
- * monthly cap. A blank daily cap means no daily cap.
+ * sent. Mirrors instant_vin_admin_update: the per-rooftop and daily caps
+ * cannot exceed the monthly cap. A daily cap of 0 refuses every pull.
  */
 export function budgetPatch(current: PullAuthorization, draft: BudgetDraft): { patch: AuthorizationPatch; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
   const max = INSTANT_VIN_LIMITS.maxCap;
-  const required = (key: keyof BudgetDraft, label: string, limit: number): number | null => {
-    const n = wholeNumber(draft[key], limit);
-    if (n === null) errors[key] = `${label} must be a whole number from 0 to ${limit.toLocaleString("en-US")}.`;
+  const field = (key: keyof BudgetDraft, label: string, lo: number, hi: number): number | null => {
+    const n = wholeNumber(draft[key], lo, hi);
+    if (n === null) errors[key] = `${label} must be a whole number from ${fmtLimit(lo)} to ${fmtLimit(hi)}.`;
     return n;
   };
-  const optional = (key: keyof BudgetDraft, label: string): number | null | undefined => {
-    if (!draft[key].trim()) return null;
-    const n = wholeNumber(draft[key], max);
-    if (n === null) { errors[key] = `${label} must be blank or a whole number from 0 to ${max.toLocaleString("en-US")}.`; return undefined; }
-    return n;
-  };
-  const monthly = required("monthlyPullCap", "Monthly pulls", max);
-  const perMonthly = required("perTenantMonthlyCap", "Monthly pulls per rooftop", max);
-  const daily = optional("dailyPullCap", "Daily pulls");
-  const perDaily = optional("perTenantDailyCap", "Daily pulls per rooftop");
-  const window = required("duplicateWindowMinutes", "Duplicate window", INSTANT_VIN_LIMITS.maxDuplicateWindowMinutes);
+  const monthly = field("monthlyPullCap", "Monthly pulls", 0, max);
+  const perMonthly = field("perTenantMonthlyCap", "Monthly pulls per rooftop", 0, max);
+  const daily = field("dailyPullCap", "Daily pulls", 0, max);
+  const original = budgetDraftFrom(current);
+  const windowUnchanged = draft.reuseWindowMinutes.trim() === original.reuseWindowMinutes;
+  const reuseMinutes = windowUnchanged ? null : field("reuseWindowMinutes", "Reuse window", 0, INSTANT_VIN_LIMITS.reuseWindowMaxSeconds / 60);
+  const pending = field("pendingTimeoutSeconds", "Pending timeout", INSTANT_VIN_LIMITS.pendingTimeoutMinSeconds, INSTANT_VIN_LIMITS.pendingTimeoutMaxSeconds);
   const note = draft.note.trim();
   if (note.length > INSTANT_VIN_LIMITS.noteMax) errors.note = `The note is longer than ${INSTANT_VIN_LIMITS.noteMax} characters.`;
-
   if (monthly !== null && perMonthly !== null && perMonthly > monthly) errors.perTenantMonthlyCap = "Monthly pulls per rooftop cannot be above monthly pulls.";
-  if (monthly !== null && typeof daily === "number" && daily > monthly) errors.dailyPullCap = "Daily pulls cannot be above monthly pulls.";
-  if (perMonthly !== null && typeof perDaily === "number" && perDaily > perMonthly) errors.perTenantDailyCap = "Daily pulls per rooftop cannot be above monthly pulls per rooftop.";
-  else if (typeof daily === "number" && typeof perDaily === "number" && perDaily > daily) errors.perTenantDailyCap = "Daily pulls per rooftop cannot be above daily pulls.";
+  if (monthly !== null && daily !== null && daily > monthly) errors.dailyPullCap = "Daily pulls cannot be above monthly pulls.";
 
   const patch: AuthorizationPatch = {};
   if (Object.keys(errors).length) return { patch, errors };
   if (monthly !== null && monthly !== current.monthlyPullCap) patch.monthly_pull_cap = monthly;
   if (perMonthly !== null && perMonthly !== current.perTenantMonthlyCap) patch.per_tenant_monthly_cap = perMonthly;
-  if (daily !== undefined && daily !== current.dailyPullCap) patch.daily_pull_cap = daily;
-  if (perDaily !== undefined && perDaily !== current.perTenantDailyCap) patch.per_tenant_daily_cap = perDaily;
-  if (window !== null && window !== current.duplicateWindowMinutes) patch.duplicate_window_minutes = window;
+  if (daily !== null && daily !== current.dailyPullCap) patch.daily_pull_cap = daily;
+  if (reuseMinutes !== null && reuseMinutes * 60 !== current.reuseWindowSeconds) patch.reuse_window_seconds = reuseMinutes * 60;
+  if (pending !== null && pending !== current.pendingTimeoutSeconds) patch.pending_timeout_seconds = pending;
   if ((note || null) !== current.note) patch.note = note || null;
   return { patch, errors };
+}
+
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface RooftopDraft {
+  enabled: boolean;
+  automaticMiss: boolean;
+  autofilm: boolean;
+  autofilmRooftopId: string;
+  approvalMode: ApprovalMode;
+  monthlyCap: string;
+  dailyCap: string;
+  perEmployeeDailyCap: string;
+  note: string;
+}
+
+export const rooftopDraftFrom = (r: RooftopRow): RooftopDraft => ({
+  enabled: r.ledger?.enabled ?? false,
+  automaticMiss: r.settings.automaticMiss,
+  autofilm: r.ledger?.autofilmEnabled ?? false,
+  autofilmRooftopId: r.ledger?.autofilmRooftopId ?? "",
+  approvalMode: r.ledger?.approvalMode ?? "automatic",
+  monthlyCap: String(r.ledger?.monthlyCap ?? 0),
+  dailyCap: String(r.ledger?.dailyCap ?? 0),
+  perEmployeeDailyCap: String(r.ledger?.perEmployeeDailyCap ?? 0),
+  note: r.ledger?.note ?? "",
+});
+
+/**
+ * The rooftop patch for what changed, mirroring instant_vin_admin_set_rooftop:
+ * a rooftop with no ledger row must say whether it is on, its daily cap cannot
+ * exceed its monthly cap, and the per-employee cap cannot exceed the daily cap.
+ * Turning paid pulls on (Instant VIN or AutoFilm) needs a reason.
+ */
+export function rooftopPatch(r: RooftopRow, draft: RooftopDraft): { patch: RooftopPatch; errors: Record<string, string>; needsReason: boolean } {
+  const errors: Record<string, string> = {};
+  const max = INSTANT_VIN_LIMITS.maxCap;
+  const field = (key: "monthlyCap" | "dailyCap" | "perEmployeeDailyCap", label: string): number | null => {
+    const n = wholeNumber(draft[key], 0, max);
+    if (n === null) errors[key] = `${label} must be a whole number from 0 to ${fmtLimit(max)}.`;
+    return n;
+  };
+  const monthly = field("monthlyCap", "Monthly pulls");
+  const daily = field("dailyCap", "Daily pulls");
+  const employee = field("perEmployeeDailyCap", "Daily pulls per employee");
+  const l = r.ledger;
+  const roof = draft.autofilmRooftopId.trim();
+  if (roof && !UUID_RE.test(roof)) errors.autofilmRooftopId = "Enter the AutoFilm rooftop id (a UUID), or leave it blank.";
+  else if (draft.autofilm && !(l?.autofilmEnabled ?? false) && !roof) errors.autofilmRooftopId = "Bind AutoFilm to its rooftop id before switching AutoFilm on.";
+  const note = draft.note.trim();
+  if (note.length > INSTANT_VIN_LIMITS.noteMax) errors.note = `The note is longer than ${INSTANT_VIN_LIMITS.noteMax} characters.`;
+  if (monthly !== null && daily !== null && daily > monthly) errors.dailyCap = "Daily pulls cannot be above monthly pulls.";
+  else if (daily !== null && employee !== null && employee > daily) errors.perEmployeeDailyCap = "Daily pulls per employee cannot be above daily pulls.";
+
+  const patch: RooftopPatch = {};
+  const was = rooftopDraftFrom(r);
+  if (!Object.keys(errors).length) {
+    if (!l || draft.enabled !== l.enabled) patch.enabled = draft.enabled;
+    if (draft.automaticMiss !== was.automaticMiss) patch.automatic_miss = draft.automaticMiss;
+    if (draft.autofilm !== was.autofilm) patch.autofilm = draft.autofilm;
+    if ((roof || null) !== (l?.autofilmRooftopId ?? null)) patch.autofilm_rooftop_id = roof ? roof.toLowerCase() : null;
+    if (draft.approvalMode !== was.approvalMode) patch.approval_mode = draft.approvalMode;
+    if (monthly !== null && monthly !== (l?.monthlyCap ?? 0)) patch.monthly_cap = monthly;
+    if (daily !== null && daily !== (l?.dailyCap ?? 0)) patch.daily_cap = daily;
+    if (employee !== null && employee !== (l?.perEmployeeDailyCap ?? 0)) patch.per_employee_daily_cap = employee;
+    if ((note || null) !== (l?.note ?? null)) patch.note = note || null;
+    // A rooftop with no ledger row that stays off writes nothing.
+    if (!l && !draft.enabled && Object.keys(patch).length === 1) delete patch.enabled;
+  }
+  const needsReason = (draft.enabled && !(l?.enabled ?? false)) || (draft.autofilm && !(l?.autofilmEnabled ?? false));
+  return { patch, errors, needsReason };
+}
+
+export const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
+export const normalizeVin = (v: string): string => v.trim().toUpperCase().replace(/\s+/g, "");
+
+export function approvalProblems(vin: string, minutes: string, note: string): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!VIN_RE.test(normalizeVin(vin))) errors.vin = "A VIN is 17 letters and digits, without I, O or Q.";
+  if (wholeNumber(minutes, 1, INSTANT_VIN_LIMITS.approvalMaxMinutes) === null) errors.minutes = `An approval lasts from 1 to ${fmtLimit(INSTANT_VIN_LIMITS.approvalMaxMinutes)} minutes.`;
+  if (note.trim().length > INSTANT_VIN_LIMITS.noteMax) errors.note = `The note is longer than ${INSTANT_VIN_LIMITS.noteMax} characters.`;
+  return errors;
 }
 
 /** A reason the server will accept: trimmed, 5 to 500 characters. */
@@ -378,9 +679,26 @@ export function pullState(a: PullAuthorization | null): Verdict {
   if (!a) return { tone: "danger", label: "No authorization row", detail: "instant_vin_authorization has no row, so every pull is refused." };
   if (a.emergencyStop) return { tone: "danger", label: "Emergency stop", detail: a.emergencyNote ? `Every pull is refused. Reason given: ${a.emergencyNote}` : "Every pull is refused." };
   if (!a.enabled) return { tone: "neutral", label: "Off", detail: "Pull authorization is off, so no NeoVIN decode is requested." };
-  if (a.monthlyPullCap === 0) return { tone: "warning", label: "On, no budget", detail: "Pull authorization is on with a monthly cap of 0, so every pull is refused." };
+  if (a.monthlyPullCap === 0 || a.dailyPullCap === 0) return { tone: "warning", label: "On, no budget", detail: `Pull authorization is on with a ${a.monthlyPullCap === 0 ? "monthly" : "daily"} cap of 0, so every pull is refused.` };
   if (!a.productAutolabels && !a.productAutofilm) return { tone: "warning", label: "On, no product", detail: "Both products are switched off, so every pull is refused." };
-  return { tone: "success", label: "On", detail: "Pulls are authorized within the budgets below, once the function environment and the rooftop allow them." };
+  return { tone: "success", label: "On", detail: "Pulls are authorized within the caps below, for rooftops that are on, once the function environment allows them." };
+}
+
+/** Why one rooftop would or would not buy a decode now, from its ledger row and the global row. */
+export function rooftopVerdict(r: RooftopRow, a: PullAuthorization | null): Verdict {
+  if (!r.ledger) {
+    return r.settings.enabled
+      ? { tone: "warning", label: "Not activated", detail: "Its settings say on, but it has no ledger row, so it cannot buy a decode. Activate it here to make the two agree." }
+      : { tone: "neutral", label: "Off", detail: "No ledger row: this rooftop cannot buy a decode." };
+  }
+  if (!r.ledger.enabled) return { tone: "neutral", label: "Off", detail: "Switched off for this rooftop." };
+  if (!r.inSync) return { tone: "warning", label: "Out of sync", detail: "Its settings and its ledger row disagree. Save it here to write both together." };
+  if (r.spend.monthCap === 0 || r.ledger.dailyCap === 0) return { tone: "warning", label: "On, no budget", detail: "A cap of 0 refuses every pull for this rooftop." };
+  if (r.spend.monthCap !== null && r.spend.month >= r.spend.monthCap) return { tone: "danger", label: "Month used up", detail: "This rooftop reached its monthly cap." };
+  if (r.spend.day >= r.ledger.dailyCap) return { tone: "danger", label: "Day used up", detail: "This rooftop reached its daily cap." };
+  if (a && (a.emergencyStop || !a.enabled)) return { tone: "neutral", label: "On, held", detail: "On for this rooftop; pulls are held globally." };
+  if (r.ledger.approvalMode === "approval_required") return { tone: "info", label: "On, approval", detail: "Every pull needs a platform admin's approval for that VIN." };
+  return { tone: "success", label: "On", detail: "Buys decodes within its caps." };
 }
 
 export function capUse(used: number, cap: number | null): { percent: number | null; tone: Tone; label: string } {
@@ -391,39 +709,68 @@ export function capUse(used: number, cap: number | null): { percent: number | nu
   return { percent, tone, label: `${used.toLocaleString("en-US")} of ${cap.toLocaleString("en-US")}` };
 }
 
-const ERROR_OUTCOMES = ["rate_limited", "timeout", "error"] as const;
-
-export function providerVerdict(w: HealthWindow): Verdict {
-  const errors = ERROR_OUTCOMES.reduce((n, k) => n + (w.byOutcome[k] ?? 0), 0);
-  if (w.total === 0) return { tone: "neutral", label: "No pulls", detail: "Nothing was requested in this window, so there is nothing to judge." };
-  if (w.finished === 0) return { tone: "neutral", label: "Not recorded", detail: "Pulls ran but none recorded an outcome. Outcomes are recorded only once the v2 pull ledger is in use." };
-  if (errors === 0) return { tone: "success", label: "Operational", detail: `${w.finished.toLocaleString("en-US")} finished, none failed.` };
-  const tone: Tone = errors * 2 >= w.finished ? "danger" : "warning";
-  return { tone, label: tone === "danger" ? "Failing" : "Errors seen", detail: `${errors.toLocaleString("en-US")} of ${w.finished.toLocaleString("en-US")} finished pulls failed (rate limited, timed out or errored).` };
+export function providerVerdict(p: ProviderHealth, w: ProviderWindow): Verdict {
+  if (!p.available) return { tone: "neutral", label: "Not available", detail: "The shared provider call ledger is not in this database." };
+  if (w.total === 0) return { tone: "neutral", label: "No calls", detail: "instant-vin made no NeoVIN call in this window." };
+  const finished = w.ok + w.errors;
+  if (finished === 0) return { tone: "neutral", label: "Not recorded", detail: "Calls were admitted but none recorded an outcome yet." };
+  if (w.errors === 0) return { tone: "success", label: "Operational", detail: `${w.ok.toLocaleString("en-US")} answered, none failed.` };
+  const tone: Tone = w.errors * 2 >= finished ? "danger" : "warning";
+  return { tone, label: tone === "danger" ? "Failing" : "Errors seen", detail: `${w.errors.toLocaleString("en-US")} of ${finished.toLocaleString("en-US")} answered calls failed.` };
 }
 
-export function latencyVerdict(w: HealthWindow): Verdict {
-  const { samples, p50, p95 } = w.latency;
-  if (!samples || p50 === null || p95 === null) return { tone: "neutral", label: "Not measured", detail: "No pull in this window recorded its latency." };
-  if (p95 >= DECODE_TIMEOUT_MS) return { tone: "danger", label: "At the timeout", detail: `p95 ${p95.toLocaleString("en-US")} ms reaches the ${DECODE_TIMEOUT_MS.toLocaleString("en-US")} ms decode timeout.` };
-  if (p95 >= DECODE_TIMEOUT_MS * 0.75) return { tone: "warning", label: "Slow", detail: `p95 ${p95.toLocaleString("en-US")} ms is within a quarter of the decode timeout.` };
-  return { tone: "success", label: "Within timeout", detail: `p95 ${p95.toLocaleString("en-US")} ms over ${samples.toLocaleString("en-US")} pulls.` };
+export function latencyVerdict(p: Percentiles, target = DECODE_TIMEOUT_MS): Verdict {
+  if (!p.n || p.p50 === null || p.p95 === null) return { tone: "neutral", label: "Not measured", detail: "Nothing in this window recorded its latency." };
+  if (p.p95 >= target) return { tone: "danger", label: "At the timeout", detail: `p95 ${p.p95.toLocaleString("en-US")} ms reaches the ${target.toLocaleString("en-US")} ms limit.` };
+  if (p.p95 >= target * 0.75) return { tone: "warning", label: "Slow", detail: `p95 ${p.p95.toLocaleString("en-US")} ms is within a quarter of the ${target.toLocaleString("en-US")} ms limit.` };
+  return { tone: "success", label: "Within limit", detail: `p95 ${p.p95.toLocaleString("en-US")} ms over ${p.n.toLocaleString("en-US")}.` };
 }
 
-export const OUTCOME_LABEL: Record<string, string> = {
-  ok: "Decoded",
-  unsupported: "Not supported",
-  rate_limited: "Rate limited",
-  timeout: "Timed out",
-  error: "Error",
-  in_flight: "In flight",
-  unrecorded: "Not recorded",
+/** Claims the gate refused because the decode was already bought or being bought. */
+export const DUPLICATE_DECISIONS = ["in_flight", "recently_decoded", "charge_uncertain"] as const;
+export const duplicatesPrevented = (d: Record<string, number>): number => DUPLICATE_DECISIONS.reduce((n, k) => n + (d[k] ?? 0), 0);
+
+export const DECISION_LABEL: Record<string, string> = {
+  authorized: "Authorized",
+  in_flight: "Already in flight",
+  recently_decoded: "Recently decoded",
+  charge_uncertain: "Possible charge",
+  emergency_stop: "Emergency stop",
+  not_authorized: "Pulls off",
+  product_disabled: "Product off",
+  tenant_not_authorized: "Rooftop off",
+  sister_app_not_enabled: "AutoFilm off",
+  rooftop_mismatch: "Wrong AutoFilm rooftop",
+  daily_cap: "Daily cap",
+  monthly_cap: "Monthly cap",
+  tenant_daily_cap: "Rooftop daily cap",
+  tenant_monthly_cap: "Rooftop monthly cap",
+  employee_daily_cap: "Employee daily cap",
+  approval_required: "Needs approval",
+  invalid_request: "Invalid request",
 };
 
-export const outcomeTone = (o: string | null): Tone =>
-  o === "ok" ? "success" : o === "unsupported" ? "neutral" : o === "rate_limited" ? "warning" : o === "timeout" || o === "error" ? "danger" : "neutral";
+export const decisionTone = (d: string): Tone =>
+  d === "authorized" ? "success" : (DUPLICATE_DECISIONS as readonly string[]).includes(d) ? "info" : d === "emergency_stop" ? "danger" : d === "approval_required" ? "warning" : "neutral";
 
-// ── Reference datasets (D6 manifest) ─────────────────────────────────────
+export const STATUS_LABEL: Record<string, string> = {
+  pending: "In flight",
+  succeeded: "Decoded",
+  rejected: "Not supported",
+  error: "Error",
+  rate_limited: "Rate limited",
+  uncertain: "Possible charge",
+  not_sent: "Not sent",
+  prevented: "Not requested",
+};
+
+export const statusTone = (s: string): Tone =>
+  s === "succeeded" ? "success" : s === "pending" ? "info" : s === "uncertain" || s === "rate_limited" ? "warning" : s === "error" ? "danger" : "neutral";
+
+/** Statuses that count toward the caps (instant_vin_claim_is_spend). */
+export const SPEND_STATUSES = ["pending", "succeeded", "rejected", "error", "rate_limited", "uncertain"] as const;
+
+// ── Reference datasets (data/reference/manifest.json) ────────────────────
 
 export type DatasetKey = "epa_vehicles" | "nhtsa_ncap";
 export const DATASET_LABEL: Record<DatasetKey, string> = { epa_vehicles: "EPA fuel economy", nhtsa_ncap: "NHTSA 5-Star ratings" };
@@ -450,8 +797,8 @@ export interface DatasetHealth {
 }
 
 function parseRevision(revision: string, v: unknown): DatasetRevision {
-  const r = isObj(v) ? v : {};
-  const val = isObj(r.validation) ? r.validation : {};
+  const r = obj(v);
+  const val = obj(r.validation);
   const years = Array.isArray(r.model_years) && r.model_years.length === 2 && r.model_years.every((y) => typeof y === "number")
     ? [r.model_years[0] as number, r.model_years[1] as number] as [number, number] : null;
   return {
@@ -463,7 +810,7 @@ function parseRevision(revision: string, v: unknown): DatasetRevision {
     rows: numOrNull(r.rows),
     modelYears: years,
     validationOk: typeof val.ok === "boolean" ? val.ok : null,
-    checks: Array.isArray(val.checks) ? val.checks.filter(isObj).map((c) => ({ name: str(c.name) ?? "check", ok: c.ok === true, detail: str(c.detail) })) : [],
+    checks: list(val.checks).map((c) => ({ name: str(c.name) ?? "check", ok: c.ok === true, detail: str(c.detail) })),
   };
 }
 
@@ -474,8 +821,7 @@ export function datasetHealth(manifest: unknown): DatasetHealth[] {
     const d = datasets && isObj(datasets[key]) ? datasets[key] as Json : null;
     const label = DATASET_LABEL[key];
     if (!d) return { key, label, verdict: { tone: "neutral", label: "No dataset", detail: "No bundled dataset. Lookups use the live government service." }, active: null, previous: null, others: [] };
-    const revisions = isObj(d.revisions) ? d.revisions : {};
-    const all = Object.entries(revisions).map(([rev, v]) => parseRevision(rev, v));
+    const all = Object.entries(obj(d.revisions)).map(([rev, v]) => parseRevision(rev, v));
     const activeRev = str(d.active);
     const active = activeRev ? all.find((r) => r.revision === activeRev) ?? null : null;
     const others = all.filter((r) => r !== active);
@@ -494,3 +840,11 @@ export const hostOf = (url: string | null): string | null => {
   if (!url) return null;
   try { return new URL(url).host; } catch { return null; }
 };
+
+/** "2026 Spectre Spectre" from a template whose trim repeats its model reads "2026 Spectre". */
+export function servesLabel(source: { modelYear: number | string; model: string; trim: string }): string {
+  const model = source.model.trim();
+  let trim = source.trim.trim();
+  if (model && trim.toLowerCase().startsWith(model.toLowerCase())) trim = trim.slice(model.length).trim();
+  return `${source.modelYear} ${model} ${trim}`.replace(/\s+/g, " ").trim();
+}

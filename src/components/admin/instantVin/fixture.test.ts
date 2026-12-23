@@ -1,94 +1,140 @@
 import { describe, expect, it } from "vitest";
+import { parseOverview, parseReconcile } from "@/lib/instantVinAdmin";
 import { applyAuthorizationPatch, createFixtureRpc, type AuthorizationRow } from "./fixture";
 
-// The fixture must refuse exactly what instant_vin_admin_update refuses, so a
-// screenshot never shows a change the server would not accept. The cases and
-// codes below are the ones supabase/tests/instant_vin_admin_controls/10_behaviour.sql
-// proves against the SQL.
+// The fixture must refuse exactly what the SQL refuses, so a screenshot never
+// shows a change the server would not accept. The cases and codes below are
+// the ones supabase/tests/instant_vin_admin_controls/10_behaviour.sql proves
+// against instant_vin_admin_update and instant_vin_admin_set_rooftop.
 const ROW: AuthorizationRow = {
-  id: 1, enabled: true, monthly_pull_cap: 100, per_tenant_monthly_cap: 100, note: null, updated_at: "2026-12-22T00:00:00Z",
-  emergency_stop: false, emergency_note: null, daily_pull_cap: null, per_tenant_daily_cap: null, duplicate_window_minutes: 60,
-  product_autolabels: true, product_autofilm: true, updated_by: null,
+  id: 1, enabled: true, monthly_pull_cap: 100, per_tenant_monthly_cap: 100, daily_pull_cap: 20, reuse_window_seconds: 1800, pending_timeout_seconds: 30,
+  product_autolabels: true, product_autofilm: true, emergency_stop: false, emergency_note: null, emergency_at: null, note: null,
+  updated_at: "2026-12-22T00:00:00Z", updated_by: null,
 };
 const code = (before: AuthorizationRow, patch: unknown) => {
   const r = applyAuthorizationPatch(before, patch, "admin", "2026-12-23T00:00:00Z");
   return "error" in r ? r.error.message : "ok";
 };
 
-describe("fixture update mirrors the SQL refusals", () => {
+describe("fixture update mirrors the SQL refusals (10_behaviour B, E)", () => {
   it.each([
     [[], "invalid_patch"],
     [null, "invalid_patch"],
     [{}, "invalid_patch"],
-    [{ reason: "only a reason here" }, "invalid_patch"],
-    [{ enabled: false, monthly_cap: 5 }, "unknown_key"],
-    [{ id: 2 }, "unknown_key"],
-    [{ enabled: "false", reason: "string boolean" }, "invalid_value"],
-    [{ enabled: false }, "reason_required"],
-    [{ enabled: false, reason: "no" }, "reason_required"],
-    [{ product_autolabels: 1 }, "invalid_value"],
-    [{ emergency_stop: "yes", emergency_note: "string stop" }, "invalid_value"],
+    [{ reason: "only a reason" }, "invalid_patch"],
+    [{ monthly_cap: 5 }, "unknown_key"],
+    [{ duplicate_window_minutes: 60 }, "unknown_key"],
+    [{ enabled: "false", reason: "string bool" }, "invalid_value"],
     [{ monthly_pull_cap: -1 }, "invalid_value"],
     [{ monthly_pull_cap: 1.5 }, "invalid_value"],
-    [{ monthly_pull_cap: "100" }, "invalid_value"],
     [{ monthly_pull_cap: null }, "invalid_value"],
+    [{ daily_pull_cap: "10" }, "invalid_value"],
     [{ monthly_pull_cap: 100001 }, "invalid_value"],
+    [{ reuse_window_seconds: 86401 }, "invalid_value"],
+    [{ pending_timeout_seconds: 4 }, "invalid_value"],
     [{ per_tenant_monthly_cap: 101 }, "invalid_caps"],
     [{ daily_pull_cap: 101 }, "invalid_caps"],
-    [{ per_tenant_daily_cap: 101 }, "invalid_caps"],
-    [{ daily_pull_cap: 10, per_tenant_daily_cap: 20 }, "invalid_caps"],
-    [{ duplicate_window_minutes: 10081 }, "invalid_value"],
-    [{ duplicate_window_minutes: null }, "invalid_value"],
     [{ note: 42 }, "invalid_value"],
-    [{ note: "x".repeat(501) }, "invalid_value"],
-    [{ emergency_note: "a note without a stop" }, "emergency_note_requires_stop"],
-    [{ emergency_stop: false, emergency_note: "a note with a release" }, "emergency_note_requires_stop"],
+    [{ emergency_note: "no stop here" }, "emergency_note_requires_stop"],
+    [{ enabled: false }, "reason_required"],
+    [{ enabled: false, reason: "no" }, "reason_required"],
     [{ emergency_stop: true }, "emergency_note_required"],
     [{ emergency_stop: true, emergency_note: "abc" }, "emergency_note_required"],
     [{ emergency_stop: true, emergency_note: "stop and start", enabled: true }, "invalid_patch"],
-  ])("%j is refused with %s", (patch, expected) => {
+  ])("%j is refused %s", (patch, expected) => {
     expect(code(ROW, patch)).toBe(expected);
   });
 
-  it("a stop turns pull authorization off, and pulls cannot be reopened while it holds", () => {
-    const r = applyAuthorizationPatch(ROW, { emergency_stop: true, emergency_note: "  provider billing anomaly " }, "admin", "now");
-    if ("error" in r) throw new Error(r.error.message);
-    expect(r.changed).toEqual(["emergency_note", "emergency_stop", "enabled"]);
-    expect(r.after).toMatchObject({ emergency_stop: true, emergency_note: "provider billing anomaly", enabled: false, updated_by: "admin" });
-    expect(code(r.after, { enabled: true, reason: "trying to reopen early" })).toBe("emergency_stop_engaged");
-    expect(code(r.after, { emergency_stop: false })).toBe("reason_required");
-    const released = applyAuthorizationPatch(r.after, { emergency_stop: false, enabled: true, reason: "drill finished, reopening" }, "admin", "later");
-    if ("error" in released) throw new Error(released.error.message);
-    expect(released.after).toMatchObject({ emergency_stop: false, emergency_note: null, enabled: true });
+  it("a stop turns pulls off; a release leaves them off and cannot reopen them in the same patch", () => {
+    const stop = applyAuthorizationPatch(ROW, { emergency_stop: true, emergency_note: "  provider billing anomaly " }, "admin", "t");
+    if ("error" in stop) throw new Error(stop.error.message);
+    expect(stop.changed).toEqual(["emergency_note", "emergency_stop", "enabled"]);
+    expect(stop.action).toBe("instant_vin_emergency_stop_engaged");
+    const stopped = stop.after;
+    expect(code(stopped, { enabled: true, reason: "reopen while stopped" })).toBe("emergency_stop_engaged");
+    expect(code(stopped, { emergency_stop: false })).toBe("reason_required");
+    expect(code(stopped, { emergency_stop: false, enabled: true, reason: "release and enable together" })).toBe("invalid_patch");
+    const release = applyAuthorizationPatch(stopped, { emergency_stop: false, reason: "provider confirmed the fix" }, "admin", "t");
+    if ("error" in release) throw new Error(release.error.message);
+    expect(release.changed).toEqual(["emergency_note", "emergency_stop"]);
+    expect(release.after.enabled).toBe(false);
   });
 
-  it("a stop is not blocked by an inconsistent old budget, and an unchanged patch changes nothing", () => {
-    expect(code({ ...ROW, per_tenant_monthly_cap: 500 }, { emergency_stop: true, emergency_note: "incident response" })).toBe("ok");
-    const same = applyAuthorizationPatch(ROW, { monthly_pull_cap: 100 }, "admin", "now");
-    expect("error" in same ? same.error.message : same.changed).toEqual([]);
+  it("an unchanged value changes nothing", () => {
+    const r = applyAuthorizationPatch(ROW, { monthly_pull_cap: 100 }, "admin", "t");
+    expect("error" in r ? r.error : r.changed).toEqual([]);
   });
 });
 
-describe("createFixtureRpc", () => {
-  it("answers the overview in the SQL shape and applies an update", async () => {
-    const rpc = createFixtureRpc("live", { now: () => Date.parse("2026-12-22T15:00:00Z") });
-    const first = await rpc("instant_vin_admin_overview");
-    expect(first.error).toBeNull();
-    expect((first.data as { schema: number }).schema).toBe(1);
-    const upd = await rpc("instant_vin_admin_update", { p_patch: { monthly_pull_cap: 150 } });
-    expect(upd.data).toMatchObject({ ok: true, changed: ["monthly_pull_cap"] });
-    const after = await rpc("instant_vin_admin_overview");
-    expect((after.data as { authorization: { monthly_pull_cap: number } }).authorization.monthly_pull_cap).toBe(150);
+describe("fixture set_rooftop mirrors the SQL refusals (10_behaviour C)", () => {
+  const roof = async (tenant: string, patch: unknown) => {
+    const rpc = createFixtureRpc("live", { now: () => Date.parse("2026-12-23T15:00:00Z") });
+    const r = await rpc("instant_vin_admin_set_rooftop", { p_tenant_id: tenant, p_patch: patch });
+    return r.error ? r.error.message : "ok";
+  };
+  const EAST = "5a000000-0000-4000-8000-000000000003";
+  const NORTH = "5a000000-0000-4000-8000-000000000001";
+  it.each([
+    [EAST, { monthly_cap: 10 }, "enabled_required"],
+    [EAST, { enabled: true }, "reason_required"],
+    ["99999999-9999-4999-8999-999999999999", { enabled: false }, "unknown_tenant"],
+    [NORTH, { enabled: true, mode: "x" }, "unknown_key"],
+    [NORTH, { autofilm_rooftop_id: "not-a-uuid" }, "invalid_value"],
+    [NORTH, { approval_mode: "sometimes" }, "invalid_value"],
+    [NORTH, { monthly_cap: 5, daily_cap: 6 }, "invalid_caps"],
+    [NORTH, { daily_cap: 2, per_employee_daily_cap: 3 }, "invalid_caps"],
+    [NORTH, {}, "invalid_patch"],
+  ])("%s %j is refused %s", async (tenant, patch, expected) => {
+    expect(await roof(tenant, patch)).toBe(expected);
   });
 
-  it("set_rooftop keeps other instant_vin keys", async () => {
+  it("activation writes the ledger and mirrors it into the settings, keeping unknown keys", async () => {
     const rpc = createFixtureRpc("live");
-    const r = await rpc("instant_vin_admin_set_rooftop", { p_tenant_id: "5a000000-0000-4000-8000-000000000001", p_enabled: false, p_automatic_miss: null, p_autofilm: null });
-    expect(r.data).toMatchObject({ changed: true, instant_vin: { enabled: false, automatic_miss: true, sister_apps: { autofilm: true } } });
+    const r = await rpc("instant_vin_admin_set_rooftop", { p_tenant_id: "5a000000-0000-4000-8000-000000000005", p_patch: { enabled: true, monthly_cap: 40, daily_cap: 8, reason: "pilot start, owner approved" } });
+    expect(r.error).toBeNull();
+    expect(r.data).toMatchObject({ changed: true, instant_vin: { enabled: true, automatic_miss: true, sister_apps: { autofilm: false } }, ledger: { enabled: true, monthly_cap: 40 } });
+    const o = parseOverview((await rpc("instant_vin_admin_overview")).data)!;
+    expect(o.rooftops.find((x) => x.tenantId === "5a000000-0000-4000-8000-000000000005")).toMatchObject({ inSync: true, ledger: { enabled: true } });
+    expect(rpc.audit.map((a) => a.action)).toEqual(["instant_vin_rooftop_changed"]);
+  });
+});
+
+describe("fixture overview, approvals and reconciliation", () => {
+  it.each(["live", "stopped", "empty"] as const)("%s answers the schema the console reads", async (scenario) => {
+    const rpc = createFixtureRpc(scenario);
+    const o = parseOverview((await rpc("instant_vin_admin_overview")).data);
+    expect(o).not.toBeNull();
+    expect(o!.authorization!.emergencyStop).toBe(scenario === "stopped");
   });
 
-  it("missing and forbidden scenarios answer like PostgREST", async () => {
+  it("an approval replaces the open one for the same rooftop and VIN, and a revoke ends it once", async () => {
+    const rpc = createFixtureRpc("live");
+    const SOUTH = "5a000000-0000-4000-8000-000000000002";
+    const vin = "1FTFW1E50000004AB";
+    expect((await rpc("instant_vin_admin_approve_pull", { p_tenant_id: SOUTH, p_vin: vin, p_minutes: 0, p_note: null })).error?.message).toBe("invalid_value");
+    expect((await rpc("instant_vin_admin_approve_pull", { p_tenant_id: SOUTH, p_vin: "IOQ12345678901234", p_minutes: 10, p_note: null })).error?.message).toBe("invalid_value");
+    const first = await rpc("instant_vin_admin_approve_pull", { p_tenant_id: SOUTH, p_vin: vin.toLowerCase(), p_minutes: 10, p_note: null });
+    const second = await rpc("instant_vin_admin_approve_pull", { p_tenant_id: SOUTH, p_vin: vin, p_minutes: 20, p_note: null });
+    expect((second.data as { superseded: number[] }).superseded).toEqual([(first.data as { approval_id: number }).approval_id]);
+    const id = (second.data as { approval_id: number }).approval_id;
+    expect((await rpc("instant_vin_admin_revoke_approval", { p_approval_id: id, p_reason: null })).data).toMatchObject({ changed: true });
+    expect((await rpc("instant_vin_admin_revoke_approval", { p_approval_id: id, p_reason: null })).data).toMatchObject({ changed: false });
+  });
+
+  it("a dry run changes nothing; apply settles the stale claims and writes one audit row", async () => {
+    const rpc = createFixtureRpc("live");
+    const dry = parseReconcile((await rpc("instant_vin_admin_reconcile", { p_apply: false })).data)!;
+    expect(dry).toMatchObject({ applied: false, settled: 0, stale: { count: 1 } });
+    expect(rpc.audit).toEqual([]);
+    const applied = parseReconcile((await rpc("instant_vin_admin_reconcile", { p_apply: true })).data)!;
+    expect(applied).toMatchObject({ applied: true, settled: 1 });
+    expect(rpc.audit.map((a) => a.action)).toEqual(["instant_vin_reconciled"]);
+    expect(parseOverview((await rpc("instant_vin_admin_overview")).data)!.stalePending).toBe(0);
+  });
+
+  it("degraded scenarios answer like the server", async () => {
     expect((await createFixtureRpc("missing")("instant_vin_admin_overview")).error?.code).toBe("PGRST202");
     expect((await createFixtureRpc("forbidden")("instant_vin_admin_overview")).error?.code).toBe("42501");
+    expect((await createFixtureRpc("error")("instant_vin_admin_overview")).error?.code).toBe("57014");
   });
 });

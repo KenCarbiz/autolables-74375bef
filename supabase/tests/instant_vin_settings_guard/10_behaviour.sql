@@ -111,9 +111,79 @@ SET ROLE service_role;
 SELECT t.ok((SELECT authorized FROM public.instant_vin_authorize_pull('11111111-1111-4111-8111-111111111111', '5N1DL1FS0TC330815', 'member')) IS NOT NULL, 'the v1 pull RPC still runs as service_role');
 RESET ROLE;
 
+-- The trigger closes every path around merge_dealer_settings.
+CREATE FUNCTION t.iv(p_tenant uuid) RETURNS jsonb LANGUAGE sql AS $$ SELECT settings -> 'instant_vin' FROM public.dealer_profiles WHERE tenant_id = p_tenant $$;
+CREATE FUNCTION t.n(p_action text) RETURNS integer LANGUAGE sql AS $$ SELECT count(*)::integer FROM public.audit_log WHERE action = p_action $$;
+-- SEC-06: google-reviews and lead-alert read settings, call out, then write the whole object back as the service role.
+SELECT settings AS stale FROM public.dealer_profiles WHERE tenant_id = '11111111-1111-4111-8111-111111111111' \gset
+SET ROLE authenticated;
+SELECT t.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+SELECT public.merge_dealer_settings('11111111-1111-4111-8111-111111111111', '{"instant_vin":{"enabled":false,"automatic_miss":false,"sister_apps":{"autofilm":false}}}');
+SELECT t.as_user(NULL);
+RESET ROLE;
+SET ROLE service_role;
+UPDATE public.dealer_profiles SET settings = :'stale'::jsonb || '{"google_reviews":{"rating":4.8}}' WHERE tenant_id = '11111111-1111-4111-8111-111111111111';
+RESET ROLE;
+SELECT t.ok(t.iv('11111111-1111-4111-8111-111111111111') = '{"enabled":false,"automatic_miss":false,"sister_apps":{"autofilm":false}}'
+            AND (SELECT settings -> 'google_reviews' ->> 'rating' = '4.8' FROM public.dealer_profiles WHERE tenant_id = '11111111-1111-4111-8111-111111111111'),
+  'SEC-06 a stale whole-settings write by the service role keeps the revoked binding off and still saves its own key');
+SELECT t.ok((SELECT count(*) = 1 FROM public.audit_log WHERE action = 'instant_vin_settings_change_refused'
+              AND details -> 'refused' -> 'sister_apps' ->> 'autofilm' = 'true' AND details ->> 'db_role' = 'service_role'),
+  'SEC-06 the refused value is recorded with the database role');
+SET ROLE service_role;
+INSERT INTO public.dealer_profiles (tenant_id, settings) VALUES ('22222222-2222-4222-8222-222222222222', '{"dealer_name":"Other","instant_vin":{"enabled":true}}');
+RESET ROLE;
+SELECT t.ok((SELECT settings = '{"dealer_name":"Other"}'::jsonb FROM public.dealer_profiles WHERE tenant_id = '22222222-2222-4222-8222-222222222222'),
+  'a service-role insert cannot create a rooftop with instant_vin on');
+-- SEC-03 and SQL-04: platform admins may still write, through admin_set_tenant_features or the table, and every change is audited.
+SELECT t.n('instant_vin_settings_changed') AS changed_before \gset
+SET ROLE authenticated;
+SELECT t.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+SELECT public.admin_set_tenant_features('22222222-2222-4222-8222-222222222222', '{"instant_vin":{"enabled":true,"sister_apps":{"autofilm":true}}}');
+UPDATE public.dealer_profiles SET settings = jsonb_set(settings, '{instant_vin,enabled}', 'false') WHERE tenant_id = '22222222-2222-4222-8222-222222222222';
+SELECT t.as_user(NULL);
+RESET ROLE;
+SELECT t.ok(t.iv('22222222-2222-4222-8222-222222222222') = '{"enabled":false,"sister_apps":{"autofilm":true}}', 'SEC-03 a platform admin still writes through admin_set_tenant_features and the table');
+SELECT t.ok(t.n('instant_vin_settings_changed') = :changed_before + 2
+            AND (SELECT bool_and(user_id = 'aaaaaaaa-0000-4000-8000-000000000001' AND (details ->> 'platform_admin')::boolean)
+                   FROM (SELECT * FROM public.audit_log WHERE action = 'instant_vin_settings_changed' ORDER BY created_at DESC, id DESC LIMIT 2) x)
+            AND (SELECT details ->> 'before' IS NULL AND details -> 'after' ->> 'enabled' = 'true'
+                   FROM public.audit_log WHERE action = 'instant_vin_settings_changed' ORDER BY created_at, id OFFSET :changed_before LIMIT 1),
+  'SEC-03 / SQL-04 both admin writes left an audit row naming the admin, with before and after');
+SELECT t.ok((SELECT count(*) = 0 FROM public.audit_log WHERE action = 'instant_vin_settings_changed' AND details ->> 'after' IS NULL AND details ->> 'before' IS NULL),
+  'no empty audit rows');
+UPDATE public.dealer_profiles SET settings = settings || '{"dealer_name":"Other Motors"}' WHERE tenant_id = '22222222-2222-4222-8222-222222222222';
+SELECT t.ok(t.n('instant_vin_settings_changed') = :changed_before + 2, 'a write that leaves instant_vin alone is not audited as an instant_vin change');
+SELECT t.ok((SELECT array_agg(tgname::text ORDER BY tgname) FROM pg_trigger WHERE tgrelid = 'public.dealer_profiles'::regclass AND NOT tgisinternal AND tgtype & 2 = 2)
+            = ARRAY['dealer_profiles_00_instant_vin_guard', 'dealer_profiles_bump_policy_version', 'update_dealer_profiles_updated_at'],
+  'the guard runs first among the BEFORE triggers (name order), so the policy version sees the stored settings');
+SELECT t.ok((SELECT policy_version FROM public.dealer_profiles WHERE tenant_id = '11111111-1111-4111-8111-111111111111') > 1, 'policy_version still moves on real changes');
+
+-- SEC-10, SQL-09 and SQL-02.
+SELECT t.ok((SELECT bool_and(has_table_privilege('sandbox_exec', tbl, 'SELECT') AND NOT has_table_privilege('sandbox_exec', tbl, 'INSERT')
+                             AND NOT has_table_privilege('sandbox_exec', tbl, 'UPDATE') AND NOT has_table_privilege('sandbox_exec', tbl, 'DELETE'))
+             FROM (VALUES ('public.instant_vin_pulls'), ('public.instant_vin_authorization')) a(tbl)),
+  'SEC-10 sandbox_exec keeps SELECT on the 0093 tables and can write neither');
+SELECT t.ok(NOT has_table_privilege('service_role', 'public.instant_vin_pulls', 'INSERT'), 'service_role cannot forge a pull row; only the SECURITY DEFINER functions write');
+SELECT CASE WHEN current_setting('server_version_num')::int >= 170000
+            THEN (SELECT CASE WHEN NOT has_table_privilege('service_role', 'public.instant_vin_pulls', 'MAINTAIN') THEN 'PASS SQL-09 MAINTAIN revoked from service_role'
+                              ELSE 'FAIL SQL-09 service_role keeps MAINTAIN' END)
+            ELSE 'NOTE SQL-09 PostgreSQL ' || current_setting('server_version') || ' has no MAINTAIN privilege; the revoke runs only on 17 and later' END;
+SELECT t.ok((SELECT confdeltype = 'r' FROM pg_constraint WHERE conrelid = 'public.instant_vin_pulls'::regclass AND contype = 'f'), 'SQL-02 instant_vin_pulls references tenants ON DELETE RESTRICT');
+SELECT t.ok((SELECT count(*) > 0 FROM public.instant_vin_pulls WHERE tenant_id = '11111111-1111-4111-8111-111111111111'), 'SQL-02 the pilot rooftop has spend');
+SELECT t.refused($$DELETE FROM public.tenants WHERE id = '11111111-1111-4111-8111-111111111111'$$, 'violates foreign key constraint', 'SQL-02 deleting a rooftop with spend is refused');
+
 -- Rollback restores the production definition byte for byte and the grants.
 \ir ../../proposed/20261223090200_instant_vin_settings_guard.rollback.sql
 SELECT t.ok(md5(pg_get_functiondef('public.merge_dealer_settings(uuid,jsonb)'::regprocedure)) = 'd10f008ed8da583f91d4d2b519e7b708',
   'rollback restores merge_dealer_settings exactly as production has it (md5 of pg_get_functiondef)');
+SELECT t.ok(md5(pg_get_functiondef('public.instant_vin_authorize_pull(uuid,text,text)'::regprocedure)) = 'd7839ed482951fcd89722658987b0368',
+  'instant_vin_authorize_pull is untouched (md5 of pg_get_functiondef)');
 SELECT t.ok(has_table_privilege('service_role', 'public.instant_vin_pulls', 'DELETE') AND has_sequence_privilege('authenticated', 'public.instant_vin_pulls_id_seq', 'USAGE'), 'rollback restores the 0093 grants');
-SELECT t.ok((SELECT count(*) FROM public.audit_log WHERE action = 'instant_vin_policy_changed') = 1, 'rollback keeps the audit rows');
+SELECT t.ok((SELECT count(*) = 0 FROM (
+               (SELECT * FROM baseline.acl EXCEPT SELECT * FROM baseline.now_acl) UNION ALL (SELECT * FROM baseline.now_acl EXCEPT SELECT * FROM baseline.acl)) d),
+  'rollback restores every privilege on the 0093 tables, the pulls sequence, dealer_profiles, v1 and merge_dealer_settings, compared as aclexplode sets');
+SELECT t.ok((SELECT count(*) = 0 FROM (
+               (SELECT * FROM baseline.shape EXCEPT SELECT * FROM baseline.now_shape) UNION ALL (SELECT * FROM baseline.now_shape EXCEPT SELECT * FROM baseline.shape)) d),
+  'rollback restores the CASCADE foreign key and removes both dealer_profiles triggers');
+SELECT t.ok((SELECT count(*) FROM public.audit_log WHERE action = 'instant_vin_policy_changed') = 2 AND t.n('instant_vin_settings_changed') > 0, 'rollback keeps the audit rows');

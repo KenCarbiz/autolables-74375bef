@@ -7,10 +7,10 @@ import InstantStickerAdminPanel from "@/components/instantSticker/InstantSticker
 import { useAuth } from "@/contexts/AuthContext";
 import type { Verdict } from "@/lib/instantVinAdmin";
 
-// /admin/instant-sticker — Instant VIN Super Admin controls: activation,
-// rooftops, products, budgets, the emergency shutoff, provider health,
-// latency, reference datasets and template coverage. Platform admins only;
-// the functions behind it check the role again.
+// /admin/instant-sticker: Instant VIN Super Admin controls: activation,
+// rooftops, products, caps, pull approvals, reconciliation, the emergency
+// shutoff, provider health, latency, reference datasets and template
+// coverage. Platform admins only; the functions behind it check the role again.
 export default function InstantStickerAdmin() {
   const { isAdmin, loading } = useAuth();
   const [status, setStatus] = useState<Verdict | null>(null);

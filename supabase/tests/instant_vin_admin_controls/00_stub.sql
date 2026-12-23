@@ -1,18 +1,25 @@
--- Test-only stand-ins for the hosted objects the Instant VIN admin controls read.
--- Roles and default privileges mimic a Supabase project: objects created by
--- the migration owner are granted to anon, authenticated and service_role
--- unless a migration revokes them.
+-- Test-only stand-ins for the hosted objects the Instant VIN proposals touch.
+-- Roles and default privileges mimic the production project: objects created
+-- by the migration owner are granted to anon, authenticated and service_role
+-- with ALL, and to sandbox_exec with SELECT and INSERT (production ACL on the
+-- 0093 tables: service_role=arwdDxtm, sandbox_exec=ar), unless a migration
+-- revokes them. Never run against a hosted database.
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN CREATE ROLE sandbox_exec NOLOGIN; END IF;
 END $$;
+-- Roles are per cluster: another harness may have created service_role first.
+ALTER ROLE service_role BYPASSRLS;
 SET TimeZone = 'UTC';
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS dblink;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT ON TABLES TO sandbox_exec;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
-GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role, sandbox_exec;
 
 CREATE SCHEMA auth;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
@@ -61,7 +68,7 @@ CREATE TABLE IF NOT EXISTS public.tenant_members (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
-  role TEXT NOT NULL DEFAULT 'staff' CHECK (role IN ('owner', 'admin', 'manager', 'staff')),
+  role TEXT NOT NULL DEFAULT 'staff',
   accepted_at TIMESTAMPTZ,
   UNIQUE (tenant_id, user_id)
 );
@@ -121,7 +128,7 @@ $$;
 CREATE TRIGGER audit_log_chain_before_insert BEFORE INSERT ON public.audit_log
   FOR EACH ROW EXECUTE FUNCTION public._audit_chain_before_insert();
 
--- 20260418100000 + 20261029000000: dealer_profiles with its update triggers.
+-- 20260418100000 + 20261029000000: dealer_profiles with its update triggers and admin policies.
 CREATE OR REPLACE FUNCTION public.update_updated_at_column() RETURNS TRIGGER AS $$
 BEGIN NEW.updated_at = now(); RETURN NEW; END;
 $$ LANGUAGE plpgsql SET search_path = public;
@@ -134,6 +141,8 @@ CREATE TABLE IF NOT EXISTS public.dealer_profiles (
   policy_version integer NOT NULL DEFAULT 1
 );
 ALTER TABLE public.dealer_profiles ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Platform admins write all dealer profiles" ON public.dealer_profiles FOR ALL TO authenticated
+  USING (public.has_role(auth.uid(), 'admin')) WITH CHECK (public.has_role(auth.uid(), 'admin'));
 CREATE TRIGGER update_dealer_profiles_updated_at BEFORE UPDATE ON public.dealer_profiles
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 CREATE OR REPLACE FUNCTION public.dealer_profiles_bump_policy_version()
@@ -147,32 +156,90 @@ END;
 $function$;
 CREATE TRIGGER dealer_profiles_bump_policy_version BEFORE UPDATE ON public.dealer_profiles
   FOR EACH ROW EXECUTE FUNCTION public.dealer_profiles_bump_policy_version();
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.dealer_profiles FROM anon, authenticated;
+
+-- 20260618223400: the platform grid's whole-features writer, as production has it.
+CREATE OR REPLACE FUNCTION public.admin_set_tenant_features(_tenant_id uuid, _patch jsonb)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.has_role(auth.uid(), 'admin'::public.app_role) THEN
+    RAISE EXCEPTION 'admin only';
+  END IF;
+  INSERT INTO public.dealer_profiles (tenant_id, settings, updated_by, updated_at)
+  VALUES (_tenant_id, _patch, auth.uid(), now())
+  ON CONFLICT (tenant_id) DO UPDATE
+    SET settings = public.dealer_profiles.settings || _patch,
+        updated_by = auth.uid(), updated_at = now();
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.admin_set_tenant_features(uuid, jsonb) TO authenticated;
+
+-- 20261027205000 + drizzle 0086: the shared provider call ledger (columns read by the admin overview).
+CREATE TABLE IF NOT EXISTS public.provider_call_budgets (
+  provider              text PRIMARY KEY,
+  monthly_call_cap      integer NOT NULL CHECK (monthly_call_cap >= 0),
+  reserve_for_essential integer NOT NULL DEFAULT 0 CHECK (reserve_for_essential >= 0),
+  enabled               boolean NOT NULL DEFAULT true,
+  notes                 text,
+  updated_at            timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO public.provider_call_budgets (provider, monthly_call_cap, reserve_for_essential, enabled)
+VALUES ('marketcheck', 5000, 250, true) ON CONFLICT (provider) DO NOTHING;
+CREATE TABLE IF NOT EXISTS public.provider_call_events (
+  id                 bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  at                 timestamptz NOT NULL DEFAULT now(),
+  provider           text NOT NULL,
+  product            text NOT NULL,
+  caller             text NOT NULL,
+  essential          boolean NOT NULL DEFAULT false,
+  tenant_id          uuid,
+  vin                text,
+  outcome            text NOT NULL DEFAULT 'admitted',
+  http_status        integer,
+  estimated_cost_usd numeric(8,4),
+  month_calls_before integer,
+  note               text,
+  store_id           uuid,
+  catalog_product    text,
+  gate_version       text,
+  CONSTRAINT provider_call_events_outcome_check CHECK (outcome IN (
+    'admitted', 'ok', 'no_result', 'refused_quota', 'refused_rate', 'refused_auth',
+    'provider_error', 'transport_error', 'budget_denied'))
+);
+CREATE INDEX IF NOT EXISTS idx_provider_call_events_provider_at ON public.provider_call_events (provider, at DESC);
 
 -- 0093, exactly as applied in production.
 \ir ../../../drizzle/migrations/0093_instant_vin_authorization.sql
 
--- D3 pull ledger v2 column additions (proposed 20261223090000), copied from
--- the shared decision. The v2 functions belong to that migration and are not
--- needed here.
-ALTER TABLE public.instant_vin_authorization
-  ADD COLUMN emergency_stop boolean NOT NULL DEFAULT false,
-  ADD COLUMN emergency_note text,
-  ADD COLUMN daily_pull_cap integer NULL CHECK (daily_pull_cap IS NULL OR daily_pull_cap >= 0),
-  ADD COLUMN per_tenant_daily_cap integer NULL CHECK (per_tenant_daily_cap IS NULL OR per_tenant_daily_cap >= 0),
-  ADD COLUMN duplicate_window_minutes integer NOT NULL DEFAULT 60 CHECK (duplicate_window_minutes BETWEEN 0 AND 10080),
-  ADD COLUMN product_autolabels boolean NOT NULL DEFAULT true,
-  ADD COLUMN product_autofilm boolean NOT NULL DEFAULT true,
-  ADD COLUMN updated_by uuid;
-ALTER TABLE public.instant_vin_pulls
-  ADD COLUMN product text CHECK (product IN ('autolabels', 'autofilm')),
-  ADD COLUMN request_id uuid,
-  ADD COLUMN outcome text CHECK (outcome IN ('ok', 'unsupported', 'rate_limited', 'timeout', 'error')),
-  ADD COLUMN http_status integer,
-  ADD COLUMN latency_ms integer,
-  ADD COLUMN finished_at timestamptz;
-CREATE UNIQUE INDEX instant_vin_pulls_request_id_key ON public.instant_vin_pulls (request_id) WHERE request_id IS NOT NULL;
-CREATE INDEX instant_vin_pulls_tenant_vin_at_idx ON public.instant_vin_pulls (tenant_id, vin, at DESC);
-
 -- Production state reported for 2026-12-22: the owner enabled pulls at 100 a
 -- month, 100 per tenant.
 UPDATE public.instant_vin_authorization SET enabled = true, monthly_pull_cap = 100, per_tenant_monthly_cap = 100 WHERE id = 1;
+
+-- merge_dealer_settings exactly as production has it, from the guard's rollback
+-- (which also restates the production grants and foreign key, a no-op here).
+\ir ../../proposed/20261223090200_instant_vin_settings_guard.rollback.sql
+
+-- The production fingerprint before any proposal, for the rollback checks:
+-- privileges as sorted aclexplode sets (aclitem order is not significant),
+-- the pulls foreign key, the dealer_profiles triggers and the function bodies.
+CREATE SCHEMA baseline;
+CREATE VIEW baseline.now_acl AS
+  SELECT c.relname AS obj, a.grantee::regrole::text AS grantee, a.privilege_type AS priv
+    FROM pg_class c CROSS JOIN LATERAL aclexplode(c.relacl) a
+   WHERE c.relnamespace = 'public'::regnamespace AND c.relname IN ('instant_vin_pulls', 'instant_vin_authorization', 'instant_vin_pulls_id_seq', 'dealer_profiles')
+  UNION ALL
+  SELECT p.oid::regprocedure::text, a.grantee::regrole::text, a.privilege_type
+    FROM pg_proc p CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+   WHERE p.oid IN ('public.instant_vin_authorize_pull(uuid,text,text)'::regprocedure, 'public.merge_dealer_settings(uuid,jsonb)'::regprocedure);
+CREATE VIEW baseline.now_shape AS
+  SELECT 'fk' AS kind, conname || ':' || confdeltype::text AS item FROM pg_constraint
+   WHERE conrelid = 'public.instant_vin_pulls'::regclass AND contype = 'f'
+  UNION ALL
+  SELECT 'trigger', tgname FROM pg_trigger WHERE tgrelid = 'public.dealer_profiles'::regclass AND NOT tgisinternal
+  UNION ALL
+  SELECT 'trigger', tgname FROM pg_trigger WHERE tgrelid = 'public.instant_vin_authorization'::regclass AND NOT tgisinternal
+  UNION ALL
+  SELECT 'md5', p.oid::regprocedure::text || ':' || md5(pg_get_functiondef(p.oid)) FROM pg_proc p
+   WHERE p.oid IN ('public.instant_vin_authorize_pull(uuid,text,text)'::regprocedure, 'public.merge_dealer_settings(uuid,jsonb)'::regprocedure);
+CREATE TABLE baseline.acl AS SELECT * FROM baseline.now_acl;
+CREATE TABLE baseline.shape AS SELECT * FROM baseline.now_shape;
