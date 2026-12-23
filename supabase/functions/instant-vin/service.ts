@@ -886,6 +886,14 @@ export interface LiveDecodeDeps {
   /** The one NeoVIN request. Never retried. */
   request(signal: AbortSignal): Promise<ProviderAnswer>;
   nowMs?(): number;
+  /**
+   * Keeps the function alive until the promise settles (EdgeRuntime.waitUntil). When given, the
+   * bookkeeping that follows the provider's answer (the provider ledger and the claim's
+   * settlement, four database round trips) runs after the decode is returned instead of before
+   * it. The answer never depended on them: each already fails quietly, and a claim nobody
+   * settles is marked a possible charge by the ledger's own timeout. Absent, they are awaited.
+   */
+  defer?(work: Promise<unknown>): void;
 }
 
 /** Claimed and admitted: the provider gets its own timeout, cut to what the deadline leaves but never below MIN_PROVIDER_MS. */
@@ -963,10 +971,13 @@ export async function liveDecode(d: LiveDecodeDeps, tenantId: string, vin: strin
   const timer = setTimeout(() => abort.abort(), timeout);
   const t = nowMs();
   const finish = async (outcome: string, status: number | null, bodyText: string | null, note: string | null, headers: ProviderAnswer["headers"]) => {
-    await Promise.all([
+    // The latency is the provider's, taken now: the bookkeeping may run after the answer is returned.
+    const ms = nowMs() - t;
+    const work = Promise.all([
       quietly(() => d.record(gate.eventId, status, bodyText, note, headers ?? null)),
-      settle(outcome, status, nowMs() - t, gate.eventId),
+      settle(outcome, status, ms, gate.eventId),
     ]);
+    if (d.defer) d.defer(work.catch(() => {})); else await work;
   };
   let res: ProviderAnswer;
   try {
