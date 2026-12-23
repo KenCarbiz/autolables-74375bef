@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  askInstantVin, centsToDollars, classifyRefusal, drawable, invokeTransport, isRequestId, lookupRequest, newRequestId,
-  parseInstantVinAnswer, previewLookup, readInstantVin, renderRequest, resetInstantVinSwitch, sessionRequest,
+  askInstantVin, centsToDollars, classifyRefusal, drawable, invokeTransport, isRequestId, newRequestId, normalizeStoreId,
+  parseInstantVinAnswer, previewLookup, readInstantVin, resetInstantVinSwitch, sessionRequest,
 } from "./instantVin";
 
 const dir = "data/instant-vin/v1/";
@@ -66,35 +66,54 @@ describe("readInstantVin", () => {
 describe("askInstantVin", () => {
   beforeEach(() => resetInstantVinSwitch());
   const T1 = "00000000-0000-4000-8000-000000000001";
+  const S1 = "00000000-0000-4000-8000-0000000005a1";
+  const S2 = "00000000-0000-4000-8000-0000000005a2";
+  const NONE = { storeId: null };
 
   it("stops asking once the function says it is off or is not deployed", async () => {
     for (const refusal of [{ data: fixture("disabled").body, status: 403 }, { data: null, status: 404 }]) {
       resetInstantVinSwitch();
       const invoke = vi.fn().mockResolvedValue(refusal);
-      expect(await askInstantVin(VIN, T1, invoke)).toBeNull();
-      expect(await askInstantVin(VIN, T1, invoke)).toBeNull();
+      expect(await askInstantVin(VIN, T1, invoke, NONE)).toBeNull();
+      expect(await askInstantVin(VIN, T1, invoke, NONE)).toBeNull();
       expect(invoke).toHaveBeenCalledTimes(1);
     }
   });
 
   it("asks again after a failure, for the member's own tenant, with a request id", async () => {
     const invoke = vi.fn().mockRejectedValueOnce(new Error("network")).mockResolvedValue({ data: ready(), status: 200 });
-    expect(await askInstantVin(VIN, T1, invoke)).toBeNull();
-    expect((await askInstantVin(VIN, T1, invoke))?.title).toBe("2026 INFINITI QX60 Luxe");
+    expect(await askInstantVin(VIN, T1, invoke, NONE)).toBeNull();
+    expect((await askInstantVin(VIN, T1, invoke, NONE))?.title).toBe("2026 INFINITI QX60 Luxe");
     expect(invoke).toHaveBeenLastCalledWith({ vin: VIN, tenant_id: T1, want: "preview", request_id: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+  });
+
+  it("names the store, asks once per store, keeps one store switched off apart from another, and drops an answer for another store", async () => {
+    const invoke = vi.fn(async (body: { store_id?: string }) => (body.store_id === S2 ? { data: fixture("disabled").body, status: 403 } : { data: ready(), status: 200 }));
+    expect((await askInstantVin(VIN, T1, invoke, { storeId: S1.toUpperCase() }))?.title).toBe("2026 INFINITI QX60 Luxe");
+    expect(invoke).toHaveBeenLastCalledWith(expect.objectContaining({ store_id: S1 }));
+    expect(await askInstantVin(VIN, T1, invoke, { storeId: S2 })).toBeNull();
+    expect(await askInstantVin(VIN, T1, invoke, { storeId: S2 })).toBeNull();
+    expect(await askInstantVin(VIN, T1, invoke, { storeId: S1 })).not.toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(await askInstantVin(VIN, T1, invoke, { storeId: "not-a-store" })).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(2);
+    resetInstantVinSwitch();
+    const elsewhere = vi.fn().mockResolvedValue({ data: { ...ready(), store_id: S2 }, status: 200 });
+    expect(await askInstantVin(VIN, T1, elsewhere, { storeId: S1 })).toBeNull();
   });
 
   it("sends nothing without a tenant (COR-14), and never buys the same VIN twice in a page", async () => {
     const invoke = vi.fn().mockResolvedValue({ data: ready(), status: 200 });
-    expect(await askInstantVin(VIN, null, invoke)).toBeNull();
-    expect(await askInstantVin(VIN, "", invoke)).toBeNull();
+    expect(await askInstantVin(VIN, null, invoke, NONE)).toBeNull();
+    expect(await askInstantVin(VIN, "", invoke, NONE)).toBeNull();
     expect(invoke).not.toHaveBeenCalled();
-    const [a, b] = await Promise.all([askInstantVin(VIN, T1, invoke), askInstantVin(VIN.toLowerCase(), T1, invoke)]);
+    const [a, b] = await Promise.all([askInstantVin(VIN, T1, invoke, NONE), askInstantVin(VIN.toLowerCase(), T1, invoke, NONE)]);
     expect(a?.title).toBe("2026 INFINITI QX60 Luxe");
     expect(b).toBe(a);
-    expect((await askInstantVin(VIN, T1, invoke))?.title).toBe("2026 INFINITI QX60 Luxe");
+    expect((await askInstantVin(VIN, T1, invoke, NONE))?.title).toBe("2026 INFINITI QX60 Luxe");
     expect(invoke).toHaveBeenCalledTimes(1);
-    await askInstantVin(VIN, "00000000-0000-4000-8000-000000000002", invoke);
+    expect(invoke.mock.calls[0][0]).not.toHaveProperty("store_id");
+    await askInstantVin(VIN, "00000000-0000-4000-8000-000000000002", invoke, NONE);
     expect(invoke).toHaveBeenCalledTimes(2);
   });
 });
@@ -236,17 +255,37 @@ describe("classifyRefusal", () => {
     ["unavailable", "provider_error", "500", "provider_unavailable"],
     ["confirmed_miss", "stock_entry", null, "stock_entry"],
     ["cancelled", "cancelled", null, "cancelled"],
+    ["unavailable", "store_required", null, "store_required"],
+    ["unauthorized", "store_not_in_tenant", null, "store_not_in_tenant"],
+    ["disabled", "store_not_enabled", null, "store_not_enabled"],
+    ["unauthorized", "session_wrong_store", null, "reuse_invalid"],
   ] as const)("%s / %s / %s is %s", (state, reason, detail, expected) => {
     expect(classifyRefusal(state, reason, detail, "lookup")).toBe(expected);
   });
 });
 
 describe("requests and transport", () => {
-  it("sends a lookup exactly as the first release reads it, and a redraw that presents the decode session", () => {
-    expect(lookupRequest(VIN, "t1")).toEqual({ vin: VIN, tenant_id: "t1", want: "data" });
-    expect(lookupRequest(VIN, "t1", "pdf")).toEqual({ vin: VIN, tenant_id: "t1", want: "pdf" });
-    expect(renderRequest("t1", VIN, "ivs1.a.b", "svg")).toEqual({ mode: "render", vin: VIN, tenant_id: "t1", session: "ivs1.a.b", want: "preview" });
-    expect(renderRequest("t1", VIN, "ivs1.a.b", "pdf")).toEqual({ mode: "render", vin: VIN, tenant_id: "t1", session: "ivs1.a.b", want: "pdf" });
+  it("names the store on the lookup and on every session request, lower-cased, and never an unreadable one", () => {
+    const S = "00000000-0000-4000-8000-0000000005A1";
+    expect(previewLookup(VIN, "t1", { storeId: S })).toEqual({ vin: VIN, tenant_id: "t1", want: "preview", store_id: S.toLowerCase() });
+    expect(previewLookup(VIN, "t1", { storeId: null })).toEqual({ vin: VIN, tenant_id: "t1", want: "preview" });
+    expect(previewLookup(VIN, "t1", { storeId: "store-1" })).toEqual({ vin: VIN, tenant_id: "t1", want: "preview" });
+    for (const want of ["preview", "enrich", "pdf"] as const) {
+      expect(sessionRequest(VIN, "t1", "ivs1.a.b", want, S)).toEqual({ vin: VIN, tenant_id: "t1", session: "ivs1.a.b", want, store_id: S.toLowerCase() });
+    }
+    expect(sessionRequest(VIN, "t1", "ivs1.a.b", "pdf")).not.toHaveProperty("mode");
+    expect(normalizeStoreId(S)).toBe(S.toLowerCase());
+  });
+
+  it("refuses a result that says it was answered for another store, and reads one that names the store asked for", () => {
+    const S1 = "00000000-0000-4000-8000-0000000005a1";
+    const S2 = "00000000-0000-4000-8000-0000000005a2";
+    const at = (store_id: unknown) => ({ status: 200, data: { ...ready(), store_id } });
+    expect(parseInstantVinAnswer(at(S2), { mode: "lookup", vin: VIN, storeId: S1 })).toMatchObject({ kind: "broken", why: "store_mismatch" });
+    expect(parseInstantVinAnswer(at("garbage"), { mode: "lookup", vin: VIN, storeId: S1 })).toMatchObject({ kind: "broken", why: "store_mismatch" });
+    expect(parseInstantVinAnswer(at(S1.toUpperCase()), { mode: "lookup", vin: VIN, storeId: S1 })).toMatchObject({ kind: "result", storeId: S1 });
+    expect(parseInstantVinAnswer({ status: 200, data: ready() }, { mode: "lookup", vin: VIN, storeId: S1 })).toMatchObject({ kind: "result", storeId: null });
+    expect(parseInstantVinAnswer(at(S2), { mode: "lookup", vin: VIN, storeId: null })).toMatchObject({ kind: "result", storeId: S2 });
   });
 
   it("asks for the preview first, presents the session for everything after, and carries the claim keys only when set", () => {
@@ -265,11 +304,11 @@ describe("requests and transport", () => {
 
   it("reads a refusal out of an HTTP error and rethrows a network failure", async () => {
     const ok = invokeTransport(async () => ({ data: { contract: "instant-vin/1" }, error: null }));
-    expect(await ok(lookupRequest(VIN, "t1"))).toEqual({ status: 200, data: { contract: "instant-vin/1" } });
+    expect(await ok(previewLookup(VIN, "t1"))).toEqual({ status: 200, data: { contract: "instant-vin/1" } });
     const refused = invokeTransport(async () => ({ data: null, error: { context: new Response(JSON.stringify(fixture("disabled").body), { status: 403 }) } }));
-    expect(await refused(lookupRequest(VIN, "t1"))).toEqual({ status: 403, data: fixture("disabled").body });
+    expect(await refused(previewLookup(VIN, "t1"))).toEqual({ status: 403, data: fixture("disabled").body });
     const down = invokeTransport(async () => ({ data: null, error: new TypeError("Failed to fetch") }));
-    await expect(down(lookupRequest(VIN, "t1"))).rejects.toThrow("Failed to fetch");
+    await expect(down(previewLookup(VIN, "t1"))).rejects.toThrow("Failed to fetch");
   });
 });
 

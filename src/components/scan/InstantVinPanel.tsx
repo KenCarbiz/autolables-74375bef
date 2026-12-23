@@ -1,6 +1,6 @@
 import type { InstantVinView } from "@/lib/instantVin";
 
-const InstantVinPanel = ({ view }: { view: InstantVinView }) => (
+const InstantVinPanel = ({ view, storeName = null }: { view: InstantVinView; storeName?: string | null }) => (
   <section className="border-b border-border px-5 py-4 space-y-3" aria-label={view.label} data-instant-vin={view.completeness}>
     <div>
       <p className="text-sm font-semibold text-foreground">Not in your inventory</p>
@@ -8,7 +8,7 @@ const InstantVinPanel = ({ view }: { view: InstantVinView }) => (
     </div>
     <div>
       <p className="text-base font-bold font-display text-foreground">{view.title}</p>
-      <p className="text-xs text-muted-foreground mt-0.5">MarketCheck NeoVIN decode</p>
+      <p className="text-xs text-muted-foreground mt-0.5">MarketCheck NeoVIN decode{storeName ? `, for ${storeName}` : ""}</p>
     </div>
     {view.priceRows.length > 0 && (
       <dl className="rounded-lg border border-border divide-y divide-border">

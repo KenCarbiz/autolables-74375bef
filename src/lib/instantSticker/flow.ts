@@ -10,14 +10,18 @@
 //      session, and the sticker is redrawn in place;
 //   5. PDF, print and share present the same session with want="pdf".
 //
+// Every request names the store the scan is for (store_id, STORE-CONTRACT.md),
+// and everything kept about a VIN is kept per user, tenant, store and VIN.
+//
 // Purchases. A lookup without a session is the only request that can buy a
 // decode, so:
 //   - a lookup is never aborted with the screen; its answer is kept for the
 //     next scan of the VIN even if the scan was cancelled or superseded;
 //   - a rescan of a VIN this page already holds shows the held copy, and a
 //     rescan while its lookup is still on the way joins that lookup;
-//   - once this page has had a decode for a VIN, a second sessionless lookup
-//     is sent only after the person explicitly asks for a paid lookup;
+//   - once this page has had a decode for a VIN, for any store of the dealer
+//     group, a second sessionless lookup is sent only after the person
+//     explicitly asks for a paid lookup;
 //   - a failed PDF, enrichment or redraw never falls back to a lookup;
 //   - each action of the person gets one request_id, reused when the same
 //     request is sent again (the automatic in-flight retry, or a retry after
@@ -25,7 +29,7 @@
 
 import { CHECK_DIGIT_MESSAGE } from "@/lib/vinScan";
 import {
-  base64ToBytes, drawable, newRequestId, parseInstantVinAnswer, previewLookup, sessionRequest,
+  drawable, newRequestId, parseInstantVinAnswer, previewLookup, sessionRequest,
   type InstantVinAnswer, type InstantVinDataRevision, type InstantVinEnrichment, type InstantVinRequest,
   type InstantVinResult, type InstantVinSessionReuse, type InstantVinWant,
 } from "@/lib/instantVin";
@@ -33,7 +37,7 @@ import type {
   AccessDenial, InstantStickerAccess, InstantVinPort, InventoryPort, InventoryResult, InventoryVehicleRef, ScanIdentity,
 } from "./contract";
 import { describeRefusal, clientNotice, type Notice } from "./notices";
-import { parseEntry, type EntrySource, type ParsedEntry } from "./orchestrate";
+import { parseEntry, pdfFromBase64, type EntrySource, type ParsedEntry } from "./orchestrate";
 import { reuseExpiry, type ReuseKey, type ReuseRecord, type ReuseStore } from "./sessionReuse";
 import { vinFacts, type VinFacts } from "./vinFacts";
 
@@ -143,20 +147,24 @@ interface Settled { answer: InstantVinAnswer | "thrown"; sentAt: number }
 /**
  * What one page load knows across scans and screens: the lookups still on
  * their way, the VINs it has had a decode for, and PDFs the server sent with
- * a session-less first answer. Memory only, keyed by user, tenant and VIN.
+ * a session-less first answer. Memory only, keyed by user, tenant, store and VIN.
  */
 export interface PageRegistry {
   inflight: Map<string, Promise<Settled>>;
-  decoded: Set<string>;
+  /** By user, tenant and VIN (any store): the store the decode was for. */
+  decoded: Map<string, string | null>;
   eagerPdf: Map<string, string>;
 }
 
-export const createPageRegistry = (): PageRegistry => ({ inflight: new Map(), decoded: new Set(), eagerPdf: new Map() });
+export const createPageRegistry = (): PageRegistry => ({ inflight: new Map(), decoded: new Map(), eagerPdf: new Map() });
 const PAGE = createPageRegistry();
 /** The registry for this page load. */
 export const pageRegistry = (): PageRegistry => PAGE;
 
-const keyText = (k: ReuseKey) => `${k.userId}:${k.tenantId}:${k.vin}`;
+const keyText = (k: ReuseKey) => `${k.userId}:${k.tenantId}:${k.storeId ?? "-"}:${k.vin}`;
+const keyFor = (identity: ScanIdentity, vin: string): ReuseKey => ({ userId: identity.userId, tenantId: identity.tenantId, storeId: identity.storeId, vin });
+/** The dealer group's key for a VIN, across its stores: what the server's own duplicate check counts by. */
+const groupText = (k: ReuseKey) => `${k.userId}:${k.tenantId}:${k.vin}`;
 const emptyTrace = (): FlowTrace => ({ inventoryCalls: 0, lookupCalls: 0, sessionCalls: 0, inventoryMs: null, lookupMs: null, sessionMs: null, enrichMs: null, pdfMs: null });
 const IDLE_STEPS: Record<FlowStep, StepState> = { inventory: "waiting", lookup: "waiting", enrich: "waiting" };
 
@@ -289,7 +297,7 @@ export class InstantStickerFlow {
   cancel(): void {
     const run = this.run;
     if (!run) return;
-    const key = run.vin && this.deps.identity ? keyText({ ...this.deps.identity, vin: run.vin }) : null;
+    const key = run.vin && this.deps.identity ? keyText(keyFor(this.deps.identity, run.vin)) : null;
     this.stopRun();
     this.set({ phase: "outcome", wait: null, outcome: { kind: "cancelled", kept: !!key && this.registry.inflight.has(key) } });
   }
@@ -371,7 +379,7 @@ export class InstantStickerFlow {
   }
 
   private async afterMiss(run: Run, identity: ScanIdentity, vin: string): Promise<void> {
-    const key: ReuseKey = { userId: identity.userId, tenantId: identity.tenantId, vin };
+    const key = keyFor(identity, vin);
     const k = keyText(key);
 
     // A copy this page holds is shown at once. A held session without its drawing is redrawn from the session.
@@ -392,17 +400,18 @@ export class InstantStickerFlow {
     }
 
     if (!this.deps.liveLookups) return this.finish(run, { kind: "live_off" });
-    const decodedBefore = this.registry.decoded.has(k) || (this.deps.store.decodedAt?.(key) ?? null) !== null;
-    if (decodedBefore && !run.confirmRepurchase && !run.relookup) {
-      return this.finish(run, { kind: "session_ended", notice: describeRefusal("unavailable", "session_expired", null) });
+    const g = groupText(key);
+    const mark = this.registry.decoded.has(g) ? { storeId: this.registry.decoded.get(g) ?? null } : this.deps.store.decodedAt?.(key) ?? null;
+    if (mark && !run.confirmRepurchase && !run.relookup) {
+      const elsewhere = (mark.storeId ?? null) !== (key.storeId ?? null);
+      return this.finish(run, { kind: "session_ended", notice: elsewhere ? clientNotice("decoded_other_store") : describeRefusal("unavailable", "session_expired", null) });
     }
     await this.lookup(run, identity, vin);
   }
 
   private async lookup(run: Run, identity: ScanIdentity, vin: string): Promise<void> {
-    const key: ReuseKey = { userId: identity.userId, tenantId: identity.tenantId, vin };
-    const k = keyText(key);
-    const body = previewLookup(vin, identity.tenantId, { requestId: run.requestId, confirmRepurchase: run.confirmRepurchase });
+    const key = keyFor(identity, vin);
+    const body = previewLookup(vin, identity.tenantId, { requestId: run.requestId, confirmRepurchase: run.confirmRepurchase, storeId: identity.storeId });
     this.step(run, { lookup: "running" }, { phase: "lookup", wait: null });
     const started = this.now();
     this.trace({ lookupCalls: this.view.trace.lookupCalls + 1 });
@@ -420,11 +429,11 @@ export class InstantStickerFlow {
     const registry = this.registry;
     const vin = key.vin;
     const p: Promise<Settled> = this.deps.instantVin.call(body, {})
-      .then((wire) => parseInstantVinAnswer(wire, { mode: "lookup", vin, now: this.clock() }))
+      .then((wire) => parseInstantVinAnswer(wire, { mode: "lookup", vin, now: this.clock(), storeId: key.storeId }))
       .catch((): "thrown" => "thrown")
       .then((answer) => {
         if (answer !== "thrown" && answer.kind === "result") {
-          registry.decoded.add(k);
+          registry.decoded.set(groupText(key), key.storeId);
           store.markDecoded?.(key, sentAt);
           store.put(this.recordOf(key, answer, sentAt, null));
           if (!answer.reuse?.token && answer.sticker?.pdfBase64) registry.eagerPdf.set(k, answer.sticker.pdfBase64);
@@ -438,7 +447,7 @@ export class InstantStickerFlow {
 
   private async onLookupAnswer(run: Run, identity: ScanIdentity, vin: string, settled: Settled, via: FlowVia): Promise<void> {
     const { answer } = settled;
-    const key: ReuseKey = { userId: identity.userId, tenantId: identity.tenantId, vin };
+    const key = keyFor(identity, vin);
     if (answer === "thrown") {
       this.step(run, { lookup: "failed" });
       return this.finish(run, { kind: "notice", notice: clientNotice("network") });
@@ -500,8 +509,8 @@ export class InstantStickerFlow {
     this.trace({ sessionCalls: this.view.trace.sessionCalls + 1 });
     const started = this.now();
     try {
-      const wire = await this.deps.instantVin.call(sessionRequest(vin, identity.tenantId, token, want), run ? { signal: run.abort.signal } : {});
-      return parseInstantVinAnswer(wire, { mode: "render", vin, now: this.clock() });
+      const wire = await this.deps.instantVin.call(sessionRequest(vin, identity.tenantId, token, want, identity.storeId), run ? { signal: run.abort.signal } : {});
+      return parseInstantVinAnswer(wire, { mode: "render", vin, now: this.clock(), storeId: identity.storeId });
     } catch {
       return "thrown";
     } finally {
@@ -519,7 +528,7 @@ export class InstantStickerFlow {
     const sameSession = !!prior?.token && !!token && (prior.token === token || a.sessionReuse === "reused");
     const expiresAt = sameSession ? prior!.expiresAt : reuseExpiry(token, a.reuse?.expiresAt ?? null, sentAt, a.result.generated_at);
     return {
-      v: 1, userId: key.userId, tenantId: key.tenantId, vin: key.vin, token, expiresAt, storedAt: this.clock(),
+      v: 2, userId: key.userId, tenantId: key.tenantId, storeId: key.storeId, vin: key.vin, token, expiresAt, storedAt: this.clock(),
       dataRevision: a.dataRevision ?? prior?.dataRevision ?? null, result: a.result,
       previewSvg: drawable(a) ? a.sticker!.previewSvg : prior?.previewSvg ?? null,
       pages: a.sticker?.pages ?? prior?.pages ?? null,
@@ -559,7 +568,7 @@ export class InstantStickerFlow {
       return;
     }
     const identity = this.deps.identity!;
-    const key: ReuseKey = { userId: identity.userId, tenantId: identity.tenantId, vin: sticker.result.vin.toUpperCase() };
+    const key = keyFor(identity, sticker.result.vin.toUpperCase());
     if (!sticker.token || (sticker.expiresAt !== null && sticker.expiresAt <= this.clock())) {
       this.step(run, { enrich: "failed" }, { enrich: { status: "not_possible", notice: describeRefusal("unavailable", sticker.token ? "session_expired" : "session_unconfigured", null) } });
       return;
@@ -603,11 +612,17 @@ export class InstantStickerFlow {
     const identity = this.deps.identity;
     if (!s || !identity) return Promise.resolve({ ok: false, notice: clientNotice("no_session_pdf") });
     const vin = s.result.vin.toUpperCase();
-    const key: ReuseKey = { userId: identity.userId, tenantId: identity.tenantId, vin };
+    const key = keyFor(identity, vin);
     const k = keyText(key);
     if (!s.token) {
       const eager = this.registry.eagerPdf.get(k);
-      if (eager) return Promise.resolve({ ok: true, bytes: base64ToBytes(eager) });
+      if (eager) {
+        const got = pdfFromBase64(eager);
+        if (got.ok) return Promise.resolve({ ok: true, bytes: got.bytes });
+        const notice = clientNotice("pdf_malformed");
+        this.set({ pdf: { status: "failed", notice } });
+        return Promise.resolve({ ok: false, notice });
+      }
       const notice = clientNotice(s.previewSvg ? "no_session_pdf" : "no_pdf");
       this.set({ pdf: { status: "failed", notice } });
       return Promise.resolve({ ok: false, notice });
@@ -627,7 +642,8 @@ export class InstantStickerFlow {
       let out: PdfResult;
       if (a === "thrown") out = { ok: false, notice: clientNotice("network") };
       else if (a.kind === "result") {
-        out = a.sticker?.pdfBase64 && a.result.vin.toUpperCase() === vin ? { ok: true, bytes: base64ToBytes(a.sticker.pdfBase64) } : { ok: false, notice: clientNotice("no_pdf") };
+        const got = a.sticker?.pdfBase64 && a.result.vin.toUpperCase() === vin ? pdfFromBase64(a.sticker.pdfBase64) : null;
+        out = !got ? { ok: false, notice: clientNotice("no_pdf") } : got.ok ? { ok: true, bytes: got.bytes } : { ok: false, notice: clientNotice("pdf_malformed") };
       } else if (a.kind === "refusal") {
         if (a.reason.startsWith("session_")) this.endSession(key);
         out = { ok: false, notice: describeRefusal(a.state, a.reason, a.detail) };

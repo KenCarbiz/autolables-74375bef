@@ -5,6 +5,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AdminButton, InlineNote } from "@/components/admin/v2/primitives";
 import type { Notice } from "@/lib/instantSticker/notices";
+import { TOUCH_TARGET } from "../touch";
 
 /** One answer that is not a sticker, with what the person may do next. */
 export function FlowNotice({ notice, canRepurchase, onRetry, onRepurchase, onRelookup }: {
@@ -16,11 +17,11 @@ export function FlowNotice({ notice, canRepurchase, onRetry, onRepurchase, onRel
 }) {
   const [asking, setAsking] = useState<"repurchase" | "relookup" | null>(null);
   const action = notice.offer === "retry"
-    ? <AdminButton onClick={onRetry}>Try again</AdminButton>
+    ? <AdminButton onClick={onRetry} className={TOUCH_TARGET}>Try again</AdminButton>
     : notice.offer === "repurchase" && canRepurchase
-      ? <AdminButton variant="outline" onClick={() => setAsking("repurchase")}>Look it up again</AdminButton>
+      ? <AdminButton variant="outline" onClick={() => setAsking("repurchase")} className={TOUCH_TARGET}>Look it up again</AdminButton>
       : notice.offer === "relookup"
-        ? <AdminButton variant="outline" onClick={() => setAsking("relookup")}>Look it up again</AdminButton>
+        ? <AdminButton variant="outline" onClick={() => setAsking("relookup")} className={TOUCH_TARGET}>Look it up again</AdminButton>
         : undefined;
   return (
     <>
@@ -31,7 +32,7 @@ export function FlowNotice({ notice, canRepurchase, onRetry, onRepurchase, onRel
       </InlineNote>
       <PaidLookupConfirm
         open={asking !== null}
-        why={asking === "repurchase" ? `${notice.title}.` : "This sticker's decode session has ended."}
+        why={`${notice.title}.`}
         onCancel={() => setAsking(null)}
         onConfirm={() => {
           const what = asking;
@@ -56,8 +57,8 @@ export function PaidLookupConfirm({ open, why, onCancel, onConfirm }: { open: bo
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onCancel}>Keep it as it is</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>Use a paid lookup</AlertDialogAction>
+          <AlertDialogCancel onClick={onCancel} className={TOUCH_TARGET}>Keep it as it is</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm} className={TOUCH_TARGET}>Use a paid lookup</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

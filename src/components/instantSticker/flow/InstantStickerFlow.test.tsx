@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import InstantStickerFlow, { type InstantStickerFlowProps } from "./InstantStickerFlow";
-import { NO_FADE } from "./StickerFrame";
+import { useScanStore } from "./useScanStore";
 import { createReuseStore } from "@/lib/instantSticker/sessionReuse";
 import { createPageRegistry } from "@/lib/instantSticker/flow";
+import { STORE_PREFERENCE_PREFIX, storeIdOf, storePreference, type StorePort, type StorePreference } from "@/lib/instantSticker/store";
 import {
-  DEFERRED_VIN, FLOW_SCENARIOS, fixtureBackend, LEDGER_VIN, NO_BUILD_VIN, READY_VIN, SCENARIO_VINS, type FixtureBackendOptions,
+  DEFERRED_VIN, FIXTURE_STORES, FLOW_SCENARIOS, fixtureBackend, LEDGER_VIN, NO_BUILD_VIN, READY_VIN, SCENARIO_VINS, type FixtureBackendOptions,
 } from "@/lib/instantSticker/fixtures/backend";
 
 vi.mock("@/components/scan/VinBarcodeScanner", () => ({
@@ -16,7 +17,8 @@ vi.mock("@/components/scan/VinBarcodeScanner", () => ({
   ),
 }));
 
-const ME = { userId: "u1", tenantId: "00000000-0000-4000-8000-000000000001" };
+const [STORE_A, STORE_B, STORE_C] = FIXTURE_STORES;
+const ME = { userId: "u1", tenantId: "00000000-0000-4000-8000-000000000001", storeId: STORE_A.id };
 
 // The whole screen renders in jsdom here; give it room on a loaded machine.
 configure({ asyncUtilTimeout: 8000 });
@@ -27,7 +29,7 @@ const mount = (over: Partial<InstantStickerFlowProps> = {}, opts: FixtureBackend
   const store = createReuseStore({ storage: null });
   const registry = createPageRegistry();
   const onTiming = vi.fn();
-  const output = { printPdf: vi.fn(), sharePdf: vi.fn().mockResolvedValue("shared") };
+  const output = { print: vi.fn().mockResolvedValue({ ok: true, via: "frame" }), share: vi.fn().mockResolvedValue({ ok: true, via: "share" }), canShareFiles: () => true };
   const props: InstantStickerFlowProps = {
     access: { denial: null }, identity: ME, inventory: backend.inventory, instantVin: backend.instantVin, store, registry,
     canPrint: true, canRepurchase: true, liveLookups: true, scenarios: FLOW_SCENARIOS, onTiming, output, ...over,
@@ -54,13 +56,15 @@ describe("InstantStickerFlow progressive paint", () => {
     expect(within(facts).getByText(/Nissan/)).toBeInTheDocument();
     expect(within(facts).getByText("Verified")).toBeInTheDocument();
     const standIn = document.querySelector("[data-sticker-frame='stand-in'] [data-product-surface='document']") as HTMLElement;
-    expect(standIn.style.aspectRatio).toBe("792 / 612");
+    expect(Number.parseFloat(standIn.style.width) / Number.parseFloat(standIn.style.height)).toBeCloseTo(792 / 612, 6);
+    const frame = standIn.closest("section")!;
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeDisabled();
     expect(t.calls.lookup).toBe(0);
     const img = await sticker(/Reconstructed factory build report for 2026 INFINITI QX60 Luxe/);
     expect(document.querySelector("[data-sticker-frame='stand-in']")).toBeNull();
-    // PERF-6: the viewer's fade is switched off, so the drawing paints when it loads.
-    expect(img.closest("section")!.className).toContain(NO_FADE);
+    // The drawing lands in the same viewer element the stand-in was, and paints with no fade (PERF-6).
+    expect(img.closest("section")).toBe(frame);
+    expect(img.className).not.toMatch(/transition|opacity/);
     fireEvent.load(img);
     expect(t.onTiming).toHaveBeenCalledWith(expect.objectContaining({ vin: READY_VIN, via: "lookup", event: "preview_paint" }));
     expect(screen.getByTestId("instant-sticker-timing")).toHaveTextContent(/Sticker on screen .* after the VIN was accepted/);
@@ -103,9 +107,9 @@ describe("InstantStickerFlow outputs", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Download PDF" })); });
     await waitFor(() => expect(click).toHaveBeenCalled());
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Print" })); });
-    await waitFor(() => expect(t.output.printPdf).toHaveBeenCalledWith(expect.any(Blob), expect.objectContaining({ vin: READY_VIN, sampleData: true })));
+    await waitFor(() => expect(t.output.print).toHaveBeenCalledWith(expect.any(Blob), { authorized: true, meta: expect.objectContaining({ vin: READY_VIN, sampleData: true }) }));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Share" })); });
-    await waitFor(() => expect(t.output.sharePdf).toHaveBeenCalledWith(expect.any(Blob), expect.objectContaining({ vin: READY_VIN, title: "2026 INFINITI QX60 Luxe", documentLabel: "Reconstructed factory build report", sampleData: true })));
+    await waitFor(() => expect(t.output.share).toHaveBeenCalledWith(expect.any(Blob), { authorized: true, meta: expect.objectContaining({ vin: READY_VIN, title: "2026 INFINITI QX60 Luxe", documentLabel: "Reconstructed factory build report", sampleData: true }) }));
     expect(t.calls.pdf).toBe(1);
     expect(t.calls.bodies.at(-1)).toMatchObject({ session: expect.any(String), want: "pdf" });
     expect(t.calls.bodies.at(-1)).not.toHaveProperty("mode");
@@ -206,11 +210,23 @@ describe("InstantStickerFlow ledger answers", () => {
     expect(t.calls.lookup).toBe(1);
   });
 
-  it("shows a decode with no drawing as details only", async () => {
+  it("asks before looking up a VIN no check digit can verify, then shows a decode with no drawing as details only", async () => {
     const t = mount();
     t.type(NO_BUILD_VIN);
+    expect(screen.getByText("This VIN cannot be verified. Is it the one on the vehicle?")).toBeInTheDocument();
+    expect(t.calls.inventory).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^Use ${NO_BUILD_VIN}. Not verified`) }));
     expect(await screen.findByText("No sticker was drawn for this vehicle")).toBeInTheDocument();
     expect(t.calls.lookup).toBe(1);
+  });
+
+  it("uses the one window of a longer entry whose check digit passes, and says what it left out", async () => {
+    const t = mount();
+    t.type(`X${READY_VIN}`);
+    fireEvent.submit(screen.getByLabelText("VIN or stock number").closest("form")!);
+    await sticker(/QX60/);
+    expect(screen.getByText(`Looked up ${READY_VIN}, the one part of the entry whose check digit passes. Left out X at the start.`)).toBeInTheDocument();
+    expect(t.calls.bodies[0]).toMatchObject({ vin: READY_VIN });
   });
 });
 
@@ -219,8 +235,187 @@ describe("InstantStickerFlow rooftops", () => {
     const t = mount();
     t.type(READY_VIN);
     await sticker(/QX60/);
-    t.rerender({ identity: { ...ME, tenantId: "00000000-0000-4000-8000-000000000002" } });
+    t.rerender({ identity: { ...ME, tenantId: "00000000-0000-4000-8000-000000000002", storeId: "00000000-0000-4000-8000-0000000006b1" } });
     expect(await screen.findByText("No vehicle yet")).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /QX60/ })).toBeNull();
+  });
+});
+
+describe("InstantStickerFlow touch and icons (UI-01, UI-05)", () => {
+  it("gives every control a 44px target on touch screens, and no icon is under 20px", async () => {
+    const t = mount({}, { delays: { lookup: 40 } });
+    t.type(READY_VIN);
+    await screen.findByRole("button", { name: /Cancel/ });
+    await sticker(/QX60/);
+    for (const b of screen.getAllByRole("button")) {
+      const cls = b.className;
+      const touch = cls.includes("[@media(pointer:coarse)]:min-h-[44px]") || cls.includes("min-h-[44px]");
+      expect(touch, `${b.textContent} has a 44px target`).toBe(true);
+    }
+    for (const icon of document.querySelectorAll("svg[class*='lucide']")) {
+      const size = /\bw-(\d+|\[(\d+)px\])/.exec(icon.getAttribute("class") ?? "");
+      const px = size ? (size[2] ? Number(size[2]) : Number(size[1]) * 4) : 0;
+      expect(px, icon.getAttribute("class") ?? "").toBeGreaterThanOrEqual(20);
+    }
+  });
+});
+
+const memoryPreference = () => {
+  const map = new Map<string, string>();
+  return { map, pref: storePreference({ getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); }, removeItem: (k) => { map.delete(k); } }) };
+};
+
+function WithStores({ port, contextStoreId = null, preference, ...props }: Omit<InstantStickerFlowProps, "identity" | "storeSelection"> & {
+  port: StorePort; contextStoreId?: string | null; preference: StorePreference;
+}) {
+  const selection = useScanStore({ port, userId: ME.userId, tenantId: ME.tenantId, contextStoreId, preference });
+  const storeId = storeIdOf(selection.choice);
+  const identity = storeId === undefined ? null : { userId: ME.userId, tenantId: ME.tenantId, storeId };
+  return <InstantStickerFlow {...props} identity={identity} storeSelection={selection} />;
+}
+
+const mountStores = (opts: FixtureBackendOptions, over: { contextStoreId?: string | null; port?: StorePort; pref?: ReturnType<typeof memoryPreference>; output?: InstantStickerFlowProps["output"] } = {}) => {
+  const backend = fixtureBackend(opts);
+  const mem = over.pref ?? memoryPreference();
+  render(
+    <MemoryRouter>
+      <WithStores
+        port={over.port ?? backend.stores} contextStoreId={over.contextStoreId} preference={mem.pref} output={over.output}
+        access={{ denial: null }} inventory={backend.inventory} instantVin={backend.instantVin} store={createReuseStore({ storage: null })}
+        registry={createPageRegistry()} canPrint canRepurchase liveLookups scenarios={FLOW_SCENARIOS}
+      />
+    </MemoryRouter>,
+  );
+  const type = (value: string) => fireEvent.change(screen.getByLabelText("VIN or stock number"), { target: { value } });
+  const picker = () => screen.getByTestId("instant-sticker-store");
+  return { ...backend, mem, type, picker };
+};
+
+describe("InstantStickerFlow store selection (STORE-CONTRACT.md)", () => {
+  it("shows the only store of a single-store tenant and sends it on every request", async () => {
+    const t = mountStores({ stores: { list: [STORE_A] } });
+    expect(t.picker()).toHaveAttribute("data-store-status", "loading");
+    expect(screen.getByLabelText("VIN or stock number")).toBeDisabled();
+    await waitFor(() => expect(t.picker()).toHaveAttribute("data-store-status", "single"));
+    expect(within(t.picker()).getByText(STORE_A.name)).toBeInTheDocument();
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    expect(screen.getByTestId("instant-sticker-result-store")).toHaveTextContent(STORE_A.name);
+    expect(t.calls.bodies[0]).toMatchObject({ store_id: STORE_A.id });
+  });
+
+  it("asks a multi-store tenant to choose before the first scan, and sends nothing until then", async () => {
+    const t = mountStores({ stores: { list: FIXTURE_STORES } });
+    await waitFor(() => expect(t.picker()).toHaveAttribute("data-store-status", "choose"));
+    expect(screen.getByText(/This dealership has 6 stores. Choose the one this vehicle is being scanned for before the first scan/)).toBeInTheDocument();
+    expect(screen.getByLabelText("VIN or stock number")).toBeDisabled();
+    expect(screen.getByText("Choose the store above before the first scan.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Ready sticker/ })).toBeDisabled();
+    expect(t.calls.inventory + t.calls.lookup).toBe(0);
+    fireEvent.change(screen.getByLabelText("Store"), { target: { value: STORE_C.id } });
+    expect(t.picker()).toHaveAttribute("data-store-status", "chosen");
+    expect(t.mem.map.get(`${STORE_PREFERENCE_PREFIX}${ME.userId}:${ME.tenantId}`)).toBe(STORE_C.id);
+    await waitFor(() => expect(screen.getByLabelText("VIN or stock number")).toBeEnabled());
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    expect(t.calls.bodies.every((b) => b.store_id === STORE_C.id)).toBe(true);
+    expect(screen.getByTestId("instant-sticker-result-store")).toHaveTextContent(STORE_C.name);
+  });
+
+  it("starts from the app's current store when it is one of the dealership's stores", async () => {
+    const t = mountStores({ stores: { list: FIXTURE_STORES } }, { contextStoreId: STORE_B.id });
+    await waitFor(() => expect(t.picker()).toHaveAttribute("data-store-status", "chosen"));
+    expect((screen.getByLabelText("Store") as HTMLSelectElement).value).toBe(STORE_B.id);
+    expect(screen.getByText("The store you are working in. Lookups are counted for it.")).toBeInTheDocument();
+  });
+
+  it("starts from the person's last pick when the app's current store is not one of them", async () => {
+    const mem = memoryPreference();
+    mem.pref.set(ME.userId, ME.tenantId, STORE_C.id);
+    mountStores({ stores: { list: FIXTURE_STORES } }, { contextStoreId: "tenant-wide-store", pref: mem });
+    await waitFor(() => expect((screen.getByLabelText("Store") as HTMLSelectElement).value).toBe(STORE_C.id));
+    expect(screen.getByText("The store you chose last time. Lookups are counted for it.")).toBeInTheDocument();
+  });
+
+  it("switches store without carrying the other store's sticker over", async () => {
+    const t = mountStores({ stores: { list: FIXTURE_STORES } }, { contextStoreId: STORE_A.id });
+    await waitFor(() => expect(t.picker()).toHaveAttribute("data-store-status", "chosen"));
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    fireEvent.change(screen.getByLabelText("Store"), { target: { value: STORE_B.id } });
+    expect(await screen.findByText("No vehicle yet")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /QX60/ })).toBeNull();
+    // The same VIN at the other store is not shown from the first store's copy, and not bought without asking.
+    t.type("");
+    t.type(READY_VIN);
+    expect(await screen.findByText("This VIN was looked up in this tab for another store")).toBeInTheDocument();
+    expect(t.calls.lookup).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Look it up again" }));
+    expect(await screen.findByText("This VIN was looked up in this tab for another store.", { exact: false })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Use a paid lookup" }));
+    await sticker(/QX60/);
+    expect(t.calls.bodies.at(-1)).toMatchObject({ store_id: STORE_B.id });
+    expect(t.calls.lookup).toBe(2);
+  });
+
+  it("says when the stores cannot be read, blocks scanning, and reads again on Try again", async () => {
+    let read: "failed" | undefined = "failed";
+    const backend = fixtureBackend({ stores: { list: [STORE_A] } });
+    const port: StorePort = { origin: "fixture", list: async (tenantId, o) => (read ? { status: read } : backend.stores.list(tenantId, o)) };
+    const t = mountStores({ stores: { list: [STORE_A] } }, { port });
+    expect(await screen.findByText("This dealership's stores could not be read")).toBeInTheDocument();
+    expect(screen.getByLabelText("VIN or stock number")).toBeDisabled();
+    expect(screen.getByText("No scan starts until the dealership's stores can be read.")).toBeInTheDocument();
+    read = undefined;
+    fireEvent.click(within(t.picker()).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(t.picker()).toHaveAttribute("data-store-status", "single"));
+    expect(screen.getByLabelText("VIN or stock number")).toBeEnabled();
+  });
+
+  it("scans for a tenant with no store on record, naming none", async () => {
+    const t = mountStores({ stores: { list: [] } });
+    await waitFor(() => expect(t.picker()).toHaveAttribute("data-store-status", "none"));
+    expect(screen.getByText(/No store is on record for this dealership/)).toBeInTheDocument();
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    expect(t.calls.bodies[0]).not.toHaveProperty("store_id");
+  });
+
+  it("explains a store that is not switched on for Instant VIN, and buys nothing", async () => {
+    const t = mountStores({ stores: { list: FIXTURE_STORES, enabled: [STORE_A.id] } }, { contextStoreId: STORE_B.id });
+    await waitFor(() => expect(t.picker()).toHaveAttribute("data-store-status", "chosen"));
+    t.type(READY_VIN);
+    expect(await screen.findByText("Instant VIN is not switched on for this store")).toBeInTheDocument();
+    expect(screen.getByText(/It is switched on store by store, and this one is not on yet/)).toBeInTheDocument();
+    expect(t.calls.decodes).toBe(0);
+  });
+
+  it.each([
+    ["store_required", { status: 400, data: { contract: "instant-vin/1", state: "unavailable", reason: "store_required" } }, "Choose the store first"],
+    ["store_not_in_tenant", { status: 403, data: { contract: "instant-vin/1", state: "unauthorized", reason: "store_not_in_tenant" } }, "That store is not one of this dealership's open stores"],
+    ["store_not_enabled", { status: 403, data: { contract: "instant-vin/1", state: "disabled", reason: "store_not_enabled" } }, "Instant VIN is not switched on for this store"],
+    ["session_wrong_store", { status: 403, data: { contract: "instant-vin/1", state: "unauthorized", reason: "session_wrong_store", want: "preview" } }, "This sticker's decode session belongs to another store"],
+  ])("puts %s in plain words", async (code, answer, title) => {
+    mount({ instantVin: { origin: "fixture", call: async () => answer } });
+    fireEvent.change(screen.getByLabelText("VIN or stock number"), { target: { value: READY_VIN } });
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(` / ${code}$`))).toBeInTheDocument();
+  });
+
+  it("buys one decode for the preview, its enrichment, the PDF, the print and the share, all for the chosen store", async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const output = { print: vi.fn().mockResolvedValue({ ok: true, via: "frame" }), share: vi.fn().mockResolvedValue({ ok: true, via: "share" }), canShareFiles: () => true };
+    const t = mountStores({ stores: { list: FIXTURE_STORES } }, { contextStoreId: STORE_B.id, output });
+    await waitFor(() => expect(screen.getByLabelText("VIN or stock number")).toBeEnabled());
+    t.type(DEFERRED_VIN);
+    expect(await screen.findByText("22 city / 28 highway / 24 combined MPG (EPA, fueleconomy.gov, current estimate)")).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Download PDF" })); });
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Print" })); });
+    await waitFor(() => expect(output.print).toHaveBeenCalled());
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Share" })); });
+    await waitFor(() => expect(output.share).toHaveBeenCalled());
+    expect(t.calls).toMatchObject({ decodes: 1, lookup: 1, enrich: 1, pdf: 1 });
+    expect(t.calls.bodies.map((b) => b.store_id)).toEqual([STORE_B.id, STORE_B.id, STORE_B.id]);
   });
 });

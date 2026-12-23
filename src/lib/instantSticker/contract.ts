@@ -2,18 +2,15 @@
 //
 // The wire contract is "instant-vin/1" (src/lib/instantVin.ts, mirroring
 // supabase/functions/instant-vin/contract.ts). This file names what the
-// scan screen needs on top of it: the inventory port, the outcome of one
-// scan, and the trace that times it. No table, endpoint or provider call is
-// defined here.
+// scan screen needs on top of it: the inventory port, the instant-vin port,
+// who is scanning and for which store. The outcome of one scan is in flow.ts.
+// No table, endpoint or provider call is defined here.
 
 import type { FactoryStickerRenderData } from "@/lib/factorySticker/render/contract.ts";
-import {
-  INSTANT_VIN_CONTRACT,
-  type InstantVinDataRevision, type InstantVinRefusal, type InstantVinResult, type InstantVinTransport,
-} from "@/lib/instantVin";
+import { INSTANT_VIN_CONTRACT, type InstantVinDataRevision, type InstantVinResult, type InstantVinTransport } from "@/lib/instantVin";
 
 export { INSTANT_VIN_CONTRACT };
-export type { InstantVinDataRevision, InstantVinRefusal, InstantVinResult, InstantVinTransport };
+export type { InstantVinDataRevision, InstantVinResult, InstantVinTransport };
 
 export type DataOrigin = "fixture" | "live";
 
@@ -50,58 +47,13 @@ export interface InstantStickerAccess {
   denial: AccessDenial | null;
 }
 
-/** Who is scanning, for the request and for the session reuse key. */
+/** Who is scanning, and for which store: the request scope and the session key. */
 export interface ScanIdentity {
   userId: string;
   tenantId: string;
+  /** The dealer_stores.id the scan is for; null when the tenant has no store on record. */
+  storeId: string | null;
 }
-
-/** What a scan produced that the viewer draws: the server's own answer, never a client re-render. */
-export interface StickerAnswer {
-  result: InstantVinResult;
-  /** The server's preview_svg, unchanged. Null when it drew nothing. */
-  previewSvg: string | null;
-  pages: number | null;
-  dataRevision: InstantVinDataRevision | null;
-  /** A reuse token is held for this VIN, so PDF and rescan go through render mode. */
-  reusable: boolean;
-  /** Epoch milliseconds after which the session copy is dropped. */
-  expiresAt: number;
-  serverTimings: Record<string, number> | null;
-}
-
-export type StickerVia = "lookup" | "session" | "render";
-
-export type InstantStickerOutcome =
-  | { kind: "unauthorized"; denial: AccessDenial | "inventory" | "server" | "no_tenant" }
-  | { kind: "invalid_vin"; message: string }
-  | { kind: "stock_miss"; stock: string; lookupConnected: boolean }
-  | { kind: "in_stock"; vehicle: InventoryVehicleRef }
-  /** instant-vin found the VIN in this tenant's inventory (it also reads the store feed). */
-  | { kind: "server_match"; vin: string }
-  | { kind: "ambiguous_match"; count: number | null }
-  | { kind: "lookup_failed"; where: "inventory" | "server" }
-  | { kind: "refused"; vin: string; refusal: InstantVinRefusal; reason: string; retryAfterSeconds: number | null; retryAt: number | null }
-  | { kind: "service_error"; vin: string; why: "network" | "contract_mismatch" | "malformed" | "not_deployed" | "vin_mismatch" | "live_off" }
-  | { kind: "result"; vin: string; answer: StickerAnswer; via: StickerVia }
-  | { kind: "cancelled" };
-
-export interface InstantStickerTrace {
-  inventoryCalls: number;
-  lookupCalls: number;
-  renderCalls: number;
-  /** Milliseconds; null when the step did not run. */
-  inventoryMs: number | null;
-  lookupMs: number | null;
-  renderMs: number | null;
-}
-
-export interface InstantStickerRun {
-  outcome: InstantStickerOutcome;
-  trace: InstantStickerTrace;
-}
-
-export type FlowPhase = "inventory" | "reuse" | "lookup" | "render";
 
 // ---------------------------------------------------------------------------
 // Sample drawing reports. The Administration screen (InstantStickerAdminPanel)

@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { invokeTransport, type InvokeLike } from "@/lib/instantVin";
 import type { InstantVinPort, InventoryPort, InventoryResult } from "./contract";
+import { cleanStores, type StoreList, type StorePort } from "./store";
 
 /**
  * Inventory the signed-in person may see, by VIN, for the rooftop they are
@@ -33,4 +34,24 @@ export function liveInventory(tenantId: string): InventoryPort {
 export const liveInstantVin: InstantVinPort = {
   origin: "live",
   call: invokeTransport(((name, options) => supabase.functions.invoke(name, options)) as InvokeLike),
+};
+
+/**
+ * The tenant's active stores (dealer_stores, status 'active'), read with the
+ * person's own access: accepted members read their own group's stores under
+ * the existing row-level security. Read only; nothing here calls a provider.
+ */
+export const liveStores: StorePort = {
+  origin: "live",
+  async list(tenantId, { signal }): Promise<StoreList> {
+    const { data, error, status } = await supabase
+      .from("dealer_stores")
+      .select("id, display_name")
+      .eq("tenant_id", tenantId)
+      .eq("status", "active")
+      .order("display_name")
+      .abortSignal(signal);
+    if (error) return status === 401 || status === 403 ? { status: "unauthorized" } : { status: "failed" };
+    return { status: "ok", stores: cleanStores((data ?? []).map((r) => ({ id: r.id, name: r.display_name }))) };
+  },
 };

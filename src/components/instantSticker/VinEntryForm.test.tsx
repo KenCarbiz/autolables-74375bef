@@ -91,6 +91,18 @@ describe("VinEntryForm (COR-05)", () => {
     expect(onStart).toHaveBeenCalledWith("N90101");
   });
 
+  it("takes nothing while it is disabled, and says why", () => {
+    const onStart = vi.fn();
+    render(<VinEntryForm value="" onValueChange={vi.fn()} onStart={onStart} onScan={vi.fn()} disabled hint="Choose the store above before the first scan." isStock={() => false} />);
+    expect(field()).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Build sticker/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Scan/ })).toBeDisabled();
+    expect(screen.getByText("Choose the store above before the first scan.")).toBeInTheDocument();
+    fireEvent.change(field(), { target: { value: VIN } });
+    fireEvent.submit(field().closest("form")!);
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
   it("keeps its buttons at 44px on touch screens", () => {
     render(<Harness onStart={vi.fn()} />);
     for (const name of [/Build sticker/, /Scan/]) expect(screen.getByRole("button", { name }).className).toContain("[@media(pointer:coarse)]:min-h-[44px]");

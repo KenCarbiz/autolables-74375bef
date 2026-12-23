@@ -12,6 +12,13 @@ import { TOUCH_TARGET } from "./touch";
 // screen); the point under the fingers or the pointer stays put. The
 // reproduction line above the drawing stays on screen in full screen and at
 // any zoom, and a zoomed view carries its own reproduction mark.
+//
+// Before the drawing arrives (svg null) the same viewer is its own skeleton:
+// the same toolbar, reproduction line, viewport and hint, with the page box
+// at the page size it was given, so nothing moves when the drawing lands.
+// The drawing is shown the moment it has decoded, with no fade (PERF-6). A
+// new drawing on the same viewer (enrichment) is laid under the one on
+// screen, which stays until the new one has decoded.
 
 const PT_TO_PX = 96 / 72;
 const MIN_ZOOM = 0.25;
@@ -27,7 +34,12 @@ export const clampScale = (scale: number, fit: number): number =>
   Math.min(MAX_ZOOM * PT_TO_PX, Math.max(Math.min(fit, MIN_ZOOM * PT_TO_PX), scale));
 
 export interface StickerViewerProps {
-  svg: string;
+  /** The server's drawing; null while it is on its way. */
+  svg: string | null;
+  /** Page size in points until the drawing states its own (the VIN's maker's page). */
+  page?: { width: number; height: number };
+  /** Read out for the page box while the drawing is on its way. */
+  pendingLabel?: string;
   title: string;
   vin: string;
   /** Fires once the drawing has decoded and is on screen. */
@@ -44,10 +56,36 @@ const imageUrl = (svg: string): string =>
     ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }))
     : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-export default function StickerViewer({ svg, title, vin, onShown, actions, documentLabel, className }: StickerViewerProps) {
-  const page = useMemo(() => svgPageSize(svg) ?? { width: 792, height: 612 }, [svg]);
-  const src = useMemo(() => imageUrl(svg), [svg]);
-  useEffect(() => () => { if (src.startsWith("blob:")) URL.revokeObjectURL(src); }, [src]);
+const DEFAULT_PAGE = { width: 792, height: 612 };
+
+export default function StickerViewer({ svg, page: givenPage, pendingLabel, title, vin, onShown, actions, documentLabel, className }: StickerViewerProps) {
+  const gw = givenPage?.width;
+  const gh = givenPage?.height;
+  const page = useMemo(
+    () => (svg ? svgPageSize(svg) : null) ?? (gw && gh ? { width: gw, height: gh } : DEFAULT_PAGE),
+    [svg, gw, gh],
+  );
+  const waiting = svg === null;
+  const src = useMemo(() => (svg ? imageUrl(svg) : null), [svg]);
+  // Object URLs live while their drawing is on screen: a drawing being replaced keeps its own until the new one shows.
+  const urls = useRef(new Set<string>());
+  if (src?.startsWith("blob:")) urls.current.add(src);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    const held = urls.current;
+    return () => {
+      mounted.current = false;
+      // Deferred, so an effect re-run (a remount in place) does not revoke a drawing still on screen.
+      setTimeout(() => {
+        if (mounted.current) return;
+        for (const u of held) URL.revokeObjectURL(u);
+        held.clear();
+      }, 0);
+    };
+  }, []);
+  const [showing, setShowing] = useState<string | null>(null);
+  const reported = useRef<string | null>(null);
 
   const keysId = useId();
   const rootRef = useRef<HTMLElement>(null);
@@ -56,8 +94,6 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
   const [full, setFull] = useState<"off" | "native" | "overlay">("off");
   const [mode, setMode] = useState<"fit" | "custom">("fit");
   const [custom, setCustom] = useState(PT_TO_PX);
-  const [loaded, setLoaded] = useState(false);
-  const shownRef = useRef(false);
 
   const pad = box.w > 0 && box.w < NARROW_BELOW ? NARROW_PAD : PAD;
   const fit = useMemo(() => {
@@ -69,11 +105,6 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
   const scale = mode === "fit" ? fit : custom;
   const scaleRef = useRef(scale);
   scaleRef.current = scale;
-
-  useEffect(() => {
-    setLoaded(false);
-    shownRef.current = false;
-  }, [src]);
 
   useLayoutEffect(() => {
     const el = viewportRef.current;
@@ -90,7 +121,7 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
   }, [full]);
 
   // Keep the point under the fingers, the pointer or the centre where it was.
-  const pending = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null);
+  const anchor = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null);
   const zoomTo = useCallback((next: number, focal?: { x: number; y: number }) => {
     const el = viewportRef.current;
     const prev = scaleRef.current;
@@ -98,7 +129,7 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
     if (el) {
       const fx = focal?.x ?? el.clientWidth / 2;
       const fy = focal?.y ?? el.clientHeight / 2;
-      pending.current = { x: (el.scrollLeft + fx - pad) / prev, y: (el.scrollTop + fy - pad) / prev, fx, fy };
+      anchor.current = { x: (el.scrollLeft + fx - pad) / prev, y: (el.scrollTop + fy - pad) / prev, fx, fy };
     }
     setMode("custom");
     setCustom(target);
@@ -106,16 +137,16 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
 
   useLayoutEffect(() => {
     const el = viewportRef.current;
-    const p = pending.current;
+    const p = anchor.current;
     if (!el || !p) return;
-    pending.current = null;
+    anchor.current = null;
     el.scrollLeft = p.x * scale + pad - p.fx;
     el.scrollTop = p.y * scale + pad - p.fy;
   }, [scale, pad]);
 
   const zoomIn = () => zoomTo(scale * STEP);
   const zoomOut = () => zoomTo(scale / STEP);
-  const toFit = () => { pending.current = null; setMode("fit"); };
+  const toFit = () => { anchor.current = null; setMode("fit"); };
   const toActual = () => zoomTo(PT_TO_PX);
 
   useEffect(() => {
@@ -194,15 +225,18 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (waiting || e.ctrlKey || e.metaKey || e.altKey) return;
     const act: Record<string, () => void> = { "+": zoomIn, "=": zoomIn, "-": zoomOut, _: zoomOut, "0": toFit, "1": toActual, f: toggleFull, F: toggleFull };
     const run = act[e.key];
     if (run) { e.preventDefault(); run(); }
   };
 
-  const shown = () => {
-    setLoaded(true);
-    if (!shownRef.current) { shownRef.current = true; onShown?.(); }
+  const shown = (loadedSrc: string) => {
+    setShowing(loadedSrc);
+    for (const u of urls.current) {
+      if (u !== loadedSrc) { URL.revokeObjectURL(u); urls.current.delete(u); }
+    }
+    if (reported.current !== loadedSrc) { reported.current = loadedSrc; onShown?.(); }
   };
 
   const pct = zoomPercent(scale);
@@ -212,11 +246,14 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
   const label = documentLabel?.trim() || DEFAULT_DOCUMENT_LABEL;
   const alt = `${label} for ${title}, VIN ${vin}`;
   const zoomed = mode === "custom" && scale > fit + 1e-3;
+  const previous = showing && showing !== src ? showing : null;
 
   return (
     <section
       ref={rootRef}
       aria-label="Sticker viewer"
+      aria-busy={waiting || undefined}
+      data-sticker-frame={waiting ? "stand-in" : "drawing"}
       data-fullscreen={isFull ? full : undefined}
       className={cn(
         "flex min-w-0 flex-col gap-2",
@@ -228,15 +265,15 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
     >
       <div role="toolbar" aria-label="Sticker view controls" className="flex flex-wrap items-center gap-2">
         <div className={cn("flex items-center rounded-md border", isFull ? "border-white/25" : "border-adm-border bg-adm-surface")}>
-          <ToolButton label="Zoom out" onClick={zoomOut} dark={isFull} disabled={scale <= clampScale(0, fit) + 1e-6}><Minus className={ICON.button} aria-hidden="true" /></ToolButton>
+          <ToolButton label="Zoom out" onClick={zoomOut} dark={isFull} disabled={waiting || scale <= clampScale(0, fit) + 1e-6}><Minus className={ICON.button} aria-hidden="true" /></ToolButton>
           <output aria-live="polite" aria-label={`Zoom ${pct} percent`} className={cn("min-w-[56px] px-1 text-center text-[13px] font-semibold tabular-nums", isFull ? "text-white" : "text-adm-ink")}>
             {pct}%
           </output>
-          <ToolButton label="Zoom in" onClick={zoomIn} dark={isFull} disabled={scale >= MAX_ZOOM * PT_TO_PX - 1e-6}><Plus className={ICON.button} aria-hidden="true" /></ToolButton>
+          <ToolButton label="Zoom in" onClick={zoomIn} dark={isFull} disabled={waiting || scale >= MAX_ZOOM * PT_TO_PX - 1e-6}><Plus className={ICON.button} aria-hidden="true" /></ToolButton>
         </div>
-        <ToolButton label={isFull ? "Fit to screen" : "Fit to width"} onClick={toFit} dark={isFull} pressed={mode === "fit"} bordered><Scan className={ICON.button} aria-hidden="true" /></ToolButton>
-        <ToolButton label="Actual size" onClick={toActual} dark={isFull} pressed={mode === "custom" && Math.abs(scale - PT_TO_PX) < 1e-3} bordered><Expand className={ICON.button} aria-hidden="true" /></ToolButton>
-        <ToolButton label={isFull ? "Exit full screen" : "Full screen"} onClick={toggleFull} dark={isFull} bordered>
+        <ToolButton label={isFull ? "Fit to screen" : "Fit to width"} onClick={toFit} dark={isFull} pressed={mode === "fit"} bordered disabled={waiting}><Scan className={ICON.button} aria-hidden="true" /></ToolButton>
+        <ToolButton label="Actual size" onClick={toActual} dark={isFull} pressed={mode === "custom" && Math.abs(scale - PT_TO_PX) < 1e-3} bordered disabled={waiting}><Expand className={ICON.button} aria-hidden="true" /></ToolButton>
+        <ToolButton label={isFull ? "Exit full screen" : "Full screen"} onClick={toggleFull} dark={isFull} bordered disabled={waiting}>
           {isFull ? <Minimize className={ICON.button} aria-hidden="true" /> : <Maximize className={ICON.button} aria-hidden="true" />}
         </ToolButton>
         {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">{actions}</div>}
@@ -249,10 +286,10 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
       <div className={cn("relative min-w-0", isFull && "flex min-h-0 flex-1 flex-col")}>
       <div
         ref={viewportRef}
-        tabIndex={0}
+        tabIndex={waiting ? -1 : 0}
         role="group"
         aria-roledescription="zoomable sticker"
-        aria-label={`${alt}. Zoom ${pct} percent.`}
+        aria-label={waiting ? "Zoomable sticker, waiting for the drawing" : `${alt}. Zoom ${pct} percent.`}
         aria-describedby={keysId}
         aria-keyshortcuts="+ - 0 1 F"
         onKeyDown={onKeyDown}
@@ -267,19 +304,30 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
         )}
       >
         <div className="flex" style={{ width: Math.max(w + pad * 2, box.w || 0), minHeight: h + pad * 2, padding: pad }}>
-          <div className="relative m-auto flex-shrink-0 bg-white shadow-sm" style={{ width: w, height: h }} data-product-surface="document">
-            {!loaded && <SkeletonBlock className="absolute inset-0 rounded-none" />}
-            <img
-              src={src}
-              alt={alt}
-              width={page.width}
-              height={page.height}
-              decoding="async"
-              draggable={false}
-              {...{ elementtiming: "instant-sticker" }}
-              onLoad={shown}
-              className={cn("block h-full w-full select-none transition-opacity duration-150", loaded ? "opacity-100" : "opacity-0")}
-            />
+          <div
+            className="relative m-auto flex-shrink-0 bg-white shadow-sm"
+            style={{ width: w, height: h }}
+            data-product-surface="document"
+            role={waiting ? "img" : undefined}
+            aria-label={waiting ? pendingLabel ?? `${label} for VIN ${vin} is on its way` : undefined}
+          >
+            {/* Positioned layers paint over the image in flow: the skeleton until a first drawing shows, then the previous drawing until its replacement has decoded. */}
+            {!showing && <SkeletonBlock className="absolute inset-0 rounded-none" />}
+            {previous && <img key={previous} src={previous} alt="" aria-hidden="true" data-viewer-previous="" draggable={false} className="absolute inset-0 block h-full w-full select-none" />}
+            {src && (
+              <img
+                key={src}
+                src={src}
+                alt={alt}
+                width={page.width}
+                height={page.height}
+                decoding="async"
+                draggable={false}
+                {...{ elementtiming: "instant-sticker" }}
+                onLoad={() => shown(src)}
+                className="block h-full w-full select-none"
+              />
+            )}
           </div>
         </div>
       </div>
@@ -299,6 +347,13 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, docum
       </p>
     </section>
   );
+}
+
+/** The viewer before its drawing: the same chrome and page box, so the swap never moves anything. */
+export function StickerViewerSkeleton({ page, actions, label, documentLabel, vin = "" }: {
+  page: { width: number; height: number }; actions?: ReactNode; label: string; documentLabel?: string | null; vin?: string;
+}) {
+  return <StickerViewer svg={null} page={page} pendingLabel={label} title="" vin={vin} actions={actions} documentLabel={documentLabel} />;
 }
 
 function ToolButton({ label, onClick, children, dark, pressed, bordered, disabled }: {

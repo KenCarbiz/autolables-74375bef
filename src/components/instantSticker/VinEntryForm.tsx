@@ -21,14 +21,18 @@ export interface VinEntryFormProps {
   /** Starts the scan for exactly these characters. */
   onStart: (raw: string) => void;
   onScan: () => void;
-  running: boolean;
+  /** Build sticker and Scan wait while a scan is running. */
+  running?: boolean;
+  /** Nothing can be entered yet (the store is not chosen); `hint` says why. */
+  disabled?: boolean;
+  hint?: string | null;
   /** Whether the text is a stock number (orchestrate parseEntry); those go through unchanged. */
   isStock: (text: string) => boolean;
 }
 
 type Pending = { reason: VinScanChoiceReason; proposals: VinScanProposal[] } | null;
 
-export default function VinEntryForm({ value, onValueChange, onStart, onScan, running, isStock }: VinEntryFormProps) {
+export default function VinEntryForm({ value, onValueChange, onStart, onScan, running = false, disabled = false, hint, isStock }: VinEntryFormProps) {
   const [pending, setPending] = useState<Pending>(null);
   const [used, setUsed] = useState<string | null>(null);
 
@@ -57,6 +61,7 @@ export default function VinEntryForm({ value, onValueChange, onStart, onScan, ru
   };
 
   const onChange = (raw: string) => {
+    if (disabled) return;
     const text = raw.toUpperCase();
     onValueChange(text);
     setPending(null);
@@ -68,6 +73,7 @@ export default function VinEntryForm({ value, onValueChange, onStart, onScan, ru
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (disabled) return;
     setPending(null);
     setUsed(null);
     go(value, true);
@@ -86,20 +92,21 @@ export default function VinEntryForm({ value, onValueChange, onStart, onScan, ru
             autoCapitalize="characters"
             spellCheck={false}
             maxLength={40}
+            disabled={disabled}
             aria-describedby="instant-sticker-entry-help"
-            className="mt-1 h-11 w-full rounded-md border border-adm-border bg-adm-surface px-3 font-mono text-[16px] tracking-[0.04em] text-adm-ink placeholder:text-adm-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-adm-primary"
+            className="mt-1 h-11 w-full rounded-md border border-adm-border bg-adm-surface px-3 font-mono text-[16px] tracking-[0.04em] text-adm-ink placeholder:text-adm-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-adm-primary disabled:cursor-not-allowed disabled:bg-adm-workspace"
             placeholder="17-character VIN"
           />
           <p id="instant-sticker-entry-help" className="mt-1 text-[12px] leading-[18px] text-adm-muted">
-            The VIN is on the driver's door jamb and the dashboard plate. A VIN looked up in this browser tab opens again without a new lookup.
+            {hint || "The VIN is on the driver's door jamb and the dashboard plate. A VIN looked up in this browser tab opens again without a new lookup."}
           </p>
         </div>
         <div className="flex gap-2 sm:pb-[22px]">
-          <AdminButton type="submit" variant="primary" disabled={running || !value.trim()} className={cn("min-h-[44px] flex-1 sm:flex-none", TOUCH_TARGET)}>
-            <FileText className={ICON.button} aria-hidden="true" /> Build sticker
+          <AdminButton type="submit" variant="primary" disabled={disabled || running || !value.trim()} className={cn("min-h-[44px] flex-1 sm:flex-none", TOUCH_TARGET)}>
+            <FileText className={`${ICON.button} flex-shrink-0`} aria-hidden="true" /> Build sticker
           </AdminButton>
-          <AdminButton onClick={onScan} disabled={running} className={cn("min-h-[44px] flex-1 sm:flex-none", TOUCH_TARGET)}>
-            <ScanLine className={ICON.button} aria-hidden="true" /> Scan
+          <AdminButton onClick={onScan} disabled={disabled || running} className={cn("min-h-[44px] flex-1 sm:flex-none", TOUCH_TARGET)}>
+            <ScanLine className={`${ICON.button} flex-shrink-0`} aria-hidden="true" /> Scan
           </AdminButton>
         </div>
       </div>

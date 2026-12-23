@@ -58,6 +58,14 @@ export const LEDGER_DETAIL_TEXT: Record<string, Text> = {
 
 const EMERGENCY = n("danger", "Instant VIN lookups are stopped", `The owner has paused every lookup. ${NOTHING}`);
 
+/** unavailable / gate_unavailable: something that decides whether a lookup may be bought did not answer. Nothing was bought. */
+const GATE_TEXT: Record<string, Text> = {
+  claim_gate_unavailable: LEDGER_DETAIL_TEXT.claim_gate_unavailable,
+  pull_gate_unavailable: LEDGER_DETAIL_TEXT.pull_gate_unavailable,
+  provider_gate_unavailable: n("danger", "The decode provider's call limit could not be checked", `The provider gate did not answer, so no lookup was started. ${NOTHING} Try again shortly.`, "retry"),
+  store_gate_unavailable: n("danger", "This dealership's stores could not be checked", `instant-vin could not read which stores are open, so no lookup was started. ${NOTHING} Try again shortly.`, "retry"),
+};
+
 const REASON_TEXT: Record<string, Text> = {
   approval_required: n("neutral", "This VIN needs an administrator's approval first", `Each paid lookup at this rooftop is approved one VIN at a time. Ask a platform administrator to approve this VIN, then scan it again. ${NOTHING}`),
   unauthorized: n("danger", "instant-vin refused this account for this dealership", `Your sign-in is not accepted for this rooftop, or its AutoLabels subscription is not active. ${NOTHING}`),
@@ -67,6 +75,12 @@ const REASON_TEXT: Record<string, Text> = {
   // budget_refused without a ledger detail: the shared provider gate turned it away.
   budget_refused: n("warning", "The decode provider's call limit refused this lookup", `Calls to the provider are limited across the platform and the limit is reached for now. ${NOTHING} Try again in a few minutes.`, "retry"),
   emergency_stop: EMERGENCY,
+  gate_unavailable: n("danger", "The lookup could not be checked", `A check that decides whether a lookup may run did not answer, so none was started. ${NOTHING} Try again shortly.`, "retry"),
+  deadline_exceeded: n("warning", "instant-vin ran out of time before starting the lookup", `It answers within a few seconds and too little of that time was left to buy a decode. ${NOTHING} Try again.`, "retry"),
+  duplicate_request: n("warning", "That request was already used", `The same scan was sent again after its lookup had finished without a sticker. ${NOTHING} Scan the VIN again to send a new request.`, "retry"),
+  internal_error: n("danger", "instant-vin failed while answering", "Nothing was drawn. Try again; if it keeps failing, report it with the reference below.", "retry", "maybe"),
+  role_not_permitted: n("danger", "Your role cannot look VINs up", `Only roles that create documents can use Instant VIN at this dealership. ${NOTHING}`),
+  repurchase_not_permitted: n("danger", "Only a manager can buy this VIN again", `A second paid lookup of a recently decoded VIN needs a manager's role. ${NOTHING}`),
   decode_in_flight: n("info", "This VIN is being looked up right now", "Another scan of it has not finished. This screen asks again once on its own.", "retry"),
   recently_decoded: n("warning", "This VIN was looked up a few minutes ago", "It was bought recently, on this device or another, so it is not bought again on its own. Open it where it was scanned, or look it up again here, which is a paid lookup.", "repurchase", "maybe"),
   charge_uncertain: n("warning", "The last lookup of this VIN may already have been charged", "The provider did not confirm whether the earlier lookup went through. Looking it up again may be a second paid lookup.", "repurchase", "maybe"),
@@ -82,6 +96,11 @@ const REASON_TEXT: Record<string, Text> = {
   session_invalid: n("danger", "The decode session was not accepted", "It belongs to another rooftop, or the server's key changed. Nothing was bought.", "relookup"),
   session_wrong_vin: n("danger", "The decode session is for another VIN", "Nothing was bought. Scan the VIN again."),
   session_expired: n("warning", "This sticker's decode session has ended", "Sessions last a limited time after the decode. A PDF now needs a new lookup, which is a paid lookup.", "relookup"),
+  session_wrong_store: n("danger", "This sticker's decode session belongs to another store", "It was made while scanning for a different store, so it is not used for this one. Nothing was bought. Switch back to that store to open it, or look it up again for this store, which is a paid lookup.", "relookup"),
+  // Store-level activation (STORE-CONTRACT.md): every lookup and session request names the store it is for.
+  store_required: n("warning", "Choose the store first", `This dealership has more than one store, and the request did not say which one. Choose the store on this screen, then scan again. ${NOTHING}`),
+  store_not_in_tenant: n("danger", "That store is not one of this dealership's open stores", `It may be closed, or belong to another dealer group. Choose another store on this screen. ${NOTHING}`),
+  store_not_enabled: n("neutral", "Instant VIN is not switched on for this store", `It is switched on store by store, and this one is not on yet. Choose another store, or ask an administrator to turn it on here. ${NOTHING}`),
   invalid_mode: n("danger", "The request named a mode the server does not know", "Nothing was looked up. Report it with the reference below."),
   stock_entry: n("warning", "A stock number cannot be looked up", "Enter the 17-character VIN instead. Nothing was looked up."),
   inventory_match: n("success", "This VIN is in your inventory", "instant-vin found it in this dealership's inventory feed, so nothing was looked up. Open the vehicle from Inventory to print its sticker."),
@@ -102,6 +121,9 @@ export const CLIENT_TEXT: Record<string, Text> = {
   contract_mismatch: n("danger", "instant-vin answered in a form this screen does not read", "The answer is not shown. Nothing was drawn."),
   malformed: n("danger", "instant-vin sent an answer this screen could not read", "The answer is not shown. Nothing was drawn.", "none", "maybe"),
   vin_mismatch: n("danger", "The answer was for another VIN", "It is not shown, so one car's sticker never appears for another."),
+  decoded_other_store: n("warning", "This VIN was looked up in this tab for another store", "Its sticker is kept for that store: switch back to it to open the sticker again with no lookup. Looking it up for this store is a new paid lookup.", "relookup"),
+  store_mismatch: n("danger", "The answer was for another store", "It is not shown, so one store's sticker never appears for another. Scan the VIN again.", "none", "maybe"),
+  pdf_malformed: n("danger", "The PDF that came back could not be read", "Nothing was saved, printed or shared, and nothing was bought. Try again; the drawing on screen still prints.", "retry"),
   no_pdf: n("warning", "The server drew no PDF for this sticker", "The drawing on screen still prints."),
   no_session_pdf: n("warning", "A PDF needs the decode session, and this sticker has none", "This server did not keep the decode, so a PDF would mean buying it again. The drawing on screen still prints."),
   enrich_still_deferred: n("info", "Fuel economy or safety data is still on its way", "The source did not answer in time again. The sticker shows what is known; nothing is estimated."),
@@ -117,6 +139,7 @@ export function describeRefusal(state: string, reason: string, detail: string | 
   const at = (code: string, t: Text): Notice => ({ code, reference, ...t });
   const words = `${reason} ${detail ?? ""}`;
   if (/(^|[\s_])emergency_stop\b/.test(words)) return at(detail && /emergency_stop$/.test(detail) ? detail : "emergency_stop", EMERGENCY);
+  if (reason === "gate_unavailable") return detail && GATE_TEXT[detail] ? at(detail, GATE_TEXT[detail]) : at(reason, REASON_TEXT.gate_unavailable);
   if (detail && LEDGER_DETAIL_TEXT[detail] && reason === "budget_refused") return at(detail, LEDGER_DETAIL_TEXT[detail]);
   // The first release's pull ledger named a recent pull itself; it means the same as recently_decoded.
   if (detail && /_duplicate_recent_pull$/.test(detail)) return at(detail, { ...REASON_TEXT.recently_decoded, offer: "none" });

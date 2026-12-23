@@ -13,6 +13,11 @@
 // ledger: in flight on another scan first, then decoded recently, and sold
 // again only with confirm_repurchase. DEFERRED_VIN's first answer leaves EPA
 // deferred; want="enrich" with its session fills it in.
+//
+// With `stores` the stand-in answers like the store-level server
+// (STORE-CONTRACT.md): store_required for a tenant with several stores and no
+// store_id, store_not_in_tenant, store_not_enabled, sessions sealed for their
+// store (session_wrong_store) and the store echoed on every result.
 
 import readyAnswer from "../../../../data/instant-vin/v1/response-ready.json";
 import noBuildAnswer from "../../../../data/instant-vin/v1/response-unsupported-no-build.json";
@@ -45,8 +50,9 @@ import ledgerSvg from "./phase2/sticker-preview-ledger.svg?raw";
 import ledgerPdf from "./phase2/sticker-ledger.pdf.b64?raw";
 import meta from "./phase2/meta.json";
 import metaFlow from "./phase2/meta-flow.json";
-import { INSTANT_VIN_CONTRACT, type InstantVinRequest, type InstantVinWireAnswer } from "@/lib/instantVin";
+import { INSTANT_VIN_CONTRACT, normalizeStoreId, type InstantVinRequest, type InstantVinWireAnswer } from "@/lib/instantVin";
 import type { InstantVinPort, InventoryPort, InventoryResult } from "../contract";
+import type { ScanStore, StoreList, StorePort } from "../store";
 import { DEFERRED_VIN, LEDGER_VIN, NO_BUILD_VIN, PARTIAL_VIN, READY_VIN, SCENARIO_VINS } from "./phase2/vins";
 
 export { DEFERRED_VIN, LEDGER_VIN, NO_BUILD_VIN, PARTIAL_VIN, READY_VIN, SCENARIO_VINS };
@@ -76,7 +82,7 @@ const refusal = (status: number, state: string, reason: string, extra: Body = {}
 const REFUSALS: Record<string, Fixture | "not_deployed" | "network" | "slow"> = {
   [SCENARIO_VINS.disabled]: disabledAnswer as Fixture,
   [SCENARIO_VINS.budget]: budgetAnswer as Fixture,
-  // The first release's pull ledger shape; the converged server answers recently_decoded instead (LEDGER_VIN).
+  // The first release's pull ledger shape, still read as recently decoded; the converged server answers recently_decoded (LEDGER_VIN).
   [SCENARIO_VINS.duplicate]: refusal(200, "disabled", "budget_refused", { detail: "pull_duplicate_recent_pull", retry_after_seconds: 2580 }),
   [SCENARIO_VINS.inFlight]: refusal(200, "provider_pending", "decode_in_flight", { detail: "claim_in_flight", retry_after_ms: 90_000, retry_after_seconds: 90 }),
   [SCENARIO_VINS.emergencyStop]: refusal(200, "disabled", "budget_refused", { detail: "pull_emergency_stop" }),
@@ -107,31 +113,6 @@ export interface FixtureScenario {
   entry: string;
   expects: string;
 }
-
-/** The scenarios the first scan screen offered (InstantStickerView and its tests). */
-export const FIXTURE_SCENARIOS: readonly FixtureScenario[] = [
-  { id: "ready", label: "Ready sticker", entry: READY_VIN, expects: "The shared ready fixture, drawn by the server" },
-  { id: "partial", label: "Partial: EPA ambiguous", entry: PARTIAL_VIN, expects: "Sticker, with the missing EPA figures named" },
-  { id: "noBuild", label: "Decoded, no build data", entry: NO_BUILD_VIN, expects: "Details only; no sticker is drawn" },
-  { id: "unsupported", label: "Provider has no build", entry: SCENARIO_VINS.unsupported, expects: "Unsupported, no charge for a sticker" },
-  { id: "inStock", label: "Already in inventory", entry: SCENARIO_VINS.inStock, expects: "Opens the in-stock sticker path" },
-  { id: "serverMatch", label: "In the inventory feed", entry: SCENARIO_VINS.serverMatch, expects: "instant-vin found it in inventory" },
-  { id: "ambiguousStock", label: "Two inventory matches", entry: SCENARIO_VINS.ambiguousStock, expects: "No lookup is made" },
-  { id: "inventoryDown", label: "Inventory check fails", entry: SCENARIO_VINS.inventoryDown, expects: "No lookup is made" },
-  { id: "disabled", label: "Switched off for rooftop", entry: SCENARIO_VINS.disabled, expects: "Disabled refusal" },
-  { id: "budget", label: "Allowance used up", entry: SCENARIO_VINS.budget, expects: "Budget refusal" },
-  { id: "duplicate", label: "Looked up recently", entry: SCENARIO_VINS.duplicate, expects: "Duplicate refusal with the retry time" },
-  { id: "inFlight", label: "Lookup already running", entry: SCENARIO_VINS.inFlight, expects: "In-flight refusal" },
-  { id: "emergencyStop", label: "Emergency stop", entry: SCENARIO_VINS.emergencyStop, expects: "Stopped by the owner" },
-  { id: "timeout", label: "Provider timeout", entry: SCENARIO_VINS.timeout, expects: "Error with a retry" },
-  { id: "rateLimited", label: "Provider rate limit", entry: SCENARIO_VINS.rateLimited, expects: "Error with a retry" },
-  { id: "unauthorized", label: "Not authorized", entry: SCENARIO_VINS.unauthorized, expects: "Server refused the caller" },
-  { id: "network", label: "Network failure", entry: SCENARIO_VINS.network, expects: "Error with a retry" },
-  { id: "contractMismatch", label: "Contract mismatch", entry: SCENARIO_VINS.contractMismatch, expects: "Answer is not shown" },
-  { id: "invalid", label: "Invalid check digit", entry: "5N1DL1FS5TC000017", expects: "Rejected before any lookup" },
-  { id: "stockMiss", label: "Stock number", entry: "N90999", expects: "Checked against inventory only" },
-  { id: "slow", label: "Slow lookup, for cancelling", entry: SCENARIO_VINS.slow, expects: "Stays in progress until cancelled" },
-];
 
 /** The converged contract's cases, for the scanner flow. */
 export const FLOW_SCENARIOS: readonly FixtureScenario[] = [
@@ -165,6 +146,25 @@ export const FLOW_SCENARIOS: readonly FixtureScenario[] = [
   { id: "slow", label: "Slow lookup, for cancelling", entry: SCENARIO_VINS.slow, expects: "Cancel keeps the answer for a rescan" },
 ];
 
+/** Six made-up stores of one dealer group, for the store picker. */
+export const FIXTURE_STORES: readonly ScanStore[] = [
+  { id: "00000000-0000-4000-8000-0000000005a1", name: "Sample INFINITI store" },
+  { id: "00000000-0000-4000-8000-0000000005a2", name: "Sample Nissan store" },
+  { id: "00000000-0000-4000-8000-0000000005a3", name: "Sample Honda store" },
+  { id: "00000000-0000-4000-8000-0000000005a4", name: "Sample Toyota store" },
+  { id: "00000000-0000-4000-8000-0000000005a5", name: "Sample Subaru store" },
+  { id: "00000000-0000-4000-8000-0000000005a6", name: "Sample pre-owned store" },
+];
+
+export interface FixtureStores {
+  /** The tenant's active stores. */
+  list: readonly ScanStore[];
+  /** Store ids activated for Instant VIN; absent means every active store. */
+  enabled?: readonly string[];
+  /** The store list itself cannot be read. */
+  read?: "failed" | "unauthorized";
+}
+
 export interface FixtureBackendOptions {
   /** Artificial latency per step, so progressive states are visible. Zero in tests. */
   delays?: { inventory?: number; lookup?: number; render?: number; enrich?: number };
@@ -174,6 +174,10 @@ export interface FixtureBackendOptions {
   eagerPdf?: boolean;
   ttlSeconds?: number;
   clock?: () => number;
+  /** The tenant's stores; absent answers like a server before store-level activation (no store checks). */
+  stores?: FixtureStores;
+  /** Echo this store_id on results instead of the one asked for (a mixed-up answer). */
+  echoStore?: string;
 }
 
 export interface FixtureCalls {
@@ -186,6 +190,8 @@ export interface FixtureCalls {
   decodes: number;
   enrich: number;
   pdf: number;
+  /** Reads of the store list. */
+  stores: number;
   bodies: InstantVinRequest[];
 }
 
@@ -229,7 +235,7 @@ export function fixtureInventory(options: FixtureBackendOptions = {}, calls?: Fi
   };
 }
 
-interface FixtureToken { v: 1; tid: string; vin: string; iat: number; exp: number; enriched?: boolean; fixture: true }
+interface FixtureToken { v: 1; tid: string; sid: string | null; vin: string; iat: number; exp: number; enriched?: boolean; fixture: true }
 
 export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: FixtureCalls): InstantVinPort {
   const clock = options.clock ?? (() => Date.now());
@@ -273,13 +279,15 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
     };
   };
 
-  const issue = (vin: string, tenantId: string, want: "preview" | "pdf"): InstantVinWireAnswer => {
+  const echo = (storeId: string | null): Body => (options.stores ? { store_id: options.echoStore ?? storeId } : {});
+
+  const issue = (vin: string, tenantId: string, storeId: string | null, want: "preview" | "pdf"): InstantVinWireAnswer => {
     const hit = RESULTS[vin];
     const iat = Math.floor(clock() / 1000);
-    const body = drawn(vin, hit, want, iat);
+    const body = { ...drawn(vin, hit, want, iat), ...echo(storeId) };
     if (reuse) {
       const exp = iat + ttl;
-      body.session = seal({ v: 1, tid: tenantId, vin, iat, exp, fixture: true });
+      body.session = seal({ v: 1, tid: tenantId, sid: storeId, vin, iat, exp, fixture: true });
       body.session_expires_at = new Date(exp * 1000).toISOString();
       body.session_reuse = "issued";
     } else {
@@ -294,13 +302,13 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
   };
 
   type Request = InstantVinRequest & { request_id?: string; confirm_repurchase?: boolean };
-  const lookup = (req: Request, want: "preview" | "pdf"): InstantVinWireAnswer | "not_deployed" | "network" | "slow" => {
+  const lookup = (req: Request, storeId: string | null, want: "preview" | "pdf"): InstantVinWireAnswer | "not_deployed" | "network" | "slow" => {
     const vin = req.vin.toUpperCase();
     const tenantId = req.tenant_id;
     const confirm = req.confirm_repurchase === true;
     const requestId = typeof req.request_id === "string" ? req.request_id : null;
     if (vin === LEDGER_VIN) {
-      const key = `${tenantId}:${vin}`;
+      const key = `${tenantId}:${storeId ?? "-"}:${vin}`;
       const was = ledger.get(key);
       if (!was) {
         ledger.set(key, { step: "in_flight", requestId });
@@ -310,13 +318,13 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
         ledger.set(key, { step: "decoded", requestId });
         return { status: 200, data: clone(recentlyDecodedAnswer.body) };
       }
-      return issue(vin, tenantId, want);
+      return issue(vin, tenantId, storeId, want);
     }
     if (vin === SCENARIO_VINS.chargeUncertain) {
       // A confirmed repurchase can still be refused by the allowance.
       return confirm ? { status: 200, data: clone(refusal(200, "disabled", "budget_refused", { detail: "claim_daily_cap" }).body) } : { status: 200, data: clone(chargeUncertainAnswer.body) };
     }
-    if (RESULTS[vin]) return issue(vin, tenantId, want);
+    if (RESULTS[vin]) return issue(vin, tenantId, storeId, want);
     const r = REFUSALS[vin];
     if (r === "not_deployed" || r === "network" || r === "slow") return r;
     if (r) return { status: r.status, data: clone(r.body) };
@@ -324,7 +332,7 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
   };
 
   // The server's answers to a presented session, refusals included (session.ts openSession).
-  const fromSession = (tenantId: string, vin: string, token: string, want: "preview" | "pdf" | "enrich"): InstantVinWireAnswer => {
+  const fromSession = (tenantId: string, storeId: string | null, vin: string, token: string, want: "preview" | "pdf" | "enrich"): InstantVinWireAnswer => {
     const refuse = (reason: string) => ({ status: 200, data: { contract: INSTANT_VIN_CONTRACT, state: "unavailable", reason, want } });
     if (!reuse) return refuse("session_unconfigured");
     const [payloadPart, sig] = token.split(".");
@@ -334,6 +342,9 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
     if (payload.v !== 1 || !payload.vin || !RESULTS[payload.vin] || payload.tid !== tenantId) return refuse("session_invalid");
     if (payload.vin !== vin) return refuse("session_wrong_vin");
     if (typeof payload.exp !== "number" || payload.exp * 1000 <= clock()) return refuse("session_expired");
+    if (options.stores && (payload.sid ?? null) !== storeId) {
+      return { status: 403, data: { contract: INSTANT_VIN_CONTRACT, state: "unauthorized", reason: "session_wrong_store", want } };
+    }
     const hit = RESULTS[payload.vin];
     const enriched = want === "enrich" || payload.enriched === true;
     const d = enriched && hit.enriched ? hit.enriched : hit;
@@ -341,30 +352,51 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
     const next = want === "enrich" && hit.enriched && !payload.enriched ? seal({ ...(payload as FixtureToken), enriched: true }) : token;
     return {
       status: 200,
-      data: { ...body, session: next, session_expires_at: new Date(payload.exp * 1000).toISOString(), session_reuse: "reused" },
+      data: { ...body, ...echo(storeId), session: next, session_expires_at: new Date(payload.exp * 1000).toISOString(), session_reuse: "reused" },
     };
+  };
+
+  // STORE-CONTRACT.md: the store a request is for, or the refusal for it.
+  const storeScope = (raw: unknown): { storeId: string | null } | { refusal: Fixture } => {
+    const stores = options.stores;
+    if (!stores) return { storeId: null };
+    const active = stores.list;
+    const given = raw !== undefined && raw !== null;
+    const id = normalizeStoreId(raw);
+    if (!given) {
+      if (active.length > 1) return { refusal: refusal(400, "unavailable", "store_required") };
+      return { storeId: active[0]?.id ?? null };
+    }
+    if (!id || !active.some((s) => s.id === id)) return { refusal: refusal(403, "unauthorized", "store_not_in_tenant") };
+    if (stores.enabled && !stores.enabled.includes(id)) return { refusal: refusal(403, "disabled", "store_not_enabled") };
+    return { storeId: id };
   };
 
   return {
     origin: "fixture",
     async call(body, opts) {
       if (calls) calls.bodies.push(clone(body));
-      const req = body as Request & { mode?: unknown };
+      const req = body as Request;
+      // The server still reads mode "render" as another name for presenting a session.
+      const mode = (body as { mode?: unknown }).mode;
       const rawWant = (body as { want?: unknown }).want;
-      if (req.mode !== undefined && req.mode !== "lookup" && req.mode !== "render") {
+      if (mode !== undefined && mode !== "lookup" && mode !== "render") {
         return { status: 400, data: { contract: INSTANT_VIN_CONTRACT, state: "unavailable", reason: "invalid_mode", want: rawWant === "pdf" || rawWant === "enrich" ? rawWant : "preview" } };
       }
       const want: "preview" | "pdf" | "enrich" = rawWant === "pdf" ? "pdf" : rawWant === "enrich" ? "enrich" : "preview";
+      // The store is checked after the caller and before inventory, the ledger, a session or the provider.
+      const scope = storeScope((body as { store_id?: unknown }).store_id);
+      if ("refusal" in scope) return { status: scope.refusal.status, data: { ...scope.refusal.body, want } };
       if (typeof req.session === "string" && req.session) {
         if (calls) { calls.render += 1; if (want === "enrich") calls.enrich += 1; if (want === "pdf") calls.pdf += 1; }
         await wait((want === "enrich" ? options.delays?.enrich ?? options.delays?.lookup : options.delays?.render) ?? 0, opts?.signal);
-        return fromSession(req.tenant_id, req.vin.toUpperCase(), req.session, want);
+        return fromSession(req.tenant_id, scope.storeId, req.vin.toUpperCase(), req.session, want);
       }
-      if (req.mode === "render" || want === "enrich") {
+      if (mode === "render" || want === "enrich") {
         return { status: 400, data: { contract: INSTANT_VIN_CONTRACT, state: "unavailable", reason: "session_missing", want } };
       }
       if (calls) calls.lookup += 1;
-      const answer = lookup(req, want === "pdf" ? "pdf" : "preview");
+      const answer = lookup(req, scope.storeId, want === "pdf" ? "pdf" : "preview");
       if (answer === "slow") { await wait(60_000, opts?.signal); return { status: 200, data: null }; }
       await wait(options.delays?.lookup ?? 0, opts?.signal);
       if (answer === "network") throw new TypeError("Failed to fetch");
@@ -374,9 +406,24 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
   };
 }
 
+/** The tenant's stores as the scan screen reads them. Without `stores`, one active store, or none with `none`. */
+export function fixtureStores(options: FixtureBackendOptions = {}, calls?: FixtureCalls): StorePort {
+  const delay = options.delays?.inventory ?? 0;
+  return {
+    origin: "fixture",
+    async list(_tenantId, { signal }): Promise<StoreList> {
+      if (calls) calls.stores += 1;
+      await wait(delay, signal);
+      const s = options.stores;
+      if (s?.read) return { status: s.read };
+      return { status: "ok", stores: (s?.list ?? []).map((x) => ({ ...x })) };
+    },
+  };
+}
+
 export function fixtureBackend(options: FixtureBackendOptions = {}) {
-  const calls: FixtureCalls = { inventory: 0, lookup: 0, render: 0, decodes: 0, enrich: 0, pdf: 0, bodies: [] };
-  return { calls, inventory: fixtureInventory(options, calls), instantVin: fixtureInstantVin(options, calls) };
+  const calls: FixtureCalls = { inventory: 0, lookup: 0, render: 0, decodes: 0, enrich: 0, pdf: 0, stores: 0, bodies: [] };
+  return { calls, inventory: fixtureInventory(options, calls), instantVin: fixtureInstantVin(options, calls), stores: fixtureStores(options, calls) };
 }
 
 /** A dashboard-plate photo as an OCR engine might misread it: I and O where 1 and 0 belong, and a stray S. */
