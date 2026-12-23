@@ -17,7 +17,7 @@ export interface BuyersGuideSnapshot {
     min_duration_days?: unknown;
     min_miles?: unknown;
 }
-export type BuyersGuideHoldCode = "NOT_A_USED_VEHICLE" | "UNKNOWN_BOX" | "BOX_NOT_DETERMINED" | "WARRANTY_TERMS_MISSING" | "HUMAN_REJECTED";
+export type BuyersGuideHoldCode = "NOT_A_USED_VEHICLE" | "UNKNOWN_BOX" | "BOX_NOT_DETERMINED" | "WARRANTY_TERMS_MISSING" | "HUMAN_REJECTED" | "CT_WARRANTY_REVIEW";
 export interface BuyersGuidePublishDecision {
     publish: boolean;
     box: BuyersGuideBox | null;
@@ -26,6 +26,7 @@ export interface BuyersGuidePublishDecision {
     reasons: string[];
 }
 const HOLD_REASONS: Record<BuyersGuideHoldCode, string> = {
+    CT_WARRANTY_REVIEW: "Review the Connecticut warranty, sale date and eligibility before publishing. Auto-publish is held.",
     NOT_A_USED_VEHICLE: "The FTC Used Car Rule (16 CFR 455) governs used vehicles; a new vehicle has no Buyers Guide.",
     UNKNOWN_BOX: "The warranty box on the draft is not one of As-Is, Implied Warranties Only, or Dealer Warranty.",
     BOX_NOT_DETERMINED: "No state statute decides this vehicle's warranty box and the dealership has not set a default "
@@ -46,6 +47,8 @@ export function evaluateBuyersGuideAutoPublish(snapshot: BuyersGuideSnapshot | n
 }): BuyersGuidePublishDecision {
     const snap = snapshot ?? {};
     const holds: BuyersGuideHoldCode[] = [];
+    if (str(snap.operating_state) === "ct")
+        holds.push("CT_WARRANTY_REVIEW");
     const box = isBuyersGuideBox(snap.box) ? snap.box : null;
     const forced = snap.forced === true || str(snap.forced) === "true";
     const citation = str(snap.citation);

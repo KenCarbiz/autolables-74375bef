@@ -106,8 +106,10 @@ describe("the Buyers Guide publishes on a determined box, never a guessed one", 
     // published Guide has to record the statute or setting behind the bytes
     // that were actually filed.
     const branch = src.slice(src.indexOf('kinds.includes("buyers_guide")'), src.indexOf('kinds.includes("k208")'));
-    expect(branch).toContain("forced: snap.forced");
-    expect(branch).toContain("citation: snap.citation");
+    expect(branch).toContain("forced: guideSnapshot.forced");
+    expect(branch).toContain("citation: guideSnapshot.citation");
+    expect(branch).toContain("operating_state: guideSnapshot.operating_state");
+    expect(branch).toContain("needs_verification: true");
     expect(branch).toContain("default_ftc_warranty: snap.default_ftc_warranty");
     expect(branch).toContain("box_basis: bgDecision.basis");
   });

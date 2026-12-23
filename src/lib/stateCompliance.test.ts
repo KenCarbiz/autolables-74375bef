@@ -215,12 +215,21 @@ describe("resolveBuyersGuideWarranty — per-state Buyers Guide front", () => {
     expect(resolveBuyersGuideWarranty("MA", { mileage: 130000 }).box).toBe("as-is");
   });
 
-  it("respects Connecticut / New York price + mileage thresholds", () => {
-    expect(resolveBuyersGuideWarranty("CT", { price: 2000 }).box).toBe("as-is");
-    expect(resolveBuyersGuideWarranty("CT", { price: 6000 }).box).toBe("warranty");
-    // 7+ model years old -> CT statutory exemption may apply -> As-Is (confirm).
-    expect(resolveBuyersGuideWarranty("CT", { price: 6000, ageYears: 8 }).box).toBe("as-is");
-    expect(resolveBuyersGuideWarranty("CT", { price: 6000, ageYears: 3 }).box).toBe("warranty");
+  it("applies Connecticut’s effective date and model-year boundary without a price floor", () => {
+    const december = new Date("2026-12-31T23:00:00-05:00");
+    const january = new Date("2027-01-01T00:00:00-05:00");
+    for (const price of [0, 2999, 4999, 6000]) {
+      expect(resolveBuyersGuideWarranty("CT", { modelYear: 2017, asOf: december, price }))
+        .toMatchObject({ box: "warranty", minDurationDays: 60, minMiles: 3000, minPct: 100, forced: true });
+    }
+    expect(resolveBuyersGuideWarranty("CT", { modelYear: 2017, asOf: january }))
+      .toMatchObject({ box: "implied", needsVerification: true, minMiles: 0 });
+    expect(resolveBuyersGuideWarranty("CT", { modelYear: 2018, asOf: january }).minMiles).toBe(3000);
+    expect(resolveBuyersGuideWarranty("CT", { asOf: january }).box).toBe("implied");
+    expect(resolveBuyersGuideWarranty("CT", { modelYear: 2024, asOf: new Date("2026-10-01T03:59:59Z") }).box)
+      .toBe("implied");
+  });
+  it("leaves New York’s price and mileage rules unchanged", () => {
     expect(resolveBuyersGuideWarranty("NY", { price: 1000 }).box).toBe("as-is");
     expect(resolveBuyersGuideWarranty("NY", { price: 20000, mileage: 20000 }).box).toBe("warranty");
   });
