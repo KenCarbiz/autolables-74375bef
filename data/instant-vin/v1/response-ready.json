@@ -127,6 +127,20 @@
           "matcherVersion": "epa-match-v7",
           "source": "fueleconomy.gov",
           "checkedAt": "2026-12-22T00:00:00.000Z"
+        },
+        "fuel_cost": {
+          "current_estimate": {
+            "annual_usd": 2450,
+            "five_year_difference_usd": null,
+            "covers": "all_fuels",
+            "as_of": "2026-12-22T00:00:00.000Z"
+          },
+          "sticker": {
+            "basis": "original_label_reconstruction",
+            "annual_usd": 2600,
+            "five_year_difference_usd": -4500,
+            "source": "EPA IACD-2025-03 (Apr 7, 2025)"
+          }
         }
       },
       "nhtsa": {
