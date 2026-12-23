@@ -162,7 +162,7 @@ describe("instant-vin normalizer copy", () => {
     });
   }
   it("imports nothing from another function's folder", () => {
-    for (const file of ["index.ts", "contract.ts", "service.ts", "fixtures.ts", "normalize.ts", "oemLabelCopy.ts"]) {
+    for (const file of ["index.ts", "contract.ts", "service.ts", "session.ts", "admin.ts", "epaIndex.ts", "fixtures.ts", "normalize.ts", "oemLabelCopy.ts"]) {
       const imports = [...fn("instant-vin", file).matchAll(/from "(\.\.?\/[^"]+)"/g)].map((m) => m[1]);
       for (const i of imports) expect(i.startsWith("./") || i.startsWith("../_shared/"), `${file}: ${i}`).toBe(true);
     }
@@ -393,5 +393,48 @@ describe("the edge function's wiring", () => {
     expect(code).toMatch(/date_trunc\('month', now\(\), 'UTC'\)/);
     expect(code).toMatch(/pg_advisory_xact_lock\(hashtext\('instant_vin'\), hashtext\('claim_decode'\)\)/);
     expect(code).toMatch(/p_via IS NULL OR p_via NOT IN/);
+  });
+});
+
+describe("the read-only System Controls summary", async () => {
+  const { adminSummary, ADMIN_CONTRACT } = await import("../../functions/instant-vin/admin.ts");
+  const tpl = { renderer_version: "1.7.1", registry_makes: 2, makes: ["INFINITI", "NISSAN"] };
+  const base = {
+    now: () => "2026-12-23T05:00:00.000Z",
+    summary: async () => ({ data: { duplicates_prevented: 4 }, error: null }),
+    legacyAuthorization: async () => ({ data: { enabled: true, monthly_pull_cap: 100, per_tenant_monthly_cap: 100 }, error: null }),
+    legacyPullsSince: async () => ({ count: 0, error: null }),
+    templates: () => tpl,
+  };
+  it("returns the ledger summary when the function exists", async () => {
+    const out = await adminSummary(7, base);
+    expect(out).toMatchObject({ contract: ADMIN_CONTRACT, available: true, window_days: 7, summary: { duplicates_prevented: 4 }, templates: tpl });
+  });
+  it("without the proposed SQL it says so and reports the live gate, never an empty summary", async () => {
+    let since = "";
+    const out = await adminSummary(undefined, { ...base, summary: async () => ({ data: null, error: { code: "PGRST202" } }), legacyPullsSince: async (iso: string) => { since = iso; return { count: 0, error: null }; } });
+    expect(out).toMatchObject({ available: false, reason: "summary_function_missing", window_days: 30, legacy: { authorization: { enabled: true, monthly_pull_cap: 100 }, pulls_this_month: 0 } });
+    expect(out).not.toHaveProperty("summary");
+    expect(since).toBe("2026-12-01T00:00:00.000Z");
+  });
+  it("a failed legacy read is null, not zero", async () => {
+    const out = await adminSummary(30, { ...base, summary: async () => ({ data: null, error: { code: "PGRST202" } }), legacyPullsSince: async () => ({ count: null, error: { code: "x" } }), legacyAuthorization: async () => ({ data: null, error: { code: "x" } }) });
+    expect(out).toMatchObject({ legacy: { authorization: null, pulls_this_month: null } });
+  });
+  it("any other failure is unavailable with nothing else", async () => {
+    for (const r of [{ data: null, error: { code: "57014" } }, { data: null, error: null }, { data: [], error: null }]) {
+      expect(await adminSummary(30, { ...base, summary: async () => r })).toEqual({ contract: ADMIN_CONTRACT, available: false, reason: "unavailable" });
+    }
+  });
+  it("clamps the window", async () => {
+    for (const d of [0, 367, 1.5, "30", -1]) expect((await adminSummary(d, base)).window_days).toBe(30);
+  });
+  it("the function answers the summary only to the sister secret, before any tenant work, and writes nothing", () => {
+    const index = readFileSync(resolve("supabase/functions/instant-vin/index.ts"), "utf8");
+    const block = index.slice(index.indexOf('body.admin === "summary"'), index.indexOf("const deps: InstantVinDeps"));
+    expect(block).toMatch(/constantTimeEquals\(presented, SISTER_SECRET\)/);
+    expect(block).toMatch(/return json\(401/);
+    expect(block).not.toMatch(/\.(insert|update|upsert|delete)\(/);
+    expect(index.indexOf('body.admin === "summary"')).toBeLessThan(index.indexOf("const deps: InstantVinDeps"));
   });
 });

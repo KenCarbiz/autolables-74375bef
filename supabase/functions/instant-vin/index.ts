@@ -23,7 +23,6 @@ import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget
 import { lookupEpa } from "../_shared/epaLookup.ts";
 import { lookupNhtsaSafety } from "../_shared/nhtsaSafety.ts";
 import { decodedFactsFrom } from "../_shared/neovinRecovery.ts";
-import { renderFactorySticker } from "../_shared/factorySticker/render.ts";
 import { buildRenderLayout } from "../_shared/factorySticker/lib/render/contract.ts";
 import { layoutToSvg } from "../_shared/factorySticker/lib/render/previewSvg.ts";
 import {
@@ -31,6 +30,8 @@ import {
   type DecodeContext, type DecodeOutcome, type InstantVinDeps, type InstantVinMetric,
 } from "./service.ts";
 import { sessionKey } from "./session.ts";
+import { adminSummary } from "./admin.ts";
+import { FACTORY_STICKER_RENDERER_VERSION, listTemplateDefinitions, renderFactorySticker } from "../_shared/factorySticker/render.ts";
 import { INSTANT_VIN_FIXTURES } from "./fixtures.ts";
 import type { InventoryVerdict } from "./contract.ts";
 
@@ -64,6 +65,26 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
   const admin = adminClient();
   const body = await req.json().catch(() => ({}));
+
+  // System Controls (read only), for a sister app holding the secret. No tenant is named or needed.
+  if (body && body.admin === "summary") {
+    const presented = req.headers.get("x-lookup-secret") || "";
+    if (!presented || !SISTER_SECRET || !await constantTimeEquals(presented, SISTER_SECRET)) return json(401, { error: "unauthorized" });
+    const out = await adminSummary(body.days, {
+      now: () => new Date().toISOString(),
+      summary: async (days) => await admin.rpc("instant_vin_admin_summary", { p_days: days }),
+      legacyAuthorization: async () => await admin.from("instant_vin_authorization").select("enabled, monthly_pull_cap, per_tenant_monthly_cap").eq("id", 1).maybeSingle(),
+      legacyPullsSince: async (iso) => {
+        const r = await admin.from("instant_vin_pulls").select("id", { count: "exact", head: true }).gte("at", iso);
+        return { count: typeof r.count === "number" ? r.count : null, error: r.error };
+      },
+      templates: () => {
+        const makes = [...new Set(listTemplateDefinitions().map((d) => String(d.canonicalMake)))].sort();
+        return { renderer_version: FACTORY_STICKER_RENDERER_VERSION, registry_makes: makes.length, makes };
+      },
+    });
+    return new Response(JSON.stringify(out), { status: 200, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  }
   const tenantId = typeof body.tenant_id === "string" ? body.tenant_id : "";
 
   const entitled = async (tid: string) => {
