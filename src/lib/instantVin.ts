@@ -68,10 +68,25 @@ export interface InstantVinResult {
 /** "neovin:<12 hex>" for the decode; "local:<revision>", "live:<host>" or "none" for EPA and NHTSA; the template version. */
 export interface InstantVinDataRevision { decode: string | null; epa: string | null; nhtsa: string | null; templates: string | null }
 
-export type InstantVinLookupRequest = { mode?: "lookup"; vin: string; tenant_id: string; entry_kind?: "vin"; want?: "data" | "pdf"; session?: undefined };
+export type InstantVinWant = "preview" | "enrich" | "pdf";
+export type InstantVinEnrichmentStatus = "complete" | "deferred" | "unavailable" | "not_applicable";
+export interface InstantVinEnrichment { epa: InstantVinEnrichmentStatus | null; nhtsa: InstantVinEnrichmentStatus | null }
+export type InstantVinSessionReuse = "issued" | "reused" | "unconfigured";
+
+/**
+ * A fresh lookup: inventory, the claim ledger, then the provider. request_id is
+ * the claim's idempotency key (one per person's action, reused on its retries);
+ * confirm_repurchase is sent only after a person explicitly agreed to buy again.
+ */
+export type InstantVinLookupRequest = {
+  mode?: "lookup"; vin: string; tenant_id: string; entry_kind?: "vin"; want?: "data" | "preview" | "pdf"; session?: undefined;
+  request_id?: string; confirm_repurchase?: true;
+};
 /** A lookup that presents the decode session of an earlier answer: no inventory read, no decode. */
 export type InstantVinRenderRequest = { mode: "render"; vin: string; tenant_id: string; session: string; want: "preview" | "pdf" };
-export type InstantVinRequest = InstantVinLookupRequest | InstantVinRenderRequest;
+/** The converged form of the same thing: the session alone, no mode. */
+export type InstantVinSessionRequest = { mode?: undefined; vin: string; tenant_id: string; session: string; want: InstantVinWant };
+export type InstantVinRequest = InstantVinLookupRequest | InstantVinRenderRequest | InstantVinSessionRequest;
 
 export interface InstantVinWireAnswer { status: number | null; data: unknown }
 export type InstantVinTransport = (body: InstantVinRequest, options?: { signal?: AbortSignal }) => Promise<InstantVinWireAnswer>;
@@ -82,6 +97,34 @@ export const lookupRequest = (vin: string, tenantId: string, want: "data" | "pdf
 
 export const renderRequest = (tenantId: string, vin: string, session: string, want: "svg" | "pdf"): InstantVinRenderRequest =>
   ({ mode: "render", vin, tenant_id: tenantId, session, want: want === "pdf" ? "pdf" : "preview" });
+
+/** The first lookup of a VIN: the preview only, so the drawing arrives as early as the server can make it. */
+export const previewLookup = (vin: string, tenantId: string, opts: { requestId?: string | null; confirmRepurchase?: boolean } = {}): InstantVinLookupRequest => ({
+  vin, tenant_id: tenantId, want: "preview",
+  ...(opts.requestId ? { request_id: opts.requestId } : {}),
+  ...(opts.confirmRepurchase === true ? { confirm_repurchase: true as const } : {}),
+});
+
+/** Everything after the first answer: the held session is the only input, so nothing is bought. */
+export const sessionRequest = (vin: string, tenantId: string, session: string, want: InstantVinWant): InstantVinSessionRequest =>
+  ({ vin, tenant_id: tenantId, session, want });
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** A v4 uuid for the claim ledger's request_id. */
+export function newRequestId(): string {
+  const c = typeof globalThis.crypto !== "undefined" ? globalThis.crypto : undefined;
+  if (c && typeof c.randomUUID === "function") return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c && typeof c.getRandomValues === "function") c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+export const isRequestId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 
 // ---------------------------------------------------------------------------
 // Reading an answer.
@@ -108,6 +151,10 @@ export type InstantVinAnswer =
     reuse: InstantVinReuse | null;
     dataRevision: InstantVinDataRevision | null;
     timings: Record<string, number> | null;
+    /** Whether EPA and NHTSA were answered in time; "deferred" asks for want="enrich". Null from a server without it. */
+    enrichment: InstantVinEnrichment | null;
+    sessionReuse: InstantVinSessionReuse | null;
+    want: InstantVinWant | null;
   }
   | {
     kind: "refusal";
@@ -118,6 +165,10 @@ export type InstantVinAnswer =
     detail: string | null;
     refusal: InstantVinRefusal;
     retryAfterSeconds: number | null;
+    retryAfterMs: number | null;
+    /** The claim ledger will sell this VIN again only with confirm_repurchase. */
+    repurchaseRequiresConfirmation: boolean;
+    want: InstantVinWant | null;
   }
   | {
     kind: "broken";
@@ -169,6 +220,23 @@ const retryAfter = (body: Json, now: number): number | null => {
   const when = at ? Date.parse(at) : NaN;
   return Number.isFinite(when) ? Math.max(0, Math.ceil((when - now) / 1000)) : null;
 };
+
+const retryAfterMs = (body: Json): number | null => {
+  const ms = typeof body.retry_after_ms === "number" && Number.isFinite(body.retry_after_ms) && body.retry_after_ms >= 0 ? Math.round(body.retry_after_ms) : null;
+  if (ms !== null) return ms;
+  const seconds = int(body.retry_after_seconds);
+  return seconds !== null && seconds >= 0 ? seconds * 1000 : null;
+};
+
+const ENRICHMENT = new Set<string>(["complete", "deferred", "unavailable", "not_applicable"]);
+const readEnrichment = (v: unknown): InstantVinEnrichment | null => {
+  if (!isObj(v)) return null;
+  const pick = (x: unknown) => (typeof x === "string" && ENRICHMENT.has(x) ? (x as InstantVinEnrichmentStatus) : null);
+  const out = { epa: pick(v.epa), nhtsa: pick(v.nhtsa) };
+  return out.epa || out.nhtsa ? out : null;
+};
+const readWant = (v: unknown): InstantVinWant | null => (v === "preview" || v === "enrich" || v === "pdf" ? v : null);
+const readReuse = (v: unknown): InstantVinSessionReuse | null => (v === "issued" || v === "reused" || v === "unconfigured" ? v : null);
 
 const RESULT_STATE_SET = new Set<string>(INSTANT_VIN_RESULT_STATES);
 
@@ -238,6 +306,9 @@ export function parseInstantVinAnswer(answer: InstantVinWireAnswer, expect: { mo
       reuse: token ? { token, expiresAt: str(body.session_expires_at) ?? str(body.reuse_expires_at) } : null,
       dataRevision: readRevision(body.data_revision),
       timings: readTimings(body.timings_ms),
+      enrichment: readEnrichment(body.enrichment),
+      sessionReuse: readReuse(body.session_reuse),
+      want: readWant(body.want),
     };
   }
   if (!state) return { kind: "broken", mode, httpStatus, why: "malformed" };
@@ -247,6 +318,9 @@ export function parseInstantVinAnswer(answer: InstantVinWireAnswer, expect: { mo
     kind: "refusal", mode, httpStatus, state, reason, detail,
     refusal: classifyRefusal(state, reason, detail, mode),
     retryAfterSeconds: retryAfter(body, expect.now ?? Date.now()),
+    retryAfterMs: retryAfterMs(body),
+    repurchaseRequiresConfirmation: body.repurchase_requires_confirmation === true,
+    want: readWant(body.want),
   };
 }
 
@@ -394,24 +468,40 @@ export function readInstantVin(body: unknown, vin: string): InstantVinView | nul
   };
 }
 
-let knownOff = false;
+// /scan asks once per VIN and tenant in a page load: a later decode of the same
+// VIN shows the answer already held, or joins the one still on its way, so the
+// page never buys the same decode twice. Nothing is kept past the page.
+const offFor = new Set<string>();
+const asked = new Map<string, Promise<InstantVinView | null>>();
 export const resetInstantVinSwitch = () => {
-  knownOff = false;
+  offFor.clear();
+  asked.clear();
 };
 
-export type InstantVinInvoke = (body: { vin: string; want: "data" }) => Promise<{ data: unknown; status: number | null }>;
+export type InstantVinInvoke = (body: { vin: string; tenant_id: string; want: "preview"; request_id: string }) => Promise<{ data: unknown; status: number | null }>;
 
-export async function askInstantVin(vin: string, invoke: InstantVinInvoke): Promise<InstantVinView | null> {
-  if (knownOff) return null;
-  let answer: { data: unknown; status: number | null };
-  try {
-    answer = await invoke({ vin, want: "data" });
-  } catch {
-    return null;
-  }
-  if (answer.status === 404 || (isObj(answer.data) && answer.data.state === "disabled")) {
-    knownOff = true;
-    return null;
-  }
-  return readInstantVin(answer.data, vin);
+/** The /scan read-out for a VIN, for the signed-in member's own tenant. No tenant, no request. */
+export async function askInstantVin(vin: string, tenantId: string | null | undefined, invoke: InstantVinInvoke): Promise<InstantVinView | null> {
+  if (!tenantId || offFor.has(tenantId)) return null;
+  const v = vin.toUpperCase();
+  const key = `${tenantId}:${v}`;
+  const held = asked.get(key);
+  if (held) return held;
+  const pending = (async (): Promise<InstantVinView | null> => {
+    let answer: { data: unknown; status: number | null };
+    try {
+      answer = await invoke({ vin: v, tenant_id: tenantId, want: "preview", request_id: newRequestId() });
+    } catch {
+      return null;
+    }
+    if (answer.status === 404 || (isObj(answer.data) && answer.data.state === "disabled")) {
+      offFor.add(tenantId);
+      return null;
+    }
+    return readInstantVin(answer.data, v);
+  })();
+  asked.set(key, pending);
+  // Only an answer worth showing is kept; a refusal may be asked again on the next decode.
+  void pending.then((view) => { if (!view && asked.get(key) === pending) asked.delete(key); });
+  return pending;
 }

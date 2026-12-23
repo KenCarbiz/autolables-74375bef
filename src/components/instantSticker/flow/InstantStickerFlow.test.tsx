@@ -1,0 +1,226 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import InstantStickerFlow, { type InstantStickerFlowProps } from "./InstantStickerFlow";
+import { NO_FADE } from "./StickerFrame";
+import { createReuseStore } from "@/lib/instantSticker/sessionReuse";
+import { createPageRegistry } from "@/lib/instantSticker/flow";
+import {
+  DEFERRED_VIN, FLOW_SCENARIOS, fixtureBackend, LEDGER_VIN, NO_BUILD_VIN, READY_VIN, SCENARIO_VINS, type FixtureBackendOptions,
+} from "@/lib/instantSticker/fixtures/backend";
+
+vi.mock("@/components/scan/VinBarcodeScanner", () => ({
+  VIN_BARCODE_FORMATS: ["code_39"],
+  default: ({ onDetected }: { onDetected: (v: string, via?: string) => void }) => (
+    <button type="button" onClick={() => onDetected(READY_VIN, "barcode")}>Fake barcode read</button>
+  ),
+}));
+
+const ME = { userId: "u1", tenantId: "00000000-0000-4000-8000-000000000001" };
+
+// The whole screen renders in jsdom here; give it room on a loaded machine.
+configure({ asyncUtilTimeout: 8000 });
+vi.setConfig({ testTimeout: 30_000 });
+
+const mount = (over: Partial<InstantStickerFlowProps> = {}, opts: FixtureBackendOptions = {}) => {
+  const backend = fixtureBackend(opts);
+  const store = createReuseStore({ storage: null });
+  const registry = createPageRegistry();
+  const onTiming = vi.fn();
+  const output = { printPdf: vi.fn(), sharePdf: vi.fn().mockResolvedValue("shared") };
+  const props: InstantStickerFlowProps = {
+    access: { denial: null }, identity: ME, inventory: backend.inventory, instantVin: backend.instantVin, store, registry,
+    canPrint: true, canRepurchase: true, liveLookups: true, scenarios: FLOW_SCENARIOS, onTiming, output, ...over,
+  };
+  const view = render(<MemoryRouter><InstantStickerFlow {...props} /></MemoryRouter>);
+  const type = (value: string) => fireEvent.change(screen.getByLabelText("VIN or stock number"), { target: { value } });
+  const rerender = (p: Partial<InstantStickerFlowProps>) => view.rerender(<MemoryRouter><InstantStickerFlow {...props} {...p} /></MemoryRouter>);
+  return { ...backend, store, registry, onTiming, output, type, rerender };
+};
+
+const sticker = (name: RegExp) => screen.findByRole("img", { name });
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("InstantStickerFlow progressive paint", () => {
+  it("shows the VIN's own facts and a frame of the sticker's size at once, then the drawing in the same frame", async () => {
+    const t = mount({}, { delays: { inventory: 20, lookup: 40 } });
+    t.type(READY_VIN);
+    const facts = screen.getByTestId("vin-facts");
+    expect(within(facts).getByText("2026")).toBeInTheDocument();
+    expect(within(facts).getByText(/Nissan/)).toBeInTheDocument();
+    expect(within(facts).getByText("Verified")).toBeInTheDocument();
+    const standIn = document.querySelector("[data-sticker-frame='stand-in'] [data-product-surface='document']") as HTMLElement;
+    expect(standIn.style.aspectRatio).toBe("792 / 612");
+    expect(screen.getByRole("button", { name: "Download PDF" })).toBeDisabled();
+    expect(t.calls.lookup).toBe(0);
+    const img = await sticker(/Reconstructed factory build report for 2026 INFINITI QX60 Luxe/);
+    expect(document.querySelector("[data-sticker-frame='stand-in']")).toBeNull();
+    // PERF-6: the viewer's fade is switched off, so the drawing paints when it loads.
+    expect(img.closest("section")!.className).toContain(NO_FADE);
+    fireEvent.load(img);
+    expect(t.onTiming).toHaveBeenCalledWith(expect.objectContaining({ vin: READY_VIN, via: "lookup", event: "preview_paint" }));
+    expect(screen.getByTestId("instant-sticker-timing")).toHaveTextContent(/Sticker on screen .* after the VIN was accepted/);
+    expect(t.calls.bodies).toEqual([expect.objectContaining({ vin: READY_VIN, want: "preview", request_id: expect.any(String) })]);
+  });
+
+  it("brings the sticker's frame into view as soon as a barcode is read on a phone (PERF-4)", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fake barcode read" }));
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "auto" });
+    expect(document.querySelector("[data-sticker-frame='stand-in']")).not.toBeNull();
+    await sticker(/QX60/);
+  });
+
+  it("fills in deferred fuel economy in place, without a second lookup", async () => {
+    const t = mount({}, { delays: { enrich: 2000 } });
+    t.type(DEFERRED_VIN);
+    const first = await sticker(/QX60/);
+    expect(screen.getByText(/fueleconomy.gov is still answering/)).toBeInTheDocument();
+    fireEvent.load(first);
+    expect(await screen.findByText("22 city / 28 highway / 24 combined MPG (EPA, fueleconomy.gov, current estimate)")).toBeInTheDocument();
+    const after = await sticker(/QX60/);
+    fireEvent.load(after);
+    expect(t.onTiming).toHaveBeenCalledWith(expect.objectContaining({ event: "enriched_paint" }));
+    expect(t.calls).toMatchObject({ lookup: 1, enrich: 1 });
+    expect(screen.getByText("EPA live:fueleconomy.gov")).toBeInTheDocument();
+  });
+});
+
+describe("InstantStickerFlow outputs", () => {
+  it("downloads, prints and shares one PDF made from the session, and buys nothing", async () => {
+    const created: Blob[] = [];
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: (b: Blob) => { created.push(b); return "blob:fixture"; }, revokeObjectURL: () => {} }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true });
+    const t = mount();
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Download PDF" })); });
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Print" })); });
+    await waitFor(() => expect(t.output.printPdf).toHaveBeenCalledWith(expect.any(Blob)));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Share" })); });
+    await waitFor(() => expect(t.output.sharePdf).toHaveBeenCalledWith(expect.any(Blob), { filename: `SAMPLE-window-sticker-${READY_VIN}.pdf`, title: "Window sticker 2026 INFINITI QX60 Luxe", vin: READY_VIN }));
+    expect(t.calls.pdf).toBe(1);
+    expect(t.calls.bodies.at(-1)).toMatchObject({ session: expect.any(String), want: "pdf" });
+    expect(t.calls.bodies.at(-1)).not.toHaveProperty("mode");
+    expect(t.calls.lookup).toBe(1);
+    expect(created.some((b) => b.type === "application/pdf")).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it("never disables a button while the PDF warms up, so a quick hover and tap still downloads", async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const t = mount({}, { delays: { render: 80 } });
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    const button = screen.getByRole("button", { name: "Download PDF" });
+    fireEvent.pointerEnter(button);
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(await screen.findByText("Preparing PDF")).toBeInTheDocument();
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    expect(t.calls.pdf).toBe(1);
+  });
+
+  it("offers no output to a role that may only view", async () => {
+    const t = mount({ canPrint: false });
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    expect(screen.queryByRole("button", { name: "Download PDF" })).toBeNull();
+    expect(screen.getByText(/can view this sticker but cannot print/)).toBeInTheDocument();
+    expect(t.calls.pdf).toBe(0);
+  });
+
+  it("uses the PDF that came with the answer when the server keeps no session", async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const t = mount({}, { reuse: false });
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    expect(screen.getByTestId("instant-sticker-session")).toHaveTextContent("None issued; the PDF came with the answer");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Download PDF" })); });
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(t.calls.bodies).toHaveLength(1);
+  });
+});
+
+describe("InstantStickerFlow ledger answers", () => {
+  it("counts down an in-flight lookup, retries once, then asks before a paid repurchase", async () => {
+    const t = mount();
+    t.type(LEDGER_VIN);
+    expect(await screen.findByTestId("instant-sticker-waiting")).toHaveTextContent(/being looked up right now.*Asking again in 1 s/);
+    expect(await screen.findByText("This VIN was looked up a few minutes ago", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText("unavailable / recently_decoded / claim_recently_decoded")).toBeInTheDocument();
+    expect(t.calls.lookup).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: "Look it up again" }));
+    expect(await screen.findByText("Use a paid lookup for this VIN?")).toBeInTheDocument();
+    expect(t.calls.lookup).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: "Use a paid lookup" }));
+    await sticker(/QX60/);
+    expect(t.calls.bodies.at(-1)).toMatchObject({ vin: LEDGER_VIN, confirm_repurchase: true });
+  });
+
+  it("does not offer a repurchase to a role that may not buy", async () => {
+    mount({ canRepurchase: false });
+    fireEvent.click(screen.getByRole("button", { name: /Charge uncertain/ }));
+    expect(await screen.findByText("The last lookup of this VIN may already have been charged")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Look it up again" })).toBeNull();
+    expect(screen.getByText(/Your role cannot buy a second lookup/)).toBeInTheDocument();
+  });
+
+  it.each([
+    [SCENARIO_VINS.claimEmployeeCap, "Your VIN lookups for today are used up"],
+    [SCENARIO_VINS.claimDailyCap, "Today's VIN lookups are used up for every dealership"],
+    [SCENARIO_VINS.claimRooftop, "The scanning app's rooftop does not match this dealership"],
+    [SCENARIO_VINS.liveMonthlyCap, "This dealership's monthly VIN lookups are used up"],
+    [SCENARIO_VINS.emergencyStop, "Instant VIN lookups are stopped"],
+    [SCENARIO_VINS.disabled, "Instant VIN is not switched on for this rooftop"],
+    [SCENARIO_VINS.notConfigured, "Instant VIN is not configured yet"],
+    [SCENARIO_VINS.timeout, "The decode provider did not answer in time"],
+    [SCENARIO_VINS.serverMatch, "This VIN is in your inventory"],
+    [SCENARIO_VINS.inStock, "This vehicle is already in inventory"],
+    [SCENARIO_VINS.network, "instant-vin could not be reached"],
+    ["5N1DL1FS5TC000017", "That is not a valid VIN"],
+  ])("explains %s plainly", async (vin, title) => {
+    const t = mount();
+    t.type(vin);
+    expect(await screen.findByText(title)).toBeInTheDocument();
+  });
+
+  it("says a cancelled lookup is kept, and opens it on the next scan without a second lookup", async () => {
+    const t = mount({}, { delays: { lookup: 60 } });
+    t.type(READY_VIN);
+    await waitFor(() => expect(t.calls.lookup).toBe(1));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByText(/its answer is kept: scan this VIN again/)).toBeInTheDocument();
+    await waitFor(() => expect(t.calls.decodes).toBe(1));
+    t.type("");
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    expect(screen.getByText("Kept for this session")).toBeInTheDocument();
+    expect(t.calls.lookup).toBe(1);
+  });
+
+  it("shows a decode with no drawing as details only", async () => {
+    const t = mount();
+    t.type(NO_BUILD_VIN);
+    expect(await screen.findByText("No sticker was drawn for this vehicle")).toBeInTheDocument();
+    expect(t.calls.lookup).toBe(1);
+  });
+});
+
+describe("InstantStickerFlow rooftops", () => {
+  it("clears the screen when the rooftop changes and never shows the other rooftop's sticker", async () => {
+    const t = mount();
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    t.rerender({ identity: { ...ME, tenantId: "00000000-0000-4000-8000-000000000002" } });
+    expect(await screen.findByText("No vehicle yet")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /QX60/ })).toBeNull();
+  });
+});

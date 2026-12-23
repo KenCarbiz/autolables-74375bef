@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import Seo from "@/components/Seo";
-import InstantStickerView from "@/components/instantSticker/InstantStickerView";
+import InstantStickerFlow from "@/components/instantSticker/flow/InstantStickerFlow";
 import { InlineNote } from "@/components/admin/v2/primitives";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
@@ -19,16 +19,19 @@ export default function InstantSticker() {
   const { user, isAdmin } = useAuth();
   const { member, entitlements, loading } = useEntitlements();
   const tenantId = member?.tenant_id ?? null;
+  // A lookup is a purchase: the roles that create documents are the ones allowed to make one,
+  // and so the only ones offered a second, confirmed purchase of a recently decoded VIN.
+  const canBuy = hasDealerCapability(member?.role, "can_create_documents", isAdmin);
   const access = useMemo(() => instantStickerAccess({
     featureEnabled: INSTANT_STICKER_FLAGS.enabled,
     rooftopPermitted: null,
     autolabelsStatus: entitlements.find((e) => e.app_slug === "autolabels")?.status ?? null,
-    canCreateDocuments: hasDealerCapability(member?.role, "can_create_documents", isAdmin),
-  }), [entitlements, member?.role, isAdmin]);
+    canCreateDocuments: canBuy,
+  }), [entitlements, canBuy]);
   const canPrint = hasDealerCapability(member?.role, "can_print", isAdmin);
   const identity = useMemo(() => (user && tenantId ? { userId: user.id, tenantId } : null), [user, tenantId]);
   const inventory = useMemo(() => liveInventory(tenantId ?? ""), [tenantId]);
-  const reuse = useMemo(() => sessionReuseStore(), []);
+  const store = useMemo(() => sessionReuseStore(), []);
   const ocr = useMemo(() => lazyVinOcr(), []);
   useEffect(() => () => { void ocr.dispose(); }, [ocr]);
 
@@ -45,14 +48,16 @@ export default function InstantSticker() {
             It has not been turned on for any dealership. Window stickers for vehicles in inventory work as before.
           </InlineNote>
         ) : (
-          <InstantStickerView
+          <InstantStickerFlow
+            key={identity ? `${identity.userId}:${identity.tenantId}` : "none"}
             access={access}
             identity={identity}
             inventory={inventory}
             instantVin={liveInstantVin}
-            reuse={reuse}
+            store={store}
             ocr={ocr}
             canPrint={canPrint}
+            canRepurchase={canBuy}
             liveLookups={INSTANT_STICKER_FLAGS.liveProvider}
           />
         )}
