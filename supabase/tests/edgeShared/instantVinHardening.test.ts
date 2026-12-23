@@ -10,15 +10,15 @@
 // revision (AF-6) and the reference health in System Controls. Real compose,
 // real renderer, real liveDecode; fakes only for the database and the network.
 import { INSTANT_VIN_TEMPLATES_REVISION } from "../../functions/instant-vin/contract.ts";
-import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { resolve } from "node:path";
 import * as pdfLib from "pdf-lib";
 import {
-  authorizeCaller, canonicalUuid, claimDecision, claimsProbe, duplicateOutcome, gateDown, liveDecode, providerTimeoutMs, readJsonObject, roleMayDecode,
-  roleMayRepurchase, runInstantVin, INSTANT_VIN_DECODE_ROLES, INSTANT_VIN_REPURCHASE_ROLES, MIN_PROVIDER_MS, REQUEST_BODY_MAX_BYTES,
-  REQUEST_DEADLINE_MS, TEMPLATES_REVISION,
+  authorizeCaller, canonicalUuid, claimDecision, claimsProbe, duplicateOutcome, gateDown, liveDecode, readJsonObject, roleMayDecode,
+  roleMayRepurchase, runInstantVin, BOOKKEEPING_MAX_MS, INSTANT_VIN_DECODE_ROLES, INSTANT_VIN_REPURCHASE_ROLES, MIN_DECODE_WINDOW_MS, MIN_PROVIDER_MS,
+  RENDER_RESERVE_MS, REQUEST_BODY_MAX_BYTES, REQUEST_DEADLINE_MS, TEMPLATES_REVISION,
   type AuthorizeDb, type DecodeContext, type DecodeOutcome, type InstantVinDeps, type LiveDecodeDeps, type ProviderAnswer,
 } from "../../functions/instant-vin/service.ts";
 import { openSession, sealSession, sessionKey, SESSION_MAX_CHARS } from "../../functions/instant-vin/session.ts";
@@ -404,6 +404,39 @@ describe("liveDecode: one purchase, every outcome settled", () => {
     expect(present.skip()).toBe(false);
   });
 
+  it("COR-13 / SEC2-03: once the claims function has answered in this isolate, its absence is an outage and the live gate is never used", async () => {
+    const authorized = { data: [{ decision: "authorized", claim_id: 9, reason: "authorized", retry_after_ms: null }], error: null };
+    const refused = { data: [{ decision: "recently_decoded", claim_id: null, reason: "recently_decoded", retry_after_ms: null }], error: null };
+    for (const first of [authorized, refused]) {
+      for (const code of ["PGRST202", "42883"]) {
+        let n = 0;
+        const { d, log } = live({ claim: async () => { log.asked.push("claim"); return ++n === 1 ? first : { data: null, error: { code } }; } });
+        await liveDecode(d, TENANT, QX60, CTX);
+        log.asked.length = 0;
+        for (let i = 0; i < 2; i++) {
+          expect(await liveDecode(d, TENANT, QX60, CTX), code).toEqual({ ok: false, reason: "gate_unavailable", detail: "claim_gate_unavailable" });
+        }
+        // Asked again each time, so it recovers by itself; the v1 gate, the provider gate and the provider are never reached.
+        expect(log.asked).toEqual(["claim", "claim"]);
+        n = 0;
+        expect(await liveDecode(d, TENANT, QX60, CTX)).toEqual(first === authorized ? expect.objectContaining({ ok: true, claimId: 9 }) : expect.objectContaining({ reason: "recently_decoded" }));
+        const out = await runInstantVin({ vin: QX60 }, deps({ decode: (t, v, c) => liveDecode(d, t, v, c) }));
+        expect(out.body).toEqual({ contract: "instant-vin/1", state: "unavailable", reason: "gate_unavailable", detail: "claim_gate_unavailable" });
+      }
+    }
+  });
+
+  it("an error or a thrown claim call is not an answer: a function never seen may still be missing", async () => {
+    for (const failure of [async () => ({ data: null, error: { code: "57014" } }), async () => { throw new Error("socket"); }]) {
+      let n = 0;
+      const { d, log } = live({ claim: async () => { log.asked.push("claim"); return ++n === 1 ? failure() : { data: null, error: { code: "PGRST202" } }; } });
+      expect(await liveDecode(d, TENANT, QX60, CTX)).toEqual({ ok: false, reason: "gate_unavailable", detail: "claim_gate_unavailable" });
+      expect(d.claims.seen?.()).toBe(false);
+      expect(await liveDecode(d, TENANT, QX60, CTX)).toMatchObject({ ok: true, claimId: null });
+      expect(log.asked).toEqual(["claim", "claim", "pull", "admit", "request", "record"]);
+    }
+  });
+
   it("the in-flight entry is cleared after every outcome and a failure is never served to the next request", async () => {
     let n = 0;
     const d = deps({ decode: async (): Promise<DecodeOutcome> => (++n === 1 ? { ok: false, reason: "provider_timeout" } : { ok: true, payload: INSTANT_VIN_FIXTURES[QX60], fixture: true }) });
@@ -498,23 +531,197 @@ describe("PERF-1 / AF-2: one request deadline", () => {
     expect(calls.decode).toBe(0);
   });
 
-  it("the provider wait is its own timeout cut to the deadline, never below the floor", async () => {
-    const asked: number[] = [];
-    const at = (remaining: number, timeoutMs = 4000) => {
-      const t0 = performance.now();
-      const { d } = live({ timeoutMs, request: (signal) => new Promise((_r, reject) => signal.addEventListener("abort", () => { asked.push(performance.now() - t0); reject(new Error("aborted")); })) });
-      return liveDecode(d, TENANT, QX60, { ...CTX, remainingMs: () => remaining });
-    };
-    await at(60, 80);
-    expect(asked[0]).toBeGreaterThanOrEqual(70);
-    expect(asked[0]).toBeLessThan(400);
+  it("PERF2-1: with less than the provider minimum left nothing is sent; the admission is released and the claim settled not_sent", async () => {
     expect(MIN_PROVIDER_MS).toBe(2500);
-    expect(providerTimeoutMs(4000, 9000)).toBe(4000);
-    expect(providerTimeoutMs(4000, 3100)).toBe(3100);
-    expect(providerTimeoutMs(4000, 900)).toBe(2500);
-    expect(providerTimeoutMs(1500, 900)).toBe(1500);
-    expect(providerTimeoutMs(4000, Number.NaN)).toBe(4000);
+    const released: Array<number | null> = [];
+    const { d, log } = live({ release: async (id) => { log.asked.push("release"); released.push(id); } });
+    expect(await liveDecode(d, TENANT, QX60, { ...CTX, remainingMs: () => MIN_PROVIDER_MS - 1 })).toEqual({ ok: false, reason: "deadline_exceeded" });
+    expect(log.asked).toEqual(["claim", "admit", "release", "settle"]);
+    expect(released).toEqual([11]);
+    expect(log.settled).toEqual(["not_sent"]);
+    // Exactly the minimum is still sent, and a release that throws or is not bound never fails the answer.
+    const sent = live();
+    expect(await liveDecode(sent.d, TENANT, QX60, { ...CTX, remainingMs: () => MIN_PROVIDER_MS })).toMatchObject({ ok: true });
+    for (const release of [undefined, async () => { throw new Error("x"); }]) {
+      const quiet = live({ release });
+      expect(await liveDecode(quiet.d, TENANT, QX60, { ...CTX, remainingMs: () => 0 })).toEqual({ ok: false, reason: "deadline_exceeded" });
+      expect(quiet.log.asked).not.toContain("request");
+      expect(quiet.log.settled).toEqual(["not_sent"]);
+    }
   });
+
+  it("PERF2-1: end to end, gates that use up the decode's time answer deadline_exceeded with nothing sent", async () => {
+    const { d, log } = live({
+      admit: async () => { await sleep(1000); log.asked.push("admit"); return { admitted: true, eventId: 11 }; },
+      release: async () => { log.asked.push("release"); },
+    });
+    const out = await runInstantVin({ vin: QX60 }, deps({ deadlineMs: MIN_DECODE_WINDOW_MS + RENDER_RESERVE_MS.preview + 400, decode: (t, v, c) => liveDecode(d, t, v, c) }));
+    expect(out.body).toEqual({ contract: "instant-vin/1", state: "unavailable", reason: "deadline_exceeded" });
+    expect(log.asked).toEqual(["claim", "admit", "release", "settle"]);
+    expect(log.settled).toEqual(["not_sent"]);
+  });
+
+  it("AF2-09: once sent, the provider keeps its whole timeout however little of the deadline is left", async () => {
+    const answer: ProviderAnswer = { ok: true, status: 200, json: async () => INSTANT_VIN_FIXTURES[QX60] };
+    vi.useFakeTimers();
+    try {
+      // 2600 ms of the deadline left and an answer at 3900 ms: the old cut would have aborted a paid decode at 2600 ms.
+      const slow = live({ request: (signal) => new Promise((res, rej) => { setTimeout(() => res(answer), 3900); signal.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))); }) });
+      const paid = liveDecode(slow.d, TENANT, QX60, { ...CTX, remainingMs: () => 2600 });
+      await vi.advanceTimersByTimeAsync(3899);
+      expect(slow.log.settled).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await paid).toMatchObject({ ok: true, claimId: 9 });
+      expect(slow.log.settled).toEqual(["succeeded"]);
+      // A provider that never answers is cut at its own timeout, not before.
+      let abortedAt = -1;
+      const t0 = Date.now();
+      const hung = live({ request: (signal) => new Promise((_res, rej) => signal.addEventListener("abort", () => { abortedAt = Date.now() - t0; rej(new DOMException("aborted", "AbortError")); })) });
+      const lost = liveDecode(hung.d, TENANT, QX60, { ...CTX, remainingMs: () => MIN_PROVIDER_MS });
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(await lost).toEqual({ ok: false, reason: "provider_timeout" });
+      expect(abortedAt).toBe(4000);
+      expect(hung.log.settled).toEqual(["uncertain"]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("COR2-05: record and settle writes that never answer do not hold the paid answer or pin the in-flight entry", async () => {
+    const kept: Array<Promise<unknown>> = [];
+    const { d, log } = live({ record: () => never(), settle: () => never(), background: (p) => { kept.push(p); } });
+    const dd = deps({ decode: (t, v, c) => liveDecode(d, t, v, c) });
+    const t0 = performance.now();
+    const out = await runInstantVin({ vin: QX60 }, dd);
+    const took = performance.now() - t0;
+    expect(out.body).toMatchObject({ state: "complete", session_reuse: "issued" });
+    expect(log.asked).toEqual(["claim", "admit", "request"]);
+    expect(took).toBeGreaterThanOrEqual(BOOKKEEPING_MAX_MS - 20);
+    expect(took).toBeLessThan(BOOKKEEPING_MAX_MS + 1500);
+    // The writes are handed to the runtime to finish after the answer, and the next request is not held by them.
+    expect(kept).toHaveLength(1);
+    expect(dd.inflight.size).toBe(0);
+    const refusedAdmit = live({ settle: () => never(), admit: async () => ({ admitted: false, eventId: null, reason: "budget_exhausted" }) });
+    expect(await liveDecode(refusedAdmit.d, TENANT, QX60, CTX)).toMatchObject({ ok: false, reason: "budget_refused" });
+  });
+
+  it("writes that answer in time are finished before the answer, as before", async () => {
+    const done: string[] = [];
+    const { d } = live({
+      record: async () => { await sleep(40); done.push("record"); },
+      settle: async () => { await sleep(60); done.push("settle"); return { data: true, error: null }; },
+    });
+    expect(await liveDecode(d, TENANT, QX60, CTX)).toMatchObject({ ok: true });
+    expect(done).toEqual(["record", "settle"]);
+  });
+
+  // One lookup through the real runInstantVin and liveDecode, with every database call and the provider on a timer.
+  interface Model {
+    name: string; sessionKey: CryptoKey | null;
+    /** Milliseconds each step takes; null never answers. */
+    authorize: number; switches: number; inventory: number; claim: number; admit: number;
+    provider: number | null; record: number | null; settle: number | null;
+    /** EPA's answer; absent, it never answers. */
+    epa?: EpaInput; nhtsaHangs?: boolean; breaker?: boolean;
+  }
+  const TIMEOUT = 4000;
+  const measure = async (m: Model) => {
+    const slow = async <T,>(ms: number | null, v: T) => { if (ms === null) return never<T>(); await sleep(ms); return v; };
+    const provider: ReturnType<typeof live> = live({
+      timeoutMs: TIMEOUT,
+      claim: () => slow(m.claim, { data: [{ decision: "authorized", claim_id: 9, reason: "authorized", retry_after_ms: null }], error: null }),
+      admit: () => slow(m.admit, { admitted: true, eventId: 11 }),
+      record: () => slow(m.record, null),
+      settle: (a) => { provider.log.settled.push(a.p_outcome); return slow(m.settle, { data: true, error: null }); },
+      release: () => slow(m.record, null),
+    });
+    const epaBreaker = claimsProbe(120_000);
+    if (m.breaker) epaBreaker.missing();
+    let sentAt: number | null = null;
+    const t0 = performance.now();
+    provider.d.request = (signal) => new Promise<ProviderAnswer>((res, rej) => {
+      sentAt = performance.now() - t0;
+      const t = m.provider === null ? undefined : setTimeout(() => res(new Response(JSON.stringify(INSTANT_VIN_FIXTURES[QX60]), { status: 200 }) as unknown as ProviderAnswer), m.provider);
+      signal.addEventListener("abort", () => { clearTimeout(t); rej(new DOMException("aborted", "AbortError")); });
+    });
+    const out = await runInstantVin({ vin: QX60 }, deps({
+      sessionKey: m.sessionKey, epaBreaker,
+      authorize: () => slow(m.authorize, { tenantId: TENANT, via: "member" as const }),
+      switches: () => slow(m.switches, { master: true, rooftop: true, automaticMiss: true }),
+      inventory: () => slow(m.inventory, "confirmed_miss" as const),
+      decode: (t, v, c) => liveDecode(provider.d, t, v, c),
+      epa: () => (m.epa === undefined ? never<EpaInput>() : Promise.resolve(m.epa)),
+      nhtsa: () => (m.nhtsaHangs ? never<NhtsaInput>() : Promise.resolve(NHTSA)),
+    }));
+    return { name: m.name, total_ms: Math.round(performance.now() - t0), sent_at_ms: sentAt === null ? null : Math.round(sentAt), settled: provider.log.settled, out };
+  };
+  const report = (file: string, rows: Array<Awaited<ReturnType<typeof measure>>>) => writeFileSync(file, `${JSON.stringify(rows.map(({ out, ...r }) => ({
+    ...r, state: out.body.state, reason: out.body.reason ?? null, enrichment: out.body.enrichment ?? null, timings_ms: out.body.timings_ms ?? null,
+  })), null, 2)}\n`);
+
+  // The slowest answers the deadline rules allow: the gates leave little more than MIN_PROVIDER_MS at the send,
+  // the provider uses its whole timeout, record and settle never answer, EPA and NHTSA hang. The three run
+  // together here, so one's drawing can hold another's timers: the gates leave 250 ms to spare and the bounds
+  // carry 500 ms. INSTANT_VIN_DEADLINE_OUT=/path/file.json runs them one at a time with 100 ms to spare, holds
+  // them to the exact bounds and writes the totals.
+  it("worst cases stay bounded: a paid answer is delivered past the deadline, never lost and never unbounded", async () => {
+    const spare = process.env.INSTANT_VIN_DEADLINE_OUT ? 100 : 250;
+    const worst = (name: string, sessionKey: CryptoKey | null, provider: number | null): Model => {
+      const reserve = sessionKey ? RENDER_RESERVE_MS.preview : RENDER_RESERVE_MS.pdf;
+      // The purchase starts with `spare` left over the decode window and is sent with about as much over the provider minimum.
+      const third = Math.floor((REQUEST_DEADLINE_MS - reserve - MIN_DECODE_WINDOW_MS - spare) / 3);
+      const half = Math.floor((MIN_DECODE_WINDOW_MS - MIN_PROVIDER_MS - spare) / 2) + (spare > 100 ? 100 : 25);
+      return { name, sessionKey, authorize: third, switches: third, inventory: third, claim: half, admit: half, provider, record: null, settle: null, nhtsaHangs: true };
+    };
+    const cases = [
+      worst("preview, session issued, provider answers at 3950 ms", KEY, 3950),
+      worst("no session key (PDF in the answer), provider answers at 3950 ms", null, 3950),
+      worst("preview, provider never answers", KEY, null),
+    ];
+    const file = process.env.INSTANT_VIN_DEADLINE_OUT;
+    const results: Array<Awaited<ReturnType<typeof measure>>> = [];
+    if (file) for (const c of cases) results.push(await measure(c));
+    else results.push(...await Promise.all(cases.map(measure)));
+    if (file) report(file, results);
+    const [preview, inline, lost] = results;
+    const slack = file ? 0 : 500;
+    const lastSend = (reserve: number) => REQUEST_DEADLINE_MS - reserve - MIN_PROVIDER_MS;
+    expect(preview.sent_at_ms).toBeLessThanOrEqual(lastSend(RENDER_RESERVE_MS.preview));
+    expect(inline.sent_at_ms).toBeLessThanOrEqual(lastSend(RENDER_RESERVE_MS.pdf));
+    // Sent, so answered in full: the sticker and the session (or the PDF) of a decode that was paid for.
+    expect(preview.out.body).toMatchObject({ state: "partial", session_reuse: "issued", enrichment: { epa: "deferred", nhtsa: "deferred" } });
+    expect(preview.out.body.sticker?.preview_svg).toContain(QX60);
+    expect(inline.out.body).toMatchObject({ state: "partial", session: null, session_reuse: "unconfigured" });
+    expect(Buffer.from(inline.out.body.sticker!.pdf_base64!, "base64").subarray(0, 5).toString()).toBe("%PDF-");
+    expect(lost.out.body).toEqual({ contract: "instant-vin/1", state: "unavailable", reason: "provider_timeout" });
+    // Past the deadline, and inside the last send + the provider timeout + the bookkeeping wait + the render reserve.
+    for (const r of [preview, inline]) expect(r.total_ms, r.name).toBeGreaterThan(REQUEST_DEADLINE_MS);
+    const bound = REQUEST_DEADLINE_MS - MIN_PROVIDER_MS + TIMEOUT + BOOKKEEPING_MAX_MS;
+    expect(bound).toBe(8500);
+    expect(preview.total_ms).toBeLessThan(bound + slack);
+    expect(inline.total_ms).toBeLessThan(bound + slack);
+    // A refusal draws nothing, so the render reserve is not used.
+    expect(lost.total_ms).toBeLessThan(bound - RENDER_RESERVE_MS.preview + 100 + slack);
+  }, 60_000);
+
+  // Modelled database latency, one lookup at a time. Skipped unless INSTANT_VIN_LATENCY_OUT=/path/file.json.
+  it.skipIf(!process.env.INSTANT_VIN_LATENCY_OUT)("measured: a database at 86, 300 and 500 ms per call, with EPA hanging, failing and skipped", async () => {
+    // Sequential round trips of a sister-app lookup: entitlement; switches and stores; inventory; claim; four in the
+    // provider gate; then record (two) beside settle (one). NHTSA answers at once, as the bundled index does.
+    const db = (name: string, ms: number, provider: number, over: Partial<Model> = {}): Model => ({
+      name, sessionKey: KEY, authorize: ms, switches: ms, inventory: ms, claim: ms, admit: 4 * ms, provider, record: 2 * ms, settle: ms, ...over,
+    });
+    const failing: EpaInput = { error: "timeout_or_network", detail: "fueleconomy_503" };
+    const rows = [];
+    for (const m of [
+      db("86 ms per call, NeoVIN 3376 ms, EPA hangs", 86, 3376),
+      db("86 ms per call, NeoVIN 3376 ms, EPA failed earlier in this isolate (breaker open)", 86, 3376, { epa: failing, breaker: true }),
+      db("86 ms per call, NeoVIN 3950 ms, EPA hangs", 86, 3950),
+      db("300 ms per call, NeoVIN 3950 ms, EPA hangs", 300, 3950),
+      db("500 ms per call, NeoVIN 3950 ms, EPA hangs", 500, 3950),
+    ]) rows.push(await measure(m));
+    report(process.env.INSTANT_VIN_LATENCY_OUT!, rows);
+    expect(rows.map((r) => r.out.body.reason ?? r.out.body.state)).toEqual(["partial", "partial", "partial", "partial", "deadline_exceeded"]);
+    expect(rows[4]).toMatchObject({ sent_at_ms: null, settled: ["not_sent"] });
+  }, 120_000);
 });
 
 describe("no second purchase when sessions are not configured", () => {

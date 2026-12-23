@@ -97,11 +97,27 @@ describe("store checks come before inventory, the ledger and the provider", () =
       it(`${name} (${via}): ${status} ${reason}, nothing read or bought`, async () => {
         const { d, calls } = deps({ ...over, authorize: async () => ({ tenantId: TENANT, via, mayRepurchase: true }) });
         const out = await runInstantVin({ vin: QX60, ...req }, d);
-        expect(out).toEqual({ status, body: { contract: "instant-vin/1", state, reason } });
+        // AF2-12: only store_not_enabled names the store, which is then an active store of the tenant.
+        const echo = reason === "store_not_enabled" ? { store_id: req.storeId } : {};
+        expect(out).toEqual({ status, body: { contract: "instant-vin/1", state, reason, ...echo } });
         expect(calls).toMatchObject({ inventory: 0, decode: 0 });
       });
     }
   }
+
+  it("AF2-12: store_not_enabled echoes the validated store in one spelling, named or implied, and nothing when there is none", async () => {
+    const named = await runInstantVin({ vin: QX60, storeId: `  ${GROUP[1].toUpperCase()} ` }, deps({ list: [PILOT] }).d);
+    expect(named).toEqual({ status: 403, body: { contract: "instant-vin/1", state: "disabled", reason: "store_not_enabled", store_id: GROUP[1] } });
+    const implied = await runInstantVin({ vin: QX60 }, deps({ active: [GROUP[1]], list: [PILOT] }).d);
+    expect(implied.body).toEqual({ contract: "instant-vin/1", state: "disabled", reason: "store_not_enabled", store_id: GROUP[1] });
+    const storeless = await runInstantVin({ vin: QX60 }, deps({ active: [], list: [PILOT] }).d);
+    expect(storeless.body).toEqual({ contract: "instant-vin/1", state: "disabled", reason: "store_not_enabled" });
+    const session = await runInstantVin({ vin: QX60, want: "pdf", session: "ivs1.x.y", storeId: GROUP[1] }, deps({ list: [PILOT] }).d);
+    expect(session.body).toMatchObject({ reason: "store_not_enabled", store_id: GROUP[1] });
+    for (const storeId of [OTHER_TENANT_STORE, "45cdc1e0", undefined]) {
+      expect((await runInstantVin({ vin: QX60, storeId }, deps({ list: [PILOT] }).d)).body).not.toHaveProperty("store_id");
+    }
+  });
 
   it("a store registry that cannot be read is gate_unavailable, nothing bought", async () => {
     for (const active of [null] as const) {

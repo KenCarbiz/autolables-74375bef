@@ -12,8 +12,8 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { resolve } from "node:path";
 import * as pdfLib from "pdf-lib";
-import { runInstantVin, type DecodeOutcome, type InstantVinDeps } from "../../functions/instant-vin/service.ts";
-import { sessionKey } from "../../functions/instant-vin/session.ts";
+import { claimsProbe, runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
+import { openSession, sessionKey } from "../../functions/instant-vin/session.ts";
 import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
 import { composeInstantVin, INSTANT_VIN_TEMPLATES_REVISION, type EpaInput, type NhtsaInput } from "../../functions/instant-vin/contract.ts";
 import { canonicalJson, decodeRevision } from "../../functions/instant-vin/revision.ts";
@@ -245,6 +245,178 @@ describe("a sister app reaches only a rooftop that bound it", () => {
     const index = readFileSync(resolve("supabase/functions/instant-vin/index.ts"), "utf8");
     expect(index).toMatch(/autofilm: sister\.autofilm === true/);
     expect(index).toMatch(/const off = \{ master: MASTER_ON, rooftop: false, automaticMiss: false, autofilm: false \}/);
+  });
+});
+
+// AF2-04: AutoFilm's iPhone client decodes ratings.overall as an optional number and drops the whole
+// paid result on the string "not_rated". Both AutoFilm clients read "not rated" from nhtsa.status.
+describe("a sister app is sent a number or null for the NHTSA overall rating", () => {
+  const unrated: NhtsaSafetyRecord = { ...NHTSA, ratings: { ...NHTSA.ratings!, overall: "not_rated" } };
+  const bound: Partial<InstantVinDeps> = {
+    authorize: async () => ({ tenantId: "harte", via: "sister_app" }),
+    switches: async () => ({ master: true, rooftop: true, automaticMiss: true, autofilm: true }),
+  };
+  const rated = (overall: unknown) => ({ status: "rated", ratings: { ...NHTSA.ratings!, overall }, vehicle_ids: [20417], evidence: "single_variant" });
+  // Everything but the sealed token (a random IV), the timings and result.nhtsa.
+  const rest = (r: InstantVinResponse) => {
+    const { session: _s, timings_ms: _t, result, ...body } = r.body;
+    const { nhtsa: _n, ...others } = result!;
+    return { status: r.status, body, result: others };
+  };
+
+  it("preview, pdf and enrich carry overall null with status rated; the drawing, the PDF and the session are unchanged", async () => {
+    const d = (over: Partial<InstantVinDeps> = {}) => deps({ nhtsa: async () => unrated, ...over });
+    for (const want of ["preview", "pdf"] as const) {
+      const member = await runInstantVin({ vin: QX60, want }, d());
+      const sister = await runInstantVin({ vin: QX60, want }, d(bound));
+      expect(member.body.result?.nhtsa, want).toEqual(rated("not_rated"));
+      expect(sister.body.result?.nhtsa, want).toEqual(rated(null));
+      expect(JSON.stringify(sister.body.result?.nhtsa)).toContain('"overall":null');
+      expect(rest(sister), want).toEqual(rest(member));
+      expect(sister.body.sticker?.preview_svg.length).toBeGreaterThan(1000);
+      const opened = await openSession(KEY, sister.body.session, { tenantId: "harte", vin: QX60, now: NOW });
+      expect(opened.ok && opened.session.nhtsa?.ratings).toEqual(unrated.ratings);
+      for (const again of ["preview", "pdf", "enrich"] as const) {
+        const fromSession = await runInstantVin({ vin: QX60, want: again, session: sister.body.session }, d(bound));
+        expect(fromSession.body.result?.nhtsa, again).toEqual(rated(null));
+        expect(fromSession.body.sticker?.preview_svg, again).toBe(member.body.sticker?.preview_svg);
+        if (again === "pdf" && want === "pdf") expect(fromSession.body.sticker?.pdf_base64).toBe(member.body.sticker?.pdf_base64);
+      }
+    }
+    expect(unrated.ratings?.overall).toBe("not_rated");
+  });
+
+  it("a signed-in member's answer for the same vehicle is unchanged, fresh and from its session", async () => {
+    const member = await runInstantVin({ vin: QX60 }, deps({ nhtsa: async () => unrated }));
+    expect(JSON.stringify(member.body.result?.nhtsa)).toBe(
+      '{"status":"rated","ratings":{"overall":"not_rated","frontalDriver":4,"frontalPassenger":5,"sideFront":5,"sideRear":5,"rollover":4},"vehicle_ids":[20417],"evidence":"single_variant"}',
+    );
+    for (const want of ["preview", "pdf", "enrich"] as const) {
+      const again = await runInstantVin({ vin: QX60, want, session: member.body.session }, deps());
+      expect(again.body.result?.nhtsa, want).toEqual(rated("not_rated"));
+    }
+  });
+
+  it("a numeric overall, a seat that is not rated and every other NHTSA status reach the sister app as they are", async () => {
+    const numeric = await runInstantVin({ vin: QX60 }, deps(bound));
+    expect(numeric.body.result?.nhtsa).toEqual(rated(5));
+    const seat: NhtsaSafetyRecord = { ...NHTSA, ratings: { ...NHTSA.ratings!, rollover: "not_rated" } };
+    expect((await runInstantVin({ vin: QX60 }, deps({ ...bound, nhtsa: async () => seat }))).body.result?.nhtsa)
+      .toMatchObject({ status: "rated", ratings: { overall: 5, rollover: "not_rated" } });
+    const none: NhtsaSafetyRecord = { ...NHTSA, status: "not_rated", ratings: { overall: "not_rated", frontalDriver: "not_rated", frontalPassenger: "not_rated", sideFront: "not_rated", sideRear: "not_rated", rollover: "not_rated" } };
+    expect((await runInstantVin({ vin: QX60 }, deps({ ...bound, nhtsa: async () => none }))).body.result?.nhtsa)
+      .toEqual({ status: "not_rated", reason: "nhtsa_lists_variant_unrated" });
+    const missing: NhtsaSafetyRecord = { ...NHTSA, ratings: { ...NHTSA.ratings!, overall: null } };
+    expect((await runInstantVin({ vin: QX60 }, deps({ ...bound, nhtsa: async () => missing }))).body.result?.nhtsa).toEqual(rated(null));
+    const refused = await runInstantVin({ vin: QX60 }, deps({ ...bound, decode: async () => ({ ok: false, reason: "provider_timeout" }) }));
+    expect(refused.body).toEqual({ contract: "instant-vin/1", state: "unavailable", reason: "provider_timeout" });
+  });
+});
+
+// PERF2-3: fueleconomy.gov answering 503 (or timing out) cost every first-time lookup its wait.
+describe("an EPA source that failed is not waited on again in this isolate", () => {
+  const down: EpaInput = { error: "timeout_or_network", detail: "fueleconomy_503" };
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it("after one failure a lookup and an enrichment skip EPA; after the window they ask again, and a success closes the breaker", async () => {
+    let now = 0;
+    const epaBreaker = claimsProbe(120_000, () => now);
+    const calls = fresh();
+    let answer = async (): Promise<EpaInput> => { await sleep(150); return down; };
+    const d = () => deps({ epaBreaker, epa: () => { calls.epa++; return answer(); } }, calls);
+    const first = await runInstantVin({ vin: QX60 }, d());
+    expect(first.body.enrichment).toEqual({ epa: "unavailable", nhtsa: "complete" });
+    expect(first.body.result?.epa).toEqual({ status: "source_unavailable", reason: "timeout_or_network", detail: "fueleconomy_503" });
+    expect(first.body.timings_ms!.epa).toBeGreaterThanOrEqual(140);
+
+    const second = await runInstantVin({ vin: QX60 }, d());
+    expect(calls.epa).toBe(1);
+    expect(second.body.enrichment).toEqual({ epa: "unavailable", nhtsa: "complete" });
+    expect(second.body.result?.epa).toEqual({ status: "source_unavailable", reason: "timeout_or_network", detail: "breaker_open" });
+    expect(second.body.data_revision?.epa).toBe("none");
+    expect(second.body.timings_ms!.enrich).toBeLessThan(100);
+    expect(second.body.sticker?.preview_svg).toContain(QX60);
+
+    const held = await runInstantVin({ vin: QX60, want: "enrich", session: second.body.session }, d());
+    expect(calls.epa).toBe(1);
+    expect(held.body.enrichment).toEqual({ epa: "unavailable", nhtsa: "complete" });
+
+    now = 120_001;
+    answer = async () => EPA;
+    const later = await runInstantVin({ vin: QX60, want: "enrich", session: held.body.session }, d());
+    expect(calls.epa).toBe(2);
+    expect(later.body.enrichment).toEqual({ epa: "complete", nhtsa: "complete" });
+    expect(later.body.result?.epa).toMatchObject({ status: "matched" });
+    expect(later.body.data_revision?.epa).toBe("live:fueleconomy.gov");
+    await runInstantVin({ vin: QX60 }, d());
+    expect(calls.epa).toBe(3);
+  });
+
+  it("a thrown lookup opens it too; a failure during the window's re-check keeps it open", async () => {
+    let now = 0;
+    const epaBreaker = claimsProbe(120_000, () => now);
+    const calls = fresh();
+    const d = () => deps({ epaBreaker, epa: async () => { calls.epa++; throw new Error("socket"); } }, calls);
+    for (let i = 0; i < 3; i++) expect((await runInstantVin({ vin: QX60 }, d())).body.enrichment?.epa).toBe("unavailable");
+    expect(calls.epa).toBe(1);
+    now = 120_001;
+    await runInstantVin({ vin: QX60 }, d());
+    await runInstantVin({ vin: QX60 }, d());
+    expect(calls.epa).toBe(2);
+  });
+
+  it("a slow answer is not a failure: it is deferred and the next lookup still asks; a failure that arrives late opens the breaker", async () => {
+    const epaBreaker = claimsProbe(120_000);
+    const calls = fresh();
+    const kept: Array<Promise<unknown>> = [];
+    const d = (answer: EpaInput) => deps({
+      epaBreaker, enrichBudgetMs: 30, background: (p) => { kept.push(p); },
+      epa: async () => { calls.epa++; await sleep(150); return answer; },
+    }, calls);
+    expect((await runInstantVin({ vin: QX60 }, d(EPA))).body.enrichment).toEqual({ epa: "deferred", nhtsa: "complete" });
+    expect(kept).toHaveLength(1);
+    await kept[0];
+    expect(epaBreaker.skip()).toBe(false);
+    expect((await runInstantVin({ vin: QX60 }, d(down))).body.enrichment?.epa).toBe("deferred");
+    expect(calls.epa).toBe(2);
+    expect(epaBreaker.skip()).toBe(false);
+    await kept[1];
+    expect(epaBreaker.skip()).toBe(true);
+    const skipped = await runInstantVin({ vin: QX60 }, d(EPA));
+    expect(skipped.body.enrichment?.epa).toBe("unavailable");
+    expect(calls.epa).toBe(2);
+  });
+
+  it("one vehicle's unreadable record or a refusal by the matcher is that vehicle's answer and leaves the breaker closed", async () => {
+    const epaBreaker = claimsProbe(120_000);
+    const calls = fresh();
+    for (const answer of [{ error: "timeout_or_network", detail: "record_unavailable" }, { error: "no_option_match" }, { error: "ambiguous_option" }, null] as EpaInput[]) {
+      await runInstantVin({ vin: QX60 }, deps({ epaBreaker, epa: async () => { calls.epa++; return answer; } }, calls));
+      expect(epaBreaker.skip(), JSON.stringify(answer)).toBe(false);
+    }
+    expect(calls.epa).toBe(4);
+  });
+
+  it("the bundled index answers whatever the breaker says, NHTSA is never skipped, and without a breaker EPA is asked every time", async () => {
+    const epaBreaker = claimsProbe(120_000);
+    epaBreaker.missing();
+    const calls = fresh();
+    const local = await runInstantVin({ vin: QX60 }, deps({
+      epaBreaker, referenceLocal: true, referenceRevision: () => ({ epa: "epa-2026-12-22", nhtsa: null }),
+      referenceEpa: async () => { calls.refEpa++; return EPA; },
+    }, calls));
+    expect(local.body.enrichment).toEqual({ epa: "complete", nhtsa: "complete" });
+    expect(calls).toMatchObject({ refEpa: 1, epa: 0, nhtsa: 1 });
+    const plain = fresh();
+    for (let i = 0; i < 2; i++) await runInstantVin({ vin: QX60 }, deps({ epa: async () => { plain.epa++; return down; } }, plain));
+    expect(plain.epa).toBe(2);
+  });
+
+  it("the edge function shares one breaker across requests in the isolate and keeps late work alive", () => {
+    const index = readFileSync(resolve("supabase/functions/instant-vin/index.ts"), "utf8");
+    expect(index).toMatch(/^const epaBreaker = claimsProbe\(120_000\);$/m);
+    expect(index).toMatch(/^    epaBreaker,\n    background: waitUntil,$/m);
+    expect(index.indexOf("const epaBreaker")).toBeLessThan(index.indexOf("Deno.serve"));
   });
 });
 

@@ -1,9 +1,10 @@
 // @vitest-environment node
 // Independent security certification of instant-vin at bc3c667e (cert2). Regression tests for the
 // sister-app secret, tenant and store binding, member roles, sealed sessions, the body cap and
-// fixed error codes. The two it.fails tests each demonstrate a defect reported by the certifier:
-// a metric row for callers that were never authorized (MET-01) and exception text written to the
-// function log when compose throws (LOG-01). Fakes only for the database and the network.
+// fixed error codes. The certifier's two reported defects are fixed and pinned here: a metric row for
+// callers that were never authorized (MET-01) and exception text written to the function log when
+// compose throws (LOG-01); so is the shared provider gate's log (SEC2-07). Fakes only for the
+// database and the network.
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -28,6 +29,7 @@ import {
 import { openSession, sealSession, sessionKey, SESSION_MAX_CHARS, type DecodeSession } from "../../functions/instant-vin/session.ts";
 import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
 import { constantTimeEquals } from "../../functions/_shared/functionAuth.ts";
+import { admitProviderCall } from "../../functions/_shared/providerBudget.ts";
 import { cors } from "../../functions/_shared/http.ts";
 import { dealerRoleCapabilityMap, hasDealerCapability } from "../../../src/lib/permissions/dealerRoleCapabilities";
 
@@ -324,30 +326,113 @@ describe("no exception text or credential leaves the function", () => {
     } finally { flags.composeThrows = null; }
   });
 
-  // LOG-01: build() logs detail: e.message.slice(0, 120). The converged contract (section 3, step 0) says no
-  // exception text is ever returned or logged.
-  it.fails("LOG-01 keeps compose exception text out of the function log", async () => {
+  // LOG-01: the converged contract (section 3, step 0) says no exception text is ever returned or logged.
+  it("LOG-01 keeps compose exception text out of the function log", async () => {
     flags.composeThrows = "Cannot read properties of undefined (reading 'dealer_secret_field')";
     try {
       const s = seen();
       await runInstantVin({ vin: QX60, storeId: S1 }, deps(s));
       expect(JSON.stringify(s.logs)).not.toContain("dealer_secret_field");
+      expect(s.logs).toContainEqual(["instant_vin_compose_failed", { detail: "compose_failed" }]);
     } finally { flags.composeThrows = null; }
+  });
+
+  it("LOG-01 still logs compose's own fixed codes, and nothing shaped like one that carries other text", async () => {
+    for (const [thrown, logged, reason] of [
+      ["instant_vin_vin_mismatch", "instant_vin_vin_mismatch", "decoded_vin_mismatch"],
+      ["instant_vin_invalid_vin:check_digit", "instant_vin_invalid_vin:check_digit", "compose_failed"],
+      ["instant_vin_vin_mismatch at db.internal password=hunter2", "compose_failed", "compose_failed"],
+      ["instant_vin_X", "compose_failed", "compose_failed"],
+    ]) {
+      flags.composeThrows = thrown;
+      try {
+        const s = seen();
+        const out = await runInstantVin({ vin: QX60, storeId: S1 }, deps(s));
+        expect(out.body.reason, thrown).toBe(reason);
+        expect(s.logs.filter(([event]) => event === "instant_vin_compose_failed"), thrown).toEqual([["instant_vin_compose_failed", { detail: logged }]]);
+      } finally { flags.composeThrows = null; }
+    }
+  });
+
+  it("SEC2-07: the shared provider gate logs a fixed code, never database error text", async () => {
+    const text = "internal: could not connect to server at 10.1.2.3 (pgbouncer)";
+    const gate = (answer: { data: unknown; error: unknown } | Error) => ({
+      rpc: async (fn: string) => {
+        if (fn !== "provider_call_admit_v2") return { data: null, error: null };
+        if (answer instanceof Error) throw answer;
+        return answer;
+      },
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (const a of [{ data: null, error: { message: text, code: "57014" } }, { data: null, error: { message: text, code: text } }, { data: null, error: text }, new Error(text)]) {
+        const r = await admitProviderCall(gate(a), { url: `https://api.marketcheck.com/v2/decode/car/neovin/${QX60}/specs`, caller: "instant-vin" });
+        expect(r).toMatchObject({ admitted: false, reason: "gate_unavailable" });
+      }
+      const lines = warn.mock.calls.map((c) => String(c[0]));
+      expect(lines).toEqual([
+        "provider budget gate unavailable (instant-vin): refused: 57014",
+        "provider budget gate unavailable (instant-vin): refused: error",
+        "provider budget gate unavailable (instant-vin): refused: error",
+        "provider budget gate threw (instant-vin): refused: Error",
+      ]);
+      expect(JSON.stringify(warn.mock.calls)).not.toMatch(/10\.1\.2\.3|pgbouncer|could not connect/);
+    } finally { warn.mockRestore(); }
   });
 });
 
 describe("metrics", () => {
-  // MET-01: runInstantVin hands every answer to deps.metric, and index.ts inserts it into
-  // instant_vin_request_metrics with the tenant_id from the body, before or without authorization.
-  it.fails("MET-01 records no metric for a caller that was never authorized", async () => {
+  // MET-01: a metric is written only for a caller that passed authorization, under the tenant it was
+  // authorized for. The request body's tenant_id is never written.
+  it("MET-01 records no metric for a caller that was never authorized", async () => {
     const s = seen();
     const out = await runInstantVin({ vin: QX60, storeId: S1 }, deps(s, { authorize: async () => null }));
     expect(out.body.reason).toBe("unauthorized");
     expect(s.metrics).toHaveLength(0);
   });
 
-  it("index.ts writes the metric with the body's tenant id (the MET-01 binding)", () => {
-    expect(INDEX).toMatch(/const tenantId = canonicalUuid\(body\.tenant_id\);/);
-    expect(INDEX).toMatch(/insert\(\{ tenant_id: tenantId, \.\.\.m \}\)/);
+  it("MET-01 records none for a refused role, an unbound sister app, a request refused before authorization or an authorization that throws", async () => {
+    const unauthorized: Array<[Record<string, unknown>, Partial<InstantVinDeps>, string]> = [
+      [{}, { authorize: async () => ({ refused: "role_not_permitted" }) }, "role_not_permitted"],
+      [{}, { switches: async () => ({ master: true, rooftop: true, automaticMiss: true, autofilm: false }) }, "sister_app_not_enabled"],
+      [{}, { authorize: async () => { throw new Error("auth down"); } }, "internal_error"],
+      [{ vin: "NOTAVIN" }, {}, "invalid_vin:length"],
+      [{ mode: "probe" }, {}, "invalid_mode"],
+      [{ entryKind: "stock" }, {}, "stock_entry"],
+    ];
+    for (const [req, over, reason] of unauthorized) {
+      const s = seen();
+      const out = await runInstantVin({ vin: QX60, storeId: S1, ...req }, deps(s, over));
+      expect(out.body.reason).toBe(reason);
+      expect(s.metrics, reason).toHaveLength(0);
+    }
+  });
+
+  it("records one metric for an authorized caller, under the tenant it was authorized for, with the table's columns only", async () => {
+    const bought = seen();
+    await runInstantVin({ vin: QX60, storeId: S1 }, deps(bought));
+    expect(bought.metrics).toHaveLength(1);
+    expect(bought.metrics[0]).toMatchObject({ tenant_id: TA, want: "preview", state: "partial", reason: null, reused_session: false, decoded: true });
+    expect(Object.keys(bought.metrics[0]).sort()).toEqual(["decode_ms", "decoded", "enrich_ms", "reason", "render_ms", "reused_session", "state", "tenant_id", "total_ms", "want"]);
+    // Authorized and then refused (rooftop off, store not activated, a dependency that throws): still its own tenant's row.
+    const refused: Array<[Partial<InstantVinDeps>, unknown, string]> = [
+      [{ switches: async () => ({ master: true, rooftop: false, automaticMiss: true, autofilm: true }) }, S1, "disabled"],
+      [{}, S2, "store_not_enabled"],
+      [{ inventory: async () => { throw new Error("x"); } }, S1, "inventory_unconfirmed"],
+      [{ stores: async () => { throw new Error("x"); } }, S1, "gate_unavailable"],
+    ];
+    for (const [over, storeId, reason] of refused) {
+      const s = seen();
+      const out = await runInstantVin({ vin: QX60, storeId }, deps(s, over));
+      expect(out.body.reason, reason).toBe(reason);
+      expect(s.metrics.map((m) => [m.tenant_id, m.reason]), reason).toEqual([[TA, reason]]);
+    }
+  });
+
+  it("index.ts inserts the metric as the service hands it over and reads no tenant id from the body for it (the MET-01 binding)", () => {
+    expect(INDEX).toMatch(/from\("instant_vin_request_metrics"\)\.insert\(m\)/);
+    expect(INDEX).not.toMatch(/canonicalUuid/);
+    expect(INDEX.match(/body\.tenant_id/g)).toEqual(["body.tenant_id"]);
+    expect(INDEX).toMatch(/tenantId: body\.tenant_id,/);
   });
 });

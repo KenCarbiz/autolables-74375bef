@@ -10,7 +10,7 @@ import * as pdfLib from "pdf-lib";
 import { runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
 import { sessionKey } from "../../functions/instant-vin/session.ts";
 import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
-import { decideDecode, vinVerdict, type DecodeAdmissionInput, type InventoryVerdict } from "../../functions/instant-vin/contract.ts";
+import { decideDecode, vinVerdict, type DecodeAdmissionInput, type InventoryVerdict, type NhtsaInput } from "../../functions/instant-vin/contract.ts";
 import { NHTSA_SAFETY_VERSION } from "../../functions/_shared/nhtsaSafety.ts";
 import { runRenderPipeline, buildRenderLayout } from "../../../src/lib/factorySticker/render/contract";
 import { layoutToSvg } from "../../../src/lib/factorySticker/render/previewSvg";
@@ -22,6 +22,11 @@ const QX60 = "5N1DL1FS7TC000017";
 const NOW = "2026-12-22T00:00:00.000Z";
 
 const KEY = await sessionKey("fixture-session-key-0123456789abcdef012345");
+const NHTSA: NonNullable<NhtsaInput> = {
+  source: "api.nhtsa.gov", version: NHTSA_SAFETY_VERSION, checkedAt: NOW, status: "verified",
+  ratings: { overall: 5, frontalDriver: 4, frontalPassenger: 5, sideFront: 5, sideRear: 5, rollover: 4 },
+  safetyConcerns: [], vehicleIds: [20417], vehicleDescriptions: ["2026 INFINITI QX60 SUV AWD"], matchEvidence: "single_variant",
+};
 const deps = (over: Partial<InstantVinDeps> = {}): InstantVinDeps => ({
   now: () => NOW,
   authorize: async () => ({ tenantId: "t1", via: "member" }),
@@ -34,11 +39,7 @@ const deps = (over: Partial<InstantVinDeps> = {}): InstantVinDeps => ({
     matchBasis: { matcher_version: "epa-match-v7", powertrain: "gas", record_powertrain: "gas", drive: "4", liters: "2.0", candidates: 1 },
     matcherVersion: "epa-match-v7", source: "fueleconomy.gov", checkedAt: NOW,
   }),
-  nhtsa: async () => ({
-    source: "api.nhtsa.gov", version: NHTSA_SAFETY_VERSION, checkedAt: NOW, status: "verified",
-    ratings: { overall: 5, frontalDriver: 4, frontalPassenger: 5, sideFront: 5, sideRear: 5, rollover: 4 },
-    safetyConcerns: [], vehicleIds: [20417], vehicleDescriptions: ["2026 INFINITI QX60 SUV AWD"], matchEvidence: "single_variant",
-  }),
+  nhtsa: async () => NHTSA,
   render: (data, theme) => runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule),
   renderPreview: async (data, theme) => {
     const m = buildRenderLayout(data, theme);
@@ -74,6 +75,8 @@ const group = (list?: string[]): Partial<InstantVinDeps> => ({
   switches: async () => ({ master: true, rooftop: true, automaticMiss: true, ...(list ? { stores: list } : {}) }),
 });
 const refused = (o: DecodeOutcome) => deps({ decode: async () => o });
+// NHTSA tested the seats but publishes no overall score: status stays rated, overall is "not_rated".
+const overallNotRated: Partial<InstantVinDeps> = { nhtsa: async () => ({ ...NHTSA, ratings: { ...NHTSA.ratings!, overall: "not_rated" } }) };
 const sessionOf = async () => (await runInstantVin({ vin: QX60 }, deps())).body.session!;
 const later = (ms: number, v: unknown) => new Promise<never>((r) => setTimeout(() => r(v as never), ms));
 const RESPONSES: Record<string, () => Promise<InstantVinResponse>> = {
@@ -138,6 +141,12 @@ const RESPONSES: Record<string, () => Promise<InstantVinResponse>> = {
     deps({ ...group([STORE_A]), decode: async () => ({ ok: false, reason: "budget_refused", detail: "claim_store_monthly_cap" }) })),
   "store-not-enabled-claim": () => runInstantVin({ vin: QX60, storeId: STORE_A },
     deps({ ...group([STORE_A]), decode: async () => ({ ok: false, reason: "store_not_enabled", detail: "claim_store_not_enabled" }) })),
+  // AF2-04: a member is sent the rating as NHTSA lists it; a sister app is sent null for an overall that is not a number.
+  "ready-nhtsa-overall-not-rated": () => runInstantVin({ vin: QX60 }, deps(overallNotRated)),
+  "ready-nhtsa-overall-not-rated-sister": () => runInstantVin({ vin: QX60 }, deps({
+    ...overallNotRated, authorize: async () => ({ tenantId: "t1", via: "sister_app" }),
+    switches: async () => ({ master: true, rooftop: true, automaticMiss: true, autofilm: true }),
+  })),
 };
 
 const check = (name: string, value: unknown, lines = false) => {

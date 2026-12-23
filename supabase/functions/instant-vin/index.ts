@@ -42,7 +42,7 @@ import { decodedFactsFrom } from "../_shared/neovinRecovery.ts";
 import * as RenderContract from "../_shared/factorySticker/lib/render/contract.ts";
 import { layoutToSvg } from "../_shared/factorySticker/lib/render/previewSvg.ts";
 import {
-  authorizeCaller, canonicalUuid, claimsProbe, liveDecode, readJsonObject, runInstantVin, storeIds,
+  authorizeCaller, claimsProbe, liveDecode, readJsonObject, runInstantVin, storeIds,
   REQUEST_BODY_MAX_BYTES, REQUEST_DEADLINE_MS,
   type DecodeContext, type DecodeOutcome, type InstantVinDeps, type InstantVinMetric,
 } from "./service.ts";
@@ -70,7 +70,7 @@ const num = (name: string, fallback: number, min: number, max: number) => {
 const DECODE_TIMEOUT_MS = num("INSTANT_VIN_DECODE_TIMEOUT_MS", 4000, 1000, 8000);
 const ENRICH_BUDGET_MS = num("INSTANT_VIN_ENRICH_BUDGET_MS", 1500, 0, 5000);
 const ENRICH_FULL_BUDGET_MS = num("INSTANT_VIN_ENRICH_FULL_BUDGET_MS", 8000, 1000, 12000);
-// The whole answer, provider and enrichment included, inside AutoFilm's own 9 s upstream deadline.
+// The whole answer, except a decode already sent, which keeps its timeout (service.ts REQUEST_DEADLINE_MS).
 // Below 5 s too little would be left to start a purchase (MIN_DECODE_WINDOW_MS plus the render reserve).
 const REQUEST_DEADLINE = num("INSTANT_VIN_REQUEST_DEADLINE_MS", REQUEST_DEADLINE_MS, 5000, 8000);
 const SESSION_TTL_MS = num("INSTANT_VIN_SESSION_TTL_S", 1800, 60, 7200) * 1000;
@@ -78,8 +78,11 @@ const SESSION_KEY = await sessionKey(Deno.env.get("INSTANT_VIN_SESSION_KEY") || 
 const TEMPLATES_REVISION = templatesRevisionFrom([{ TEMPLATES_REVISION: INSTANT_VIN_TEMPLATES_REVISION }, RenderBinding, RenderContract], FACTORY_STICKER_RENDERER_VERSION);
 
 const inflight = new Map<string, Promise<DecodeOutcome>>();
-// Per isolate: once the claims function is found missing, the live gate answers for a minute before it is asked again.
+// Per isolate: a claims function found missing is not asked again for a minute, and the live gate answers
+// meanwhile. Once it has answered in this isolate the live gate is never used again.
 const claims = claimsProbe(60_000);
+// Per isolate: after fueleconomy.gov fails, no answer waits on it for two minutes.
+const epaBreaker = claimsProbe(120_000);
 // Server-to-server only: the sister secret is deliberately NOT in the CORS allow-list.
 const headers = { ...cors };
 const reply = (status: number, body: unknown) =>
@@ -143,7 +146,6 @@ async function handle(req: Request): Promise<Response> {
     });
     return reply(200, out);
   }
-  const tenantId = canonicalUuid(body.tenant_id);
 
   const entitled = async (tid: string) => {
     const { data, error } = await admin.from("app_entitlements")
@@ -159,6 +161,8 @@ async function handle(req: Request): Promise<Response> {
     enrichBudgetMs: ENRICH_BUDGET_MS,
     enrichFullBudgetMs: ENRICH_FULL_BUDGET_MS,
     deadlineMs: REQUEST_DEADLINE,
+    epaBreaker,
+    background: waitUntil,
     templatesRevision: TEMPLATES_REVISION,
     log: (event, fields) => console.log(JSON.stringify({ event, ...fields })),
     referenceLocal: REFERENCE_LOCAL,
@@ -232,6 +236,11 @@ async function handle(req: Request): Promise<Response> {
         admit: () => admitProviderCall(admin, { url, caller: "instant-vin", tenantId: tid, vin, purpose: "instant_vin_miss", priority: 2 }),
         record: (eventId, status, bodyText, note, h) => recordProviderCall(admin, eventId, status, bodyText, note, h),
         request: (signal) => fetch(`${url}?api_key=${encodeURIComponent(MC_KEY)}`, { signal }),
+        release: (eventId) => Promise.all(eventId === null ? [] : [
+          admin.rpc("provider_call_record", { p_event_id: eventId, p_http_status: null, p_outcome: "budget_denied", p_note: "instant-vin: deadline, not sent" }),
+          admin.rpc("provider_settle_event", { p_event_id: eventId, p_outcome: "released" }),
+        ]),
+        background: waitUntil,
       }, tid, vin, ctx);
     },
 
@@ -248,7 +257,7 @@ async function handle(req: Request): Promise<Response> {
     render: (data, theme) => renderFactorySticker(data, theme),
     metric: (m: InstantVinMetric) => {
       // Latency for System Controls (PROPOSED table). Never fails or delays the answer.
-      waitUntil(Promise.resolve(admin.from("instant_vin_request_metrics").insert({ tenant_id: tenantId, ...m })).then(() => {}, () => {}));
+      waitUntil(Promise.resolve(admin.from("instant_vin_request_metrics").insert(m)).then(() => {}, () => {}));
     },
   };
 
