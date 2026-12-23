@@ -4,8 +4,10 @@
 // the tenant's inventory and the pull allowance, and it draws the sticker.
 // This module only builds requests, reads answers and refuses anything that
 // does not carry the contract it was written against. Every field added after
-// the first release (reuse_token, reuse_expires_at, data_revision, render
-// mode) is optional, so an answer from a server without them still reads.
+// the first release (session, session_expires_at, data_revision, detail,
+// retry hints) is optional, so an answer from a server without them still
+// reads. A sticker already on screen is redrawn, printed or shared by
+// presenting its decode session again, which never buys a second decode.
 
 export const INSTANT_VIN_CONTRACT = "instant-vin/1";
 export const INSTANT_VIN_FUNCTION = "instant-vin";
@@ -66,8 +68,9 @@ export interface InstantVinResult {
 /** "neovin:<12 hex>" for the decode; "local:<revision>", "live:<host>" or "none" for EPA and NHTSA; the template version. */
 export interface InstantVinDataRevision { decode: string | null; epa: string | null; nhtsa: string | null; templates: string | null }
 
-export type InstantVinLookupRequest = { mode?: "lookup"; vin: string; tenant_id: string; entry_kind?: "vin"; want?: "data" | "pdf" };
-export type InstantVinRenderRequest = { mode: "render"; tenant_id: string; reuse_token: string; want: "svg" | "pdf" };
+export type InstantVinLookupRequest = { mode?: "lookup"; vin: string; tenant_id: string; entry_kind?: "vin"; want?: "data" | "pdf"; session?: undefined };
+/** A lookup that presents the decode session of an earlier answer: no inventory read, no decode. */
+export type InstantVinRenderRequest = { mode: "render"; vin: string; tenant_id: string; session: string; want: "preview" | "pdf" };
 export type InstantVinRequest = InstantVinLookupRequest | InstantVinRenderRequest;
 
 export interface InstantVinWireAnswer { status: number | null; data: unknown }
@@ -77,8 +80,8 @@ export const lookupRequest = (vin: string, tenantId: string, want: "data" | "pdf
   // mode is left out: "lookup" is the default, and the first release ignores the key either way.
   ({ vin, tenant_id: tenantId, want });
 
-export const renderRequest = (tenantId: string, token: string, want: "svg" | "pdf"): InstantVinRenderRequest =>
-  ({ mode: "render", tenant_id: tenantId, reuse_token: token, want });
+export const renderRequest = (tenantId: string, vin: string, session: string, want: "svg" | "pdf"): InstantVinRenderRequest =>
+  ({ mode: "render", vin, tenant_id: tenantId, session, want: want === "pdf" ? "pdf" : "preview" });
 
 // ---------------------------------------------------------------------------
 // Reading an answer.
@@ -123,18 +126,25 @@ export type InstantVinAnswer =
     why: "contract_mismatch" | "malformed" | "vin_mismatch" | "no_answer" | "not_deployed";
   };
 
+// The decode session's refusals, read as the screen's reuse refusals.
+const SESSION_REFUSALS: Record<string, InstantVinRefusal> = {
+  session_invalid: "reuse_invalid", session_malformed: "reuse_invalid", session_wrong_vin: "reuse_invalid",
+  session_expired: "reuse_expired", session_unconfigured: "reuse_unavailable", session_missing: "reuse_unavailable",
+};
+
 export function classifyRefusal(state: string, reason: string, detail: string | null, mode: "lookup" | "render"): InstantVinRefusal {
   const words = `${reason} ${detail ?? ""}`.toLowerCase();
-  const has = (token: string) => new RegExp(`(^|[^a-z_])(pull_)?${token}($|[^a-z_])`).test(words);
+  const has = (token: string) => new RegExp(`(^|[^a-z_])(pull_|claim_)?${token}($|[^a-z_])`).test(words);
+  if (SESSION_REFUSALS[reason]) return SESSION_REFUSALS[reason];
   for (const r of ["reuse_unavailable", "reuse_invalid", "reuse_expired", "reuse_tenant_mismatch"] as const) if (has(r)) return r;
   // A server that predates render mode reads the request as a lookup with no VIN.
   if (mode === "render" && state === "candidate") return "reuse_unavailable";
   // The pull ledger's own reason is more specific than the envelope's, so it is read first.
   if (has("emergency_stop")) return "emergency_stop";
-  if (has("duplicate_recent_pull")) return "duplicate_recent_pull";
-  if (has("in_flight")) return "in_flight";
-  if (["daily_cap", "tenant_daily_cap", "monthly_cap", "tenant_monthly_cap"].some(has)) return "budget";
-  if (["not_authorized", "product_disabled", "sister_app_disabled"].some(has)) return "disabled";
+  if (["duplicate_recent_pull", "recently_decoded", "charge_uncertain"].some(has)) return "duplicate_recent_pull";
+  if (["in_flight", "decode_in_flight"].some(has)) return "in_flight";
+  if (["daily_cap", "tenant_daily_cap", "monthly_cap", "tenant_monthly_cap", "employee_daily_cap"].some(has)) return "budget";
+  if (["not_authorized", "tenant_not_authorized", "rooftop_mismatch", "product_disabled", "sister_app_disabled"].some(has)) return "disabled";
   if (has("not_configured")) return "not_configured";
   if (["budget_refused", "budget_exhausted"].some(has)) return "budget";
   if (state === "candidate") return "invalid_vin";
@@ -153,6 +163,8 @@ export function classifyRefusal(state: string, reason: string, detail: string | 
 const retryAfter = (body: Json, now: number): number | null => {
   const seconds = int(body.retry_after_seconds);
   if (seconds !== null && seconds >= 0) return seconds;
+  const ms = typeof body.retry_after_ms === "number" && Number.isFinite(body.retry_after_ms) ? body.retry_after_ms : null;
+  if (ms !== null && ms >= 0) return Math.ceil(ms / 1000);
   const at = str(body.retry_at);
   const when = at ? Date.parse(at) : NaN;
   return Number.isFinite(when) ? Math.max(0, Math.ceil((when - now) / 1000)) : null;
@@ -217,13 +229,13 @@ export function parseInstantVinAnswer(answer: InstantVinWireAnswer, expect: { mo
     if (!result || !(RESULT_STATE_SET.has(state) || state === "ready")) return { kind: "broken", mode, httpStatus, why: "malformed" };
     if (expect.vin && result.vin.toUpperCase() !== expect.vin.toUpperCase()) return { kind: "broken", mode, httpStatus, why: "vin_mismatch" };
     const s = isObj(body.sticker) ? body.sticker : null;
-    const token = str(body.reuse_token);
+    const token = str(body.session) ?? str(body.reuse_token);
     return {
       kind: "result", mode, httpStatus,
       state: state === "ready" ? result.state : (state as InstantVinResultState),
       result,
       sticker: s ? { previewSvg: str(s.preview_svg), pdfBase64: str(s.pdf_base64), pages: int(s.pages) } : null,
-      reuse: token ? { token, expiresAt: str(body.reuse_expires_at) } : null,
+      reuse: token ? { token, expiresAt: str(body.session_expires_at) ?? str(body.reuse_expires_at) } : null,
       dataRevision: readRevision(body.data_revision),
       timings: readTimings(body.timings_ms),
     };

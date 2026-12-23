@@ -109,7 +109,7 @@ const canRedraw = (r: ReuseRecord): boolean =>
  * One scan or entry, start to finish. instant-vin is reached only for an
  * allowed caller with a dealership, a valid VIN, and an inventory read that
  * succeeded and found nothing. A VIN this tab already looked up is shown from
- * the session copy (or redrawn through render mode) without a new lookup.
+ * the session copy (or redrawn by presenting its decode session) without a new lookup.
  */
 export async function runInstantSticker(input: RunInput): Promise<InstantStickerRun> {
   const now = input.now ?? (() => performance.now());
@@ -172,7 +172,7 @@ export async function runInstantSticker(input: RunInput): Promise<InstantSticker
   const held = input.reuse.get(key);
   if (held && !canRedraw(held)) return done({ kind: "result", vin, answer: answerOf(held), via: "session" });
   if (held && held.token) {
-    const redrawn = await call(renderRequest(identity.tenantId, held.token, "svg"), "render");
+    const redrawn = await call(renderRequest(identity.tenantId, vin, held.token, "svg"), "render");
     if (cancelled()) return done({ kind: "cancelled" });
     if (redrawn !== "thrown" && redrawn.kind === "result" && redrawn.result.vin.toUpperCase() === vin) {
       return done({ kind: "result", vin, answer: remember(input.reuse, identity, vin, redrawn, clock, held), via: "render" });
@@ -194,10 +194,11 @@ export type PdfOutcome =
   | { ok: false; outcome: InstantStickerOutcome };
 
 /**
- * The server's PDF for a sticker on screen. With a reuse token it is a render
- * call, which buys nothing. Without one (no reuse secret on the server, or
- * the token was refused) it is a lookup asking for the PDF, which the pull
- * ledger may refuse as a duplicate; that refusal is returned as it came.
+ * The server's PDF for a sticker on screen. With a decode session it is a
+ * lookup that presents the session, which buys nothing. Without one (no
+ * session key on the server, or the session was refused) it is a lookup
+ * asking for the PDF, which the claim ledger may refuse as recently decoded;
+ * that refusal is returned as it came.
  */
 export async function stickerPdf(input: {
   identity: ScanIdentity;
@@ -222,7 +223,7 @@ export async function stickerPdf(input: {
 
   const held = input.reuse.get(key);
   if (held?.token) {
-    const a = await ask(renderRequest(identity.tenantId, held.token, "pdf"), "render");
+    const a = await ask(renderRequest(identity.tenantId, vin, held.token, "pdf"), "render");
     if (input.signal.aborted) return fail({ kind: "cancelled" });
     if (!a) return fail({ kind: "service_error", vin, why: "network" });
     if (a.kind === "result") {

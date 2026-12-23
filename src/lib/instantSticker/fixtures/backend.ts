@@ -1,10 +1,11 @@
 // Offline stand-in for instant-vin and the inventory read, for the
 // development fixture screen and the tests. Every answer is a file: the shared
 // instant-vin/1 fixtures in data/instant-vin/v1 (the same bytes AutoFilm
-// copies) and the phase 2 artifacts in ./phase2. Phase 2 fields (reuse_token,
-// reuse_expires_at, data_revision, render mode) are added here, as the
-// contract describes them. The reuse token is an unsigned fixture token: the
-// real one is HMAC-signed by the server and this screen never reads inside it.
+// copies) and the phase 2 artifacts in ./phase2. The decode session
+// (session, session_expires_at, session_reuse) and data_revision are added
+// here, as the contract describes them. The session is an unsigned fixture
+// token: the real one is sealed (AES-256-GCM) by the server and this screen
+// never reads inside it.
 
 import readyAnswer from "../../../../data/instant-vin/v1/response-ready.json";
 import noBuildAnswer from "../../../../data/instant-vin/v1/response-unsupported-no-build.json";
@@ -99,7 +100,7 @@ export const FIXTURE_SCENARIOS: readonly FixtureScenario[] = [
 export interface FixtureBackendOptions {
   /** Artificial latency per step, so progressive states are visible. Zero in tests. */
   delays?: { inventory?: number; lookup?: number; render?: number };
-  /** False answers like a server with no INSTANT_VIN_REUSE_SECRET: no token, no render mode. */
+  /** False answers like a server with no INSTANT_VIN_SESSION_KEY: no session is issued and none opens. */
   reuse?: boolean;
   ttlSeconds?: number;
   clock?: () => number;
@@ -173,13 +174,16 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
         sticker.preview_svg = hit.svg;
         if (want === "pdf" && hit.pdf) sticker.pdf_base64 = hit.pdf;
       }
+      body.data_revision = dataRevision(vin, body);
       if (reuse) {
         const iat = Math.floor(clock() / 1000);
         const exp = iat + ttl;
-        const rev = dataRevision(vin, body);
-        body.reuse_token = `${b64url(JSON.stringify({ v: 1, tid: tenantId, vin, via: "member", iat, exp, rev, fixture: true }))}.unsigned-fixture`;
-        body.reuse_expires_at = new Date(exp * 1000).toISOString();
-        body.data_revision = rev;
+        body.session = `${b64url(JSON.stringify({ v: 1, tid: tenantId, vin, iat, exp, fixture: true }))}.unsigned-fixture`;
+        body.session_expires_at = new Date(exp * 1000).toISOString();
+        body.session_reuse = "issued";
+      } else {
+        body.session = null;
+        body.session_reuse = "unconfigured";
       }
       return { status: hit.answer.status, data: body };
     }
@@ -189,24 +193,26 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
     return { status: 200, data: { contract: INSTANT_VIN_CONTRACT, state: "unsupported", reason: "provider_unsupported", detail: "no_fixture" } };
   };
 
-  const render = (tenantId: string, token: string, want: "svg" | "pdf"): InstantVinWireAnswer => {
-    if (!reuse) return { status: 200, data: { contract: INSTANT_VIN_CONTRACT, state: "unavailable", reason: "reuse_unavailable" } };
-    const refuse = (reason: string) => ({ status: 200, data: { contract: INSTANT_VIN_CONTRACT, state: "unavailable", reason } });
+  // The server's answers to a presented session, refusals included (session.ts openSession).
+  const render = (tenantId: string, vin: string, token: string, want: "preview" | "pdf"): InstantVinWireAnswer => {
+    const refuse = (reason: string) => ({ status: 200, data: { contract: INSTANT_VIN_CONTRACT, state: "unavailable", reason, want } });
+    if (!reuse) return refuse("session_unconfigured");
     const [payloadPart, sig] = token.split(".");
-    if (!payloadPart || sig !== "unsigned-fixture") return refuse("reuse_invalid");
+    if (!payloadPart || sig !== "unsigned-fixture") return refuse("session_malformed");
     let payload: { v?: number; tid?: string; vin?: string; exp?: number };
-    try { payload = JSON.parse(fromB64url(payloadPart)); } catch { return refuse("reuse_invalid"); }
-    if (payload.v !== 1 || !payload.vin || !RESULTS[payload.vin]) return refuse("reuse_invalid");
-    if (typeof payload.exp !== "number" || payload.exp * 1000 <= clock()) return refuse("reuse_expired");
-    if (payload.tid !== tenantId) return refuse("reuse_tenant_mismatch");
+    try { payload = JSON.parse(fromB64url(payloadPart)); } catch { return refuse("session_malformed"); }
+    if (payload.v !== 1 || !payload.vin || !RESULTS[payload.vin] || payload.tid !== tenantId) return refuse("session_invalid");
+    if (payload.vin !== vin) return refuse("session_wrong_vin");
+    if (typeof payload.exp !== "number" || payload.exp * 1000 <= clock()) return refuse("session_expired");
     const hit = RESULTS[payload.vin];
     const body = clone(hit.answer.body);
     return {
       status: 200,
       data: {
-        contract: INSTANT_VIN_CONTRACT, state: "ready", result: body.result,
-        sticker: want === "pdf" ? { pdf_base64: hit.pdf, pages: 1 } : { preview_svg: hit.svg, pages: 1 },
+        contract: INSTANT_VIN_CONTRACT, state: body.state, want, result: body.result,
+        sticker: { preview_svg: hit.svg, pages: 1, ...(want === "pdf" ? { pdf_base64: hit.pdf } : {}) },
         data_revision: dataRevision(payload.vin, body),
+        session: token, session_expires_at: new Date(payload.exp * 1000).toISOString(), session_reuse: "reused",
       },
     };
   };
@@ -215,10 +221,10 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
     origin: "fixture",
     async call(body, opts) {
       if (calls) calls.bodies.push(clone(body));
-      if (body.mode === "render") {
+      if (typeof body.session === "string" && body.session) {
         if (calls) calls.render += 1;
         await wait(options.delays?.render ?? 0, opts?.signal);
-        return render(body.tenant_id, body.reuse_token, body.want);
+        return render(body.tenant_id, body.vin.toUpperCase(), body.session, body.want === "pdf" ? "pdf" : "preview");
       }
       if (calls) calls.lookup += 1;
       const answer = lookup(body.vin, body.tenant_id, body.want === "pdf" ? "pdf" : "data");

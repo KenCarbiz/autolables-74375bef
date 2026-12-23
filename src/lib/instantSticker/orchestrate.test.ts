@@ -214,7 +214,7 @@ describe("session reuse", () => {
     const again = await t.scan(READY_VIN, { reuse: reloaded });
     expect(again.outcome).toMatchObject({ kind: "result", via: "render", answer: { previewSvg: READY_SVG } });
     expect(t.calls).toMatchObject({ lookup: 1, render: 1 });
-    expect(t.calls.bodies[1]).toMatchObject({ mode: "render", tenant_id: ME.tenantId, want: "svg" });
+    expect(t.calls.bodies[1]).toMatchObject({ mode: "render", vin: READY_VIN, tenant_id: ME.tenantId, want: "preview" });
   });
 
   it("looks up again after the token's expiry", async () => {

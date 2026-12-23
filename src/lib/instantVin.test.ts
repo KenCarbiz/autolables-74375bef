@@ -90,9 +90,13 @@ describe("parseInstantVinAnswer", () => {
     return parseInstantVinAnswer({ status, data: body }, { mode: "lookup", vin });
   };
 
-  it("reads every instant-vin/1 fixture without a phase 2 field", () => {
+  it("reads every instant-vin/1 fixture, the decode session as the reuse token", () => {
     const ready = lookup("ready");
-    expect(ready).toMatchObject({ kind: "result", state: "complete", reuse: null, dataRevision: null, sticker: { pages: 1 } });
+    expect(ready).toMatchObject({
+      kind: "result", state: "complete", sticker: { pages: 1 },
+      reuse: { token: "ivs1.fixture-placeholder.sealed", expiresAt: "2026-12-22T00:30:00.000Z" },
+      dataRevision: { decode: "neovin:ad440389b5f3", epa: "live:fueleconomy.gov", nhtsa: "live:api.nhtsa.gov", templates: "1.0.0" },
+    });
     expect(ready.kind === "result" && ready.result.pricing.stated_total_cents).toBe(6164000);
     expect(lookup("partial-epa-ambiguous")).toMatchObject({ kind: "result", state: "partial" });
     expect(lookup("unsupported-no-build", "JN1BJ1CW0LW000029")).toMatchObject({ kind: "result", state: "unavailable", sticker: null });
@@ -100,16 +104,31 @@ describe("parseInstantVinAnswer", () => {
       "match": "inventory_match", "ambiguous-match": "inventory_ambiguous", "lookup-failure": "inventory_unconfirmed",
       "unauthorized": "unauthorized", "disabled": "disabled", "invalid-vin": "invalid_vin", "provider-timeout": "provider_unavailable",
       "provider-rate-limited": "provider_unavailable", "budget-refused": "budget",
+      "budget-refused-live-cap": "budget", "budget-refused-claim-cap": "budget", "decode-in-flight": "in_flight",
+      "recently-decoded": "duplicate_recent_pull", "charge-uncertain": "duplicate_recent_pull", "sister-app-not-enabled": "unauthorized",
+      "session-invalid": "reuse_invalid", "session-expired": "reuse_expired", "session-unconfigured": "reuse_unavailable",
+      "enrich-without-session": "reuse_unavailable", "render-without-session": "reuse_unavailable",
     };
     for (const [name, refusal] of Object.entries(expected)) expect(lookup(name), name).toMatchObject({ kind: "refusal", refusal });
+    expect(lookup("decode-in-flight")).toMatchObject({ retryAfterSeconds: 2, detail: "claim_in_flight" });
+    expect(lookup("session-pdf")).toMatchObject({ kind: "result", state: "complete", sticker: { pdfBase64: "JVBERi0=" }, reuse: { token: "ivs1.fixture-placeholder.sealed" } });
+    expect(lookup("unsupported-no-build", "JN1BJ1CW0LW000029")).toMatchObject({ reuse: { token: "ivs1.fixture-placeholder.sealed" } });
   });
 
-  it("reads the optional phase 2 fields: reuse token, expiry, data revision and stage timings", () => {
+  it("reads a retry hint given in milliseconds", () => {
+    expect(parseInstantVinAnswer({ status: 200, data: { contract: "instant-vin/1", state: "provider_pending", reason: "decode_in_flight", retry_after_ms: 2100 } }, { mode: "lookup" }))
+      .toMatchObject({ refusal: "in_flight", retryAfterSeconds: 3 });
+  });
+
+  it("reads the optional phase 2 fields: decode session, expiry, data revision and stage timings", () => {
     const { status, body } = fixture("ready");
+    const { session: _s, session_expires_at: _e, ...noSession } = body;
+    const legacy = parseInstantVinAnswer({ status, data: { ...noSession, reuse_token: "p.s", reuse_expires_at: "2026-12-22T00:20:00.000Z" } }, { mode: "lookup", vin: VIN });
+    expect(legacy).toMatchObject({ kind: "result", reuse: { token: "p.s", expiresAt: "2026-12-22T00:20:00.000Z" } });
     const a = parseInstantVinAnswer({
       status,
       data: {
-        ...body, reuse_token: "p.s", reuse_expires_at: "2026-12-22T00:30:00.000Z",
+        ...body, session: "p.s", session_expires_at: "2026-12-22T00:30:00.000Z",
         data_revision: { decode: "neovin:0123456789ab", epa: "local:epa-2026-12", nhtsa: "live:api.nhtsa.gov", templates: "1.0.0" },
         timings_ms: { inventory: 4, decode: 900, epa: 3, nhtsa: 2, compose_render: 120, total: 1030 },
       },
@@ -128,9 +147,16 @@ describe("parseInstantVinAnswer", () => {
     expect(a.kind === "result" && drawable(a)).toBe(false);
   });
 
-  it("names each render refusal, and reads a server without render mode as reuse_unavailable", () => {
+  it("names each render refusal, the session's included, and reads a server without render mode as reuse_unavailable", () => {
     for (const reason of ["reuse_unavailable", "reuse_invalid", "reuse_expired", "reuse_tenant_mismatch"]) {
       expect(parseInstantVinAnswer({ status: 200, data: { contract: "instant-vin/1", state: "unavailable", reason } }, { mode: "render" })).toMatchObject({ kind: "refusal", refusal: reason });
+    }
+    const session: Record<string, string> = {
+      session_invalid: "reuse_invalid", session_malformed: "reuse_invalid", session_wrong_vin: "reuse_invalid",
+      session_expired: "reuse_expired", session_unconfigured: "reuse_unavailable", session_missing: "reuse_unavailable",
+    };
+    for (const [reason, refusal] of Object.entries(session)) {
+      expect(parseInstantVinAnswer({ status: 200, data: { contract: "instant-vin/1", state: "unavailable", reason } }, { mode: "render" })).toMatchObject({ kind: "refusal", refusal });
     }
     expect(parseInstantVinAnswer({ status: 400, data: fixture("invalid-vin").body }, { mode: "render" })).toMatchObject({ refusal: "reuse_unavailable" });
   });
@@ -165,6 +191,14 @@ describe("classifyRefusal", () => {
     ["disabled", "budget_refused", "pull_not_authorized", "disabled"],
     ["disabled", "budget_refused", "pull_product_disabled", "disabled"],
     ["disabled", "budget_refused", "pull_gate_unavailable", "budget"],
+    ["disabled", "budget_refused", "claim_monthly_cap", "budget"],
+    ["disabled", "budget_refused", "claim_employee_daily_cap", "budget"],
+    ["disabled", "budget_refused", "claim_tenant_not_authorized", "disabled"],
+    ["disabled", "budget_refused", "claim_rooftop_mismatch", "disabled"],
+    ["disabled", "budget_refused", "claim_gate_unavailable", "budget"],
+    ["provider_pending", "decode_in_flight", "claim_in_flight", "in_flight"],
+    ["unavailable", "recently_decoded", "claim_recently_decoded", "duplicate_recent_pull"],
+    ["unavailable", "charge_uncertain", "claim_charge_uncertain", "duplicate_recent_pull"],
     ["disabled", "budget_refused", null, "budget"],
     ["disabled", "not_configured", null, "not_configured"],
     ["disabled", "disabled", null, "disabled"],
@@ -178,10 +212,11 @@ describe("classifyRefusal", () => {
 });
 
 describe("requests and transport", () => {
-  it("sends a lookup exactly as the first release reads it, and a render with the token", () => {
+  it("sends a lookup exactly as the first release reads it, and a redraw that presents the decode session", () => {
     expect(lookupRequest(VIN, "t1")).toEqual({ vin: VIN, tenant_id: "t1", want: "data" });
     expect(lookupRequest(VIN, "t1", "pdf")).toEqual({ vin: VIN, tenant_id: "t1", want: "pdf" });
-    expect(renderRequest("t1", "p.s", "svg")).toEqual({ mode: "render", tenant_id: "t1", reuse_token: "p.s", want: "svg" });
+    expect(renderRequest("t1", VIN, "ivs1.a.b", "svg")).toEqual({ mode: "render", vin: VIN, tenant_id: "t1", session: "ivs1.a.b", want: "preview" });
+    expect(renderRequest("t1", VIN, "ivs1.a.b", "pdf")).toEqual({ mode: "render", vin: VIN, tenant_id: "t1", session: "ivs1.a.b", want: "pdf" });
   });
 
   it("reads a refusal out of an HTTP error and rethrows a network failure", async () => {

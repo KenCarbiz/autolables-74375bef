@@ -4,15 +4,15 @@ import type { InstantVinDataRevision, InstantVinResult } from "@/lib/instantVin"
 // shows the sticker without buying the decode again.
 //
 // Only sessionStorage is used, never localStorage: the copy dies with the
-// tab. An answer that came with a reuse_token is kept there until the
-// token's own expiry; an answer without one is kept in memory only, for the
+// tab. An answer that came with a decode session is kept there until the
+// session's own expiry; an answer without one is kept in memory only, for the
 // default token lifetime. The key carries the user and the tenant, so a
 // person never sees a copy made under another account or rooftop.
 
 export const REUSE_KEY_PREFIX = "instant-vin.reuse.v1:";
 export const DEFAULT_REUSE_TTL_S = 1800;
 const MAX_REUSE_TTL_S = 3600;
-/** Previews larger than this stay in memory only; a reload then asks render mode for the drawing again. */
+/** Previews larger than this stay in memory only; a reload then presents the session for the drawing again. */
 export const MAX_STORED_SVG_CHARS = 1_500_000;
 
 export interface ReuseKey { userId: string; tenantId: string; vin: string }
@@ -95,7 +95,7 @@ export function createReuseStore(options: { storage: StorageLike | null; now?: (
     try {
       storage.setItem(k, JSON.stringify(body));
     } catch {
-      // Over quota: keep the token and the result, and let render mode redraw.
+      // Over quota: keep the token and the result, and let the session redraw.
       try { storage.setItem(k, JSON.stringify({ ...record, previewSvg: null })); } catch { /* memory copy stands */ }
     }
   };

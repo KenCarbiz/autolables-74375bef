@@ -3,6 +3,8 @@
   "body": {
     "contract": "instant-vin/1",
     "state": "partial",
+    "want": "pdf",
+    "decoded_vin": "5N1DL1FS6TC000025",
     "result": {
       "contract": "instant-vin/1",
       "vin": "5N1DL1FS6TC000025",
@@ -146,11 +148,18 @@
       "preview_svg": "<svg data-fixture=\"placeholder\"/>",
       "pages": 1
     },
+    "enrichment": {
+      "epa": "complete",
+      "nhtsa": "complete"
+    },
     "data_revision": {
       "decode": "neovin:2ff1ecb3ee1b",
       "epa": "live:fueleconomy.gov",
       "nhtsa": "live:api.nhtsa.gov",
       "templates": "1.0.0"
-    }
+    },
+    "session": null,
+    "session_expires_at": null,
+    "session_reuse": "unconfigured"
   }
 }

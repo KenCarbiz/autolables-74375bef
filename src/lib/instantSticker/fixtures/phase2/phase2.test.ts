@@ -36,8 +36,8 @@ describe("instant sticker phase 2 fixture artifacts", () => {
     const epaMatched = {
       vehicleId: 49001, matchedOption: "2026 INFINITI QX60 AWD", city: 22, highway: 28, combined: 24, annualFuelCost: 2450,
       co2TailpipeGpm: 368, ghgScore: 5, rangeMiles: null, fuelType: "Premium Gasoline", atvType: null,
-      matchBasis: { matcher_version: "epa-match-v7", powertrain: "gas", record_powertrain: "gas", drive: "4", liters: "2.0", candidates: 1 },
-      matcherVersion: "epa-match-v7", source: "fueleconomy.gov", checkedAt: NOW,
+      matchBasis: { matcher_version: "epa-match-v8", powertrain: "gas", record_powertrain: "gas", drive: "4", liters: "2.0", candidates: 1 },
+      matcherVersion: "epa-match-v8", source: "fueleconomy.gov", checkedAt: NOW,
     };
     const deps = (vin: string) => ({
       now: () => NOW,
@@ -52,6 +52,11 @@ describe("instant sticker phase 2 fixture artifacts", () => {
         safetyConcerns: [], vehicleIds: [20417], vehicleDescriptions: ["2026 INFINITI QX60 SUV AWD"], matchEvidence: "single_variant",
       }),
       render: (data: unknown, theme: unknown) => runRenderPipeline(data as never, theme as never, pdfLib as never),
+      renderPreview: async (data: unknown, theme: unknown) => {
+        const r = await runRenderPipeline(data as never, theme as never, pdfLib as never);
+        return { previewSvg: r.previewSvg, pages: r.layout.pages, fitOk: r.layout.fit.ok };
+      },
+      sessionKey: null, sessionTtlMs: 1_800_000, enrichBudgetMs: 1500, enrichFullBudgetMs: 8000,
       inflight: new Map(),
       log: () => {},
     });
