@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  loadOverview, setRooftop, updateAuthorization,
-  type AdminFailure, type AdminResult, type AdminRpc, type AuthorizationPatch, type InstantVinAdminOverview, type RooftopChange,
+  approvePull, loadOverview, reconcile, revokeApproval, setRooftop, updateAuthorization,
+  type AdminFailure, type AdminResult, type AdminRpc, type AuthorizationPatch, type InstantVinAdminOverview, type RooftopPatch,
 } from "@/lib/instantVinAdmin";
 
 export type ConsoleState =
@@ -16,7 +16,7 @@ const fromFailure = (f: AdminFailure): ConsoleState =>
     : f.kind === "forbidden" ? { status: "forbidden" }
       : { status: "failed", message: f.message };
 
-/** Reads the overview and runs the two writes, reloading after each accepted change. */
+/** Reads the overview and runs the writes, reloading after each accepted change. A dry-run reconciliation reloads nothing. */
 export function useInstantVinAdmin(rpc: AdminRpc) {
   const [state, setState] = useState<ConsoleState>({ status: "loading" });
   const [busy, setBusy] = useState(false);
@@ -30,11 +30,11 @@ export function useInstantVinAdmin(rpc: AdminRpc) {
 
   useEffect(() => { void reload(); }, [reload]);
 
-  const run = useCallback(async <T,>(work: () => Promise<AdminResult<T>>): Promise<AdminResult<T>> => {
+  const run = useCallback(async <T,>(work: () => Promise<AdminResult<T>>, refresh = true): Promise<AdminResult<T>> => {
     setBusy(true);
     try {
       const r = await work();
-      if (r.ok) await reload();
+      if (r.ok && refresh) await reload();
       return r;
     } finally {
       if (alive.current) setBusy(false);
@@ -42,7 +42,10 @@ export function useInstantVinAdmin(rpc: AdminRpc) {
   }, [reload]);
 
   const update = useCallback((patch: AuthorizationPatch) => run(() => updateAuthorization(rpc, patch)), [rpc, run]);
-  const rooftop = useCallback((change: RooftopChange) => run(() => setRooftop(rpc, change)), [rpc, run]);
+  const rooftop = useCallback((tenantId: string, patch: RooftopPatch) => run(() => setRooftop(rpc, tenantId, patch)), [rpc, run]);
+  const approve = useCallback((tenantId: string, vin: string, minutes: number, note: string | null) => run(() => approvePull(rpc, tenantId, vin, minutes, note)), [rpc, run]);
+  const revoke = useCallback((id: number, reason: string | null) => run(() => revokeApproval(rpc, id, reason)), [rpc, run]);
+  const reconcileRun = useCallback((apply: boolean) => run(() => reconcile(rpc, apply), apply), [rpc, run]);
 
-  return { state, busy, reload, update, rooftop };
+  return { state, busy, reload, update, rooftop, approve, revoke, reconcile: reconcileRun };
 }

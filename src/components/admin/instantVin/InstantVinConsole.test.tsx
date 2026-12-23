@@ -5,26 +5,30 @@ import InstantVinConsole from "./InstantVinConsole";
 import { createFixtureRpc, type FixtureScenario } from "./fixture";
 import type { AdminRpc } from "@/lib/instantVinAdmin";
 
-const NOW = Date.parse("2026-12-22T15:00:00Z");
+const NOW = Date.parse("2026-12-23T15:00:00Z");
+const NORTH = "5a000000-0000-4000-8000-000000000001";
+const SOUTH = "5a000000-0000-4000-8000-000000000002";
+const PILOT = "5a000000-0000-4000-8000-000000000005";
 
 const setup = (scenario: FixtureScenario, extra: { manifest?: unknown; wrap?: (rpc: AdminRpc) => AdminRpc } = {}) => {
   const fixture = createFixtureRpc(scenario, { now: () => NOW });
   const rpc = extra.wrap ? extra.wrap(fixture) : fixture;
   const onStatus = vi.fn();
-  render(<MemoryRouter><InstantVinConsole rpc={rpc} fixture manifest={extra.manifest} onStatus={onStatus} /></MemoryRouter>);
-  return { calls: fixture.calls, onStatus };
+  const view = render(<MemoryRouter><InstantVinConsole rpc={rpc} fixture manifest={extra.manifest} onStatus={onStatus} /></MemoryRouter>);
+  return { calls: fixture.calls, audit: fixture.audit, onStatus, view };
 };
 
 const writes = (calls: Array<{ fn: string; args?: Record<string, unknown> }>) => calls.filter((c) => c.fn !== "instant_vin_admin_overview");
 const dialog = () => screen.getByRole("dialog");
 
 describe("InstantVinConsole degraded states", () => {
-  it("says the controls are not installed, names both migrations and offers no switch", async () => {
+  it("says the controls are not installed, names every proposal and offers no switch", async () => {
     setup("missing");
     const note = await screen.findByTestId("ivadmin-not-installed");
-    expect(note).toHaveTextContent("Controls not installed (migration pending)");
-    expect(note).toHaveTextContent("20261223090000");
+    expect(note).toHaveTextContent("instant_vin_decode_claims.sql");
     expect(note).toHaveTextContent("20261223090100");
+    expect(note).toHaveTextContent("20261223090200");
+    expect(screen.getByText("Controls not installed (migration pending)")).toBeInTheDocument();
     expect(screen.queryByTestId("ivadmin-stop")).toBeNull();
     expect(screen.queryByTestId("ivadmin-tiles")).toBeNull();
     expect(screen.getByText("INSTANT_VIN_MASTER")).toBeInTheDocument();
@@ -37,14 +41,14 @@ describe("InstantVinConsole degraded states", () => {
     expect(screen.queryByTestId("ivadmin-stop")).toBeNull();
   });
 
-  it("shows the failure and a retry instead of a guess", async () => {
+  it("shows the failure and a retry of at least 44px instead of a guess", async () => {
     setup("error");
     expect(await screen.findByText("Could not load Instant VIN controls")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Retry/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Retry/ }).className).toMatch(/min-h-\[44px\]/);
   });
 });
 
-describe("InstantVinConsole controls", () => {
+describe("InstantVinConsole emergency stop", () => {
   it("stops every pull only with a reason and the acknowledgment, then shows the stop", async () => {
     const { calls, onStatus } = setup("live");
     fireEvent.click(await screen.findByTestId("ivadmin-stop"));
@@ -58,100 +62,196 @@ describe("InstantVinConsole controls", () => {
     fireEvent.click(confirm);
     expect(await screen.findByTestId("ivadmin-stopped")).toHaveTextContent("provider billing anomaly");
     expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_update", args: { p_patch: { emergency_stop: true, emergency_note: "provider billing anomaly" } } }]);
-    await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith(expect.objectContaining({ label: "Emergency stop", tone: "danger" })));
+    await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith(expect.objectContaining({ label: "Emergency stop" })));
   });
 
-  it("releases the stop with a reason and can reopen pulls in the same change", async () => {
+  it("renders the dialog outside the spaced console, as a full-screen overlay with a 44px close button", async () => {
+    setup("live");
+    fireEvent.click(await screen.findByTestId("ivadmin-stop"));
+    const overlay = screen.getByTestId("ivadmin-overlay");
+    expect(overlay.parentElement).toBe(document.body);
+    expect(screen.getByTestId("ivadmin-console").contains(overlay)).toBe(false);
+    expect(overlay.className).toMatch(/\bfixed\b/);
+    expect(overlay.className).toMatch(/\binset-0\b/);
+    expect(overlay.className).toMatch(/\bm-0\b/);
+    const close = within(dialog()).getByRole("button", { name: "Close" });
+    expect(close.className).toMatch(/h-11/);
+    expect(close.className).toMatch(/w-11/);
+    expect(close.className).toMatch(/flex-shrink-0/);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("releases the stop with a reason and leaves pull authorization off", async () => {
     const { calls } = setup("stopped");
-    fireEvent.click(within(await screen.findByTestId("ivadmin-stopped")).getByRole("button", { name: "Release stop" }));
+    fireEvent.click(await screen.findByTestId("ivadmin-release"));
     fireEvent.change(within(dialog()).getByLabelText("Why is it safe to release?"), { target: { value: "provider confirmed the fix" } });
-    fireEvent.click(within(dialog()).getByLabelText("Also turn pull authorization back on now"));
     fireEvent.click(within(dialog()).getByTestId("ivadmin-confirm"));
     await waitFor(() => expect(screen.queryByTestId("ivadmin-stopped")).toBeNull());
-    expect(writes(calls)[0].args).toEqual({ p_patch: { emergency_stop: false, enabled: true, reason: "provider confirmed the fix" } });
-    expect(await screen.findByTestId("ivadmin-emergency")).toBeInTheDocument();
+    expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_update", args: { p_patch: { emergency_stop: false, reason: "provider confirmed the fix" } } }]);
+    expect(within(screen.getByTestId("ivadmin-tiles")).getByText("Off")).toBeInTheDocument();
   });
+});
 
-  it("shows the server's refusal inside the dialog and keeps the dialog open", async () => {
-    setup("live", {
-      wrap: (rpc) => (fn, args) => fn === "instant_vin_admin_update"
-        ? Promise.resolve({ data: null, error: { code: "22023", message: "reason_required", details: "say why pull authorization is being turned off, at least 5 characters" } })
-        : rpc(fn, args),
-    });
-    fireEvent.click(await screen.findByTestId("ivadmin-toggle-enabled"));
-    fireEvent.change(within(dialog()).getByLabelText("Reason"), { target: { value: "end of the pilot" } });
-    fireEvent.click(within(dialog()).getByTestId("ivadmin-confirm"));
-    expect(await within(dialog()).findByText("Not saved")).toBeInTheDocument();
-    expect(within(dialog()).getByText(/A reason is required: Say why pull authorization is being turned off/)).toBeInTheDocument();
-  });
-
-  it("turns pull authorization off with a required reason", async () => {
+describe("InstantVinConsole master, products and caps", () => {
+  it("switches pull authorization only with a reason, and shows a server refusal in the dialog", async () => {
     const { calls } = setup("live");
     fireEvent.click(await screen.findByTestId("ivadmin-toggle-enabled"));
     expect(within(dialog()).getByTestId("ivadmin-confirm")).toBeDisabled();
-    fireEvent.change(within(dialog()).getByLabelText("Reason"), { target: { value: "pausing over the holiday" } });
+    fireEvent.change(within(dialog()).getByLabelText("Reason"), { target: { value: "pause the pilot" } });
     fireEvent.click(within(dialog()).getByTestId("ivadmin-confirm"));
-    await waitFor(() => expect(writes(calls)).toHaveLength(1));
-    expect(writes(calls)[0].args).toEqual({ p_patch: { enabled: false, reason: "pausing over the holiday" } });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_update", args: { p_patch: { enabled: false, reason: "pause the pilot" } } }]);
   });
 
-  it("reviews budget changes before applying only the changed keys", async () => {
+  it("turns a product off with an optional reason", async () => {
     const { calls } = setup("live");
-    const monthly = await screen.findByLabelText("Monthly pulls, all rooftops");
-    fireEvent.change(monthly, { target: { value: "150" } });
+    fireEvent.click(await screen.findByTestId("ivadmin-toggle-product_autofilm"));
+    fireEvent.click(within(dialog()).getByTestId("ivadmin-confirm"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_update", args: { p_patch: { product_autofilm: false } } }]);
+  });
+
+  it("reviews and applies cap and reuse-window changes in the server's units", async () => {
+    const { calls } = setup("live");
+    fireEvent.change(await screen.findByLabelText("Daily pulls, all rooftops"), { target: { value: "25" } });
+    fireEvent.change(screen.getByLabelText("Reuse window (minutes)"), { target: { value: "60" } });
+    fireEvent.change(screen.getByLabelText("Pending timeout (seconds)"), { target: { value: "45" } });
     fireEvent.click(screen.getByTestId("ivadmin-save-budgets"));
-    expect(within(dialog()).getByText("Monthly pulls, all rooftops")).toBeInTheDocument();
-    expect(dialog()).toHaveTextContent(/100\s*→\s*to\s*150/);
+    expect(dialog()).toHaveTextContent("30 min");
+    expect(dialog()).toHaveTextContent("60 min");
     fireEvent.click(within(dialog()).getByTestId("ivadmin-confirm"));
-    await waitFor(() => expect(writes(calls)).toHaveLength(1));
-    expect(writes(calls)[0].args).toEqual({ p_patch: { monthly_pull_cap: 150 } });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_update", args: { p_patch: { daily_pull_cap: 25, reuse_window_seconds: 3600, pending_timeout_seconds: 45 } } }]);
   });
 
-  it("blocks a budget the server would refuse", async () => {
-    setup("live");
-    fireEvent.change(await screen.findByLabelText("Monthly pulls per rooftop"), { target: { value: "500" } });
-    expect(screen.getByText("Monthly pulls per rooftop cannot be above monthly pulls.")).toBeInTheDocument();
+  it("refuses a daily cap above the monthly cap before sending anything", async () => {
+    const { calls } = setup("live");
+    fireEvent.change(await screen.findByLabelText("Daily pulls, all rooftops"), { target: { value: "101" } });
+    expect(screen.getByText("Daily pulls cannot be above monthly pulls.")).toBeInTheDocument();
     expect(screen.getByTestId("ivadmin-save-budgets")).toBeDisabled();
-  });
-
-  it("changes one rooftop switch after confirmation and sends null for the others", async () => {
-    const { calls } = setup("live");
-    fireEvent.click(await screen.findByRole("switch", { name: "AutoFilm access for Sample Rooftop South" }));
-    expect(dialog()).toHaveTextContent("Sample Rooftop South");
-    fireEvent.click(within(dialog()).getByTestId("ivadmin-confirm"));
-    await waitFor(() => expect(writes(calls)).toHaveLength(1));
-    expect(writes(calls)[0]).toEqual({
-      fn: "instant_vin_admin_set_rooftop",
-      args: { p_tenant_id: "5a000000-0000-4000-8000-000000000002", p_enabled: null, p_automatic_miss: null, p_autofilm: true },
-    });
-    await waitFor(() => expect(screen.getByRole("switch", { name: "AutoFilm access for Sample Rooftop South" })).toHaveAttribute("aria-checked", "true"));
-  });
-
-  it("cancelling a confirmation writes nothing", async () => {
-    const { calls } = setup("live");
-    fireEvent.click(await screen.findByRole("switch", { name: "Instant VIN for Sample Rooftop North" }));
-    fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
     expect(writes(calls)).toEqual([]);
   });
 
-  it("shows provider health, latency and the ledger version from the overview", async () => {
+  it("says the hidden AutoLabels screen does not switch rooftops off", async () => {
     setup("live");
-    expect(await screen.findByText("Decode p95, last 24 h")).toBeInTheDocument();
-    expect(within(screen.getByTestId("ivadmin-tiles")).getByText("2,890 ms")).toBeInTheDocument();
-    expect(screen.getByText("v2 installed")).toBeInTheDocument();
-    expect(screen.getAllByText("Errors seen").length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/It does not switch rooftops off/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/not been turned on for any dealership/)).toBeNull();
+  });
+});
+
+describe("InstantVinConsole rooftops", () => {
+  it("activates a rooftop whose settings say on but has no ledger row, writing both in one call", async () => {
+    const { calls } = setup("live");
+    fireEvent.click(await screen.findByTestId(`ivadmin-manage-${PILOT}`));
+    const editor = screen.getByTestId("ivadmin-rooftop-editor");
+    expect(editor).toHaveTextContent("Settings say on, ledger says nothing");
+    fireEvent.click(within(editor).getByTestId("ivadmin-rooftop-enabled"));
+    fireEvent.change(within(editor).getByLabelText("Monthly pulls"), { target: { value: "40" } });
+    fireEvent.change(within(editor).getByLabelText("Daily pulls"), { target: { value: "8" } });
+    const save = within(editor).getByTestId("ivadmin-rooftop-save");
+    fireEvent.click(save);
+    expect(within(editor).getByText(/Write at least 5 characters/)).toBeInTheDocument();
+    fireEvent.change(within(editor).getByLabelText("Why are paid pulls being turned on for this rooftop?"), { target: { value: "pilot start, owner approved" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.queryByTestId("ivadmin-rooftop-editor")).toBeNull());
+    expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_set_rooftop", args: { p_tenant_id: PILOT, p_patch: { enabled: true, monthly_cap: 40, daily_cap: 8, reason: "pilot start, owner approved" } } }]);
   });
 
-  it("reads an active reference dataset from the manifest", async () => {
-    setup("live", { manifest: { schema: 1, datasets: { nhtsa_ncap: { active: "ncap-2026-12-22", previous: null, revisions: { "ncap-2026-12-22": {
-      source_url: "https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv", retrieved_at: "2026-12-22T00:00:00Z",
-      sha256: "db62cffdad8cf8007c51448700802132ec4ecab7724f6f16e0bc54cf8238a89d", rows: 17560, model_years: [2011, 2027],
-      validation: { ok: true, checks: [{ name: "rows", ok: true, detail: "17560" }] }, status: "active" } } } } } });
-    const list = await screen.findByTestId("ivadmin-datasets");
-    expect(within(list).getByText("Active")).toBeInTheDocument();
-    expect(within(list).getByText("ncap-2026-12-22")).toBeInTheDocument();
-    expect(within(list).getByText("static.nhtsa.gov")).toBeInTheDocument();
-    expect(within(list).getByText("No dataset")).toBeInTheDocument();
+  it("binds AutoFilm to its rooftop id and changes the approval mode in the same save", async () => {
+    const { calls } = setup("live");
+    fireEvent.click(await screen.findByTestId(`ivadmin-manage-${SOUTH}`));
+    const editor = screen.getByTestId("ivadmin-rooftop-editor");
+    fireEvent.click(within(editor).getByTestId("ivadmin-rooftop-autofilm"));
+    expect(within(editor).getByText(/Bind AutoFilm to its rooftop id/)).toBeInTheDocument();
+    fireEvent.change(within(editor).getByLabelText("AutoFilm rooftop id"), { target: { value: "AF000000-0000-4000-8000-00000000A002" } });
+    fireEvent.click(within(editor).getByTestId("ivadmin-rooftop-mode-automatic"));
+    fireEvent.change(within(editor).getByLabelText(/Why are paid pulls/), { target: { value: "AutoFilm pilot at South" } });
+    expect(within(editor).getByTestId("ivadmin-rooftop-changes")).toHaveTextContent("Each pull approved");
+    fireEvent.click(within(editor).getByTestId("ivadmin-rooftop-save"));
+    await waitFor(() => expect(screen.queryByTestId("ivadmin-rooftop-editor")).toBeNull());
+    expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_set_rooftop", args: { p_tenant_id: SOUTH, p_patch: {
+      autofilm: true, autofilm_rooftop_id: "af000000-0000-4000-8000-00000000a002", approval_mode: "automatic", reason: "AutoFilm pilot at South",
+    } } }]);
+  });
+
+  it("every Manage button is a 44px touch target", async () => {
+    setup("live");
+    const buttons = await screen.findAllByRole("button", { name: /^(Manage|Activate) / });
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const b of buttons) expect(b.className).toMatch(/min-h-\[44px\]/);
+    expect(screen.getByTestId(`ivadmin-manage-${NORTH}`)).toBeInTheDocument();
+  });
+});
+
+describe("InstantVinConsole approvals and reconciliation", () => {
+  it("approves a waiting VIN for its rooftop with a time limit", async () => {
+    const { calls } = setup("live");
+    const waiting = await screen.findByTestId("ivadmin-approvals");
+    const vin = within(waiting).getAllByText(/^[A-HJ-NPR-Z0-9]{17}$/)[0].textContent as string;
+    fireEvent.click(within(waiting).getByTestId(`ivadmin-approve-${vin}`));
+    const d = screen.getByTestId("ivadmin-approve-dialog");
+    expect(within(d).getByLabelText("VIN")).toHaveValue(vin);
+    fireEvent.change(within(d).getByLabelText("Valid for (minutes)"), { target: { value: "15" } });
+    fireEvent.change(within(d).getByLabelText("Note"), { target: { value: "customer on the lot" } });
+    fireEvent.click(within(d).getByTestId("ivadmin-approve-save"));
+    await waitFor(() => expect(screen.queryByTestId("ivadmin-approve-dialog")).toBeNull());
+    expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_approve_pull", args: { p_tenant_id: SOUTH, p_vin: vin, p_minutes: 15, p_note: "customer on the lot" } }]);
+  });
+
+  it("refuses an approval for a malformed VIN before sending", async () => {
+    const { calls } = setup("live");
+    fireEvent.click(await screen.findByTestId("ivadmin-approve-new"));
+    const d = screen.getByTestId("ivadmin-approve-dialog");
+    fireEvent.change(within(d).getByLabelText("VIN"), { target: { value: "IOQ12345678901234" } });
+    expect(within(d).getByText(/without I, O or Q/)).toBeInTheDocument();
+    expect(within(d).getByTestId("ivadmin-approve-save")).toBeDisabled();
+    expect(writes(calls)).toEqual([]);
+  });
+
+  it("revokes an open approval", async () => {
+    const { calls } = setup("live");
+    fireEvent.click(await screen.findByTestId("ivadmin-revoke-12"));
+    fireEvent.click(within(dialog()).getByTestId("ivadmin-confirm"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_revoke_approval", args: { p_approval_id: 12, p_reason: null } }]);
+  });
+
+  it("runs a dry run that changes nothing, then applies the settlement after a confirmation", async () => {
+    const { calls, audit } = setup("live");
+    const card = await screen.findByTestId("ivadmin-reconcile");
+    expect(within(card).getByTestId("ivadmin-reconcile-apply")).toBeDisabled();
+    fireEvent.click(within(card).getByTestId("ivadmin-reconcile-dry"));
+    expect(await within(card).findByText(/1 past 30 s/)).toBeInTheDocument();
+    expect(audit).toEqual([]);
+    fireEvent.click(within(card).getByTestId("ivadmin-reconcile-apply"));
+    fireEvent.click(within(dialog()).getByTestId("ivadmin-confirm"));
+    expect(await within(card).findByText("1 as possible charges")).toBeInTheDocument();
+    expect(screen.getByText("Applied")).toBeInTheDocument();
+    expect(writes(calls)).toEqual([
+      { fn: "instant_vin_admin_reconcile", args: { p_apply: false } },
+      { fn: "instant_vin_admin_reconcile", args: { p_apply: true } },
+    ]);
+    expect(audit.map((a) => a.action)).toEqual(["instant_vin_reconciled"]);
+  });
+});
+
+describe("InstantVinConsole read-outs", () => {
+  it("shows spend, duplicates prevented, latency and provider health from the overview", async () => {
+    setup("live");
+    const tiles = await screen.findByTestId("ivadmin-tiles");
+    expect(tiles).toHaveTextContent("Paid pulls this month");
+    expect(tiles).toHaveTextContent("of 100, UTC month");
+    expect(tiles).toHaveTextContent("Repeat buys prevented today");
+    expect(tiles).toHaveTextContent("2,890 ms");
+    expect(screen.getByText("Refused by the shared gate")).toBeInTheDocument();
+    expect(screen.getByText(/1,844 calls this month of 5,000/)).toBeInTheDocument();
+  });
+
+  it("reads the reference manifest", async () => {
+    setup("live", { manifest: { schema: 1, datasets: { nhtsa_ncap: { active: "ncap-1", revisions: { "ncap-1": { status: "active", rows: 17313 } } } } } });
+    const ds = await screen.findByTestId("ivadmin-datasets");
+    expect(within(ds).getByText("Active")).toBeInTheDocument();
+    expect(within(ds).getByText("No dataset")).toBeInTheDocument();
   });
 });

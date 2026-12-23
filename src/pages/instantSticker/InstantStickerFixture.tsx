@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { AdminPageContainer } from "@/components/admin/v2/AdminShell";
 import { V3Header } from "@/components/admin/v3/AdminV3";
@@ -9,6 +9,7 @@ import type { AccessDenial, VinIntelligenceReport } from "@/lib/instantSticker/c
 import { FIXTURE_OCR_TEXT, FIXTURE_SCENARIOS, fixtureBackend } from "@/lib/instantSticker/fixtures/backend";
 import { FIXTURE_DATASET_REVISION, FIXTURE_VINS, fixtureReport } from "@/lib/instantSticker/fixtures/v1";
 import { sessionReuseStore } from "@/lib/instantSticker/sessionReuse";
+import type { Verdict } from "@/lib/instantVinAdmin";
 import { fakeVinOcrEngine, lazyVinOcr, loadTesseractEngine } from "@/lib/instantSticker/vinOcr";
 
 // Development only. Drives the Instant Sticker screens offline: inventory and
@@ -34,29 +35,17 @@ declare global {
 
 function AdminFixture() {
   const reports = useMemo(() => SAMPLE_VINS.map(fixtureReport).filter((r): r is VinIntelligenceReport => r !== null), []);
-  const sample: AdminSample = useMemo(() => ({
-    datasetRevision: FIXTURE_DATASET_REVISION,
-    rooftops: [
-      { name: "Sample Rooftop North", permitted: true },
-      { name: "Sample Rooftop South", permitted: false },
-    ],
-    budget: { monthlyLookups: 500, used: 37 },
-    providers: [
-      { name: "NeoVIN build data", state: "Operational", checked: "2 minutes ago" },
-      { name: "EPA fuel economy", state: "Operational", checked: "2 minutes ago" },
-      { name: "NHTSA crash-test ratings", state: "Degraded", checked: "2 minutes ago" },
-    ],
-    reports,
-  }), [reports]);
+  const sample: AdminSample = useMemo(() => ({ datasetRevision: FIXTURE_DATASET_REVISION, reports }), [reports]);
+  const [status, setStatus] = useState<Verdict | null>(null);
   return (
     <AdminPageContainer className="space-y-5">
       <V3Header
         crumbs={[{ label: "Administration" }, { label: "Instant Sticker" }]}
         title="Instant Sticker"
-        badge={<StatusChip tone="neutral">Off</StatusChip>}
-        description="Scan-to-sticker for vehicles that are not in inventory yet."
+        badge={status ? <StatusChip tone={status.tone}>{status.label}</StatusChip> : undefined}
+        description="Scan-to-sticker for vehicles that are not in inventory yet, and the NeoVIN pulls behind it."
       />
-      <InstantStickerAdminPanel sample={sample} />
+      <InstantStickerAdminPanel sample={sample} onStatus={setStatus} />
     </AdminPageContainer>
   );
 }
