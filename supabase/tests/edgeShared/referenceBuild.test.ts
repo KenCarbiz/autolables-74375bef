@@ -122,6 +122,9 @@ describe("EPA builder on the repository's stored fueleconomy.gov records", () =>
     ["an EV range of 2,000 miles", "range", "2000", "47821"],
     ["a GHG score of 11", "ghgScore", "11"],
     ["a missing combined figure", "comb08", ""],
+    ["an EV at 105 kWh/100 mi", "cityE", "105", "47821"],
+    ["a plug-in hybrid with a 900-mile electric range", "rangeA", "900", "39190"],
+    ["a plug-in hybrid at 400 kWh/100 mi", "combE", "400", "39190"],
   ])("rejects %s", (_label, column, value, id = "49500") => {
     const { header, records } = epaFixture();
     const at = header.indexOf(column), idAt = header.indexOf("id");
@@ -129,6 +132,44 @@ describe("EPA builder on the repository's stored fueleconomy.gov records", () =>
     const b = buildEpa(toCsv(header, bad), readFileSync(EPA_E, "utf8"), { requireEveryYear: false });
     expect(b.ok).toBe(false);
     expect(failed(b.checks)).toEqual(["figures_plausible"]);
+  });
+
+  it("accepts the plug-in hybrid extremes EPA publishes: a 1-mile electric range, 16 MPGe blended, 105 kWh/100 mi", () => {
+    const { header, records } = epaFixture();
+    const idAt = header.indexOf("id");
+    const set: Record<string, string> = { fuelType2: "Electricity", rangeA: "1", cityA08: "16", combA08: "18", cityE: "105.0", combE: "101.0" };
+    const volt = records.find((r) => r[idAt] === "39190");
+    expect(volt, "the fixture's plug-in hybrid").toBeTruthy();
+    const edited = records.map((r) => (r[idAt] === "39190" ? r.map((v, j) => set[header[j]] ?? v) : r));
+    const b = buildEpa(toCsv(header, edited), readFileSync(EPA_E, "utf8"), { requireEveryYear: false });
+    expect(failed(b.checks)).toEqual([]);
+    expect(b.ok).toBe(true);
+  });
+
+  it("rejects a plug-in hybrid at 5 MPGe on electricity", () => {
+    const { header, records } = epaFixture();
+    const idAt = header.indexOf("id");
+    const set: Record<string, string> = { fuelType2: "Electricity", combA08: "5" };
+    const edited = records.map((r) => (r[idAt] === "39190" ? r.map((v, j) => set[header[j]] ?? v) : r));
+    const b = buildEpa(toCsv(header, edited), readFileSync(EPA_E, "utf8"), { requireEveryYear: false });
+    expect(failed(b.checks)).toEqual(["figures_plausible"]);
+  });
+
+  it("checks a smog score only on a certification it indexes", () => {
+    const eHeader = readFileSync(EPA_E, "utf8").trim().split(",");
+    const emissions = (id: string, score: string) => toCsv(eHeader, [eHeader.map((h) => ({ efid: "4FMXT05.44H7", id, salesArea: "8", score, standard: "LEV" } as Record<string, string>)[h] ?? "")]);
+    const vehicles = readFileSync(EPA_V, "utf8");
+    const outside = buildEpa(vehicles, emissions("24381", "-12.0"), { requireEveryYear: false });
+    expect(outside.ok).toBe(true);
+    expect(outside.emissionsIndexed).toBe(0);
+    const unknown = buildEpa(vehicles, emissions("19982", "-12.0"), { requireEveryYear: false });
+    expect(unknown.ok).toBe(true);
+    const good = buildEpa(vehicles, emissions("49500", "7.0"), { requireEveryYear: false });
+    expect(good.ok).toBe(true);
+    expect(good.emissionsIndexed).toBe(1);
+    const served = buildEpa(vehicles, emissions("49500", "-12.0"), { requireEveryYear: false });
+    expect(served.ok).toBe(false);
+    expect(failed(served.checks)).toEqual(["figures_plausible"]);
   });
 
   it("rejects a repeated vehicle id and a missing column", () => {
@@ -421,10 +462,11 @@ describe("EPA: one command from fueleconomy.gov's ZIP files to the active revisi
 describe("the committed index", () => {
   const m = loadManifest(ROOT);
   const FLAT = "ncap-20261222-db62cffd";
+  const EPA_REV = "epa-20261223-5aedc6ba";
   const MERGED = "ncap-20261223-a520ff64";
   const CAPTURE = join(ROOT, "nhtsa_api/api-2027-20261223-348e1259.json.gz");
 
-  it("pins the flat file plus the 2027 capture, keeps the flat-file revision to roll back to, and leaves EPA pending its download", () => {
+  it("pins the flat file plus the 2027 capture, keeps the flat-file revision to roll back to, and pins the EPA revision built from fueleconomy.gov's bulk files", () => {
     const n = m.datasets.nhtsa_ncap;
     expect(n).toMatchObject({ active: MERGED, previous: FLAT });
     expect(n.revisions[FLAT]).toMatchObject({
@@ -437,8 +479,29 @@ describe("the committed index", () => {
     expect(rev.supplements).toEqual([expect.objectContaining({ model_years: [2027], variants: 386, models: 260, requests: expect.objectContaining({ attempts: 801, stalled: 0 }) })]);
     expect(rev.validation.ok).toBe(true);
     const e = m.datasets.epa_vehicles;
-    expect(e.active).toBeNull();
-    expect(Object.values(e.revisions).map((r) => (r as { status: string }).status)).toEqual(["pending_download", "pending_download"]);
+    expect(e.active).toBe(EPA_REV);
+    expect(Object.values(e.revisions).map((r) => (r as { status: string }).status)).toEqual(["pending_download", "pending_download", "active"]);
+    expect(e.revisions[EPA_REV]).toMatchObject({
+      status: "active", rows: 50744, indexed_rows: 16331, model_years: [2015, 2027], schema: 1, shard_key: "model_year",
+      sha256: "5aedc6ba26b38ffbfa7c5995a3c686b51af7151b7becc63e350a4d94ca4e25b4",
+      emissions: { sha256: "bdb7b9c1dcb861e98730e80b821804c194a541bd88ea921e4431cef8715b4b90", rows: 53022, indexed_rows: 28819 },
+    });
+    expect(e.revisions[EPA_REV].validation.ok).toBe(true);
+  });
+
+  it("every EPA year shard on disk, and the copy autolabels.io serves under /reference/, is the one the manifest and active.ts pin", () => {
+    const rev = m.datasets.epa_vehicles.revisions[EPA_REV];
+    expect(Object.keys(rev.shards)).toEqual(["2015", "2016", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025", "2026", "2027"]);
+    const active = readFileSync(join(REPO, "supabase/functions/instant-vin/reference/active.ts"), "utf8");
+    for (const [year, s] of Object.entries(rev.shards) as [string, { file: string; sha256: string; bytes: number }][]) {
+      for (const dir of [ROOT, join(REPO, "public/reference")]) {
+        const bytes = readFileSync(join(dir, s.file));
+        expect([bytes.length, sha(bytes)], `${dir}/${s.file}`).toEqual([s.bytes, s.sha256]);
+      }
+      expect(active, year).toContain(`"${year}":["${s.sha256}",${s.bytes}]`);
+      const shard = JSON.parse(gunzipSync(readFileSync(join(ROOT, s.file))).toString("utf8"));
+      expect(shard).toMatchObject({ schema: 1, dataset: "epa_vehicles", revision: EPA_REV, year: Number(year) });
+    }
   });
 
   const BUNDLED = join(REPO, "supabase/functions/instant-vin/reference/bundled.ts");

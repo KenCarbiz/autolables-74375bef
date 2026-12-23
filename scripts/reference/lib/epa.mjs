@@ -39,7 +39,12 @@ export function epaClass(r) {
 // hypercar, a 140 MPGe sedan, a 516-mile EV) and tight enough that a shifted
 // column or a unit change is caught.
 const BOUNDS = {
-  mpg: [5, 150], mpge: [20, 250], kwh100: [10, 100], evRange: [10, 700], phevRange: [5, 200], co2: [0, 2500],
+  mpg: [5, 150], mpge: [20, 250], kwh100: [10, 100], evRange: [10, 700], co2: [0, 2500],
+  // A plug-in hybrid's electric-side figures run outside an EV's. EPA publishes
+  // a 1-mile electric range (2025 AMG C63 S E Performance), 16 MPGe on the
+  // blended side (2015 McLaren P1) and 105 kWh/100 mi (2027 Lamborghini
+  // Temerario), so the EV bounds would reject the official file.
+  phevMpge: [10, 250], phevKwh100: [10, 150], phevRange: [1, 200],
 };
 const within = (v, [lo, hi]) => v !== null && v >= lo && v <= hi;
 
@@ -54,11 +59,11 @@ function plausibility(r) {
   }
   for (const k of ["cityA08", "highwayA08", "combA08"]) {
     const v = n(r[k]);
-    if (cls === "phev" && v !== null && v > 0 && s(r.fuelType2).toLowerCase() === "electricity" && !within(v, BOUNDS.mpge)) out.push(`${k}=${r[k]}`);
+    if (cls === "phev" && v !== null && v > 0 && s(r.fuelType2).toLowerCase() === "electricity" && !within(v, BOUNDS.phevMpge)) out.push(`${k}=${r[k]}`);
   }
   for (const k of ["cityE", "highwayE", "combE"]) {
     const v = n(r[k]);
-    if ((cls === "ev" || cls === "phev") && v !== null && v > 0 && !within(v, BOUNDS.kwh100)) out.push(`${k}=${r[k]}`);
+    if ((cls === "ev" || cls === "phev") && v !== null && v > 0 && !within(v, cls === "ev" ? BOUNDS.kwh100 : BOUNDS.phevKwh100)) out.push(`${k}=${r[k]}`);
   }
   const range = n(r.range), rangeA = n(r.rangeA);
   if (cls === "ev" && range !== null && range > 0 && !within(range, BOUNDS.evRange)) out.push(`range=${r.range}`);
@@ -118,14 +123,16 @@ export function buildEpa(vehiclesText, emissionsText, { minYear = EPA_MIN_YEAR, 
   for (const rec of e.records) {
     const id = s(eget.id(rec));
     const row = EMISSIONS_FIELDS.map((f) => s(eget[f](rec)));
-    const score = n(row[2]);
-    if (row[2] && !(score === -1 || (Number.isInteger(score) && score >= 1 && score <= 10))) badSmog.push(`${id}:${row[2]}`);
     const key = [id, row[0], row[1], row[3]].join("\u0001");
     const seen = emitted.get(key);
     if (seen !== undefined) { if (seen !== row[2]) emissionConflicts.push(`${id} ${row[0]} area ${row[1]}`); continue; }
     emitted.set(key, row[2]);
     const year = yearOf.get(id);
     if (year === undefined) continue;
+    // Checked only where it is served: the file carries scores such as -12 on
+    // 2004-2005 certifications, which are outside the indexed span.
+    const score = n(row[2]);
+    if (row[2] && !(score === -1 || (Number.isInteger(score) && score >= 1 && score <= 10))) badSmog.push(`${id}:${row[2]}`);
     (years[year].emissions[id] ??= []).push(row);
     emissionsIndexed++;
   }
