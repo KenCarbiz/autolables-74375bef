@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { Ban, CalendarDays, CopyCheck, OctagonAlert, RefreshCw, Scale, ShieldCheck, ShieldOff, Sun, Timer } from "lucide-react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Ban, CalendarDays, CopyCheck, OctagonAlert, RefreshCw, Scale, ShieldCheck, ShieldOff, Store, Sun, Timer } from "lucide-react";
 import {
   AdminButton, AdminCard, AdminTable, EmptyState, ICON, InlineNote, KeyValueList, SkeletonBlock, StatTile, StatusChip, Td, Th,
   type StatAccent,
@@ -9,9 +9,10 @@ import {
   DECISION_LABEL, DECODE_TIMEOUT_MS, INSTANT_VIN_ADMIN_MIGRATION, INSTANT_VIN_CLAIMS_PROPOSAL, INSTANT_VIN_ENV_SWITCHES, INSTANT_VIN_GUARD_MIGRATION,
   INSTANT_VIN_LIMITS, STATUS_LABEL, approvalProblems, budgetDraftFrom, budgetPatch, capUse, datasetHealth, decisionTone, duplicatesPrevented, hostOf,
   latencyVerdict, normalizeVin, providerVerdict, pullState, reasonProblem, rooftopDraftFrom, rooftopPatch, rooftopVerdict, statusTone,
+  storeCapUse, storeDraftFrom, storePatch, storeVerdict,
   type AdminResult, type AdminRpc, type Approval, type AuthorizationPatch, type BudgetDraft, type DatasetHealth, type InstantVinAdminOverview,
   type LatencyWindow, type Percentiles, type ProviderWindow, type PullAuthorization, type ReconcileReport, type RooftopDraft, type RooftopPatch,
-  type RooftopRow, type Tone, type Verdict,
+  type RooftopRow, type StoreChange, type StoreDraft, type StoreRow, type StoreSettings, type Tone, type Verdict,
 } from "@/lib/instantVinAdmin";
 import { cn } from "@/lib/utils";
 import { ConfirmChange, DANGER_FILLED, ReasonField, TOUCH, type ConfirmRequest } from "./ConfirmChange";
@@ -99,6 +100,7 @@ export default function InstantVinConsole({ rpc, fixture = false, manifest, draw
   const { state, busy, reload } = admin;
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [editing, setEditing] = useState<RooftopRow | null>(null);
+  const [editingStore, setEditingStore] = useState<{ tenantId: string; storeId: string } | null>(null);
   const [approving, setApproving] = useState<{ tenantId: string; vin: string } | null>(null);
   const datasets = useMemo(() => datasetHealth(manifest), [manifest]);
   const overview = state.status === "ready" ? state.overview : null;
@@ -166,7 +168,7 @@ export default function InstantVinConsole({ rpc, fixture = false, manifest, draw
                 <LatencyCard o={overview} drawing={drawing} />
               </div>
             </div>
-            <RooftopsCard o={overview} onEdit={setEditing} />
+            <RooftopsCard o={overview} onEdit={setEditing} onEditStore={(r, st) => setEditingStore({ tenantId: r.tenantId, storeId: st.storeId })} />
             <div className="grid gap-5 xl:grid-cols-2 xl:items-start [&>*]:min-w-0">
               <ApprovalsCard o={overview} onApprove={setApproving} onAsk={setConfirm} revoke={(id, reason) => admin.revoke(id, reason).then(failureText)} />
               <ReconcileCard run={admin.reconcile} onAsk={setConfirm} />
@@ -194,6 +196,19 @@ export default function InstantVinConsole({ rpc, fixture = false, manifest, draw
           save={(p) => admin.rooftop(editing.tenantId, p).then(failureText)}
         />
       )}
+      {editingStore && overview && (() => {
+        const row = overview.rooftops.find((r) => r.tenantId === editingStore.tenantId);
+        const st = row?.stores.find((x) => x.storeId === editingStore.storeId);
+        return row && st ? (
+          <StoreEditor
+            row={row}
+            store={st}
+            a={overview.authorization}
+            onClose={() => setEditingStore(null)}
+            save={(v) => admin.store(row.tenantId, st.storeId, v).then(failureText)}
+          />
+        ) : null;
+      })()}
       {approving && overview && (
         <ApproveDialog
           o={overview}
@@ -635,7 +650,7 @@ function RooftopSettingsLine({ r }: { r: RooftopRow }) {
   );
 }
 
-function RooftopsCard({ o, onEdit }: { o: InstantVinAdminOverview; onEdit: (r: RooftopRow) => void }) {
+function RooftopsCard({ o, onEdit, onEditStore }: { o: InstantVinAdminOverview; onEdit: (r: RooftopRow) => void; onEditStore: (r: RooftopRow, s: StoreRow) => void }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
   const q = query.trim().toLowerCase();
@@ -656,7 +671,7 @@ function RooftopsCard({ o, onEdit }: { o: InstantVinAdminOverview; onEdit: (r: R
       flush
       headerClassName="max-sm:flex-col max-sm:items-stretch"
       title="Rooftops"
-      description={`Each rooftop's ledger row and the dealership switches the edge reads, written together so they never disagree. ${o.rooftopsTotal > o.rooftops.length ? `Showing ${fmt(o.rooftops.length)} of ${fmt(o.rooftopsTotal)}.` : `${fmt(o.rooftopsTotal)} listed.`}`}
+      description={`Each rooftop group's ledger row and the dealership switches the edge reads, written together so they never disagree, with its stores below it: a store buys only when it is on. ${o.rooftopsTotal > o.rooftops.length ? `Showing ${fmt(o.rooftops.length)} of ${fmt(o.rooftopsTotal)}.` : `${fmt(o.rooftopsTotal)} listed.`}`}
       action={
         <span className="max-sm:w-full">
           <label htmlFor={searchId} className="sr-only">Find a rooftop</label>
@@ -691,6 +706,7 @@ function RooftopsCard({ o, onEdit }: { o: InstantVinAdminOverview; onEdit: (r: R
                   </p>
                   <RooftopSettingsLine r={r} />
                   <div className="pt-1">{manage(r, "card")}</div>
+                  <StoreList r={r} a={o.authorization} onEdit={(st) => onEditStore(r, st)} />
                 </li>
               );
             })}
@@ -709,7 +725,8 @@ function RooftopsCard({ o, onEdit }: { o: InstantVinAdminOverview; onEdit: (r: R
                   const v = rooftopVerdict(r, o.authorization);
                   const overMonth = r.spend.monthCap !== null && r.spend.month >= r.spend.monthCap;
                   return (
-                    <tr key={r.tenantId} data-testid="ivadmin-rooftop">
+                    <Fragment key={r.tenantId}>
+                    <tr data-testid="ivadmin-rooftop">
                       <Td>
                         <span className="block font-semibold">{r.name}</span>
                         <span className="block"><RooftopSettingsLine r={r} /></span>
@@ -747,6 +764,14 @@ function RooftopsCard({ o, onEdit }: { o: InstantVinAdminOverview; onEdit: (r: R
                       </Td>
                       <Td align="right">{manage(r, "row")}</Td>
                     </tr>
+                    {r.stores.length > 0 && (
+                      <tr data-testid="ivadmin-store-group">
+                        <td colSpan={8} className="border-b border-adm-border bg-adm-workspace px-3 py-3">
+                          <StoreList r={r} a={o.authorization} onEdit={(st) => onEditStore(r, st)} />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   );
                 })}
                 {rows.length === 0 && <tr><Td colSpan={8} className="text-center text-adm-muted">No rooftop matches "{query}".</Td></tr>}
@@ -873,6 +898,168 @@ function RooftopEditor({ row, a, onClose, save }: { row: RooftopRow; a: PullAuth
       )}
       <ReasonField id={reasonId} label={needsReason ? "Why are paid pulls being turned on for this rooftop?" : "Reason"} mode={needsReason ? "required" : "optional"}
         value={reason} onChange={setReason} touched={touched} onBlur={() => setTouched(true)} problem={problem} />
+      {error && <InlineNote tone="danger" title="Not saved">{error}</InlineNote>}
+    </ConsoleDialog>
+  );
+}
+
+function StoreList({ r, a, onEdit }: { r: RooftopRow; a: PullAuthorization | null; onEdit: (s: StoreRow) => void }) {
+  if (!r.stores.length) return null;
+  return (
+    <div className="space-y-2" data-testid={`ivadmin-stores-${r.tenantId}`}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <p className="text-[13px] font-semibold leading-[18px] text-adm-ink">
+          Stores: {fmt(r.enabledStores)} of {fmt(r.activeStores)} active on
+        </p>
+        {r.storeRequired && <StatusChip tone="info">store_id required</StatusChip>}
+        {!r.storeList.present && r.activeStores > 0 && <StatusChip tone="warning">No stores list</StatusChip>}
+        {r.storeList.present && !r.storeList.valid && <StatusChip tone="danger">Stores list unreadable</StatusChip>}
+      </div>
+      {!r.storeList.present && r.activeStores > 0 && (
+        <p className="text-[12px] leading-[16px] text-adm-muted">
+          Until a store is saved here, every active store of this group may buy before the ledger. The first save writes the list with only the stores that are on.
+        </p>
+      )}
+      <ul className="divide-y divide-adm-border overflow-hidden rounded-md border border-adm-border bg-adm-surface">
+        {r.stores.map((st) => {
+          const v = storeVerdict(st, r, a);
+          const action = st.ledger ? "Manage" : st.status === "active" ? "Activate" : "View";
+          const month = storeCapUse(st.spend.month, st.ledger?.monthlyCap ?? 0);
+          const day = storeCapUse(st.spend.day, st.ledger?.dailyCap ?? 0);
+          return (
+            <li key={st.storeId} data-testid="ivadmin-store" data-store={st.storeId}
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-3 py-2.5 lg:grid-cols-[minmax(0,1.5fr)_256px_minmax(0,1fr)_minmax(0,1fr)_104px] lg:items-center lg:gap-x-4">
+              <div className="col-start-1 row-start-1 flex min-w-0 items-start gap-2.5">
+                <Store className={cn(ICON.inline, "mt-px flex-shrink-0 text-adm-muted")} aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-[14px] font-semibold leading-[20px] text-adm-ink [overflow-wrap:anywhere]">{st.name}</p>
+                  <p className="text-[12px] leading-[16px] text-adm-muted">
+                    {st.status === "active" ? "Active" : "Inactive"} · {st.listed === null ? "no stores list" : st.listed ? "in the stores list" : "not in the stores list"}
+                  </p>
+                </div>
+              </div>
+              <div className="col-start-2 row-start-1 self-start lg:col-start-5 lg:self-center">
+                <AdminButton
+                  variant="secondary"
+                  className={cn(TOUCH, "whitespace-nowrap lg:w-full")}
+                  data-testid={`ivadmin-store-manage-${st.storeId}`}
+                  aria-label={`${action} store ${st.name}`}
+                  onClick={() => onEdit(st)}
+                >
+                  {action}
+                </AdminButton>
+              </div>
+              <div className="col-span-2 flex flex-wrap items-center gap-1.5 pl-[30px] lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:pl-0" title={v.detail}>
+                <StatusChip tone={v.tone}>{v.label}</StatusChip>
+                <StatusChip tone={st.ledger?.autofilmEnabled ? "success" : "neutral"}>AutoFilm {st.ledger?.autofilmEnabled ? "on" : "off"}</StatusChip>
+              </div>
+              <div className="col-span-2 grid grid-cols-2 gap-3 pl-[30px] lg:contents">
+                <div className="min-w-0 space-y-1 lg:col-start-3 lg:row-start-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[12px] leading-[16px]"><span className="text-adm-muted">This month</span><span className="tabular-nums text-adm-ink">{month.label}</span></div>
+                  <Bar percent={month.percent} tone={month.tone} />
+                </div>
+                <div className="min-w-0 space-y-1 lg:col-start-4 lg:row-start-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[12px] leading-[16px]"><span className="text-adm-muted">Today</span><span className="tabular-nums text-adm-ink">{day.label}</span></div>
+                  <Bar percent={day.percent} tone={day.tone} />
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+const STORE_LABEL: Record<StoreChange, string> = {
+  enabled: "Instant VIN", autofilm: "AutoFilm", monthlyCap: "Monthly pulls", dailyCap: "Daily pulls", note: "Note", list: "Stores list",
+};
+
+function StoreEditor({ row, store, a, onClose, save }: {
+  row: RooftopRow; store: StoreRow; a: PullAuthorization | null; onClose: () => void; save: (v: StoreSettings) => Promise<string | null>;
+}) {
+  const [draft, setDraft] = useState<StoreDraft>(() => storeDraftFrom(store));
+  const [touched, setTouched] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const noteId = useId();
+  const { value, changes, errors, needsNote } = storePatch(store, draft);
+  const set = <K extends keyof StoreDraft>(k: K) => (v: StoreDraft[K]) => setDraft({ ...draft, [k]: v });
+  const before = storeDraftFrom(store);
+  const show = (k: StoreChange, side: "before" | "after"): string => {
+    const d = side === "before" ? before : draft;
+    if (k === "enabled") return side === "before" && !store.ledger ? "No row" : d.enabled ? "On" : "Off";
+    if (k === "autofilm") return d.autofilm ? "On" : "Off";
+    if (k === "monthlyCap" || k === "dailyCap") return Number(d[k]) > 0 ? fmt(Number(d[k])) : "No cap of its own";
+    if (k === "note") return d.note.trim() || "None";
+    return side === "before" ? (store.listed === null ? "No list" : store.listed ? "Listed" : "Not listed") : draft.enabled ? "Listed" : "Not listed";
+  };
+  // A missing note is shown when Save is pressed; any other problem keeps Save off.
+  const disabled = pending || !changes.length || Object.keys(errors).some((k) => k !== "note");
+
+  const submit = async () => {
+    setTouched(true);
+    if (!value) return;
+    setPending(true);
+    setError(null);
+    const err = await save(value);
+    setPending(false);
+    if (err) setError(err); else onClose();
+  };
+
+  return (
+    <ConsoleDialog
+      title={store.ledger ? "Manage store" : "Activate store"}
+      subtitle={`${store.name} · ${row.name}`}
+      onClose={onClose}
+      testId="ivadmin-store-editor"
+      className="max-w-[640px]"
+      footer={
+        <>
+          <AdminButton onClick={onClose} disabled={pending} className={TOUCH}>Cancel</AdminButton>
+          <AdminButton variant="primary" className={cn(TOUCH, "max-sm:flex-1")} onClick={submit} disabled={disabled} data-testid="ivadmin-store-save">
+            {pending ? "Saving..." : changes.length ? `Save ${changes.length} change${changes.length === 1 ? "" : "s"}` : "No changes"}
+          </AdminButton>
+        </>
+      }
+    >
+      {store.status !== "active" && (
+        <InlineNote tone="warning" title="Inactive store">An inactive store cannot be turned on. It can be switched off, and its caps and note changed.</InlineNote>
+      )}
+      {!row.storeList.present && (
+        <InlineNote tone="warning" title="This group has no stores list yet">
+          Today every active store of {row.name} may buy before the ledger. Saving writes the list with only the stores that are on, so every other store of the group stops buying.
+        </InlineNote>
+      )}
+      {row.storeRequired && (
+        <p className="text-[13px] leading-[18px] text-adm-muted">
+          {row.name} has {fmt(row.activeStores)} active stores, so every lookup must name its store (store_id), AutoFilm's included.
+        </p>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Toggle label="Instant VIN" detail="This store may buy NeoVIN decodes within its caps and its group's." checked={draft.enabled} onChange={set("enabled")} testId="ivadmin-store-enabled" />
+        <Toggle label="AutoFilm" detail="AutoFilm may buy decodes for this store (the group's AutoFilm switch must be on too)." checked={draft.autofilm} onChange={set("autofilm")} testId="ivadmin-store-autofilm" />
+      </div>
+      {errors.enabled && <p className="text-[13px] text-adm-danger">{errors.enabled}</p>}
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        <TextField label="Monthly pulls for this store" value={draft.monthlyCap} onChange={set("monthlyCap")} error={errors.monthlyCap} numeric
+          hint={`0 for no cap of its own. The group's ${row.spend.monthCap !== null ? fmt(row.spend.monthCap) : "monthly cap"} still applies.`} />
+        <TextField label="Daily pulls for this store" value={draft.dailyCap} onChange={set("dailyCap")} error={errors.dailyCap} numeric
+          hint={`0 for no cap of its own. The group's ${row.ledger ? fmt(row.ledger.dailyCap) : "daily cap"} still applies.`} />
+      </div>
+      <ReasonField id={noteId} label={needsNote ? "Why are paid pulls being turned on for this store?" : "Note"} mode={needsNote ? "required" : "optional"}
+        value={draft.note} onChange={set("note")} touched={touched} onBlur={() => setTouched(true)} problem={errors.note ?? null} />
+      {changes.length > 0 && (
+        <div className="rounded-md border border-adm-border bg-adm-workspace px-3 py-2.5" data-testid="ivadmin-store-changes">
+          <p className="mb-1.5 text-[13px] font-semibold text-adm-ink">Changes</p>
+          <KeyValueList className="text-[13px]" rows={changes.map((k) => ({
+            label: STORE_LABEL[k],
+            value: <span className="tabular-nums [overflow-wrap:anywhere]">{show(k, "before")} <span aria-hidden="true">→</span><span className="sr-only">to</span> <span className="font-semibold">{show(k, "after")}</span></span>,
+          }))} />
+          <p className="mt-2 text-[12px] leading-[16px] text-adm-muted">The store's ledger row and dealer_profiles.settings.instant_vin.stores are written together; every other settings key is kept.</p>
+        </div>
+      )}
+      {a && (a.emergencyStop || !a.enabled) && <InlineNote tone="info" title="Pulls are held globally">This store's switch is saved, but nothing is bought until pull authorization is on.</InlineNote>}
       {error && <InlineNote tone="danger" title="Not saved">{error}</InlineNote>}
     </ConsoleDialog>
   );

@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { parseOverview, parseReconcile } from "@/lib/instantVinAdmin";
 import { applyAuthorizationPatch, createFixtureRpc, type AuthorizationRow } from "./fixture";
 
+const GROUP = "5a000000-0000-4000-8000-000000000006";
+const PILOT_STORE = "5b000000-0000-4000-8000-000000000061";
+const NISSAN = "5b000000-0000-4000-8000-000000000062";
+const HONDA = "5b000000-0000-4000-8000-000000000063";
+const CLOSED = "5b000000-0000-4000-8000-000000000067";
+
 // The fixture must refuse exactly what the SQL refuses, so a screenshot never
 // shows a change the server would not accept. The cases and codes below are
 // the ones supabase/tests/instant_vin_admin_controls/10_behaviour.sql proves
@@ -136,5 +142,58 @@ describe("fixture overview, approvals and reconciliation", () => {
     expect((await createFixtureRpc("missing")("instant_vin_admin_overview")).error?.code).toBe("PGRST202");
     expect((await createFixtureRpc("forbidden")("instant_vin_admin_overview")).error?.code).toBe("42501");
     expect((await createFixtureRpc("error")("instant_vin_admin_overview")).error?.code).toBe("57014");
+  });
+});
+
+describe("fixture set_store mirrors the SQL refusals (15_stores S1, S2, S9)", () => {
+  const set = (args: Record<string, unknown>) => {
+    const rpc = createFixtureRpc("live", { now: () => Date.parse("2026-12-23T15:00:00Z") });
+    return { rpc, call: rpc("instant_vin_admin_set_store", { p_tenant_id: GROUP, p_store_id: HONDA, p_enabled: false, p_monthly_cap: 0, p_daily_cap: 0, p_autofilm_enabled: false, p_note: null, ...args }) };
+  };
+  it.each([
+    [{ p_tenant_id: "99999999-9999-4999-8999-999999999999" }, "unknown_tenant"],
+    [{ p_store_id: "5b000000-0000-4000-8000-000000000011" }, "store_not_in_tenant"],
+    [{ p_enabled: null }, "invalid_value"],
+    [{ p_monthly_cap: -1 }, "invalid_value"],
+    [{ p_daily_cap: 100001 }, "invalid_value"],
+    [{ p_monthly_cap: 5, p_daily_cap: 6 }, "invalid_caps"],
+    [{ p_note: "x".repeat(501) }, "invalid_value"],
+    [{ p_store_id: CLOSED, p_enabled: true, p_note: "closed store on" }, "store_inactive"],
+    [{ p_enabled: true }, "reason_required"],
+    [{ p_enabled: true, p_note: " abc " }, "reason_required"],
+    [{ p_autofilm_enabled: true }, "reason_required"],
+  ])("%j is refused %s", async (args, expected) => {
+    const r = await set(args).call;
+    expect(r.error?.message).toBe(expected);
+  });
+
+  it("turning a store on writes its row and the group's stores list, and the overview reads both", async () => {
+    const { rpc, call } = set({ p_enabled: true, p_monthly_cap: 10, p_note: "Honda joins the pilot" });
+    const r = await call;
+    expect(r.error).toBeNull();
+    expect(r.data).toMatchObject({ changed: true, stores: [PILOT_STORE, HONDA].sort(), stores_before: [PILOT_STORE] });
+    const group = parseOverview((await rpc("instant_vin_admin_overview")).data)!.rooftops.find((x) => x.tenantId === GROUP)!;
+    expect(group).toMatchObject({ activeStores: 6, enabledStores: 2, storeRequired: true, storeList: { present: true, valid: true } });
+    expect(group.stores.find((x) => x.storeId === HONDA)).toMatchObject({ listed: true, inSync: true, ledger: { enabled: true, monthlyCap: 10, note: "Honda joins the pilot" } });
+    expect(rpc.audit.map((a) => a.action)).toEqual(["instant_vin_store_changed"]);
+  });
+
+  it("the same values again change nothing; switching off needs no note and keeps the note", async () => {
+    const rpc = createFixtureRpc("live");
+    const same = await rpc("instant_vin_admin_set_store", { p_tenant_id: GROUP, p_store_id: PILOT_STORE, p_enabled: true, p_monthly_cap: 30, p_daily_cap: 5, p_autofilm_enabled: true, p_note: null });
+    expect(same.data).toMatchObject({ changed: false });
+    const off = await rpc("instant_vin_admin_set_store", { p_tenant_id: GROUP, p_store_id: PILOT_STORE, p_enabled: false, p_monthly_cap: 30, p_daily_cap: 5, p_autofilm_enabled: true, p_note: null });
+    expect(off.data).toMatchObject({ changed: true, stores: [], store: { enabled: false, note: "Sample: the one pilot store." } });
+    expect(rpc.audit).toHaveLength(1);
+  });
+
+  it("a group with no stores list shows every active store out of sync until one is saved", async () => {
+    const rpc = createFixtureRpc("live");
+    const o = parseOverview((await rpc("instant_vin_admin_overview")).data)!;
+    const pilotGroup = o.rooftops.find((x) => x.tenantId === "5a000000-0000-4000-8000-000000000005")!;
+    expect(pilotGroup.storeList.present).toBe(false);
+    expect(pilotGroup.stores.every((x) => x.listed === null && !x.inSync)).toBe(true);
+    const nissan = o.rooftops.find((x) => x.tenantId === GROUP)!.stores.find((x) => x.storeId === NISSAN)!;
+    expect(nissan).toMatchObject({ listed: false, inSync: true, ledger: { enabled: false } });
   });
 });
