@@ -220,7 +220,13 @@ describe("EPA unavailable", () => {
       decode: async (_t, vin) => ({ ok: true, payload: INSTANT_VIN_FIXTURES[vin], fixture: true }),
       epa: ({ ymm, trim }) => lookupEpa({ ymm, trim, mc: {} }, fuelEconomyGov),
       nhtsa: async () => null,
-      render: (data, theme) => { printed = data.epa; return runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule); },
+      render: (data, theme) => runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule),
+      renderPreview: async (data, theme) => {
+        printed = data.epa;
+        const r = await runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule);
+        return { previewSvg: r.previewSvg, pages: r.layout.pages, fitOk: r.layout.fit.ok };
+      },
+      sessionKey: null, sessionTtlMs: 1800000, enrichBudgetMs: 2000, enrichFullBudgetMs: 4000,
       inflight: new Map(),
       log: () => {},
     };

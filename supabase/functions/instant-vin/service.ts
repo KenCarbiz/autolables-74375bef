@@ -19,7 +19,7 @@ import {
   type EpaInput, type InstantVinComposition, type InstantVinState, type InventoryVerdict, type NhtsaInput,
 } from "./contract.ts";
 import { neovinBody } from "../_shared/neovinExtract.ts";
-import { NHTSA_SAFETY_VERSION } from "../_shared/nhtsaSafety.ts";
+import { NHTSA_SAFETY_VERSION, type NhtsaFacts } from "../_shared/nhtsaSafety.ts";
 import { openSession, sealSession, type DecodeSession, type EnrichmentState, type EnrichmentStatus } from "./session.ts";
 import type { FactoryStickerRenderData, FactoryStickerRenderResult, FactoryStickerTheme } from "../_shared/factorySticker/lib/render/contract.ts";
 
@@ -50,7 +50,7 @@ export interface InstantVinDeps {
   inventory(tenantId: string, vin: string): Promise<InventoryVerdict>;
   decode(tenantId: string, vin: string, ctx: DecodeContext): Promise<DecodeOutcome>;
   epa(facts: { ymm: string; trim: string | null; payload: unknown }): Promise<EpaInput>;
-  nhtsa(car: { year: string; make: string; model: string; drive: string | null }): Promise<NhtsaInput>;
+  nhtsa(car: NhtsaFacts): Promise<NhtsaInput>;
   /** Layout and SVG only: the preview never waits on PDF realization. */
   renderPreview(data: FactoryStickerRenderData, theme: FactoryStickerTheme): Promise<PreviewRender>;
   /** The full pipeline, PDF included. Called only for want="pdf". */
@@ -151,7 +151,8 @@ async function enrich(
   const epaP: Promise<EpaInput> = keepEpa ? Promise.resolve(prior!.epa)
     : deps.epa({ ymm: `${year} ${make} ${model}`, trim: text(p.trim), payload }).catch((): EpaInput => ({ error: "timeout_or_network" }));
   const nhtsaP: Promise<NhtsaInput> = keepNhtsa ? Promise.resolve(prior!.nhtsa)
-    : deps.nhtsa({ year, make, model, drive: text(p.drivetrain) }).catch((): NhtsaInput => ({
+    // Body, doors and cab narrow the tested variant before a rating is chosen, not after.
+    : deps.nhtsa({ year, make, model, drive: text(p.drivetrain), body: text(p.body_type), doors: text(p.doors), cab: text(p.cab_type) }).catch((): NhtsaInput => ({
       source: "api.nhtsa.gov", version: NHTSA_SAFETY_VERSION, checkedAt: deps.now(), status: "unavailable", ratings: null,
       safetyConcerns: [], vehicleIds: [], vehicleDescriptions: [], matchEvidence: NHTSA_UNAVAILABLE,
     }));
