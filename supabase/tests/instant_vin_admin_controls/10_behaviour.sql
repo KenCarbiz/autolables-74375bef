@@ -124,7 +124,7 @@ SELECT t.ok((SELECT bool_and(NOT has_function_privilege(r, f, 'EXECUTE'))
              FROM (VALUES ('anon'), ('authenticated'), ('service_role'), ('sandbox_exec')) a(r)
              CROSS JOIN (VALUES ('public.instant_vin_require_platform_admin()'), ('public.instant_vin_spend(timestamptz,timestamptz)'),
                                 ('public.instant_vin_admin_audit(text,text,text,text,uuid,jsonb)'), ('public.instant_vin_settings_sanctioned()'),
-                                ('public.dealer_profiles_instant_vin_guard()'), ('public.instant_vin_claim_is_spend(text,text)')) b(f)),
+                                ('public.dealer_profiles_instant_vin_guard()'), ('public.instant_vin_claim_is_spend(text,text)'), ('public.instant_vin_bounded_spend(uuid,timestamptz,timestamptz,integer)')) b(f)),
   'A5 the internal helpers are executable by no API role');
 SELECT t.ok((SELECT count(*) = 0 FROM pg_proc p
               WHERE p.pronamespace = 'public'::regnamespace

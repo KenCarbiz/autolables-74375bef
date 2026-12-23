@@ -40,7 +40,10 @@
 -- rejected, error, rate_limited or uncertain. A claim the shared provider gate
 -- refused before any request was sent (not_sent) and a refused decision
 -- (prevented) do not. Every window is a UTC calendar day or month, whatever
--- the session TimeZone.
+-- the session TimeZone. Under the lock the decision counts the live ledger
+-- (every authorized claim has its row there, by constraint) less the not_sent
+-- claims, and each count stops at its cap, so the time the lock is held
+-- follows the cap rather than the month's volume.
 --
 -- The live instant_vin_authorize_pull keeps working until the edge function
 -- sees instant_vin_claim_decode exist (it then stops calling it). Nothing here
@@ -119,10 +122,16 @@ ALTER TABLE public.instant_vin_claims
   DROP CONSTRAINT IF EXISTS instant_vin_claims_settled_by_check,
   ADD CONSTRAINT instant_vin_claims_settled_by_check CHECK (settled_by IS NULL OR settled_by IN ('provider', 'timeout', 'reconcile')),
   DROP CONSTRAINT IF EXISTS instant_vin_claims_status_matches_decision,
-  ADD CONSTRAINT instant_vin_claims_status_matches_decision CHECK ((decision = 'authorized') = (status <> 'prevented'));
+  ADD CONSTRAINT instant_vin_claims_status_matches_decision CHECK ((decision = 'authorized') = (status <> 'prevented')),
+  -- Every purchase has its live-ledger row, so spend can be counted from that ledger alone.
+  DROP CONSTRAINT IF EXISTS instant_vin_claims_authorized_has_pull,
+  ADD CONSTRAINT instant_vin_claims_authorized_has_pull CHECK (decision <> 'authorized' OR legacy_pull_id IS NOT NULL);
 CREATE INDEX IF NOT EXISTS instant_vin_claims_at_idx ON public.instant_vin_claims (at);
 CREATE INDEX IF NOT EXISTS instant_vin_claims_tenant_vin_at_idx ON public.instant_vin_claims (tenant_id, vin, at DESC);
 CREATE INDEX IF NOT EXISTS instant_vin_claims_tenant_at_idx ON public.instant_vin_claims (tenant_id, at);
+CREATE INDEX IF NOT EXISTS instant_vin_claims_not_sent_idx ON public.instant_vin_claims (at, tenant_id) WHERE status = 'not_sent';
+CREATE INDEX IF NOT EXISTS instant_vin_claims_rep_day_idx ON public.instant_vin_claims (tenant_id, actor_rep_id, at) WHERE actor_rep_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS instant_vin_claims_provider_event_idx ON public.instant_vin_claims (provider_event_id) WHERE provider_event_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS instant_vin_claims_request_id_key ON public.instant_vin_claims (request_id) WHERE request_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS instant_vin_claims_legacy_pull_key ON public.instant_vin_claims (legacy_pull_id) WHERE legacy_pull_id IS NOT NULL;
 -- Backstop for the lock: never two unsettled purchases of one VIN for one tenant.
@@ -223,6 +232,29 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT p_decision = 'authorized' AND p_status IN ('pending', 'succeeded', 'rejected', 'error', 'rate_limited', 'uncertain')
 $$;
 
+-- Spend in [p_from, p_to), for one tenant or (NULL) all, as the claim decision
+-- needs it: every live-ledger row (a v1 pull, or the row an authorized claim
+-- wrote at the same instant) less the claims the shared provider gate refused
+-- before sending. It stops counting at p_cap, so the answer is min(spend,
+-- p_cap) and the work under the claim lock follows the cap, not the volume.
+CREATE OR REPLACE FUNCTION public.instant_vin_bounded_spend(p_tenant_id uuid, p_from timestamptz, p_to timestamptz, p_cap integer)
+RETURNS integer LANGUAGE plpgsql STABLE SET search_path = pg_catalog, public AS $$
+DECLARE v_not_sent integer; v_rows integer;
+BEGIN
+  IF p_tenant_id IS NULL THEN
+    SELECT count(*)::integer INTO v_not_sent FROM public.instant_vin_claims c
+     WHERE c.status = 'not_sent' AND c.at >= p_from AND c.at < p_to;
+    SELECT count(*)::integer INTO v_rows FROM (
+      SELECT 1 FROM public.instant_vin_pulls p WHERE p.at >= p_from AND p.at < p_to LIMIT GREATEST(p_cap, 0) + v_not_sent) x;
+  ELSE
+    SELECT count(*)::integer INTO v_not_sent FROM public.instant_vin_claims c
+     WHERE c.status = 'not_sent' AND c.at >= p_from AND c.at < p_to AND c.tenant_id = p_tenant_id;
+    SELECT count(*)::integer INTO v_rows FROM (
+      SELECT 1 FROM public.instant_vin_pulls p WHERE p.tenant_id = p_tenant_id AND p.at >= p_from AND p.at < p_to LIMIT GREATEST(p_cap, 0) + v_not_sent) x;
+  END IF;
+  RETURN GREATEST(v_rows - v_not_sent, 0);
+END $$;
+
 -- An emergency stop, however it is set, also switches pull authorization off:
 -- v1 reads only enabled.
 CREATE OR REPLACE FUNCTION public.instant_vin_authorization_stop_guard() RETURNS trigger
@@ -286,8 +318,6 @@ DECLARE
   v_id bigint;
   v_pull bigint;
   v_approval bigint;
-  v_all_m integer; v_all_d integer; v_t_m integer; v_t_d integer; v_e_d integer;
-  v_l_all_m integer; v_l_all_d integer; v_l_t_m integer; v_l_t_d integer;
   v_decision text;
 BEGIN
   IF p_tenant_id IS NULL OR v_vin !~ '^[A-HJ-NPR-Z0-9]{17}$' OR p_via IS NULL OR p_via NOT IN ('member', 'sister_app') THEN
@@ -347,33 +377,18 @@ BEGIN
   END IF;
 
   IF v_decision IS NULL THEN
-    SELECT count(*)::integer,
-           (count(*) FILTER (WHERE c.at >= v_day AND c.at < v_next_day))::integer,
-           (count(*) FILTER (WHERE c.tenant_id = p_tenant_id))::integer,
-           (count(*) FILTER (WHERE c.at >= v_day AND c.at < v_next_day AND c.tenant_id = p_tenant_id))::integer,
-           (count(*) FILTER (WHERE c.at >= v_day AND c.at < v_next_day AND c.tenant_id = p_tenant_id
-                              AND p_actor_rep_id IS NOT NULL AND c.actor_rep_id = p_actor_rep_id))::integer
-      INTO v_all_m, v_all_d, v_t_m, v_t_d, v_e_d
-      FROM public.instant_vin_claims c
-     WHERE c.at >= v_month AND c.at < v_next_month AND public.instant_vin_claim_is_spend(c.decision, c.status);
-    -- Pulls the live per-pull gate wrote count too; the rows claims wrote are already counted above.
-    SELECT count(*)::integer,
-           (count(*) FILTER (WHERE p.at >= v_day AND p.at < v_next_day))::integer,
-           (count(*) FILTER (WHERE p.tenant_id = p_tenant_id))::integer,
-           (count(*) FILTER (WHERE p.at >= v_day AND p.at < v_next_day AND p.tenant_id = p_tenant_id))::integer
-      INTO v_l_all_m, v_l_all_d, v_l_t_m, v_l_t_d
-      FROM public.instant_vin_pulls p
-     WHERE p.at >= v_month AND p.at < v_next_month
-       AND NOT EXISTS (SELECT 1 FROM public.instant_vin_claims lc WHERE lc.legacy_pull_id = p.id);
-    v_all_m := v_all_m + v_l_all_m;
-    v_all_d := v_all_d + v_l_all_d;
-    v_t_m := v_t_m + v_l_t_m;
-    v_t_d := v_t_d + v_l_t_d;
-    IF v_all_d >= a.daily_pull_cap THEN v_decision := 'daily_cap';
-    ELSIF v_all_m >= a.monthly_pull_cap THEN v_decision := 'monthly_cap';
-    ELSIF v_t_m >= LEAST(t.monthly_cap, a.per_tenant_monthly_cap) THEN v_decision := 'tenant_monthly_cap';
-    ELSIF v_t_d >= t.daily_cap THEN v_decision := 'tenant_daily_cap';
-    ELSIF p_actor_rep_id IS NOT NULL AND t.per_employee_daily_cap > 0 AND v_e_d >= t.per_employee_daily_cap THEN v_decision := 'employee_daily_cap';
+    -- Each cap is checked in turn and each count stops at its cap (see
+    -- instant_vin_bounded_spend): v1 pulls and claims are counted once each.
+    IF public.instant_vin_bounded_spend(NULL, v_day, v_next_day, a.daily_pull_cap) >= a.daily_pull_cap THEN v_decision := 'daily_cap';
+    ELSIF public.instant_vin_bounded_spend(NULL, v_month, v_next_month, a.monthly_pull_cap) >= a.monthly_pull_cap THEN v_decision := 'monthly_cap';
+    ELSIF public.instant_vin_bounded_spend(p_tenant_id, v_month, v_next_month, LEAST(t.monthly_cap, a.per_tenant_monthly_cap))
+          >= LEAST(t.monthly_cap, a.per_tenant_monthly_cap) THEN v_decision := 'tenant_monthly_cap';
+    ELSIF public.instant_vin_bounded_spend(p_tenant_id, v_day, v_next_day, t.daily_cap) >= t.daily_cap THEN v_decision := 'tenant_daily_cap';
+    ELSIF p_actor_rep_id IS NOT NULL AND t.per_employee_daily_cap > 0
+          AND (SELECT count(*) FROM (SELECT 1 FROM public.instant_vin_claims c
+                WHERE c.tenant_id = p_tenant_id AND c.actor_rep_id = p_actor_rep_id AND c.at >= v_day AND c.at < v_next_day
+                  AND public.instant_vin_claim_is_spend(c.decision, c.status)
+                LIMIT t.per_employee_daily_cap) x) >= t.per_employee_daily_cap THEN v_decision := 'employee_daily_cap';
     ELSIF t.approval_mode = 'approval_required' THEN
       SELECT ap.id INTO v_approval FROM public.instant_vin_pull_approvals ap
        WHERE ap.tenant_id = p_tenant_id AND ap.vin = v_vin AND ap.consumed_at IS NULL AND ap.revoked_at IS NULL AND ap.expires_at > v_now
@@ -468,6 +483,7 @@ REVOKE ALL ON FUNCTION public.instant_vin_admin_summary(integer) FROM PUBLIC, an
 REVOKE ALL ON FUNCTION public.instant_vin_authorization_audit_row() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.instant_vin_authorization_stop_guard() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.instant_vin_claim_is_spend(text, text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.instant_vin_bounded_spend(uuid, timestamptz, timestamptz, integer) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean) TO service_role;
 GRANT EXECUTE ON FUNCTION public.instant_vin_settle_claim(bigint, text, integer, integer, bigint) TO service_role;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_summary(integer) TO service_role;
@@ -477,7 +493,7 @@ BEGIN
     EXECUTE 'REVOKE ALL ON FUNCTION public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean),
       public.instant_vin_settle_claim(bigint, text, integer, integer, bigint), public.instant_vin_admin_summary(integer),
       public.instant_vin_authorization_audit_row(), public.instant_vin_authorization_stop_guard(),
-      public.instant_vin_claim_is_spend(text, text) FROM sandbox_exec';
+      public.instant_vin_claim_is_spend(text, text), public.instant_vin_bounded_spend(uuid, timestamptz, timestamptz, integer) FROM sandbox_exec';
   END IF;
 END $$;
 

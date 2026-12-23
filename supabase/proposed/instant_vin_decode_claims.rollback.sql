@@ -21,6 +21,7 @@ DROP TRIGGER IF EXISTS instant_vin_tenant_authorization_audit ON public.instant_
 DROP TRIGGER IF EXISTS instant_vin_authorization_stop_guard ON public.instant_vin_authorization;
 DROP FUNCTION IF EXISTS public.instant_vin_authorization_audit_row();
 DROP FUNCTION IF EXISTS public.instant_vin_authorization_stop_guard();
+DROP FUNCTION IF EXISTS public.instant_vin_bounded_spend(uuid, timestamptz, timestamptz, integer);
 DROP FUNCTION IF EXISTS public.instant_vin_claim_is_spend(text, text);
 ALTER TABLE public.instant_vin_authorization DROP CONSTRAINT IF EXISTS instant_vin_authorization_tenant_cap_le_global;
 COMMIT;
