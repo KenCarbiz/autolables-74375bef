@@ -3,8 +3,8 @@ import {
   buildEpaSnapshot, mergeEpaSnapshot, parseFuelPrices, readEpa, retireEpaRecord, snapshotListingMismatch,
   fiveYearSentence, formatEpaDate, requestFuelPriceCache, persistEpaRefresh, tallyRefresh, emptyTally,
   isDualFuel, conventionalFuelName, sameEpaValues, type EpaSnapshot,
-} from "./epaSnapshot.ts";
-import { VERIFIED_MATCHERS } from "./epaMatch.ts";
+} from "../../functions/_shared/epaSnapshot.ts";
+import { VERIFIED_MATCHERS } from "../../functions/_shared/epaMatch.ts";
 
 const VIN = "5NMJBCDEXTH775352";
 

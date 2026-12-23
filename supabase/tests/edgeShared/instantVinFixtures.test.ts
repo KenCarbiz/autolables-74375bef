@@ -5,11 +5,13 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as pdfLib from "pdf-lib";
-import { runInstantVin, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
+import { runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
+import { sessionKey } from "../../functions/instant-vin/session.ts";
 import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
 import { decideDecode, vinVerdict, type DecodeAdmissionInput, type InventoryVerdict } from "../../functions/instant-vin/contract.ts";
 import { NHTSA_SAFETY_VERSION } from "../../functions/_shared/nhtsaSafety.ts";
-import { runRenderPipeline } from "../../../src/lib/factorySticker/render/contract";
+import { runRenderPipeline, buildRenderLayout } from "../../../src/lib/factorySticker/render/contract";
+import { layoutToSvg } from "../../../src/lib/factorySticker/render/previewSvg";
 import type { PdfLibModule } from "../../../src/lib/factorySticker/render/toPdf";
 
 const DIR = resolve(__dirname, "../../../data/instant-vin/v1");
@@ -17,6 +19,7 @@ const UPDATE = process.env.UPDATE_INSTANT_VIN_FIXTURES === "1";
 const QX60 = "5N1DL1FS7TC000017";
 const NOW = "2026-12-22T00:00:00.000Z";
 
+const KEY = await sessionKey("fixture-session-key-0123456789abcdef012345");
 const deps = (over: Partial<InstantVinDeps> = {}): InstantVinDeps => ({
   now: () => NOW,
   authorize: async () => ({ tenantId: "t1", via: "member" }),
@@ -35,7 +38,15 @@ const deps = (over: Partial<InstantVinDeps> = {}): InstantVinDeps => ({
     safetyConcerns: [], vehicleIds: [20417], vehicleDescriptions: ["2026 INFINITI QX60 SUV AWD"], matchEvidence: "single_variant",
   }),
   render: (data, theme) => runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule),
-  inflight: new Map<string, Promise<InstantVinResponse>>(),
+  renderPreview: async (data, theme) => {
+    const m = buildRenderLayout(data, theme);
+    return { previewSvg: m.fit.ok ? layoutToSvg(m) : "", pages: m.pages.length, fitOk: m.fit.ok };
+  },
+  sessionKey: KEY,
+  sessionTtlMs: 30 * 60 * 1000,
+  enrichBudgetMs: 1000,
+  enrichFullBudgetMs: 2000,
+  inflight: new Map<string, Promise<DecodeOutcome>>(),
   log: () => {},
   ...over,
 });
@@ -44,6 +55,8 @@ const deps = (over: Partial<InstantVinDeps> = {}): InstantVinDeps => ({
 const slim = (r: InstantVinResponse) => {
   const body = JSON.parse(JSON.stringify(r.body));
   if (body.sticker) body.sticker.preview_svg = "<svg data-fixture=\"placeholder\"/>";
+  // A sealed session has a random IV; clients are tested on its shape, not its bytes.
+  if (typeof body.session === "string") body.session = "ivs1.fixture-placeholder.sealed";
   delete body.timings_ms;
   return { status: r.status, body };
 };

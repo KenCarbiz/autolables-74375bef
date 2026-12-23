@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
 import { derivePassport } from "@/lib/passportV2Data";
 import { resolveFuelEconomy } from "@/lib/passport/fuelEconomy";
-import { normalizeForSticker } from "../factory-sticker-orchestrate/normalize.ts";
-import { buildEpaSnapshot, mergeEpaSnapshot } from "./epaSnapshot.ts";
-import { VERIFIED_MATCHERS } from "./epaMatch.ts";
-import { originalLabelCost } from "./factorySticker/lib/labelCostBasis.ts";
+import { normalizeForSticker } from "../../functions/factory-sticker-orchestrate/normalize.ts";
+import { buildEpaSnapshot, mergeEpaSnapshot } from "../../functions/_shared/epaSnapshot.ts";
+import { VERIFIED_MATCHERS } from "../../functions/_shared/epaMatch.ts";
+import { originalLabelCost } from "../../functions/_shared/factorySticker/lib/labelCostBasis.ts";
 
 const VIN = "5NMJBCDEXTH775352";
 const NOV5 = {

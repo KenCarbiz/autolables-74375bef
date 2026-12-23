@@ -11,8 +11,8 @@
 // ──────────────────────────────────────────────────────────────────────
 import { json, preflight } from "../_shared/http.ts";
 import { adminClient, isServiceOrCron } from "../_shared/supabase.ts";
-import { matchEpa, listingPowertrain, litersOf, driveOf, transOf, cylindersOf, EPA_MATCHER_VERSION, VERIFIED_MATCHERS } from "../_shared/epaMatch.ts";
-import { FE_BASE, fetchJson, fuelEconomyGov as api, enrichEpaRecord } from "../_shared/epaLookup.ts";
+import { matchEpa, EPA_MATCHER_VERSION, VERIFIED_MATCHERS } from "../_shared/epaMatch.ts";
+import { FE_BASE, fetchJson, fuelEconomyGov as api, enrichEpaRecord, epaFactsFrom } from "../_shared/epaLookup.ts";
 import { buildEpaSnapshot, emptyTally, persistEpaRefresh, readEpa, requestFuelPriceCache, retireEpaRecord, snapshotListingMismatch, tallyRefresh, type EpaEconomyRecord, type EpaFuelPrices, type EpaSnapshot, type WriteResult } from "../_shared/epaSnapshot.ts";
 
 const validVin = (vin: string) => /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin);
@@ -20,26 +20,12 @@ const validVin = (vin: string) => /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin);
 type FuelPrices = () => Promise<EpaFuelPrices | null>;
 
 async function lookupEpa(l: { vin: string | null; ymm: string | null; trim: string | null; mc: Record<string, unknown> }, fuelPrices: FuelPrices): Promise<EpaSnapshot | { error: string }> {
-  const parts = (l.ymm || "").trim().split(/\s+/);
-  const year = parts[0] && /^\d{4}$/.test(parts[0]) ? parts[0] : "";
-  const make = parts[1] || "";
-  const model = parts.slice(2).join(" ").trim();
-  const trim = l.trim ?? (l.mc.trim as string | undefined) ?? null;
-  const facts = {
-    year, make, model, trim,
-    liters: litersOf(String(l.mc.engine ?? l.mc.engine_size ?? "")),
-    drive: driveOf(String(l.mc.drivetrain ?? "")),
-    trans: transOf(String(l.mc.transmission ?? "")),
-    cylinders: cylindersOf(String(l.mc.engine ?? "")),
-    powertrain: listingPowertrain({ powertrainType: l.mc.powertrain_type, fuelType: l.mc.fuel_type, trim, model }),
-    decodedMpg: (() => {
-      const city = Number(l.mc.city_mpg), highway = Number(l.mc.highway_mpg);
-      return Number.isFinite(city) && city > 0 && Number.isFinite(highway) && highway > 0 ? { city, highway } : null;
-    })(),
-  };
+  const facts = epaFactsFrom(l);
+  const year = facts.year, make = facts.make;
   try {
     const r = await matchEpa(facts, api);
-    if ("refused" in r) return { error: r.refused };
+    // An unreadable record is a source failure: the stored figures are left alone.
+    if ("refused" in r) return { error: r.refused === "record_unavailable" ? "timeout_or_network" : r.refused };
     const retrievedAt = new Date().toISOString();
     const snap = buildEpaSnapshot(r.vehicle, {
       listingVin: l.vin,
@@ -53,7 +39,7 @@ async function lookupEpa(l: { vin: string | null; ymm: string | null; trim: stri
     const mismatch = snapshotListingMismatch(snap, { vin: l.vin, year });
     if (mismatch) return { error: mismatch };
     // Smog rating from the same EPA id; a failed emissions read leaves it unavailable.
-    const e = await enrichEpaRecord(snap, api, r.vehicle as Record<string, unknown>);
+    const e = await enrichEpaRecord(snap, api, r.vehicle as Record<string, unknown>, r.basis.equivalent_ids);
     return { ...snap, smogScore: e.smogScore, smogStatus: e.smogStatus, smogEvidence: e.smogEvidence, emissionsVersion: e.emissionsVersion };
   } catch (_e) {
     return { error: "timeout_or_network" };

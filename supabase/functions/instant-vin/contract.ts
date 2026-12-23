@@ -9,7 +9,7 @@ import { normalizeForSticker, type NormalizeResult } from "./normalize.ts";
 import { planGeneration, type GenerationPlan } from "../_shared/factorySticker/lib/generationPlan.ts";
 import type { FactoryStickerRenderData, FactoryStickerTheme } from "../_shared/factorySticker/lib/render/contract.ts";
 import type { EpaRecord } from "../_shared/epaLookup.ts";
-import { NHTSA_SAFETY_VERSION, type NhtsaSafetyRecord } from "../_shared/nhtsaSafety.ts";
+import { NHTSA_SAFETY_VERSION, nhtsaBodyGuard, type NhtsaSafetyRecord } from "../_shared/nhtsaSafety.ts";
 
 export const INSTANT_VIN_CONTRACT = "instant-vin/1";
 export const INSTANT_VIN_TEMPLATE_VERSION = "1.0.0";
@@ -91,10 +91,31 @@ export type Availability<T> = { status: "available"; value: T } | { status: "mis
 const have = <T>(value: T | null | undefined, reason: string): Availability<T> =>
   value === null || value === undefined || value === "" ? { status: "missing", reason } : { status: "available", value };
 
-export type EpaInput = EpaRecord | { error: string } | null;
+export type EpaInput = EpaRecord | { error: string; detail?: string } | null;
 export type NhtsaInput = NhtsaSafetyRecord | null;
 
 export interface InstantVinItem { code: string | null; name: string; msrp_cents: number | null; kind: "option" | "package"; contents: string[] }
+
+/** Two different numbers: what EPA computes at today's prices, and what the sticker reproduces. */
+export interface FuelCost {
+  current_estimate: {
+    annual_usd: number | null;
+    five_year_difference_usd: number | null;
+    /** "conventional_fuel_only" for a plug-in or flex-fuel vehicle, whose figures cover one fuel. */
+    covers: "all_fuels" | "conventional_fuel_only";
+    as_of: string;
+  };
+  /**
+   * original_label_reconstruction is recomputed from EPA's label-year prices
+   * and average; it is not read from this car's printed label.
+   */
+  sticker: {
+    basis: "original_label_reconstruction" | "current_estimate";
+    annual_usd: number | null;
+    five_year_difference_usd: number | null;
+    source: string | null;
+  } | null;
+}
 
 export interface InstantVinResult {
   contract: typeof INSTANT_VIN_CONTRACT;
@@ -120,8 +141,8 @@ export interface InstantVinResult {
     reasons: string[];
   };
   epa:
-    | { status: "matched"; label_basis: "current_epa_estimate"; record: EpaRecord }
-    | { status: "ambiguous" | "missing" | "source_unavailable" | "not_requested"; reason: string };
+    | { status: "matched"; label_basis: "current_epa_estimate"; record: EpaRecord; fuel_cost?: FuelCost }
+    | { status: "ambiguous" | "missing" | "source_unavailable" | "not_requested"; reason: string; detail?: string };
   nhtsa:
     | { status: "rated"; ratings: NonNullable<NhtsaSafetyRecord["ratings"]>; vehicle_ids: number[]; evidence: string }
     | { status: "not_rated" | "ambiguous" | "not_yet_available" | "source_unavailable" | "not_requested"; reason: string };
@@ -150,6 +171,28 @@ export const INSTANT_VIN_DISCLOSURE =
   "Reconstructed factory build report compiled from licensed decode data and public EPA and NHTSA records. " +
   "It is not the original manufacturer-issued Monroney label and is not an FTC Buyers Guide.";
 
+function fuelCostOf(record: EpaRecord, sticker: FactoryStickerRenderData["epa"] | undefined): FuelCost {
+  const dual = /plug-?in|ffv|flex|bifuel|bi-fuel/i.test(record.atvType ?? "") || /\s(or|and)\s/i.test(record.fuelType ?? "");
+  const basis = sticker?.costBasis;
+  return {
+    current_estimate: {
+      annual_usd: record.annualFuelCost,
+      // EPA's five-year figure for a dual-fuel vehicle is gasoline only, so it is not given.
+      five_year_difference_usd: dual ? null : record.fiveYearCostDifference ?? null,
+      covers: dual ? "conventional_fuel_only" : "all_fuels",
+      as_of: record.checkedAt,
+    },
+    sticker: sticker
+      ? {
+        basis: basis?.kind === "original_label" ? "original_label_reconstruction" : "current_estimate",
+        annual_usd: sticker.annualFuelCost ?? null,
+        five_year_difference_usd: sticker.fiveYearCostDifference ?? null,
+        source: basis?.kind === "original_label" ? basis.source : null,
+      }
+      : null,
+  };
+}
+
 const text = (v: unknown): string | null => {
   const s = typeof v === "string" ? v.trim() : typeof v === "number" && Number.isFinite(v) ? String(v) : "";
   return s || null;
@@ -158,7 +201,9 @@ const text = (v: unknown): string | null => {
 function epaBlock(epa: EpaInput): InstantVinResult["epa"] {
   if (!epa) return { status: "not_requested", reason: "epa_not_requested" };
   if ("error" in epa) {
-    if (epa.error === "timeout_or_network") return { status: "source_unavailable", reason: epa.error };
+    if (epa.error === "timeout_or_network") {
+      return { status: "source_unavailable", reason: epa.error, ...(epa.detail ? { detail: epa.detail } : {}) };
+    }
     if (epa.error.startsWith("ambiguous") || epa.error === "powertrain_unverified") return { status: "ambiguous", reason: epa.error };
     return { status: "missing", reason: epa.error };
   }
@@ -216,7 +261,10 @@ export function composeInstantVin(input: {
   const year = text(body.year), make = text(body.make), model = text(body.model);
   const modelYear = year && /^\d{4}$/.test(year) ? Number(year) : null;
   const epa = epaBlock(input.epa);
-  const nhtsa = nhtsaBlock(input.nhtsa, modelYear, new Date(input.now).getUTCFullYear());
+  const rated = nhtsaBodyGuard(input.nhtsa, {
+    body: text(body.body_type), doors: text(body.doors), cab: `${text(body.version) ?? ""} ${text(body.trim) ?? ""}`,
+  });
+  const nhtsa = nhtsaBlock(rated, modelYear, new Date(input.now).getUTCFullYear());
   const sheet = structuredSheet(input.payload);
   const provenance: InstantVinResult["provenance"] = {
     decode: {
@@ -251,11 +299,15 @@ export function composeInstantVin(input: {
     id: `instant-${vin}`, vin, slug: vin.toLowerCase(), ymm, trim: text(body.trim), condition: "new",
     mc_attributes: {
       specs_source: "neovin", make,
+      // The sticker normalizer reads hybrid evidence from here, as on a synced
+      // listing. Without it a hybrid with an EPA gasoline fuel name prints on a
+      // gasoline design.
+      powertrain_type: text(body.powertrain_type) ?? undefined,
       decoded_facts: decodedFactsFrom(input.payload, { snapshotId: null, decodedAt: input.now }),
       build_sheet: sheet,
     },
     epa_economy: input.epa && !("error" in input.epa) ? input.epa : null,
-    nhtsa_safety: input.nhtsa,
+    nhtsa_safety: rated,
   };
   // The QR on a saved sticker resolves to a published passport. An instant decode has none, so it carries no URL.
   const normalized = normalizeForSticker(listing, {}, "", "Reconstructed Factory Build Report");
@@ -267,6 +319,7 @@ export function composeInstantVin(input: {
   });
 
   const d = normalized.data;
+  if (epa.status === "matched") epa.fuel_cost = fuelCostOf(epa.record, d.epa);
   const installed: InstantVinItem[] = [
     ...d.packages.map((p) => ({ code: p.code ?? null, name: p.name, msrp_cents: toCents(p.msrp), kind: "package" as const, contents: p.contents ?? [] })),
     ...d.options.map((o) => ({ code: o.code ?? null, name: o.name, msrp_cents: toCents(o.msrp), kind: "option" as const, contents: [] })),
