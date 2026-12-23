@@ -1,7 +1,9 @@
-// NHTSA 5-Star Safety Ratings flat file (Safercar_data.csv) to per-model-year
-// index rows. Only what the sticker and its evidence need is kept; every star
-// value is checked, and a revision with an unreadable value is rejected
-// rather than indexed.
+// NHTSA 5-Star Safety Ratings flat file (Safercar_data.csv) to index rows by
+// model year, make and model. Only what the sticker and its evidence need is
+// kept; every star value is checked, and a revision with an unreadable value
+// is rejected rather than indexed. Each row ends with its provenance: "flat"
+// for the flat file, "api" (with NHTSA's VehicleId and description) for a
+// row captured from api.nhtsa.gov (nhtsaApi.mjs).
 import { columns, parseCsv } from "./csv.mjs";
 
 export const NHTSA_DATASET = "nhtsa_ncap";
@@ -15,6 +17,7 @@ export const NHTSA_FIELDS = [
   "overall", "frontDriver", "frontPassenger", "frontOverall",
   "sideDriver", "sidePassenger", "sideBarrier", "sideFront", "sideRear", "sideOverall", "pole",
   "rollover", "rolloverRisk", "concerns", "tests",
+  "source", "vehicleId", "description",
 ];
 
 const STARS = {
@@ -102,6 +105,7 @@ export function buildNhtsa(text, { minYear = NHTSA_MIN_YEAR, requireEveryYear = 
       stars.overall, stars.frontDriver, stars.frontPassenger, stars.frontOverall,
       stars.sideDriver, stars.sidePassenger, stars.sideBarrier, stars.sideFront, stars.sideRear, stars.sideOverall, stars.pole,
       stars.rollover, risk, concerns, TESTS.map((c) => intOrNull(get[c](r))),
+      "flat", null, null,
     ];
     const identity = IDENTITY.map((c) => (c === "MAKE" || c === "MODEL" ? nameKey(get[c](r)) : clean(get[c](r)))).join("\u0001");
     const body = JSON.stringify(row);

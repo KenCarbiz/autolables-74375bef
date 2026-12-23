@@ -1,15 +1,16 @@
 // @vitest-environment node
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 import {
-  configureReference, referenceDiagnostics, referenceEpa, referenceNhtsa, referenceRevision, urlSource,
+  bundledSource, configureReference, epaUrlFromEnv, referenceDiagnostics, referenceEpa, referenceHealth, referenceNhtsa, referenceRevision, urlSource,
   type ReferenceEpaRecord, type ReferenceNhtsaRecord, type ShardSource,
 } from "../../functions/instant-vin/reference/index.ts";
-import { matchNhtsa, type NhtsaShard } from "../../functions/instant-vin/reference/nhtsa.ts";
+import { API_DATASET, FLAT_FILE_DATASET, matchNhtsa, type NhtsaShard } from "../../functions/instant-vin/reference/nhtsa.ts";
+import { BUNDLED_SHARDS } from "../../functions/instant-vin/reference/bundled.ts";
 import { epaDrive, epaFromShard, localEpaClient, optionText, type EpaShard } from "../../functions/instant-vin/reference/epa.ts";
 import type { ActiveReferenceDataset } from "../../functions/instant-vin/reference/store.ts";
 import { ACTIVE_REFERENCE } from "../../functions/instant-vin/reference/active.ts";
@@ -21,23 +22,46 @@ import { buildEpaRevision } from "../../../scripts/reference/build.mjs";
 import { activeEntry, loadManifest } from "../../../scripts/reference/lib/manifest.mjs";
 
 const REPO = resolve(__dirname, "../../..");
-const NHTSA_DIR = join(REPO, "data/reference/nhtsa_ncap/ncap-20261222-db62cffd");
 const NHTSA_PINNED = ACTIVE_REFERENCE.nhtsa_ncap as ActiveReferenceDataset;
-const shardOf = (year: number) => JSON.parse(gunzipSync(readFileSync(join(NHTSA_DIR, `${year}.json.gz`))).toString("utf8")) as NhtsaShard;
+const REV = NHTSA_PINNED.revision;
+const NHTSA_DIR = join(REPO, "data/reference/nhtsa_ncap", REV);
+const shardOf = (make: string) => JSON.parse(gunzipSync(readFileSync(join(NHTSA_DIR, `${make.replace(/[^A-Za-z0-9-]/g, "_")}.json.gz`))).toString("utf8")) as NhtsaShard;
+const CAPTURE_FILE = join(REPO, "data/reference/nhtsa_api/api-2027-20261223-348e1259.json.gz");
+const CAPTURE = JSON.parse(gunzipSync(readFileSync(CAPTURE_FILE)).toString("utf8")) as { responses: Record<string, { Results?: Record<string, unknown>[] }>; finished_at: string; content_sha256: string };
 
 afterEach(() => configureReference());
 
 describe("NHTSA from the committed 5-Star index", () => {
+  it("pins the flat file plus the 2027 capture, with the flat-file-only revision kept for rollback", () => {
+    const m = loadManifest(join(REPO, "data/reference"));
+    expect(m.datasets.nhtsa_ncap).toMatchObject({ active: REV, previous: "ncap-20261222-db62cffd" });
+    expect(NHTSA_PINNED).toMatchObject({ schema: 2, shardKey: "make", modelYears: [2011, 2027], sourceSha256: "db62cffdad8cf8007c51448700802132ec4ecab7724f6f16e0bc54cf8238a89d" });
+    expect(NHTSA_PINNED.supplements).toEqual([{ sourceUrl: "https://api.nhtsa.gov/SafetyRatings", sourceSha256: CAPTURE.content_sha256, retrievedAt: CAPTURE.finished_at, modelYears: [2027], variants: 386 }]);
+  });
+
   it("rates a tested configuration exactly as published, as a record the sticker prints", async () => {
     const r = await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD" }) as ReferenceNhtsaRecord;
     expect(r).toMatchObject({
       status: "verified", source: "api.nhtsa.gov", version: NHTSA_SAFETY_VERSION, matchEvidence: "single_variant",
       ratings: { overall: 5, frontalDriver: 4, frontalPassenger: 4, sideFront: 5, sideRear: 5, rollover: 4 },
-      vehicleDescriptions: ["2024 INFINITI QX60 SUV AWD"], checkedAt: NHTSA_PINNED.retrievedAt,
+      vehicleDescriptions: ["2024 INFINITI QX60 SUV AWD"], vehicleIds: [], checkedAt: NHTSA_PINNED.retrievedAt,
     });
-    expect(r.reference).toMatchObject({ revision: "ncap-20261222-db62cffd", tieBreak: null, sourceSha256: NHTSA_PINNED.sourceSha256 });
-    expect(r.reference.variants[0]).toMatchObject({ rolloverRisk: 0.155, frontalOverall: 4, sideOverall: 5 });
+    expect(r.reference).toMatchObject({ dataset: FLAT_FILE_DATASET, revision: REV, tieBreak: null, sourceSha256: NHTSA_PINNED.sourceSha256 });
+    expect(r.reference.variants[0]).toMatchObject({ source: "flat_file", vehicleId: null, body: "SUV", drive: "AWD", rolloverRisk: 0.155, frontalOverall: 4, sideOverall: 5 });
     expect(stickerSafety(r)).toEqual({ safety: { overall: 5, frontalDriver: 4, frontalPassenger: 4, sideFront: 5, sideRear: 5, rollover: 4 } });
+  });
+
+  it("rates a 2027 configuration from the stored api.nhtsa.gov capture, with NHTSA's VehicleId and capture time", async () => {
+    const r = await referenceNhtsa({ year: "2027", make: "INFINITI", model: "QX60", drive: "AWD", body: "SUV", doors: "5" }) as ReferenceNhtsaRecord;
+    expect(r).toMatchObject({
+      status: "verified", matchEvidence: "single_variant", vehicleIds: [22602], vehicleDescriptions: ["2027 INFINITI QX60 SUV ICE AWD"],
+      ratings: { overall: "not_rated", frontalDriver: 4, frontalPassenger: 4, sideFront: "not_rated", sideRear: "not_rated", rollover: 4 },
+      checkedAt: CAPTURE.finished_at,
+    });
+    expect(r.reference).toMatchObject({ dataset: API_DATASET, sourceUrl: "https://api.nhtsa.gov/SafetyRatings", sourceSha256: CAPTURE.content_sha256, retrievedAt: CAPTURE.finished_at });
+    expect(r.reference.variants).toEqual([expect.objectContaining({ source: "api", vehicleId: 22602, body: null, drive: null, rolloverRisk: 0.155, sidePole: 5, tests: { frontal: null, side: null, pole: null } })]);
+    expect(stickerSafety(r)).toEqual({ safety: { overall: null, frontalDriver: 4, frontalPassenger: 4, sideFront: null, sideRear: null, rollover: 4 } });
+    expect(await referenceNhtsa({ year: "2027", make: "INFINITI", model: "QX80", drive: "4WD" })).toMatchObject({ status: "not_rated", vehicleIds: [22605] });
   });
 
   it("returns Not Rated for a listed but untested configuration", async () => {
@@ -81,7 +105,13 @@ describe("NHTSA from the committed 5-Star index", () => {
 
   it("answers null (ask the live service) for anything the revision does not list", async () => {
     const miss = [
-      { year: "2027", make: "INFINITI", model: "QX60", drive: "AWD" },
+      // Listed by NHTSA for 2027, but the capture's request budget ran out before its variants were read.
+      { year: "2027", make: "TOYOTA", model: "CAMRY", drive: "FWD" },
+      { year: "2027", make: "MAZDA", model: "MAZDA CX-90", drive: "AWD" },
+      // The one model list NHTSA refused (HTTP 400) and a model with no tested variant.
+      { year: "2027", make: "TOYOTA", model: "TUNDRA HYBRID W/ ISODYNAMIC PERFORMANCE SEAT", drive: "4WD" },
+      { year: "2027", make: "FORD", model: "TRANSIT WAGON - LOW ROOF 12 PASS", drive: "RWD" },
+      { year: "2028", make: "INFINITI", model: "QX60", drive: "AWD" },
       { year: "2010", make: "INFINITI", model: "QX56", drive: "4WD" },
       { year: "2024", make: "NOSUCHMAKE", model: "QX60", drive: "AWD" },
       { year: "2024", make: "INFINITI", model: "QX99", drive: "AWD" },
@@ -93,8 +123,14 @@ describe("NHTSA from the committed 5-Star index", () => {
 
   it("matches make and model regardless of case and spacing", async () => {
     expect(await referenceNhtsa({ year: "2024", make: "Infiniti", model: " qx60 ", drive: "All-Wheel Drive" })).toMatchObject({ status: "verified" });
+    expect(await referenceNhtsa({ year: "2027", make: "infiniti", model: "qx65", drive: "AWD" })).toMatchObject({ status: "verified", vehicleIds: [22604] });
   });
 });
+
+const DRIVE_BODY = [["AWD", null], ["FWD", null], ["RWD", null], ["4WD", null], ["2WD", null], [null, null],
+  ["RWD", "Coupe"], ["RWD", "Convertible"], ["FWD", "Hatchback"], ["FWD", "Sedan"], ["4WD", "Crew Cab Pickup"], ["4WD", "Regular Cab Pickup"]] as const;
+const view = (r: { status: string; ratings: unknown; matchEvidence: string; vehicleDescriptions: string[]; safetyConcerns: string[] }) =>
+  ({ status: r.status, ratings: r.ratings, matchEvidence: r.matchEvidence, d: [...r.vehicleDescriptions].sort(), c: [...r.safetyConcerns].sort() });
 
 // The live path's own decision code (lookupNhtsaSafety) run over an API that
 // serves the very same flat-file rows, against the local matcher, for every
@@ -105,13 +141,11 @@ describe("local NHTSA decisions equal lookupNhtsaSafety's on the same rows", () 
     const byId = new Map<number, unknown[]>();
     let next = 1;
     const ids = new Map<unknown[], number>();
-    for (const models of Object.values(shard.makes)) for (const rows of Object.values(models)) for (const r of rows) { ids.set(r as unknown[], next); byId.set(next++, r as unknown[]); }
+    for (const models of Object.values(shard.years)) for (const rows of Object.values(models)) for (const r of rows) { ids.set(r, next); byId.set(next++, r); }
     const live = (v: unknown) => (typeof v === "number" && v >= 1 ? String(v) : "Not Rated");
     return {
-      variants: async (year, make, model) => ((shard.makes[make.toUpperCase()] ?? {})[model.toUpperCase()] ?? []).map((raw) => {
-        const r = raw as unknown[];
-        return { VehicleId: ids.get(r), VehicleDescription: `${year} ${make} ${model} ${r[at("body")]} ${r[at("drive")]}`.replace(/\s+/g, " ").trim() };
-      }),
+      variants: async (year, make, model) => ((shard.years[year] ?? {})[model.toUpperCase()] ?? []).map((r) =>
+        ({ VehicleId: ids.get(r), VehicleDescription: `${year} ${make} ${model} ${r[at("body")]} ${r[at("drive")]}`.replace(/\s+/g, " ").trim() })),
       vehicle: async (id) => {
         const r = byId.get(id)!;
         const row: Record<string, unknown> = {
@@ -125,21 +159,20 @@ describe("local NHTSA decisions equal lookupNhtsaSafety's on the same rows", () 
     };
   };
 
-  it("agrees on every configuration in MY2011-2026, with and without a decoded body", async () => {
+  it("agrees on every flat-file configuration in MY2011-2026, with and without a decoded body", async () => {
     let compared = 0;
     const differ: string[] = [];
-    for (let year = 2011; year <= 2026; year++) {
-      const shard = shardOf(year);
+    for (const make of Object.keys(NHTSA_PINNED.shards)) {
+      const shard = shardOf(make);
       const api = apiOver(shard);
-      for (const [make, models] of Object.entries(shard.makes)) {
+      for (const [year, models] of Object.entries(shard.years)) {
+        if (year === "2027") continue;
         for (const model of Object.keys(models)) {
-          for (const [drive, body] of [["AWD", null], ["FWD", null], ["RWD", null], ["4WD", null], ["2WD", null], [null, null],
-            ["RWD", "Coupe"], ["RWD", "Convertible"], ["FWD", "Hatchback"], ["FWD", "Sedan"], ["4WD", "Crew Cab Pickup"], ["4WD", "Regular Cab Pickup"]] as const) {
-            const car = { year: String(year), make, model, drive, body };
+          for (const [drive, body] of DRIVE_BODY) {
+            const car = { year, make, model, drive, body };
             const local = matchNhtsa(shard, car, NHTSA_PINNED)!;
             const live = await lookupNhtsaSafety(car, api, () => "t");
             compared++;
-            const view = (r: typeof live) => ({ status: r.status, ratings: r.ratings, matchEvidence: r.matchEvidence, d: [...r.vehicleDescriptions].sort(), c: [...r.safetyConcerns].sort() });
             if (JSON.stringify(view(local)) !== JSON.stringify(view(live))) differ.push(`${year} ${make} ${model} ${drive}`);
           }
         }
@@ -148,6 +181,34 @@ describe("local NHTSA decisions equal lookupNhtsaSafety's on the same rows", () 
     expect(differ).toEqual([]);
     expect(compared).toBeGreaterThan(80000);
   }, 120_000);
+
+  // For 2027 the "live" side is NHTSA's own answers as captured: the local
+  // record must be what lookupNhtsaSafety makes of the real responses.
+  it("agrees with lookupNhtsaSafety over NHTSA's captured 2027 answers, VehicleIds included", async () => {
+    const enc = encodeURIComponent;
+    const captured: NhtsaClient = {
+      variants: async (year, make, model) => CAPTURE.responses[`/modelyear/${enc(year)}/make/${enc(make)}/model/${enc(model)}`]?.Results ?? [],
+      vehicle: async (id) => CAPTURE.responses[`/VehicleId/${enc(String(id))}`]?.Results?.[0] ?? null,
+    };
+    let compared = 0, verified = 0;
+    const differ: string[] = [];
+    for (const make of Object.keys(NHTSA_PINNED.shards)) {
+      const shard = shardOf(make);
+      for (const model of Object.keys(shard.years["2027"] ?? {})) {
+        for (const [drive, body] of DRIVE_BODY) {
+          const car = { year: "2027", make, model, drive, body };
+          const local = matchNhtsa(shard, car, NHTSA_PINNED)!;
+          const live = await lookupNhtsaSafety(car, captured, () => CAPTURE.finished_at);
+          compared++;
+          if (local.status === "verified") verified++;
+          if (JSON.stringify({ ...view(local), ids: local.vehicleIds, at: local.checkedAt }) !== JSON.stringify({ ...view(live), ids: live.vehicleIds, at: live.checkedAt })) differ.push(`${make} ${model} ${drive} ${body}`);
+        }
+      }
+    }
+    expect(differ).toEqual([]);
+    expect(compared).toBe(260 * DRIVE_BODY.length);
+    expect(verified).toBeGreaterThan(100);
+  }, 60_000);
 });
 
 describe("shard loading", () => {
@@ -157,23 +218,24 @@ describe("shard loading", () => {
   };
   const repoSource = urlSource(pathToFileURL(join(REPO, "data/reference/")));
 
-  it("reads one model year's shard once per isolate", async () => {
+  it("reads one make's shard once per isolate, whatever the model year", async () => {
     const c = counting(repoSource);
     configureReference({ source: c.source });
     await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD" });
-    await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX50", drive: "AWD" });
-    await Promise.all([referenceNhtsa({ year: "2025", make: "INFINITI", model: "QX60", drive: "AWD" }), referenceNhtsa({ year: "2025", make: "INFINITI", model: "QX50", drive: "AWD" })]);
-    expect(c.reads).toEqual(["nhtsa_ncap/ncap-20261222-db62cffd/2024.json.gz", "nhtsa_ncap/ncap-20261222-db62cffd/2025.json.gz"]);
+    await referenceNhtsa({ year: "2027", make: "INFINITI", model: "QX50", drive: "AWD" });
+    await Promise.all([referenceNhtsa({ year: "2025", make: "MAZDA", model: "CX-5", drive: "AWD" }), referenceNhtsa({ year: "2026", make: "MAZDA", model: "CX-50", drive: "AWD" })]);
+    expect(c.reads).toEqual([`nhtsa_ncap/${REV}/INFINITI.json.gz`, `nhtsa_ncap/${REV}/MAZDA.json.gz`]);
     expect(referenceDiagnostics().loaded).toHaveLength(2);
   });
 
-  it("keeps at most eight shards and reloads an evicted one", async () => {
+  it("keeps at most 24 NHTSA shards and reloads an evicted one", async () => {
     const c = counting(repoSource);
     configureReference({ source: c.source });
-    for (let y = 2011; y <= 2020; y++) await referenceNhtsa({ year: String(y), make: "X", model: "Y", drive: null });
-    expect(referenceDiagnostics().loaded).toHaveLength(8);
-    await referenceNhtsa({ year: "2011", make: "X", model: "Y", drive: null });
-    expect(c.reads.filter((p) => p.endsWith("/2011.json.gz"))).toHaveLength(2);
+    const makes = Object.keys(NHTSA_PINNED.shards).slice(0, 26);
+    for (const make of makes) await referenceNhtsa({ year: "2024", make, model: "NO SUCH MODEL", drive: null });
+    expect(referenceDiagnostics().loaded).toHaveLength(24);
+    await referenceNhtsa({ year: "2024", make: makes[0], model: "NO SUCH MODEL", drive: null });
+    expect(c.reads.filter((p) => p.endsWith(`/${makes[0]}.json.gz`))).toHaveLength(2);
   });
 
   it("refuses a shard whose bytes are not the pinned ones, and does not retry at once", async () => {
@@ -183,20 +245,57 @@ describe("shard loading", () => {
     expect(await referenceNhtsa(car)).toBeNull();
     expect(await referenceNhtsa(car)).toBeNull();
     expect(c.reads).toHaveLength(1);
-    expect(referenceDiagnostics().failed).toEqual({ "nhtsa_ncap/ncap-20261222-db62cffd/2024": "shard_integrity" });
+    expect(referenceDiagnostics().failed).toEqual({ [`nhtsa_ncap/${REV}/INFINITI`]: "shard_integrity" });
+    expect(referenceHealth().nhtsa.failed_shards).toEqual({ INFINITI: "shard_integrity" });
   });
 
   it("answers null when the shard is absent or the source fails", async () => {
     configureReference({ source: urlSource(pathToFileURL(join(tmpdir(), "no-reference-here/"))) });
     expect(await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD" })).toBeNull();
-    expect(referenceDiagnostics().failed["nhtsa_ncap/ncap-20261222-db62cffd/2024"]).toBe("shard_missing");
+    expect(referenceDiagnostics().failed[`nhtsa_ncap/${REV}/INFINITI`]).toBe("shard_missing");
     configureReference({ source: { read: async () => { throw new Error("reference_http_503"); } } });
     expect(await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD" })).toBeNull();
-    expect(referenceDiagnostics().failed["nhtsa_ncap/ncap-20261222-db62cffd/2024"]).toBe("reference_http_503");
+    expect(referenceDiagnostics().failed[`nhtsa_ncap/${REV}/INFINITI`]).toBe("reference_http_503");
   });
 
-  it("names the active revisions; EPA has none until its download is built", () => {
-    expect(referenceRevision()).toEqual({ epa: null, nhtsa: "ncap-20261222-db62cffd" });
+  it("by default reads NHTSA from the shards bundled in the function, byte for byte the pinned files", async () => {
+    configureReference();
+    const keys = Object.keys(BUNDLED_SHARDS).sort();
+    expect(keys).toEqual(Object.keys(NHTSA_PINNED.shards).map((k) => `nhtsa_ncap/${REV}/${k.replace(/[^A-Za-z0-9-]/g, "_")}.json.gz`).sort());
+    const bundled = bundledSource();
+    for (const k of keys) {
+      const fromBundle = Buffer.from((await bundled.read(k))!);
+      expect(fromBundle.equals(readFileSync(join(REPO, "data/reference", k))), k).toBe(true);
+    }
+    expect(await referenceNhtsa({ year: "2027", make: "INFINITI", model: "QX65", drive: "AWD" })).toMatchObject({ status: "verified" });
+    expect(referenceHealth().nhtsa).toMatchObject({ revision: REV, status: "active", source: "bundled", rows: 12825, model_years: [2011, 2027], supplements: [{ model_years: [2027], variants: 386 }] });
+  });
+
+  it("names the active revisions and why EPA has none", () => {
+    expect(referenceRevision()).toEqual({ epa: null, nhtsa: REV });
+    const epa = referenceHealth().epa;
+    expect(epa).toMatchObject({ revision: null, status: "pending_download", source: "none", rows: null });
+    expect(epa.pending?.detail).toContain("HTTP 503");
+  });
+
+  it("reads EPA only from an https INSTANT_VIN_REFERENCE_EPA_URL, checked against the same pins", async () => {
+    const env = (v: string | undefined) => vi.stubGlobal("Deno", { env: { get: (k: string) => (k === "INSTANT_VIN_REFERENCE_EPA_URL" ? v : undefined) } });
+    try {
+      env(undefined);
+      expect(epaUrlFromEnv()).toBeNull();
+      env("http://insecure.example/ref/");
+      expect(epaUrlFromEnv()).toBeNull();
+      env("https://example.supabase.co/storage/v1/object/public/reference/");
+      expect(epaUrlFromEnv()).toBe("https://example.supabase.co/storage/v1/object/public/reference/");
+      configureReference({ active: { epa_vehicles: { ...NHTSA_PINNED, revision: "epa-x", schema: 1, shardKey: "model_year", shards: { "2026": ["0".repeat(64), 1] } } } });
+      expect(referenceHealth().epa).toMatchObject({ revision: "epa-x", status: "active", source: "url" });
+      env(undefined);
+      expect(referenceHealth().epa).toMatchObject({ revision: "epa-x", status: "source_not_configured", source: "none" });
+      expect(await referenceEpa({ ymm: "2026 Hyundai Tucson", trim: null, payload: {} })).toBeNull();
+      expect(referenceDiagnostics().failed).toEqual({ "epa_vehicles/epa-x/2026": "source_not_configured" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

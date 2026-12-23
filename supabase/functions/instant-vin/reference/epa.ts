@@ -1,13 +1,15 @@
-// fueleconomy.gov figures from the bundled vehicles/emissions index. The
-// shard is handed to lookupEpa as its local reference index, so the same
-// pure matcher (matchEpaCandidates, epa-match-v8) that decides a live answer
-// decides this one: powertrain, drive, liters, cylinders, transmission,
-// gears and CVT, turbo and supercharger, body and doors, sibling nameplates,
-// trim phrase and MPG disagreement. EPA's structured drive column
-// additionally removes a candidate whose drive contradicts the decode before
-// scoring, as the menu filter does for the web service. No request is made.
+// fueleconomy.gov figures from the EPA index (one shard per model year of
+// vehicles.csv + emissions.csv, built by scripts/reference/build.mjs). The
+// shard is handed to lookupEpa as its local reference index, so the same pure
+// matcher (matchEpaCandidates, epa-match-v8) that decides a live answer
+// decides this one, over the same candidates the web service's menus list:
+// powertrain, drive (the option text and the record's own drive column),
+// liters, cylinders, transmission, gears and CVT, turbo and supercharger,
+// body and doors, sibling nameplates, trim phrase, MPG disagreement and fuel
+// grade. Nothing is filtered before the matcher sees it, so a configuration
+// the live lookup refuses is refused here too. No request is made.
 import { lookupEpa, type EpaRecord, type EpaReferenceIndex } from "../../_shared/epaLookup.ts";
-import { driveOf, type Drive, type EpaCandidate, type EpaClient, type EpaVehicle, type MenuItem } from "../../_shared/epaMatch.ts";
+import { type Drive, type EpaCandidate, type EpaClient, type EpaVehicle, type MenuItem } from "../../_shared/epaMatch.ts";
 import { decodedFactsFrom } from "../../_shared/neovinRecovery.ts";
 import { parseYmm } from "../../_shared/factorySticker/lib/ymm.ts";
 import type { ActiveReferenceDataset } from "./store.ts";
@@ -106,8 +108,9 @@ export function localEpaClient(shard: EpaShard, decodedDrive: Drive | null): Epa
 
 /**
  * The shard as lookupEpa's local reference index: every (model, option,
- * record) of one model year and make, less the records whose EPA drive column
- * contradicts the decoded drive.
+ * record) of one model year and make. With a decoded drive, records whose EPA
+ * drive column contradicts it are left out (a narrower list for callers that
+ * want one; epaFromShard passes none, as live has none).
  */
 export function shardIndex(shard: EpaShard, decodedDrive: Drive | null, sourceDate: string): EpaReferenceIndex {
   const ix = indexOf(shard);
@@ -154,7 +157,7 @@ export async function epaFromShard(
   const decoded = decodedFactsFrom(facts.payload, { snapshotId: null, decodedAt: null }) as unknown as Record<string, unknown>;
   const p = (facts.payload && typeof facts.payload === "object" ? facts.payload : {}) as Record<string, unknown>;
   const mc: Record<string, unknown> = { ...decoded, powertrain_type: p.powertrain_type, trim: facts.trim };
-  const index = shardIndex(shard, driveOf(String(mc.drivetrain ?? "")), pinned.retrievedAt);
+  const index = shardIndex(shard, null, pinned.retrievedAt);
   const r = await lookupEpa({ ymm: facts.ymm, trim: facts.trim, mc }, NO_NETWORK, index);
   if ("error" in r) return r.error === "no_model_match" || r.error === "timeout_or_network" ? null : r;
   return {

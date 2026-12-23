@@ -38,22 +38,24 @@ async function infinitiAgreement() {
 }
 
 describe("reference index on the ten INFINITI QX copies", () => {
-  it("agrees wherever the revision covers the car and never answers where it does not", async () => {
+  it("covers every copy for NHTSA (MY2026 from the flat file, MY2027 from the api.nhtsa.gov capture) and none for EPA until its download", async () => {
     const rows = await infinitiAgreement();
     expect(rows.map((r) => [r.vin, r.nhtsa.verdict, r.epa.verdict])).toEqual([
-      ["5N1AC0EX8VC610764", "not_covered", "not_covered"],
-      ["5N1AC0FX8VC613601", "not_covered", "not_covered"],
-      ["5N1AC0JY4VC613899", "not_covered", "not_covered"],
-      ["5N1AL1F86VC331178", "not_covered", "not_covered"],
-      ["5N1AL1F99VC350574", "not_covered", "not_covered"],
-      ["5N1AL1HZ6VC346379", "not_covered", "not_covered"],
-      ["5N1AL1HZ8VC350739", "not_covered", "not_covered"],
-      ["JN8AZ3BE9V9730002", "not_covered", "not_covered"],
+      ["5N1AC0EX8VC610764", "agree", "not_covered"],
+      ["5N1AC0FX8VC613601", "agree", "not_covered"],
+      ["5N1AC0JY4VC613899", "agree", "not_covered"],
+      // Printed before NHTSA published the 2027 QX60 AWD's frontal and rollover stars; the index carries them now.
+      ["5N1AL1F86VC331178", "disagree", "not_covered"],
+      ["5N1AL1F99VC350574", "agree", "not_covered"],
+      ["5N1AL1HZ6VC346379", "disagree", "not_covered"],
+      ["5N1AL1HZ8VC350739", "agree", "not_covered"],
+      ["JN8AZ3BE9V9730002", "agree", "not_covered"],
       // The only MY2026 copy: NHTSA lists the 2026 QX80 AWD untested, as the copy prints.
       ["JN8AZ3CC5T9624253", "agree", "not_covered"],
-      ["JN8AZ3DB4V9470496", "not_covered", "not_covered"],
+      ["JN8AZ3DB4V9470496", "agree", "not_covered"],
     ]);
     expect(rows[8].nhtsa).toMatchObject({ status: "not_rated", evidence: ["2026 INFINITI QX80 SUV AWD"] });
+    expect(rows[3].nhtsa).toMatchObject({ status: "verified", evidence: ["2027 INFINITI QX60 SUV ICE AWD"], local: { frontalDriver: 4, frontalPassenger: 4, rollover: 4 } });
   });
 
   it("feeds composeInstantVin unchanged", async () => {
