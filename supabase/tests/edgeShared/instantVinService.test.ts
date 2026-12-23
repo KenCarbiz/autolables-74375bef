@@ -205,6 +205,10 @@ describe("the owner's authorization for one pull", () => {
     expect(decode).toMatch(/settle: async \(args\) => await admin\.rpc\("instant_vin_settle_claim", args\)/);
     expect(decode).toMatch(/admit: \(\) => admitProviderCall\(admin, /);
     expect(decode).toMatch(/request: \(signal\) => fetch\(`\$\{url\}\?api_key=\$\{encodeURIComponent\(MC_KEY\)\}`, \{ signal \}\)/);
+    // An admission whose request is never sent is closed as no call and its account reservation given back.
+    expect(decode).toMatch(/release: \(eventId\) => Promise\.all\(eventId === null \? \[\] : \[/);
+    expect(decode).toMatch(/admin\.rpc\("provider_call_record", \{ p_event_id: eventId, p_http_status: null, p_outcome: "budget_denied", p_note: "instant-vin: deadline, not sent" \}\)/);
+    expect(decode).toMatch(/admin\.rpc\("provider_settle_event", \{ p_event_id: eventId, p_outcome: "released" \}\)/);
     // The order itself (fixtures, key, claim or live gate, provider gate, request) is executed in instantVinHardening.test.ts.
   });
 

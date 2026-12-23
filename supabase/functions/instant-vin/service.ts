@@ -18,9 +18,9 @@
 // and the live source only when the index does not cover the vehicle.
 // data_revision names the decode, the EPA and NHTSA sources and the templates,
 // and is the same for an answer drawn fresh and one drawn from its session.
-// One absolute request deadline (REQUEST_DEADLINE_MS) bounds the provider wait
-// and the enrichment wait together, so a lookup answers inside it even when
-// NeoVIN takes its whole timeout and EPA or NHTSA stall.
+// One absolute request deadline (REQUEST_DEADLINE_MS) bounds the enrichment
+// wait and decides whether a decode is still sent. A decode that was sent keeps
+// its whole timeout: a paid answer is delivered late rather than thrown away.
 // A rooftop is a dealer_stores row. Every lookup and every session request is
 // for one store of the tenant (store_id, implied when the tenant has a single
 // active store), checked before inventory, the ledger or the provider, and the
@@ -41,14 +41,16 @@ import type { FactoryStickerRenderData, FactoryStickerRenderResult, FactoryStick
 /** data_revision.templates when the binding names none: the renderer version plus the approved catalog hash. */
 export const TEMPLATES_REVISION = templatesRevisionFrom([{ TEMPLATES_REVISION: INSTANT_VIN_TEMPLATES_REVISION }, RenderContract], RenderContract.RENDERER_VERSION);
 
-/** The whole request, provider and enrichment included, answers inside this. AutoFilm's own upstream deadline is 9 s. */
+/**
+ * Enrichment and the send of a decode are bounded by this. A decode already sent keeps its whole
+ * timeout, so the slowest paid answer takes this plus the decode timeout: 10.5 s by default.
+ * AutoFilm waits 14 s for a preview.
+ */
 export const REQUEST_DEADLINE_MS = 6500;
 /** Held back from the deadline for compose, render and seal: a preview, or a PDF. */
 export const RENDER_RESERVE_MS = { preview: 500, pdf: 1000 } as const;
 /** A purchase is not started with less than this left for the claim, the gate and the provider. */
 export const MIN_DECODE_WINDOW_MS = 3000;
-/** Once a decode is claimed and admitted, the provider always gets at least this long. */
-export const MIN_PROVIDER_MS = 2500;
 /** Request bodies are refused past this, before parsing. The largest real session is about 22 KB. */
 export const REQUEST_BODY_MAX_BYTES = 262_144;
 
@@ -73,7 +75,7 @@ export type DecodeRefusalReason =
   | "decode_in_flight" | "recently_decoded" | "charge_uncertain"
   /** The claim ledger, the live pull gate or the shared provider gate could not answer: try again, nothing was bought. */
   | "gate_unavailable"
-  /** Too little of the request deadline was left to start a purchase: try again, nothing was bought. */
+  /** Too little of the request deadline was left to start a purchase or to send one: try again, nothing was bought. */
   | "deadline_exceeded"
   /** A request_id already used by a claim that has settled without a decode to show: send a new request_id. */
   | "duplicate_request"
@@ -144,13 +146,19 @@ export interface InstantVinDeps {
   clock?(): number;
   /** Unrounded stage timings of each answered request, for measurement. */
   observe?(timings: Record<string, number>, want: Want): void;
-  /** The whole request answers inside this many milliseconds (default REQUEST_DEADLINE_MS). */
+  /** The request deadline in milliseconds (default REQUEST_DEADLINE_MS). */
   deadlineMs?: number;
   /** data_revision.templates; default TEMPLATES_REVISION. */
   templatesRevision?: string;
+  /** Per isolate: EPA failed, so nothing waits on it again until the probe re-checks. */
+  epaBreaker?: ClaimsProbe;
+  /** Keeps a promise alive after the answer (EdgeRuntime.waitUntil). */
+  defer?(work: Promise<unknown>): void;
 }
 
 export interface InstantVinMetric {
+  /** The authorized caller's tenant, never the request body's. */
+  tenant_id: string;
   want: Want; state: InstantVinState; reason: string | null; reused_session: boolean; decoded: boolean;
   total_ms: number; decode_ms: number | null; enrich_ms: number | null; render_ms: number | null;
 }
@@ -266,8 +274,12 @@ async function enrich(
         if (hit) return [hit, `local:${ref.epa}`];
       } catch (_e) { /* the live source answers instead */ }
     }
+    if (deps.epaBreaker?.skip()) return [{ error: "timeout_or_network", detail: "breaker_open" }, "none"];
     const live = await deps.epa(facts).catch((): EpaInput => ({ error: "timeout_or_network" }));
-    return [live, live && !("error" in live && live.error === "timeout_or_network") ? EPA_LIVE : "none"];
+    const down = live && "error" in live && live.error === "timeout_or_network" ? live : null;
+    // One unreadable record is that vehicle's problem, not the source's.
+    if (down && down.detail !== "record_unavailable") deps.epaBreaker?.missing(); else deps.epaBreaker?.present();
+    return [live, live && !down ? EPA_LIVE : "none"];
   };
   const nhtsaLive = async (): Promise<[NhtsaInput, string]> => {
     if (ref.nhtsa && deps.referenceNhtsa) {
@@ -290,6 +302,8 @@ async function enrich(
     ? Promise.resolve({ value: prior.nhtsa, source: prior.sources?.nhtsa ?? "none", ms: null })
     : timed(nhtsaLive);
   const [e, n] = await Promise.all([within(epaP, budgetMs), within(nhtsaP, budgetMs)]);
+  // A late EPA answer still opens or closes the breaker.
+  if (!e.done) deps.defer?.(epaP);
   const es = epaState(e), ns = nhtsaState(n);
   const timings: Timings = { enrich: clock() - t0 };
   if (e.done && e.value.ms !== null) timings.epa = e.value.ms;
@@ -391,9 +405,10 @@ export async function runInstantVin(req: InstantVinRequest, deps: InstantVinDeps
   const t0 = clock();
   const want = normalizeWant(req.want);
   const t: Timings = {};
+  const caller: { tenantId?: string } = {};
   let out: InstantVinResponse;
   try {
-    out = await route(req, want, deps, t0, t);
+    out = await route(req, want, deps, t0, t, caller);
   } catch (_e) {
     // A fixed code to the caller; neither the exception nor its text leaves the function.
     try { deps.log("instant_vin_internal_error", { want }); } catch (_l) { /* the answer stands */ }
@@ -403,15 +418,16 @@ export async function runInstantVin(req: InstantVinRequest, deps: InstantVinDeps
   const body = out.body;
   if (body.result) body.timings_ms = rounded(t);
   deps.observe?.({ ...t }, want);
-  deps.metric?.({
-    want, state: body.state, reason: body.reason ?? null,
+  // Only for a caller that passed authorization, under the tenant it was authorized for.
+  if (caller.tenantId) deps.metric?.({
+    tenant_id: caller.tenantId, want, state: body.state, reason: body.reason ?? null,
     reused_session: body.session_reuse === "reused", decoded: !!body.result && body.session_reuse !== "reused",
     total_ms: Math.round(t.total), decode_ms: ms(t.decode), enrich_ms: ms(t.enrich), render_ms: ms(t.render),
   });
   return out;
 }
 
-async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t0: number, t: Timings): Promise<InstantVinResponse> {
+async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t0: number, t: Timings, caller: { tenantId?: string }): Promise<InstantVinResponse> {
   const clock = deps.clock ?? defaultClock;
   // The decode session replaced the reuse token. "render" is kept only as another name for presenting
   // a session, so it can never reach a purchase; any other mode is refused, never read as a lookup.
@@ -444,6 +460,7 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
   // rooftop must have bound it. Refused before a session opens and before inventory, the ledger or
   // the provider is reached.
   if (who.via === "sister_app" && sw.autofilm !== true) return refusal(403, "unauthorized", "sister_app_not_enabled");
+  caller.tenantId = who.tenantId;
   const gate = (inventory: InventoryVerdict) => decideDecode({
     entryKind, vin: verdict, inventory, authorized: true,
     masterEnabled: sw.master, rooftopEnabled: sw.rooftop, automaticMissEnabled: sw.automaticMiss,
@@ -458,12 +475,22 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
   const scope = resolveStore(req.storeId, active, sw.stores);
   if (!scope.ok) {
     deps.log("instant_vin_store_refused", { reason: scope.reason, via: who.via });
-    return storeRefusal(scope.reason);
+    const refused = storeRefusal(scope.reason);
+    // An active store of the tenant that is not activated is named; any other refused store is not.
+    const named = scope.reason === "store_not_enabled" ? canonicalUuid(req.storeId) ?? active?.[0] : null;
+    if (named) refused.body.store_id = named;
+    return refused;
   }
   const store = scope.storeId;
   const out = await forStore(req, want, deps, t, { who, vin, gate, store, presented, t0 });
   // Every answer from here on names the store it is for, so a client can drop one meant for another.
   if (store && out.body.store_id === undefined) out.body.store_id = store;
+  // AutoFilm's iPhone client reads overall as a number and drops the whole paid result on "not_rated".
+  // Only its copy of the answer changes: the drawing and the session are already made.
+  const n = out.body.result?.nhtsa;
+  if (who.via === "sister_app" && n?.status === "rated" && !Number.isFinite(n.ratings.overall)) {
+    out.body.result = { ...out.body.result!, nhtsa: { ...n, ratings: { ...n.ratings, overall: null } } };
+  }
   return out;
 }
 
@@ -600,9 +627,9 @@ async function build(s: DecodeSession, want: Want, deps: InstantVinDeps, t: Timi
     // Composed as of the decode, so the session's later PDF carries the same result as its preview.
     composed = composeInstantVin({ vin: s.vin, payload: s.payload, epa: s.epa, nhtsa: s.nhtsa, now: s.decoded_at, fixture: s.fixture });
   } catch (e) {
-    const detail = e instanceof Error ? e.message : "compose_failed";
-    deps.log("instant_vin_compose_failed", { detail: detail.slice(0, 120) });
-    // A fixed code to the caller; the exception text stays in the log.
+    // compose's own codes only: no other exception text is logged or returned.
+    const detail = e instanceof Error && /^instant_vin_[a-z_:]+$/.test(e.message) ? e.message : "compose_failed";
+    deps.log("instant_vin_compose_failed", { detail });
     return refusal(200, "unavailable", detail === "instant_vin_vin_mismatch" ? "decoded_vin_mismatch" : "compose_failed", { want });
   }
   t.compose = clock() - st;
@@ -831,14 +858,15 @@ export async function readJsonObject(req: Request, maxBytes = REQUEST_BODY_MAX_B
 }
 
 // ── The live decode ───────────────────────────────────────────────────────
-/** Per isolate: the claims function was missing, so the live gate answers without asking again until recheckMs passes. */
-export interface ClaimsProbe { skip(): boolean; missing(): void; present(): void }
+/** Per isolate: what was missing is not asked again until recheckMs passes; seen once it has answered. */
+export interface ClaimsProbe { skip(): boolean; missing(): void; present(): void; seen?(): boolean }
 export function claimsProbe(recheckMs = 60_000, now: () => number = () => Date.now()): ClaimsProbe {
-  let missingUntil = 0;
+  let missingUntil = 0, seen = false;
   return {
     skip: () => now() < missingUntil,
     missing: () => { missingUntil = now() + recheckMs; },
-    present: () => { missingUntil = 0; },
+    present: () => { missingUntil = 0; seen = true; },
+    seen: () => seen,
   };
 }
 
@@ -885,6 +913,8 @@ export interface LiveDecodeDeps {
   record(eventId: number | null, status: number | null, bodyText: string | null, note: string | null, headers: ProviderAnswer["headers"]): Promise<unknown>;
   /** The one NeoVIN request. Never retried. */
   request(signal: AbortSignal): Promise<ProviderAnswer>;
+  /** Closes an admission whose request was never sent: it counts as no call and holds no quota. */
+  release?(eventId: number | null): Promise<unknown>;
   nowMs?(): number;
   /**
    * Keeps the function alive until the promise settles (EdgeRuntime.waitUntil). When given, the
@@ -896,19 +926,16 @@ export interface LiveDecodeDeps {
   defer?(work: Promise<unknown>): void;
 }
 
-/** Claimed and admitted: the provider gets its own timeout, cut to what the deadline leaves but never below MIN_PROVIDER_MS. */
-export const providerTimeoutMs = (timeoutMs: number, remainingMs: number): number =>
-  Math.min(timeoutMs, Math.max(MIN_PROVIDER_MS, Number.isFinite(remainingMs) ? remainingMs : timeoutMs));
-
 const quietly = async (p: () => Promise<unknown>) => { try { await p(); } catch (_e) { /* bookkeeping never fails a decode */ } };
 
 /**
  * The one MarketCheck NeoVIN purchase: fixtures, key, claim ledger (or the live per-pull gate
- * while the ledger is not installed), shared provider gate, then one request bounded by its
- * own timeout and by the request deadline. Every outcome is recorded on the provider ledger
- * and, with a claim, settled: succeeded, rejected (404/422), rate_limited, error (an HTTP
- * error, or a request that failed before any answer), uncertain (a timeout, or a 2xx whose
- * body could not be read: it may have been charged), not_sent (the gate refused).
+ * while the ledger is not installed), shared provider gate, then one request, sent only while
+ * the request deadline has not passed and then given its whole timeout. Every outcome is
+ * recorded on the provider ledger and, with a claim, settled: succeeded, rejected (404/422),
+ * rate_limited, error (an HTTP error, or a request that failed before any answer), uncertain
+ * (a timeout, or a 2xx whose body could not be read: it may have been charged), not_sent (the
+ * gate refused, or the deadline had passed before the send).
  */
 export async function liveDecode(d: LiveDecodeDeps, tenantId: string, vin: string, ctx: DecodeContext): Promise<DecodeOutcome> {
   if (d.fixtures) {
@@ -931,7 +958,10 @@ export async function liveDecode(d: LiveDecodeDeps, tenantId: string, vin: strin
       answer = { data: null, error: { code: "thrown" } };
     }
     claim = claimDecision(answer);
-    if (claim.kind === "missing") d.claims.missing(); else d.claims.present();
+    if (claim.kind !== "missing") { if (!answer.error) d.claims.present(); }
+    // The ledger has answered in this isolate, so its absence is an outage: never the live gate.
+    else if (d.claims.seen?.()) claim = { kind: "refused", outcome: { ok: false, reason: "gate_unavailable", detail: "claim_gate_unavailable" } };
+    else d.claims.missing();
   }
   let claimId: number | null = null;
   if (claim.kind === "duplicate") {
@@ -966,9 +996,13 @@ export async function liveDecode(d: LiveDecodeDeps, tenantId: string, vin: strin
       : { ok: false, reason: "budget_refused", detail: gate.reason ?? null };
   }
 
-  const timeout = providerTimeoutMs(d.timeoutMs, ctx.remainingMs ? ctx.remainingMs() : d.timeoutMs);
+  // The gates used up the deadline. Nothing is sent, so nothing is bought.
+  if (ctx.remainingMs && ctx.remainingMs() <= 0) {
+    await Promise.all([quietly(async () => d.release?.(gate.eventId)), settle("not_sent", null, null, gate.eventId)]);
+    return { ok: false, reason: "deadline_exceeded" };
+  }
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), timeout);
+  const timer = setTimeout(() => abort.abort(), d.timeoutMs);
   const t = nowMs();
   const finish = async (outcome: string, status: number | null, bodyText: string | null, note: string | null, headers: ProviderAnswer["headers"]) => {
     // The latency is the provider's, taken now: the bookkeeping may run after the answer is returned.

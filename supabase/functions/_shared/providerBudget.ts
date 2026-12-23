@@ -92,7 +92,7 @@ export async function admitProviderCall(admin: RpcClient | null | undefined, a: 
       p_catalog_product: provider === "marketcheck" ? catalogProductForUrl(a.url) : null,
     });
     if (error) {
-      console.warn(`provider budget gate unavailable (${a.caller}): refused: ${String(error.message || error).slice(0, 200)}`);
+      console.warn(`provider budget gate unavailable (${a.caller}): refused: ${/^[A-Z0-9]{1,12}$/.test(error.code) ? error.code : "error"}`);
       return GATE_UNAVAILABLE;
     }
     const parsed = parseAdmitRow(data);
@@ -137,7 +137,7 @@ export async function admitProviderCall(admin: RpcClient | null | undefined, a: 
     if (a.autospyCompetitor && !account.requestId) return { ...parsed, admitted: false, reason: "account_quota", accountReason: "no_reservation" };
     return { ...parsed, accountRequestId: account.requestId };
   } catch (err) {
-    console.warn(`provider budget gate threw (${a.caller}): refused: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`);
+    console.warn(`provider budget gate threw (${a.caller}): refused: ${err instanceof Error ? err.name : "error"}`);
     return GATE_UNAVAILABLE;
   }
 }
