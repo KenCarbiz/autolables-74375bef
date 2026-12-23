@@ -9265,33 +9265,274 @@ export type Database = {
         }
         Relationships: []
       }
+      instant_vin_admin_write_marks: {
+        Row: {
+          at: string
+          rpc: string
+          txid: number
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          rpc: string
+          txid: number
+        }
+        Update: {
+          at?: string
+          rpc?: string
+          txid?: number
+        }
+        Relationships: []
+      }
       instant_vin_authorization: {
         Row: {
+          daily_pull_cap: number
+          emergency_at: string | null
+          emergency_note: string | null
+          emergency_stop: boolean
           enabled: boolean
           id: number
           monthly_pull_cap: number
           note: string | null
+          pending_timeout_seconds: number
           per_tenant_monthly_cap: number
+          product_autofilm: boolean
+          product_autolabels: boolean
+          reuse_window_seconds: number
           updated_at: string
+          updated_by: string | null
         }
         ComputedFields: never
         Insert: {
+          daily_pull_cap?: number
+          emergency_at?: string | null
+          emergency_note?: string | null
+          emergency_stop?: boolean
           enabled?: boolean
           id?: number
           monthly_pull_cap?: number
           note?: string | null
+          pending_timeout_seconds?: number
           per_tenant_monthly_cap?: number
+          product_autofilm?: boolean
+          product_autolabels?: boolean
+          reuse_window_seconds?: number
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
+          daily_pull_cap?: number
+          emergency_at?: string | null
+          emergency_note?: string | null
+          emergency_stop?: boolean
           enabled?: boolean
           id?: number
           monthly_pull_cap?: number
           note?: string | null
+          pending_timeout_seconds?: number
           per_tenant_monthly_cap?: number
+          product_autofilm?: boolean
+          product_autolabels?: boolean
+          reuse_window_seconds?: number
           updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
+      }
+      instant_vin_authorization_audit: {
+        Row: {
+          at: string
+          changed_by: string | null
+          db_role: string | null
+          id: number
+          jwt_sub: string | null
+          new_row: Json | null
+          old_row: Json | null
+          row_key: string
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          changed_by?: string | null
+          db_role?: string | null
+          id?: never
+          jwt_sub?: string | null
+          new_row?: Json | null
+          old_row?: Json | null
+          row_key: string
+          table_name: string
+        }
+        Update: {
+          at?: string
+          changed_by?: string | null
+          db_role?: string | null
+          id?: never
+          jwt_sub?: string | null
+          new_row?: Json | null
+          old_row?: Json | null
+          row_key?: string
+          table_name?: string
+        }
+        Relationships: []
+      }
+      instant_vin_claims: {
+        Row: {
+          actor_rep_id: string | null
+          actor_rooftop_id: string | null
+          at: string
+          decision: string
+          http_status: number | null
+          id: number
+          latency_ms: number | null
+          legacy_pull_id: number | null
+          provider_event_id: number | null
+          repurchase_confirmed: boolean
+          request_id: string | null
+          requested_via: string
+          settled_at: string | null
+          settled_by: string | null
+          status: string
+          store_id: string | null
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_rep_id?: string | null
+          actor_rooftop_id?: string | null
+          at?: string
+          decision: string
+          http_status?: number | null
+          id?: never
+          latency_ms?: number | null
+          legacy_pull_id?: number | null
+          provider_event_id?: number | null
+          repurchase_confirmed?: boolean
+          request_id?: string | null
+          requested_via: string
+          settled_at?: string | null
+          settled_by?: string | null
+          status: string
+          store_id?: string | null
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          actor_rep_id?: string | null
+          actor_rooftop_id?: string | null
+          at?: string
+          decision?: string
+          http_status?: number | null
+          id?: never
+          latency_ms?: number | null
+          legacy_pull_id?: number | null
+          provider_event_id?: number | null
+          repurchase_confirmed?: boolean
+          request_id?: string | null
+          requested_via?: string
+          settled_at?: string | null
+          settled_by?: string | null
+          status?: string
+          store_id?: string | null
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instant_vin_claims_legacy_pull_id_fkey"
+            columns: ["legacy_pull_id"]
+            isOneToOne: false
+            referencedRelation: "instant_vin_pulls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vin_claims_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vin_claims_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vin_claims_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instant_vin_pull_approvals: {
+        Row: {
+          consumed_at: string | null
+          consumed_claim_id: number | null
+          expires_at: string
+          granted_at: string
+          granted_by: string
+          id: number
+          note: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          tenant_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumed_at?: string | null
+          consumed_claim_id?: number | null
+          expires_at: string
+          granted_at?: string
+          granted_by: string
+          id?: never
+          note?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          tenant_id: string
+          vin: string
+        }
+        Update: {
+          consumed_at?: string | null
+          consumed_claim_id?: number | null
+          expires_at?: string
+          granted_at?: string
+          granted_by?: string
+          id?: never
+          note?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          tenant_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instant_vin_pull_approvals_consumed_claim_id_fkey"
+            columns: ["consumed_claim_id"]
+            isOneToOne: false
+            referencedRelation: "instant_vin_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vin_pull_approvals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vin_pull_approvals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       instant_vin_pulls: {
         Row: {
@@ -9328,6 +9569,169 @@ export type Database = {
             foreignKeyName: "instant_vin_pulls_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instant_vin_request_metrics: {
+        Row: {
+          at: string
+          decode_ms: number | null
+          decoded: boolean
+          enrich_ms: number | null
+          id: number
+          reason: string | null
+          render_ms: number | null
+          reused_session: boolean
+          state: string
+          tenant_id: string | null
+          total_ms: number
+          want: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          decode_ms?: number | null
+          decoded?: boolean
+          enrich_ms?: number | null
+          id?: never
+          reason?: string | null
+          render_ms?: number | null
+          reused_session?: boolean
+          state: string
+          tenant_id?: string | null
+          total_ms: number
+          want: string
+        }
+        Update: {
+          at?: string
+          decode_ms?: number | null
+          decoded?: boolean
+          enrich_ms?: number | null
+          id?: never
+          reason?: string | null
+          render_ms?: number | null
+          reused_session?: boolean
+          state?: string
+          tenant_id?: string | null
+          total_ms?: number
+          want?: string
+        }
+        Relationships: []
+      }
+      instant_vin_store_authorization: {
+        Row: {
+          autofilm_enabled: boolean
+          daily_cap: number
+          enabled: boolean
+          monthly_cap: number
+          note: string | null
+          store_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          autofilm_enabled?: boolean
+          daily_cap?: number
+          enabled?: boolean
+          monthly_cap?: number
+          note?: string | null
+          store_id: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          autofilm_enabled?: boolean
+          daily_cap?: number
+          enabled?: boolean
+          monthly_cap?: number
+          note?: string | null
+          store_id?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instant_vin_store_authorization_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "dealer_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vin_store_authorization_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vin_store_authorization_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instant_vin_tenant_authorization: {
+        Row: {
+          approval_mode: string
+          autofilm_enabled: boolean
+          autofilm_rooftop_id: string | null
+          daily_cap: number
+          enabled: boolean
+          monthly_cap: number
+          note: string | null
+          per_employee_daily_cap: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          approval_mode?: string
+          autofilm_enabled?: boolean
+          autofilm_rooftop_id?: string | null
+          daily_cap?: number
+          enabled?: boolean
+          monthly_cap?: number
+          note?: string | null
+          per_employee_daily_cap?: number
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          approval_mode?: string
+          autofilm_enabled?: boolean
+          autofilm_rooftop_id?: string | null
+          daily_cap?: number
+          enabled?: boolean
+          monthly_cap?: number
+          note?: string | null
+          per_employee_daily_cap?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instant_vin_tenant_authorization_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vin_tenant_authorization_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -25031,6 +25435,56 @@ export type Database = {
         Args: { _tenant_id: string; _vin: string }
         Returns: boolean
       }
+      instant_vin_admin_approve_pull: {
+        Args: {
+          p_minutes: number
+          p_note?: string
+          p_tenant_id: string
+          p_vin: string
+        }
+        Returns: Json
+      }
+      instant_vin_admin_audit: {
+        Args: {
+          p_action: string
+          p_details: Json
+          p_entity_id: string
+          p_entity_type: string
+          p_store_id: string
+          p_uid: string
+        }
+        Returns: undefined
+      }
+      instant_vin_admin_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      instant_vin_admin_reconcile: {
+        Args: { p_apply?: boolean }
+        Returns: Json
+      }
+      instant_vin_admin_revoke_approval: {
+        Args: { p_approval_id: number; p_reason?: string }
+        Returns: Json
+      }
+      instant_vin_admin_set_rooftop: {
+        Args: { p_patch: Json; p_tenant_id: string }
+        Returns: Json
+      }
+      instant_vin_admin_set_store: {
+        Args: {
+          p_autofilm_enabled: boolean
+          p_daily_cap: number
+          p_enabled: boolean
+          p_monthly_cap: number
+          p_note?: string
+          p_store_id: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      instant_vin_admin_summary: { Args: { p_days?: number }; Returns: Json }
+      instant_vin_admin_update: { Args: { p_patch: Json }; Returns: Json }
       instant_vin_authorize_pull: {
         Args: { p_tenant_id: string; p_via: string; p_vin: string }
         Returns: {
@@ -25039,6 +25493,74 @@ export type Database = {
           monthly_pull_cap: number
           reason: string
         }[]
+      }
+      instant_vin_bounded_spend: {
+        Args: {
+          p_cap: number
+          p_from: string
+          p_tenant_id: string
+          p_to: string
+        }
+        Returns: number
+      }
+      instant_vin_claim_decode: {
+        Args: {
+          p_actor_rep_id: string
+          p_actor_rooftop_id: string
+          p_confirm_repurchase: boolean
+          p_request_id: string
+          p_store_id?: string
+          p_tenant_id: string
+          p_via: string
+          p_vin: string
+        }
+        Returns: {
+          claim_id: number
+          decision: string
+          reason: string
+          retry_after_ms: number
+        }[]
+      }
+      instant_vin_claim_is_spend: {
+        Args: { p_decision: string; p_status: string }
+        Returns: boolean
+      }
+      instant_vin_require_platform_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      instant_vin_settings_sanctioned: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      instant_vin_settle_claim: {
+        Args: {
+          p_claim_id: number
+          p_http_status: number
+          p_latency_ms: number
+          p_outcome: string
+          p_provider_event_id: number
+        }
+        Returns: boolean
+      }
+      instant_vin_spend: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          actor_rep_id: string
+          at: string
+          ledger: string
+          requested_via: string
+          tenant_id: string
+        }[]
+      }
+      instant_vin_store_bounded_spend: {
+        Args: {
+          p_cap: number
+          p_from: string
+          p_store_id: string
+          p_to: string
+        }
+        Returns: number
       }
       integration_apply_event: {
         Args: { p_inbox_id: string; p_plan: Json }

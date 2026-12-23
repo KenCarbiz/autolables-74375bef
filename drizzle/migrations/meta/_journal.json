@@ -659,6 +659,27 @@
       "when": 1797972642185,
       "tag": "0093_instant_vin_authorization",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798009333239,
+      "tag": "0094_instant_vin_decode_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798009369340,
+      "tag": "0095_instant_vin_admin_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798009393628,
+      "tag": "0096_instant_vin_settings_guard",
+      "breakpoints": true
     }
   ]
 }
