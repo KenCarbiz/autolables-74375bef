@@ -1,7 +1,8 @@
 -- Full rollback of the PROPOSED Instant VIN files in reverse order
--- (20261223090200, 20261223090100, instant_vin_decode_claims), checked
--- against the production fingerprint 00_stub.sql recorded before any of them,
--- then an idempotent re-apply on the data left behind and a second rollback.
+-- (20261223100000, 20261223090200, 20261223090100, instant_vin_decode_claims),
+-- checked against the production fingerprint 00_stub.sql recorded before any of
+-- them, then an idempotent re-apply on the data left behind and a second
+-- rollback, that one with the follow-up's rollback run last instead of first.
 -- Runs after 10_behaviour.sql on the same database (it uses schema t).
 
 CREATE FUNCTION t.matches_baseline(p_label text) RETURNS void LANGUAGE plpgsql AS $$
@@ -38,10 +39,19 @@ SELECT count(*) AS store_rows_before FROM public.instant_vin_store_authorization
 SELECT count(*) AS store_claims_before FROM public.instant_vin_claims WHERE store_id IS NOT NULL \gset
 SELECT count(*) AS audit_before FROM public.audit_log \gset
 
+SELECT t.ok(fingerprint.diff('followup') IS NULL,
+  'RB0 every test above ran on the follow-up as applied (' || COALESCE(fingerprint.diff('followup'), 'no difference') || ')');
+\ir ../../proposed/20261223100000_instant_vin_followup.rollback.sql
+SELECT t.ok(fingerprint.diff('applied') IS NULL,
+  'RB0 the follow-up rollback alone restores every definition, privilege and trigger of the three applied files (' || COALESCE(fingerprint.diff('applied'), 'no difference') || ')');
 \ir ../../proposed/20261223090200_instant_vin_settings_guard.rollback.sql
 \ir ../../proposed/20261223090100_instant_vin_admin_controls.rollback.sql
 \ir ../../proposed/instant_vin_decode_claims.rollback.sql
 SELECT t.matches_baseline('RB1 after the full rollback');
+SET ROLE service_role;
+SELECT t.ok((SELECT reason = 'not_authorized' FROM public.instant_vin_authorize_pull('11111111-1111-4111-8111-111111111111', t.vin(906), 'member')),
+  'RB1 service_role calls the v1 gate again, which the edge falls back to once the ledger is gone');
+RESET ROLE;
 SELECT t.ok((SELECT reason = 'not_authorized' FROM public.instant_vin_authorize_pull('11111111-1111-4111-8111-111111111111', t.vin(900), 'member')),
   'RB1 the engaged stop still holds for v1 after the rollback (enabled stays false)');
 SELECT t.ok((SELECT count(*) = :claims_before FROM public.instant_vin_claims) AND (SELECT count(*) >= :audit_before FROM public.audit_log)
@@ -74,6 +84,12 @@ SELECT t.ok((SELECT settings -> 'instant_vin' = '{"enabled":false}'::jsonb FROM 
 \ir ../../proposed/20261223090100_instant_vin_admin_controls.sql
 \ir ../../proposed/20261223090200_instant_vin_settings_guard.sql
 \ir ../../proposed/20261223090200_instant_vin_settings_guard.sql
+SELECT t.ok(fingerprint.diff('applied') IS NULL,
+  'RA1 the three files re-applied give the definitions and privileges they gave the first time (' || COALESCE(fingerprint.diff('applied'), 'no difference') || ')');
+\ir ../../proposed/20261223100000_instant_vin_followup.sql
+\ir ../../proposed/20261223100000_instant_vin_followup.sql
+SELECT t.ok(fingerprint.diff('followup') IS NULL,
+  'RA1 and the follow-up re-applied lands on the same state as the first time (' || COALESCE(fingerprint.diff('followup'), 'no difference') || ')');
 SELECT t.ok((SELECT count(*) = :claims_before FROM public.instant_vin_claims), 'RA1 re-apply keeps every claim');
 SELECT t.ok((SELECT emergency_stop AND NOT enabled FROM public.instant_vin_authorization), 'RA1 the stop is still engaged after the re-apply');
 SELECT t.ok(t.claim('11111111-1111-4111-8111-111111111111', t.vin(901)) = 'emergency_stop', 'RA1 so claims are refused emergency_stop');
@@ -99,9 +115,21 @@ RESET ROLE;
 SELECT t.ok((SELECT settings -> 'instant_vin' = '{"enabled":false}'::jsonb FROM public.dealer_profiles WHERE tenant_id = '55555555-5555-4555-8555-555555555555'),
   'RA1 the guard is back: a service-role write cannot change instant_vin');
 
--- And a second rollback lands on production again.
+-- And a second rollback lands on production again, this time in the wrong
+-- order: the three earlier files first, the follow-up's rollback last.
 \ir ../../proposed/20261223090200_instant_vin_settings_guard.rollback.sql
 \ir ../../proposed/20261223090100_instant_vin_admin_controls.rollback.sql
 \ir ../../proposed/instant_vin_decode_claims.rollback.sql
 \ir ../../proposed/instant_vin_decode_claims.rollback.sql
-SELECT t.matches_baseline('RB2 after the second rollback (claims rollback run twice)');
+SELECT t.ok((SELECT string_agg(format('%s %s %s', d.obj, d.grantee, d.priv), '; ') FROM (SELECT * FROM baseline.acl EXCEPT SELECT * FROM baseline.now_acl) d)
+            = 'instant_vin_authorize_pull(uuid,text,text) service_role EXECUTE'
+            AND NOT EXISTS (SELECT * FROM baseline.now_acl EXCEPT SELECT * FROM baseline.acl)
+            AND NOT has_table_privilege('service_role', 'public.instant_vin_tenant_authorization', 'UPDATE'),
+  'RB2 with the follow-up''s rollback skipped, the earlier rollbacks leave service_role without the v1 gate and without writes to the kept activation tables: the edge fails closed, it does not buy');
+\ir ../../proposed/20261223100000_instant_vin_followup.rollback.sql
+SELECT t.matches_baseline('RB2 after the second rollback (claims rollback run twice, the follow-up''s rollback last)');
+SELECT t.ok(has_table_privilege('service_role', 'public.instant_vin_tenant_authorization', 'UPDATE')
+            AND has_table_privilege('service_role', 'public.instant_vin_store_authorization', 'INSERT'),
+  'RB2 run last, the follow-up''s rollback still gives service_role its writes to the kept activation tables back, and creates no function again');
+\ir ../../proposed/20261223100000_instant_vin_followup.rollback.sql
+SELECT t.matches_baseline('RB3 the follow-up''s rollback run once more on production as it was');
