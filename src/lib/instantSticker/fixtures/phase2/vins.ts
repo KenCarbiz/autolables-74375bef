@@ -11,6 +11,10 @@ const withCheckDigit = (stem: string): string => {
 export const READY_VIN = "5N1DL1FS7TC000017";
 export const NO_BUILD_VIN = "JN1BJ1CW0LW000029";
 export const PARTIAL_VIN = withCheckDigit("5N1DL1FS_TC000025");
+/** EPA did not answer inside the first answer's budget: the preview says deferred and want="enrich" fills it in. */
+export const DEFERRED_VIN = withCheckDigit("5N1DL1FS_TC000033");
+/** The claim ledger's choreography: in flight on another scan, then decoded recently, then bought again on confirmation. */
+export const LEDGER_VIN = withCheckDigit("5N1DL1FS_TC000041");
 
 const serial = (n: number) => withCheckDigit(`5N1DL1FS_TC9${String(n).padStart(5, "0")}`);
 
@@ -34,4 +38,12 @@ export const SCENARIO_VINS = {
   contractMismatch: serial(214),
   network: serial(215),
   slow: serial(216),
+  chargeUncertain: serial(217),
+  claimDailyCap: serial(218),
+  claimEmployeeCap: serial(219),
+  claimRooftop: serial(220),
+  liveMonthlyCap: serial(221),
+  sisterApp: serial(222),
+  notConfigured: serial(223),
+  providerError: serial(224),
 } as const;

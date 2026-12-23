@@ -5,6 +5,7 @@ import { useFactoryData, NhtsaMsrpData } from "@/hooks/useFactoryData";
 import { useVinQueue } from "@/hooks/useVinQueue";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import { useAudit } from "@/contexts/AuditContext";
 import { useGpsTracking } from "@/hooks/useGpsTracking";
 import { usePhotoCapture } from "@/hooks/usePhotoCapture";
@@ -35,6 +36,7 @@ import Seo from "@/components/Seo";
 const ScanPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { member } = useEntitlements();
   const { currentStore } = useTenant();
   const { log } = useAudit();
   const { decode, decoding, error: vinError } = useVinDecode();
@@ -117,8 +119,10 @@ const ScanPage = () => {
 
     // The function checks this dealer's inventory and its own switches, and
     // answers with a result only for a VIN it confirmed is not in inventory.
+    // It acts only for the tenant named in the request, so the signed-in
+    // member's own tenant goes with it.
     if (!user) return;
-    const view = await askInstantVin(v, async (body) => {
+    const view = await askInstantVin(v, member?.tenant_id, async (body) => {
       const { data, error } = await supabase.functions.invoke("instant-vin", { body });
       if (!error) return { data, status: 200 };
       const refused = "context" in error && error.context instanceof Response ? error.context : null;

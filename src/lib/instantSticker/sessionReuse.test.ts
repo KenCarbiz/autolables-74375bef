@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createReuseStore, DEFAULT_REUSE_TTL_S, REUSE_KEY_PREFIX, reuseExpiry, type ReuseRecord } from "./sessionReuse";
+import { createReuseStore, DECODED_KEY_PREFIX, DEFAULT_REUSE_TTL_S, REUSE_KEY_PREFIX, reuseExpiry, sessionLifetimeMs, type ReuseRecord } from "./sessionReuse";
 import type { InstantVinResult } from "@/lib/instantVin";
 
 class MemoryStorage implements Storage {
@@ -32,7 +32,42 @@ describe("reuseExpiry", () => {
   });
 });
 
+describe("reuseExpiry relative to the device (COR-09)", () => {
+  it("adds the server's own lifetime to the send time, whatever the device clock says", () => {
+    const issued = "2026-12-22T15:00:00.000Z";
+    const expires = "2026-12-22T15:30:00.000Z";
+    const fast = T0 + 31 * 60_000;
+    expect(reuseExpiry("p.s", expires, fast, issued)).toBe(fast + 1_800_000);
+    const slow = T0 - 45 * 60_000;
+    expect(reuseExpiry("p.s", expires, slow, issued)).toBe(slow + 1_800_000);
+    expect(reuseExpiry("p.s", "2026-12-22T17:00:00.000Z", T0, issued)).toBe(T0 + 3_600_000);
+    expect(reuseExpiry("p.s", expires, T0, null)).toBe(T0 + DEFAULT_REUSE_TTL_S * 1000);
+    expect(reuseExpiry("p.s", issued, T0, expires)).toBe(T0 + DEFAULT_REUSE_TTL_S * 1000);
+    expect(sessionLifetimeMs(expires, issued)).toBe(1_800_000);
+    expect(sessionLifetimeMs(null, issued)).toBeNull();
+  });
+
+  it("keeps a copy on a tablet whose clock runs 31 minutes fast", () => {
+    const fast = T0 + 31 * 60_000;
+    const storage = new MemoryStorage();
+    const store = createReuseStore({ storage, now: () => fast });
+    store.put(record({ expiresAt: reuseExpiry("p.s", "2026-12-22T15:30:00.000Z", fast, "2026-12-22T15:00:00.000Z"), storedAt: fast }));
+    expect(storage.length).toBe(1);
+    expect(store.get(key)?.token).toBe("p.s");
+  });
+});
+
 describe("createReuseStore", () => {
+  it("never hands one rooftop's copy to another on a shared device", () => {
+    const storage = new MemoryStorage();
+    const store = createReuseStore({ storage, now: () => T0 });
+    store.put(record());
+    expect(store.get({ ...key, tenantId: "t2" })).toBeNull();
+    expect(createReuseStore({ storage, now: () => T0 }).get({ ...key, tenantId: "t2" })).toBeNull();
+    expect(store.get({ ...key, userId: "u2" })).toBeNull();
+    expect(store.get(key)?.token).toBe("p.s");
+  });
+
   it("writes a token-carrying copy to sessionStorage and reads it back in a new store", () => {
     const storage = new MemoryStorage();
     createReuseStore({ storage, now: () => T0 }).put(record());
@@ -93,6 +128,22 @@ describe("createReuseStore", () => {
     store.put(record({ vin: "JN1BJ1CW0LW000029" }));
     store.clear();
     expect([...storage.map.keys()]).toEqual(["other"]);
+  });
+
+  it("remembers for the tab that a VIN was decoded, apart from the copy, per rooftop, for a day", () => {
+    let now = T0;
+    const storage = new MemoryStorage();
+    const store = createReuseStore({ storage, now: () => now });
+    store.markDecoded!(key, T0);
+    store.put(record());
+    store.drop(key);
+    expect(store.get(key)).toBeNull();
+    expect(createReuseStore({ storage, now: () => now }).decodedAt!(key)).toBe(T0);
+    expect(store.decodedAt!({ ...key, tenantId: "t2" })).toBeNull();
+    expect(storage.getItem(`${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`)).toBe(String(T0));
+    now = T0 + 24 * 3600 * 1000;
+    expect(store.decodedAt!(key)).toBeNull();
+    expect(storage.length).toBe(0);
   });
 
   it("works with no storage at all", () => {

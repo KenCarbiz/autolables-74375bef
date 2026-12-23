@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  askInstantVin, centsToDollars, classifyRefusal, drawable, invokeTransport, lookupRequest, parseInstantVinAnswer,
-  readInstantVin, renderRequest, resetInstantVinSwitch,
+  askInstantVin, centsToDollars, classifyRefusal, drawable, invokeTransport, isRequestId, lookupRequest, newRequestId,
+  parseInstantVinAnswer, previewLookup, readInstantVin, renderRequest, resetInstantVinSwitch, sessionRequest,
 } from "./instantVin";
 
 const dir = "data/instant-vin/v1/";
@@ -65,22 +65,37 @@ describe("readInstantVin", () => {
 
 describe("askInstantVin", () => {
   beforeEach(() => resetInstantVinSwitch());
+  const T1 = "00000000-0000-4000-8000-000000000001";
 
   it("stops asking once the function says it is off or is not deployed", async () => {
     for (const refusal of [{ data: fixture("disabled").body, status: 403 }, { data: null, status: 404 }]) {
       resetInstantVinSwitch();
       const invoke = vi.fn().mockResolvedValue(refusal);
-      expect(await askInstantVin(VIN, invoke)).toBeNull();
-      expect(await askInstantVin(VIN, invoke)).toBeNull();
+      expect(await askInstantVin(VIN, T1, invoke)).toBeNull();
+      expect(await askInstantVin(VIN, T1, invoke)).toBeNull();
       expect(invoke).toHaveBeenCalledTimes(1);
     }
   });
 
-  it("asks again after a failure, and asks for data only", async () => {
+  it("asks again after a failure, for the member's own tenant, with a request id", async () => {
     const invoke = vi.fn().mockRejectedValueOnce(new Error("network")).mockResolvedValue({ data: ready(), status: 200 });
-    expect(await askInstantVin(VIN, invoke)).toBeNull();
-    expect((await askInstantVin(VIN, invoke))?.title).toBe("2026 INFINITI QX60 Luxe");
-    expect(invoke).toHaveBeenLastCalledWith({ vin: VIN, want: "data" });
+    expect(await askInstantVin(VIN, T1, invoke)).toBeNull();
+    expect((await askInstantVin(VIN, T1, invoke))?.title).toBe("2026 INFINITI QX60 Luxe");
+    expect(invoke).toHaveBeenLastCalledWith({ vin: VIN, tenant_id: T1, want: "preview", request_id: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+  });
+
+  it("sends nothing without a tenant (COR-14), and never buys the same VIN twice in a page", async () => {
+    const invoke = vi.fn().mockResolvedValue({ data: ready(), status: 200 });
+    expect(await askInstantVin(VIN, null, invoke)).toBeNull();
+    expect(await askInstantVin(VIN, "", invoke)).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
+    const [a, b] = await Promise.all([askInstantVin(VIN, T1, invoke), askInstantVin(VIN.toLowerCase(), T1, invoke)]);
+    expect(a?.title).toBe("2026 INFINITI QX60 Luxe");
+    expect(b).toBe(a);
+    expect((await askInstantVin(VIN, T1, invoke))?.title).toBe("2026 INFINITI QX60 Luxe");
+    expect(invoke).toHaveBeenCalledTimes(1);
+    await askInstantVin(VIN, "00000000-0000-4000-8000-000000000002", invoke);
+    expect(invoke).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -113,6 +128,21 @@ describe("parseInstantVinAnswer", () => {
     expect(lookup("decode-in-flight")).toMatchObject({ retryAfterSeconds: 2, detail: "claim_in_flight" });
     expect(lookup("session-pdf")).toMatchObject({ kind: "result", state: "complete", sticker: { pdfBase64: "JVBERi0=" }, reuse: { token: "ivs1.fixture-placeholder.sealed" } });
     expect(lookup("unsupported-no-build", "JN1BJ1CW0LW000029")).toMatchObject({ reuse: { token: "ivs1.fixture-placeholder.sealed" } });
+  });
+
+  it("reads the converged fields: enrichment, session reuse, want, retry hints and the repurchase flag", () => {
+    expect(lookup("preview-epa-deferred")).toMatchObject({
+      kind: "result", state: "partial", want: "preview", sessionReuse: "issued", enrichment: { epa: "deferred", nhtsa: "complete" },
+      dataRevision: { epa: "none" },
+    });
+    expect(lookup("session-enrich")).toMatchObject({ kind: "result", want: "enrich", sessionReuse: "reused", enrichment: { epa: "complete", nhtsa: "complete" } });
+    expect(lookup("decode-in-flight")).toMatchObject({ kind: "refusal", retryAfterMs: 1500, retryAfterSeconds: 2, repurchaseRequiresConfirmation: false });
+    for (const name of ["recently-decoded", "charge-uncertain"]) expect(lookup(name), name).toMatchObject({ kind: "refusal", repurchaseRequiresConfirmation: true });
+    expect(lookup("session-expired")).toMatchObject({ kind: "refusal", want: "pdf", reason: "session_expired" });
+    const old = parseInstantVinAnswer({ status: 200, data: { contract: "instant-vin/1", state: "complete", result: fixture("ready").body.result } }, { mode: "lookup", vin: VIN });
+    expect(old).toMatchObject({ kind: "result", enrichment: null, sessionReuse: null, want: null, reuse: null });
+    expect(parseInstantVinAnswer({ status: 200, data: { contract: "instant-vin/1", state: "provider_pending", reason: "decode_in_flight", retry_after_seconds: 4 } }, { mode: "lookup" }))
+      .toMatchObject({ retryAfterMs: 4000, repurchaseRequiresConfirmation: false });
   });
 
   it("reads a retry hint given in milliseconds", () => {
@@ -217,6 +247,20 @@ describe("requests and transport", () => {
     expect(lookupRequest(VIN, "t1", "pdf")).toEqual({ vin: VIN, tenant_id: "t1", want: "pdf" });
     expect(renderRequest("t1", VIN, "ivs1.a.b", "svg")).toEqual({ mode: "render", vin: VIN, tenant_id: "t1", session: "ivs1.a.b", want: "preview" });
     expect(renderRequest("t1", VIN, "ivs1.a.b", "pdf")).toEqual({ mode: "render", vin: VIN, tenant_id: "t1", session: "ivs1.a.b", want: "pdf" });
+  });
+
+  it("asks for the preview first, presents the session for everything after, and carries the claim keys only when set", () => {
+    const id = newRequestId();
+    expect(isRequestId(id)).toBe(true);
+    expect(newRequestId()).not.toBe(id);
+    expect(previewLookup(VIN, "t1")).toEqual({ vin: VIN, tenant_id: "t1", want: "preview" });
+    expect(previewLookup(VIN, "t1", { requestId: id })).toEqual({ vin: VIN, tenant_id: "t1", want: "preview", request_id: id });
+    expect(previewLookup(VIN, "t1", { requestId: id, confirmRepurchase: true })).toEqual({ vin: VIN, tenant_id: "t1", want: "preview", request_id: id, confirm_repurchase: true });
+    expect(previewLookup(VIN, "t1", { confirmRepurchase: false })).toEqual({ vin: VIN, tenant_id: "t1", want: "preview" });
+    for (const want of ["preview", "enrich", "pdf"] as const) {
+      expect(sessionRequest(VIN, "t1", "ivs1.a.b", want)).toEqual({ vin: VIN, tenant_id: "t1", session: "ivs1.a.b", want });
+    }
+    expect(isRequestId("not-a-uuid")).toBe(false);
   });
 
   it("reads a refusal out of an HTTP error and rethrows a network failure", async () => {

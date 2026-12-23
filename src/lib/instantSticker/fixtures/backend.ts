@@ -1,16 +1,29 @@
 // Offline stand-in for instant-vin and the inventory read, for the
 // development fixture screen and the tests. Every answer is a file: the shared
 // instant-vin/1 fixtures in data/instant-vin/v1 (the same bytes AutoFilm
-// copies) and the phase 2 artifacts in ./phase2. The decode session
-// (session, session_expires_at, session_reuse) and data_revision are added
-// here, as the contract describes them. The session is an unsigned fixture
-// token: the real one is sealed (AES-256-GCM) by the server and this screen
-// never reads inside it.
+// copies) and the phase 2 artifacts in ./phase2, which are the service's own
+// output on synthetic decodes. The decode session (session,
+// session_expires_at, session_reuse), enrichment and data_revision are added
+// here as the converged contract describes them. The session is an unsigned
+// fixture token: the real one is sealed (AES-256-GCM) by the server and this
+// screen never reads inside it.
+//
+// READY_VIN and PARTIAL_VIN answer like the live per-pull gate (every
+// sessionless lookup is a new decode). LEDGER_VIN answers like the claims
+// ledger: in flight on another scan first, then decoded recently, and sold
+// again only with confirm_repurchase. DEFERRED_VIN's first answer leaves EPA
+// deferred; want="enrich" with its session fills it in.
 
 import readyAnswer from "../../../../data/instant-vin/v1/response-ready.json";
 import noBuildAnswer from "../../../../data/instant-vin/v1/response-unsupported-no-build.json";
 import disabledAnswer from "../../../../data/instant-vin/v1/response-disabled.json";
 import budgetAnswer from "../../../../data/instant-vin/v1/response-budget-refused.json";
+import claimCapAnswer from "../../../../data/instant-vin/v1/response-budget-refused-claim-cap.json";
+import liveCapAnswer from "../../../../data/instant-vin/v1/response-budget-refused-live-cap.json";
+import chargeUncertainAnswer from "../../../../data/instant-vin/v1/response-charge-uncertain.json";
+import recentlyDecodedAnswer from "../../../../data/instant-vin/v1/response-recently-decoded.json";
+import inFlightAnswer from "../../../../data/instant-vin/v1/response-decode-in-flight.json";
+import sisterAppAnswer from "../../../../data/instant-vin/v1/response-sister-app-not-enabled.json";
 import timeoutAnswer from "../../../../data/instant-vin/v1/response-provider-timeout.json";
 import rateLimitedAnswer from "../../../../data/instant-vin/v1/response-provider-rate-limited.json";
 import matchAnswer from "../../../../data/instant-vin/v1/response-match.json";
@@ -22,12 +35,21 @@ import partialAnswer from "./phase2/response-partial-lookup.json";
 import partialSvg from "./phase2/sticker-preview-partial.svg?raw";
 import readyPdf from "./phase2/sticker-ready.pdf.b64?raw";
 import partialPdf from "./phase2/sticker-partial.pdf.b64?raw";
+import deferredAnswer from "./phase2/response-deferred-preview.json";
+import deferredSvg from "./phase2/sticker-preview-deferred.svg?raw";
+import enrichedAnswer from "./phase2/response-deferred-enriched.json";
+import enrichedSvg from "./phase2/sticker-preview-deferred-enriched.svg?raw";
+import enrichedPdf from "./phase2/sticker-deferred-enriched.pdf.b64?raw";
+import ledgerAnswer from "./phase2/response-ledger.json";
+import ledgerSvg from "./phase2/sticker-preview-ledger.svg?raw";
+import ledgerPdf from "./phase2/sticker-ledger.pdf.b64?raw";
 import meta from "./phase2/meta.json";
+import metaFlow from "./phase2/meta-flow.json";
 import { INSTANT_VIN_CONTRACT, type InstantVinRequest, type InstantVinWireAnswer } from "@/lib/instantVin";
 import type { InstantVinPort, InventoryPort, InventoryResult } from "../contract";
-import { NO_BUILD_VIN, PARTIAL_VIN, READY_VIN, SCENARIO_VINS } from "./phase2/vins";
+import { DEFERRED_VIN, LEDGER_VIN, NO_BUILD_VIN, PARTIAL_VIN, READY_VIN, SCENARIO_VINS } from "./phase2/vins";
 
-export { NO_BUILD_VIN, PARTIAL_VIN, READY_VIN, SCENARIO_VINS };
+export { DEFERRED_VIN, LEDGER_VIN, NO_BUILD_VIN, PARTIAL_VIN, READY_VIN, SCENARIO_VINS };
 
 type Body = Record<string, unknown>;
 interface Fixture { status: number; body: Body }
@@ -35,30 +57,43 @@ interface Fixture { status: number; body: Body }
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const TEMPLATE_VERSION = "1.0.0";
 
-const RESULTS: Record<string, { answer: Fixture; svg: string | null; pdf: string | null }> = {
+interface Drawing { answer: Fixture; svg: string | null; pdf: string | null }
+const RESULTS: Record<string, Drawing & { enriched?: Drawing }> = {
   [READY_VIN]: { answer: readyAnswer as Fixture, svg: readySvg, pdf: readyPdf.trim() },
   [PARTIAL_VIN]: { answer: partialAnswer as Fixture, svg: partialSvg, pdf: partialPdf.trim() },
   [NO_BUILD_VIN]: { answer: noBuildAnswer as Fixture, svg: null, pdf: null },
+  [DEFERRED_VIN]: {
+    // The deferred preview has no PDF of its own: a PDF is drawn from the session after enrichment.
+    answer: deferredAnswer as Fixture, svg: deferredSvg, pdf: null,
+    enriched: { answer: enrichedAnswer as Fixture, svg: enrichedSvg, pdf: enrichedPdf.trim() },
+  },
+  [LEDGER_VIN]: { answer: ledgerAnswer as Fixture, svg: ledgerSvg, pdf: ledgerPdf.trim() },
 };
 
 const refusal = (status: number, state: string, reason: string, extra: Body = {}): Fixture =>
   ({ status, body: { contract: INSTANT_VIN_CONTRACT, state, reason, ...extra } });
 
-// Pull-ledger refusals are built here: the first release answers every one of
-// them as budget_refused, and the ledger's own reason rides along as detail.
 const REFUSALS: Record<string, Fixture | "not_deployed" | "network" | "slow"> = {
   [SCENARIO_VINS.disabled]: disabledAnswer as Fixture,
   [SCENARIO_VINS.budget]: budgetAnswer as Fixture,
+  // The first release's pull ledger shape; the converged server answers recently_decoded instead (LEDGER_VIN).
   [SCENARIO_VINS.duplicate]: refusal(200, "disabled", "budget_refused", { detail: "pull_duplicate_recent_pull", retry_after_seconds: 2580 }),
-  [SCENARIO_VINS.inFlight]: refusal(200, "disabled", "budget_refused", { detail: "pull_in_flight", retry_after_seconds: 90 }),
+  [SCENARIO_VINS.inFlight]: refusal(200, "provider_pending", "decode_in_flight", { detail: "claim_in_flight", retry_after_ms: 90_000, retry_after_seconds: 90 }),
   [SCENARIO_VINS.emergencyStop]: refusal(200, "disabled", "budget_refused", { detail: "pull_emergency_stop" }),
   [SCENARIO_VINS.unsupported]: refusal(200, "unsupported", "provider_unsupported"),
   [SCENARIO_VINS.timeout]: timeoutAnswer as Fixture,
   [SCENARIO_VINS.rateLimited]: rateLimitedAnswer as Fixture,
+  [SCENARIO_VINS.providerError]: refusal(200, "unavailable", "provider_error"),
   [SCENARIO_VINS.serverMatch]: matchAnswer as Fixture,
   [SCENARIO_VINS.serverAmbiguous]: ambiguousAnswer as Fixture,
   [SCENARIO_VINS.serverInventoryDown]: lookupFailureAnswer as Fixture,
   [SCENARIO_VINS.unauthorized]: unauthorizedAnswer as Fixture,
+  [SCENARIO_VINS.sisterApp]: sisterAppAnswer as Fixture,
+  [SCENARIO_VINS.notConfigured]: refusal(200, "disabled", "not_configured"),
+  [SCENARIO_VINS.claimDailyCap]: refusal(200, "disabled", "budget_refused", { detail: "claim_daily_cap" }),
+  [SCENARIO_VINS.claimEmployeeCap]: claimCapAnswer as Fixture,
+  [SCENARIO_VINS.claimRooftop]: refusal(200, "disabled", "budget_refused", { detail: "claim_rooftop_mismatch" }),
+  [SCENARIO_VINS.liveMonthlyCap]: liveCapAnswer as Fixture,
   [SCENARIO_VINS.contractMismatch]: { status: 200, body: { contract: "instant-vin/2", state: "complete" } },
   [SCENARIO_VINS.notDeployed]: "not_deployed",
   [SCENARIO_VINS.network]: "network",
@@ -73,6 +108,7 @@ export interface FixtureScenario {
   expects: string;
 }
 
+/** The scenarios the first scan screen offered (InstantStickerView and its tests). */
 export const FIXTURE_SCENARIOS: readonly FixtureScenario[] = [
   { id: "ready", label: "Ready sticker", entry: READY_VIN, expects: "The shared ready fixture, drawn by the server" },
   { id: "partial", label: "Partial: EPA ambiguous", entry: PARTIAL_VIN, expects: "Sticker, with the missing EPA figures named" },
@@ -97,16 +133,61 @@ export const FIXTURE_SCENARIOS: readonly FixtureScenario[] = [
   { id: "slow", label: "Slow lookup, for cancelling", entry: SCENARIO_VINS.slow, expects: "Stays in progress until cancelled" },
 ];
 
+/** The converged contract's cases, for the scanner flow. */
+export const FLOW_SCENARIOS: readonly FixtureScenario[] = [
+  { id: "ready", label: "Ready sticker", entry: READY_VIN, expects: "Preview first; PDF, print and share from its session" },
+  { id: "deferred", label: "EPA answers late", entry: DEFERRED_VIN, expects: "Preview now, fuel economy filled in after" },
+  { id: "partial", label: "Partial: EPA ambiguous", entry: PARTIAL_VIN, expects: "Sticker, with the missing EPA figures named" },
+  { id: "noBuild", label: "Decoded, no build data", entry: NO_BUILD_VIN, expects: "Details only; no sticker is drawn" },
+  { id: "ledger", label: "Being looked up elsewhere", entry: LEDGER_VIN, expects: "Waits, retries once, then asks before buying again" },
+  { id: "chargeUncertain", label: "Charge uncertain", entry: SCENARIO_VINS.chargeUncertain, expects: "Asks before buying again" },
+  { id: "inFlight", label: "Lookup still running", entry: SCENARIO_VINS.inFlight, expects: "Countdown, one automatic retry" },
+  { id: "inStock", label: "Already in inventory", entry: SCENARIO_VINS.inStock, expects: "Opens the in-stock sticker path" },
+  { id: "serverMatch", label: "In the inventory feed", entry: SCENARIO_VINS.serverMatch, expects: "instant-vin found it in inventory" },
+  { id: "ambiguousStock", label: "Two inventory matches", entry: SCENARIO_VINS.ambiguousStock, expects: "No lookup is made" },
+  { id: "inventoryDown", label: "Inventory check fails", entry: SCENARIO_VINS.inventoryDown, expects: "No lookup is made" },
+  { id: "disabled", label: "Switched off for rooftop", entry: SCENARIO_VINS.disabled, expects: "Disabled refusal" },
+  { id: "notConfigured", label: "Provider not configured", entry: SCENARIO_VINS.notConfigured, expects: "Nothing looked up" },
+  { id: "budget", label: "Allowance refused", entry: SCENARIO_VINS.budget, expects: "Budget refusal" },
+  { id: "claimDailyCap", label: "Daily allowance used", entry: SCENARIO_VINS.claimDailyCap, expects: "claim_daily_cap" },
+  { id: "claimEmployeeCap", label: "Your daily allowance used", entry: SCENARIO_VINS.claimEmployeeCap, expects: "claim_employee_daily_cap" },
+  { id: "claimRooftop", label: "Rooftop mismatch", entry: SCENARIO_VINS.claimRooftop, expects: "claim_rooftop_mismatch" },
+  { id: "liveMonthlyCap", label: "Monthly allowance used", entry: SCENARIO_VINS.liveMonthlyCap, expects: "pull_tenant_monthly_cap" },
+  { id: "emergencyStop", label: "Emergency stop", entry: SCENARIO_VINS.emergencyStop, expects: "Stopped by the owner" },
+  { id: "unsupported", label: "Provider has no build", entry: SCENARIO_VINS.unsupported, expects: "Unsupported, nothing drawn" },
+  { id: "timeout", label: "Provider timeout", entry: SCENARIO_VINS.timeout, expects: "Error with a retry" },
+  { id: "rateLimited", label: "Provider rate limit", entry: SCENARIO_VINS.rateLimited, expects: "Error with a retry" },
+  { id: "unauthorized", label: "Not authorized", entry: SCENARIO_VINS.unauthorized, expects: "Server refused the caller" },
+  { id: "network", label: "Network failure", entry: SCENARIO_VINS.network, expects: "Retried with the same request id" },
+  { id: "contractMismatch", label: "Contract mismatch", entry: SCENARIO_VINS.contractMismatch, expects: "Answer is not shown" },
+  { id: "invalid", label: "Invalid check digit", entry: "5N1DL1FS5TC000017", expects: "Rejected before any lookup" },
+  { id: "stockMiss", label: "Stock number", entry: "N90999", expects: "Checked against inventory only" },
+  { id: "slow", label: "Slow lookup, for cancelling", entry: SCENARIO_VINS.slow, expects: "Cancel keeps the answer for a rescan" },
+];
+
 export interface FixtureBackendOptions {
   /** Artificial latency per step, so progressive states are visible. Zero in tests. */
-  delays?: { inventory?: number; lookup?: number; render?: number };
+  delays?: { inventory?: number; lookup?: number; render?: number; enrich?: number };
   /** False answers like a server with no INSTANT_VIN_SESSION_KEY: no session is issued and none opens. */
   reuse?: boolean;
+  /** With reuse off, whether the first answer carries the PDF as well (the server's eager PDF). Default true. */
+  eagerPdf?: boolean;
   ttlSeconds?: number;
   clock?: () => number;
 }
 
-export interface FixtureCalls { inventory: number; lookup: number; render: number; bodies: InstantVinRequest[] }
+export interface FixtureCalls {
+  inventory: number;
+  /** Sessionless lookups received. */
+  lookup: number;
+  /** Requests that presented a session (any want). */
+  render: number;
+  /** Decodes this stand-in "bought": sessionless lookups answered with a result. */
+  decodes: number;
+  enrich: number;
+  pdf: number;
+  bodies: InstantVinRequest[];
+}
 
 const wait = (ms: number, signal?: AbortSignal): Promise<void> =>
   new Promise((resolve, reject) => {
@@ -148,13 +229,21 @@ export function fixtureInventory(options: FixtureBackendOptions = {}, calls?: Fi
   };
 }
 
+interface FixtureToken { v: 1; tid: string; vin: string; iat: number; exp: number; enriched?: boolean; fixture: true }
+
 export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: FixtureCalls): InstantVinPort {
   const clock = options.clock ?? (() => Date.now());
   const reuse = options.reuse !== false;
-  const ttl = Math.min(3600, Math.max(60, options.ttlSeconds ?? 1800));
-  const revisions = (meta as { revisions: Record<string, string> }).revisions;
+  const eagerPdf = options.eagerPdf !== false;
+  const ttl = Math.min(7200, Math.max(60, options.ttlSeconds ?? 1800));
+  const revisions = { ...(meta as { revisions: Record<string, string> }).revisions, ...(metaFlow as { revisions: Record<string, string> }).revisions };
+  // The claims ledger for LEDGER_VIN and the charge-uncertain VIN, per tenant: what it last answered.
+  const ledger = new Map<string, { step: "in_flight" | "decoded"; requestId: string | null }>();
 
+  const enrichmentOf = (body: Body) => (body.enrichment && typeof body.enrichment === "object" ? body.enrichment : { epa: "complete", nhtsa: "complete" });
   const dataRevision = (vin: string, body: Body) => {
+    const own = body.data_revision as Record<string, string> | undefined;
+    if (own && typeof own === "object") return { ...own, decode: revisions[vin] ?? own.decode ?? "none" };
     const result = body.result as { provenance?: { epa_source?: string | null; nhtsa_source?: string | null } } | undefined;
     return {
       decode: revisions[vin] ?? "none",
@@ -165,28 +254,69 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
     };
   };
 
-  const lookup = (vin: string, tenantId: string, want: "data" | "pdf"): InstantVinWireAnswer | "not_deployed" | "network" | "slow" => {
-    const hit = RESULTS[vin];
-    if (hit) {
-      const body = clone(hit.answer.body);
-      if (body.sticker && typeof body.sticker === "object") {
-        const sticker = body.sticker as Body;
-        sticker.preview_svg = hit.svg;
-        if (want === "pdf" && hit.pdf) sticker.pdf_base64 = hit.pdf;
-      }
-      body.data_revision = dataRevision(vin, body);
-      if (reuse) {
-        const iat = Math.floor(clock() / 1000);
-        const exp = iat + ttl;
-        body.session = `${b64url(JSON.stringify({ v: 1, tid: tenantId, vin, iat, exp, fixture: true }))}.unsigned-fixture`;
-        body.session_expires_at = new Date(exp * 1000).toISOString();
-        body.session_reuse = "issued";
-      } else {
-        body.session = null;
-        body.session_reuse = "unconfigured";
-      }
-      return { status: hit.answer.status, data: body };
+  const seal = (t: FixtureToken) => `${b64url(JSON.stringify(t))}.unsigned-fixture`;
+
+  // One drawn answer, as of the decode time: generated_at is when the decode happened, as on the server.
+  const drawn = (vin: string, d: Drawing, want: "preview" | "pdf" | "enrich", iat: number): Body => {
+    const body = clone(d.answer.body);
+    const result = body.result as Record<string, unknown> | undefined;
+    if (result) result.generated_at = new Date(iat * 1000).toISOString();
+    if (body.sticker && typeof body.sticker === "object") {
+      const sticker = body.sticker as Body;
+      sticker.preview_svg = d.svg;
+      if (want === "pdf" && d.pdf) sticker.pdf_base64 = d.pdf;
+      else delete sticker.pdf_base64;
     }
+    delete body.timings_ms;
+    return {
+      ...body, want, enrichment: enrichmentOf(body), data_revision: dataRevision(vin, body),
+    };
+  };
+
+  const issue = (vin: string, tenantId: string, want: "preview" | "pdf"): InstantVinWireAnswer => {
+    const hit = RESULTS[vin];
+    const iat = Math.floor(clock() / 1000);
+    const body = drawn(vin, hit, want, iat);
+    if (reuse) {
+      const exp = iat + ttl;
+      body.session = seal({ v: 1, tid: tenantId, vin, iat, exp, fixture: true });
+      body.session_expires_at = new Date(exp * 1000).toISOString();
+      body.session_reuse = "issued";
+    } else {
+      // No session can be issued, so the server draws the PDF with the first answer.
+      if (eagerPdf && hit.pdf && body.sticker && typeof body.sticker === "object") (body.sticker as Body).pdf_base64 = hit.pdf;
+      body.session = null;
+      body.session_expires_at = null;
+      body.session_reuse = "unconfigured";
+    }
+    if (calls) calls.decodes += 1;
+    return { status: hit.answer.status, data: body };
+  };
+
+  type Request = InstantVinRequest & { request_id?: string; confirm_repurchase?: boolean };
+  const lookup = (req: Request, want: "preview" | "pdf"): InstantVinWireAnswer | "not_deployed" | "network" | "slow" => {
+    const vin = req.vin.toUpperCase();
+    const tenantId = req.tenant_id;
+    const confirm = req.confirm_repurchase === true;
+    const requestId = typeof req.request_id === "string" ? req.request_id : null;
+    if (vin === LEDGER_VIN) {
+      const key = `${tenantId}:${vin}`;
+      const was = ledger.get(key);
+      if (!was) {
+        ledger.set(key, { step: "in_flight", requestId });
+        return { status: 200, data: clone({ ...inFlightAnswer.body, retry_after_ms: 1000, retry_after_seconds: 1 }) };
+      }
+      if (!confirm) {
+        ledger.set(key, { step: "decoded", requestId });
+        return { status: 200, data: clone(recentlyDecodedAnswer.body) };
+      }
+      return issue(vin, tenantId, want);
+    }
+    if (vin === SCENARIO_VINS.chargeUncertain) {
+      // A confirmed repurchase can still be refused by the allowance.
+      return confirm ? { status: 200, data: clone(refusal(200, "disabled", "budget_refused", { detail: "claim_daily_cap" }).body) } : { status: 200, data: clone(chargeUncertainAnswer.body) };
+    }
+    if (RESULTS[vin]) return issue(vin, tenantId, want);
     const r = REFUSALS[vin];
     if (r === "not_deployed" || r === "network" || r === "slow") return r;
     if (r) return { status: r.status, data: clone(r.body) };
@@ -194,26 +324,24 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
   };
 
   // The server's answers to a presented session, refusals included (session.ts openSession).
-  const render = (tenantId: string, vin: string, token: string, want: "preview" | "pdf"): InstantVinWireAnswer => {
+  const fromSession = (tenantId: string, vin: string, token: string, want: "preview" | "pdf" | "enrich"): InstantVinWireAnswer => {
     const refuse = (reason: string) => ({ status: 200, data: { contract: INSTANT_VIN_CONTRACT, state: "unavailable", reason, want } });
     if (!reuse) return refuse("session_unconfigured");
     const [payloadPart, sig] = token.split(".");
     if (!payloadPart || sig !== "unsigned-fixture") return refuse("session_malformed");
-    let payload: { v?: number; tid?: string; vin?: string; exp?: number };
+    let payload: Partial<FixtureToken>;
     try { payload = JSON.parse(fromB64url(payloadPart)); } catch { return refuse("session_malformed"); }
     if (payload.v !== 1 || !payload.vin || !RESULTS[payload.vin] || payload.tid !== tenantId) return refuse("session_invalid");
     if (payload.vin !== vin) return refuse("session_wrong_vin");
     if (typeof payload.exp !== "number" || payload.exp * 1000 <= clock()) return refuse("session_expired");
     const hit = RESULTS[payload.vin];
-    const body = clone(hit.answer.body);
+    const enriched = want === "enrich" || payload.enriched === true;
+    const d = enriched && hit.enriched ? hit.enriched : hit;
+    const body = drawn(payload.vin, d, want, payload.iat ?? payload.exp - ttl);
+    const next = want === "enrich" && hit.enriched && !payload.enriched ? seal({ ...(payload as FixtureToken), enriched: true }) : token;
     return {
       status: 200,
-      data: {
-        contract: INSTANT_VIN_CONTRACT, state: body.state, want, result: body.result,
-        sticker: { preview_svg: hit.svg, pages: 1, ...(want === "pdf" ? { pdf_base64: hit.pdf } : {}) },
-        data_revision: dataRevision(payload.vin, body),
-        session: token, session_expires_at: new Date(payload.exp * 1000).toISOString(), session_reuse: "reused",
-      },
+      data: { ...body, session: next, session_expires_at: new Date(payload.exp * 1000).toISOString(), session_reuse: "reused" },
     };
   };
 
@@ -221,13 +349,22 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
     origin: "fixture",
     async call(body, opts) {
       if (calls) calls.bodies.push(clone(body));
-      if (typeof body.session === "string" && body.session) {
-        if (calls) calls.render += 1;
-        await wait(options.delays?.render ?? 0, opts?.signal);
-        return render(body.tenant_id, body.vin.toUpperCase(), body.session, body.want === "pdf" ? "pdf" : "preview");
+      const req = body as Request & { mode?: unknown };
+      const rawWant = (body as { want?: unknown }).want;
+      if (req.mode !== undefined && req.mode !== "lookup" && req.mode !== "render") {
+        return { status: 400, data: { contract: INSTANT_VIN_CONTRACT, state: "unavailable", reason: "invalid_mode", want: rawWant === "pdf" || rawWant === "enrich" ? rawWant : "preview" } };
+      }
+      const want: "preview" | "pdf" | "enrich" = rawWant === "pdf" ? "pdf" : rawWant === "enrich" ? "enrich" : "preview";
+      if (typeof req.session === "string" && req.session) {
+        if (calls) { calls.render += 1; if (want === "enrich") calls.enrich += 1; if (want === "pdf") calls.pdf += 1; }
+        await wait((want === "enrich" ? options.delays?.enrich ?? options.delays?.lookup : options.delays?.render) ?? 0, opts?.signal);
+        return fromSession(req.tenant_id, req.vin.toUpperCase(), req.session, want);
+      }
+      if (req.mode === "render" || want === "enrich") {
+        return { status: 400, data: { contract: INSTANT_VIN_CONTRACT, state: "unavailable", reason: "session_missing", want } };
       }
       if (calls) calls.lookup += 1;
-      const answer = lookup(body.vin, body.tenant_id, body.want === "pdf" ? "pdf" : "data");
+      const answer = lookup(req, want === "pdf" ? "pdf" : "preview");
       if (answer === "slow") { await wait(60_000, opts?.signal); return { status: 200, data: null }; }
       await wait(options.delays?.lookup ?? 0, opts?.signal);
       if (answer === "network") throw new TypeError("Failed to fetch");
@@ -238,7 +375,7 @@ export function fixtureInstantVin(options: FixtureBackendOptions = {}, calls?: F
 }
 
 export function fixtureBackend(options: FixtureBackendOptions = {}) {
-  const calls: FixtureCalls = { inventory: 0, lookup: 0, render: 0, bodies: [] };
+  const calls: FixtureCalls = { inventory: 0, lookup: 0, render: 0, decodes: 0, enrich: 0, pdf: 0, bodies: [] };
   return { calls, inventory: fixtureInventory(options, calls), instantVin: fixtureInstantVin(options, calls) };
 }
 

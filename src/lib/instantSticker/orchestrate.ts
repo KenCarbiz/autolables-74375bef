@@ -91,7 +91,10 @@ export function remember(
   prior: ReuseRecord | null = null,
 ): StickerAnswer {
   const token = a.reuse?.token ?? prior?.token ?? null;
-  const expiresAt = a.reuse ? reuseExpiry(token, a.reuse.expiresAt, clock()) : prior?.expiresAt ?? reuseExpiry(null, null, clock());
+  // A presented session keeps the expiry it was given; a new one is timed from here (COR-09).
+  const expiresAt = a.reuse
+    ? (prior?.token && prior.token === a.reuse.token ? prior.expiresAt : reuseExpiry(token, a.reuse.expiresAt, clock(), a.result.generated_at))
+    : prior?.expiresAt ?? reuseExpiry(null, null, clock());
   const previewSvg = drawable(a) ? a.sticker!.previewSvg : prior?.previewSvg ?? null;
   const record: ReuseRecord = {
     v: 1, userId: identity.userId, tenantId: identity.tenantId, vin, token, expiresAt, storedAt: clock(),
@@ -153,12 +156,14 @@ export async function runInstantSticker(input: RunInput): Promise<InstantSticker
   const settled = fromInventory(found);
   if (settled) return done(settled);
 
+  // A lookup is never aborted with the screen: the server may already be buying the decode, so
+  // its answer is kept for the next scan of the VIN even when this one was cancelled (COR-03).
   const call = async (body: InstantVinRequest, mode: "lookup" | "render"): Promise<InstantVinAnswer | "thrown"> => {
     const started = now();
     if (mode === "lookup") trace.lookupCalls += 1; else trace.renderCalls += 1;
     input.onPhase?.(mode, vin);
     try {
-      return parseInstantVinAnswer(await input.instantVin.call(body, { signal: input.signal }), { mode, vin: mode === "lookup" ? vin : undefined, now: clock() });
+      return parseInstantVinAnswer(await input.instantVin.call(body, mode === "lookup" ? {} : { signal: input.signal }), { mode, vin: mode === "lookup" ? vin : undefined, now: clock() });
     } catch {
       return "thrown";
     } finally {
@@ -177,13 +182,27 @@ export async function runInstantSticker(input: RunInput): Promise<InstantSticker
     if (redrawn !== "thrown" && redrawn.kind === "result" && redrawn.result.vin.toUpperCase() === vin) {
       return done({ kind: "result", vin, answer: remember(input.reuse, identity, vin, redrawn, clock, held), via: "render" });
     }
-    // An expired, rejected or unreadable token falls back to an ordinary lookup.
+    // Only a token the server refused falls back to a lookup; a dropped request or any other
+    // answer keeps the copy and its token, so one flaky request never buys the decode again (COR-02).
+    if (redrawn === "thrown") return done({ kind: "service_error", vin, why: "network" });
+    if (redrawn.kind === "result") return done({ kind: "service_error", vin, why: "vin_mismatch" });
+    if (redrawn.kind === "broken" || !redrawn.refusal.startsWith("reuse_")) return done(outcomeOfAnswer(redrawn, vin, clock));
     input.reuse.drop(key);
   }
 
   if (input.liveLookups === false) return done({ kind: "service_error", vin, why: "live_off" });
-  const answer = await call(lookupRequest(vin, identity.tenantId, "data"), "lookup");
-  if (cancelled()) return done({ kind: "cancelled" });
+  const pending = call(lookupRequest(vin, identity.tenantId, "data"), "lookup");
+  void pending.then((a) => {
+    if (cancelled() && a !== "thrown" && a.kind === "result") remember(input.reuse, identity, vin, a, clock);
+  });
+  const answer = await Promise.race([
+    pending,
+    new Promise<"aborted">((resolve) => {
+      if (input.signal.aborted) resolve("aborted");
+      input.signal.addEventListener("abort", () => resolve("aborted"), { once: true });
+    }),
+  ]);
+  if (answer === "aborted" || cancelled()) return done({ kind: "cancelled" });
   if (answer === "thrown") return done({ kind: "service_error", vin, why: "network" });
   if (answer.kind !== "result") return done(outcomeOfAnswer(answer, vin, clock));
   return done({ kind: "result", vin, answer: remember(input.reuse, identity, vin, answer, clock), via: "lookup" });
