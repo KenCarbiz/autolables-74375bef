@@ -2,27 +2,48 @@ import { vinNormalize, VinValidationError } from "@/lib/factorySticker/validate"
 
 // What produced the characters. A Code-39 barcode is exact, so an I, O or Q
 // inside it is a bad read and must be reported rather than "fixed". A person
-// reading the dashboard plate genuinely transcribes 1/0/0 as I/O/Q, so that
-// substitution is applied only to hand-entered and OCR text.
+// reading the dashboard plate often transcribes 1/0/0 as I/O/Q, so for typed
+// and OCR text that substitution is offered back as a proposal the person
+// confirms. It is never applied on its own.
 export type VinScanSource = "barcode" | "typed";
 
 export interface VinScanReading {
   ok: true;
   vin: string;
   raw: string;
-  /** Characters outside the VIN were dropped — a Code-39 wrapper or check digit. */
+  /** Characters outside the VIN were dropped: a Code-39 wrapper, a check character or a stray keystroke. */
   trimmed: boolean;
-  /** I/O/Q were read back as 1/0/0. */
-  corrected: boolean;
+  /** What was dropped before and after the 17 characters used. */
+  dropped: { before: string; after: string };
+  /** Always false. I, O and Q are only ever proposed back as 1, 0 and 0 (see VinScanProposal). Kept for older callers. */
+  corrected: false;
+  checkDigit: VinCheckDigit;
 }
 
-export type VinScanReason = "empty" | "too_short" | "too_long" | "characters";
+export type VinScanReason = "empty" | "too_short" | "too_long" | "characters" | "check_digit" | "ambiguous" | "needs_confirmation" | "unverified";
+
+/** The rejections that carry VINs for the person to pick from. */
+export type VinScanChoiceReason = "needs_confirmation" | "ambiguous" | "unverified";
+
+export const isChoiceReason = (reason: VinScanReason): reason is VinScanChoiceReason =>
+  reason === "needs_confirmation" || reason === "ambiguous" || reason === "unverified";
+
+/** A VIN the input may have meant. Nothing is looked up until a person picks it. */
+export interface VinScanProposal {
+  vin: string;
+  checkDigit: VinCheckDigit;
+  /** Characters changed from what was read (I, O or Q read back as 1, 0 or 0). Empty when none. */
+  corrections: Array<{ position: number; read: string; as: string }>;
+  dropped: { before: string; after: string };
+}
 
 export interface VinScanRejection {
   ok: false;
   raw: string;
   reason: VinScanReason;
   message: string;
+  /** For needs_confirmation, ambiguous and unverified: the VINs to offer, checked ones first. */
+  proposals: VinScanProposal[];
 }
 
 export type VinScanOutcome = VinScanReading | VinScanRejection;
@@ -66,7 +87,7 @@ export const CHECK_DIGIT_MESSAGE =
 
 const strip = (raw: string): string => String(raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 
-const ocrFix = (candidate: string): string => candidate.replace(/I/g, "1").replace(/[OQ]/g, "0");
+const FOLD: Record<string, string> = { I: "1", O: "0", Q: "0" };
 
 const accepts = (candidate: string): string | null => {
   try {
@@ -77,21 +98,26 @@ const accepts = (candidate: string): string | null => {
   }
 };
 
-const reject = (raw: string, reason: VinScanReason, message: string): VinScanRejection => ({
+const reject = (raw: string, reason: VinScanReason, message: string, proposals: VinScanProposal[] = []): VinScanRejection => ({
   ok: false,
   raw,
   reason,
   message,
+  proposals,
 });
+
+const RANK: Record<VinCheckDigit, number> = { passed: 0, not_applicable: 1, failed: 2 };
 
 /**
  * Turn what a scanner, a camera or a thumb produced into a VIN we can resolve.
  *
  * Door-jamb Code-39 labels do not all encode the bare VIN: some prefix the
- * Roman-numeral style "I" delimiter, some append a check character, and readers
- * differ on whether they hand back the `*` start/stop pair. So every 17-character
- * window of the payload is offered to the ONE VIN validator this app has
- * (vinNormalize), exact reads first, before any character is second-guessed.
+ * "I" delimiter, some append a check character, and readers differ on
+ * whether they hand back the `*` start/stop pair. So when more than 17
+ * characters arrive, every 17-character window is offered to the ONE VIN
+ * validator this app has (vinNormalize), and a window is used only when it is
+ * the single one whose check digit passes. When none or several pass, the
+ * person is asked: a different car's VIN is never sent on a guess.
  */
 export const normalizeScannedVin = (
   raw: string,
@@ -123,23 +149,86 @@ export const normalizeScannedVin = (
     );
   }
 
-  const offsets = Array.from({ length: cleaned.length - 16 }, (_, i) => i);
-
-  for (const offset of offsets) {
-    const hit = accepts(cleaned.slice(offset, offset + 17));
-    if (hit) return { ok: true, vin: hit, raw, trimmed: cleaned.length !== 17, corrected: false };
-  }
-
-  if (source === "typed") {
-    for (const offset of offsets) {
-      const hit = accepts(ocrFix(cleaned.slice(offset, offset + 17)));
-      if (hit) return { ok: true, vin: hit, raw, trimmed: cleaned.length !== 17, corrected: true };
+  const exact: VinScanProposal[] = [];
+  const folded: VinScanProposal[] = [];
+  for (let offset = 0; offset + 17 <= cleaned.length; offset++) {
+    const window = cleaned.slice(offset, offset + 17);
+    const dropped = { before: cleaned.slice(0, offset), after: cleaned.slice(offset + 17) };
+    const hit = accepts(window);
+    if (hit) {
+      exact.push({ vin: hit, checkDigit: vinCheckDigit(hit), corrections: [], dropped });
+      continue;
     }
+    if (source !== "typed") continue;
+    const corrections: VinScanProposal["corrections"] = [];
+    const fixed = window.split("").map((ch, i) => {
+      const as = FOLD[ch];
+      if (as) corrections.push({ position: i + 1, read: ch, as });
+      return as ?? ch;
+    }).join("");
+    const fold = accepts(fixed);
+    if (fold) folded.push({ vin: fold, checkDigit: vinCheckDigit(fold), corrections, dropped });
   }
 
+  const seen = new Set<string>();
+  const all = [...exact, ...folded]
+    .filter((p) => (seen.has(p.vin) ? false : (seen.add(p.vin), true)))
+    .sort((a, b) => RANK[a.checkDigit] - RANK[b.checkDigit] || a.corrections.length - b.corrections.length);
+  const passing = all.filter((p) => p.checkDigit === "passed");
+
+  const ok = (p: VinScanProposal): VinScanReading => ({
+    ok: true, vin: p.vin, raw, trimmed: cleaned.length !== 17, dropped: p.dropped, corrected: false, checkDigit: p.checkDigit,
+  });
+  const askFold = (p: VinScanProposal) => reject(
+    raw,
+    "needs_confirmation",
+    `A VIN never uses I, O or Q. Read as the digits 1 and 0 it would be ${p.vin}. Check that against the plate before it is used.`,
+    [p],
+  );
+  const ask = (ps: VinScanProposal[]) => reject(
+    raw,
+    "ambiguous",
+    `More than one VIN fits what was ${source === "barcode" ? "scanned" : "entered"}: ${ps.map((p) => p.vin).join(", ")}. Pick the one on the vehicle, or type its 17 characters.`,
+    ps,
+  );
+
+  if (cleaned.length === 17) {
+    // Exactly what was given; its check digit is reported for the caller to act on.
+    if (exact.length) return ok(exact[0]);
+    if (folded.length) return askFold(folded[0]);
+    return reject(
+      raw,
+      "characters",
+      "That read contains an I, O or Q. A VIN never uses those letters; on the plate they are the digits 1, 0 and 0. Scan again, or type the VIN.",
+    );
+  }
+
+  if (passing.length === 1) return passing[0].corrections.length ? askFold(passing[0]) : ok(passing[0]);
+  if (passing.length > 1) return ask(passing);
+
+  // Nothing longer than a VIN can be checked here. A barcode whose only valid
+  // window is a VIN from outside North America (no check digit) is that VIN.
+  if (source === "barcode" && exact.length === 1 && exact[0].checkDigit === "not_applicable") return ok(exact[0]);
+  const unchecked = all.filter((p) => p.checkDigit === "not_applicable");
+  if (unchecked.length > 1) return ask(unchecked);
+  if (unchecked.length === 1) {
+    return reject(
+      raw,
+      "unverified",
+      `Only ${unchecked[0].vin} in what was ${source === "barcode" ? "scanned" : "entered"} could be a VIN, and it cannot be checked: a VIN from outside North America has no check digit. Compare every character with the plate before it is used.`,
+      unchecked,
+    );
+  }
+  if (all.length) {
+    return reject(
+      raw,
+      "check_digit",
+      "That is longer than a VIN, and no 17 characters of it pass the check digit. Type the 17-character VIN from the door-jamb label or the dashboard plate.",
+    );
+  }
   return reject(
     raw,
     "characters",
-    "That read contains an I, O or Q. A VIN never uses those letters — on the plate they are the digits 1, 0 and 0. Scan again, or type the VIN.",
+    "That read contains an I, O or Q. A VIN never uses those letters; on the plate they are the digits 1, 0 and 0. Scan again, or type the VIN.",
   );
 };

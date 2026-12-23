@@ -1,47 +1,15 @@
-// Getting the server's sticker out of the browser: a download, a share sheet
-// or a print. Nothing here uploads, stores or links the file anywhere.
+import { outputTitle, type OutputOptions } from "@/lib/instantSticker/output";
+
+// The server's drawing as a file or a print. Printing, sharing and saving the
+// PDF live in src/lib/instantSticker/output.ts; this keeps the bytes-to-Blob
+// step, the page size and the drawing's own print, used when no PDF can be
+// prepared. Nothing here uploads, stores or links anything.
 
 export const pdfBlob = (bytes: Uint8Array): Blob => {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   return new Blob([copy.buffer], { type: "application/pdf" });
 };
-
-export function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
-
-/** Whether this browser's share sheet takes a PDF file. Asked with an empty probe file, before any PDF exists. */
-export const canSharePdf = (): boolean => {
-  if (typeof navigator === "undefined" || typeof navigator.canShare !== "function" || typeof File === "undefined") return false;
-  try {
-    return navigator.canShare({ files: [new File([new Uint8Array(0)], "sticker.pdf", { type: "application/pdf" })] });
-  } catch {
-    return false;
-  }
-};
-
-export type ShareOutcome = "shared" | "dismissed" | "needs_gesture";
-
-/** Hands the PDF to the system share sheet. A browser that wants a fresh tap answers needs_gesture. */
-export async function sharePdf(blob: Blob, filename: string, title: string): Promise<ShareOutcome> {
-  try {
-    await navigator.share({ files: [new File([blob], filename, { type: "application/pdf" })], title });
-    return "shared";
-  } catch (err) {
-    const name = (err as DOMException | null)?.name;
-    if (name === "AbortError") return "dismissed";
-    if (name === "NotAllowedError") return "needs_gesture";
-    throw err;
-  }
-}
 
 /** The page size an SVG states for itself, in points (the renderer draws in points). */
 export function svgPageSize(svg: string): { width: number; height: number } | null {
@@ -51,8 +19,14 @@ export function svgPageSize(svg: string): { width: number; height: number } | nu
   return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0 ? { width, height } : null;
 }
 
-/** Prints the sticker alone, at the template's own page size, from a hidden frame. */
-export function printSvg(svg: string, widthPt: number, heightPt: number, title: string): void {
+/**
+ * Prints the drawing alone, at the template's own page size, from a hidden
+ * frame. The print document carries the answer's document label as its title.
+ * Returns false, doing nothing, unless the caller is authorized.
+ */
+export function printSvg(svg: string, widthPt: number, heightPt: number, { authorized, meta }: OutputOptions): boolean {
+  if (!authorized) return false;
+  const title = outputTitle(meta);
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.title = title;
@@ -60,12 +34,12 @@ export function printSvg(svg: string, widthPt: number, heightPt: number, title: 
   document.body.appendChild(frame);
   const doc = frame.contentDocument;
   const win = frame.contentWindow;
-  if (!doc || !win) { frame.remove(); return; }
+  if (!doc || !win) { frame.remove(); return false; }
   // The drawing goes in as an image, so nothing inside the SVG can run in the print frame.
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   doc.open();
   doc.write(
-    `<!doctype html><html><head><title>${title.replace(/[<&]/g, "")}</title><style>` +
+    `<!doctype html><html><head><title>${title.replace(/[<>&"]/g, "")}</title><style>` +
       `@page{size:${widthPt}pt ${heightPt}pt;margin:0}html,body{margin:0;padding:0}` +
       `img{display:block;width:${widthPt}pt;height:${heightPt}pt}</style></head><body><img alt="" src="${src}"></body></html>`,
   );
@@ -76,4 +50,5 @@ export function printSvg(svg: string, widthPt: number, heightPt: number, title: 
   if (img && !img.complete) img.addEventListener("load", () => setTimeout(go, 50), { once: true });
   else setTimeout(go, 50);
   setTimeout(() => frame.remove(), 120_000);
+  return true;
 }

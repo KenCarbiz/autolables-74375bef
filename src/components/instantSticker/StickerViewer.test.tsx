@@ -98,6 +98,42 @@ describe("StickerViewer", () => {
   });
 });
 
+describe("StickerViewer disclosure and touch (UI-01, UI-07, UI-08, AF-8)", () => {
+  it("names the drawing by the answer's document label", () => {
+    render(<StickerViewer svg={SVG} title="2026 INFINITI QX60 Luxe" vin="5N1DL1FS7TC000017" documentLabel="Reconstructed factory build report" />);
+    expect(screen.getByRole("img", { name: /^Reconstructed factory build report for 2026 INFINITI QX60 Luxe/ })).toBeInTheDocument();
+    expect(document.querySelector("[data-viewer-disclosure]")).toHaveTextContent("Reconstructed factory build report: a reproduction, not the original manufacturer-issued window sticker.");
+  });
+
+  it("keeps the reproduction line on screen in full screen, and marks a zoomed view", async () => {
+    mount();
+    expect(document.querySelector("[data-viewer-mark]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(document.querySelector("[data-viewer-mark]")).toHaveTextContent("Reproduction");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Full screen" })); });
+    const region = screen.getByRole("region", { name: "Sticker viewer" });
+    expect(region).toHaveAttribute("data-fullscreen", "overlay");
+    expect(region.querySelector("[data-viewer-disclosure]")).toBeInTheDocument();
+    expect(region.querySelector("[data-viewer-mark]")).toBeInTheDocument();
+  });
+
+  it("gives every viewer control a 44px target on touch screens of any width", () => {
+    mount();
+    for (const name of ["Zoom out", "Zoom in", "Fit to width", "Actual size", "Full screen"]) {
+      const cls = screen.getByRole("button", { name }).className;
+      expect(cls).toContain("[@media(pointer:coarse)]:min-h-[44px]");
+      expect(cls).toContain("[@media(pointer:coarse)]:min-w-[44px]");
+    }
+  });
+
+  it("shows keyboard keys only to fine pointers and a touch hint to touch screens", () => {
+    mount();
+    const hint = screen.getByText(/F for full screen/);
+    expect(hint.className).toContain("[@media(pointer:coarse)]:hidden");
+    expect(screen.getByText(/Pinch to zoom and drag/).className).toContain("[@media(pointer:coarse)]:inline");
+  });
+});
+
 describe("viewer helpers", () => {
   it("reads the page size the drawing states, in points", () => {
     expect(svgPageSize(SVG)).toEqual({ width: 792, height: 612 });

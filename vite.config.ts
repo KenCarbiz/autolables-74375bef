@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { execSync } from "node:child_process";
+import { scanEngineAssets } from "./scripts/vite/scanEngineAssets";
 
 // Which build am I looking at? Without an answer, "I pushed but I still see the
 // old page" costs an investigation every time: a stale CDN copy of index.html,
@@ -32,7 +33,12 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [
+    react(),
+    mode === "development" && componentTagger(),
+    // The scanner's OCR and barcode engines, served from this origin rather than a CDN.
+    scanEngineAssets({ nodeModules: path.resolve(__dirname, "node_modules") }),
+  ].filter(Boolean),
   resolve: {
     alias: [
       {

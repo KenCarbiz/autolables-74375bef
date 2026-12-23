@@ -2,18 +2,25 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { Expand, Maximize, Minimize, Minus, Plus, Scan } from "lucide-react";
 import { AdminButton, ICON, SkeletonBlock } from "@/components/admin/v2/primitives";
 import { cn } from "@/lib/utils";
+import { DEFAULT_DOCUMENT_LABEL } from "@/lib/instantSticker/output";
 import { svgPageSize } from "./stickerFiles";
+import { TOUCH_TARGET } from "./touch";
 
 // The server's own drawing (preview_svg), shown as an image so nothing inside
 // it can run on the page. Zoom by the buttons, by pinching, by ctrl-scroll or
 // trackpad pinch, and by the keyboard (+, -, 0 fit, 1 actual size, F full
-// screen); the point under the fingers or the pointer stays put.
+// screen); the point under the fingers or the pointer stays put. The
+// reproduction line above the drawing stays on screen in full screen and at
+// any zoom, and a zoomed view carries its own reproduction mark.
 
 const PT_TO_PX = 96 / 72;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
 const STEP = 1.25;
 const PAD = 16;
+// A phone-width viewer keeps only a hairline of mat, so the drawing fits wider.
+const NARROW_PAD = 4;
+const NARROW_BELOW = 480;
 
 export const zoomPercent = (scale: number): number => Math.round((scale / PT_TO_PX) * 100);
 export const clampScale = (scale: number, fit: number): number =>
@@ -27,6 +34,8 @@ export interface StickerViewerProps {
   onShown?: () => void;
   /** Download, print and share, shown in the toolbar. */
   actions?: ReactNode;
+  /** The answer's document_label. */
+  documentLabel?: string | null;
   className?: string;
 }
 
@@ -35,7 +44,7 @@ const imageUrl = (svg: string): string =>
     ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }))
     : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-export default function StickerViewer({ svg, title, vin, onShown, actions, className }: StickerViewerProps) {
+export default function StickerViewer({ svg, title, vin, onShown, actions, documentLabel, className }: StickerViewerProps) {
   const page = useMemo(() => svgPageSize(svg) ?? { width: 792, height: 612 }, [svg]);
   const src = useMemo(() => imageUrl(svg), [svg]);
   useEffect(() => () => { if (src.startsWith("blob:")) URL.revokeObjectURL(src); }, [src]);
@@ -50,12 +59,13 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, class
   const [loaded, setLoaded] = useState(false);
   const shownRef = useRef(false);
 
+  const pad = box.w > 0 && box.w < NARROW_BELOW ? NARROW_PAD : PAD;
   const fit = useMemo(() => {
     if (!box.w) return 1;
-    const byWidth = Math.max(0.05, (box.w - PAD * 2) / page.width);
+    const byWidth = Math.max(0.05, (box.w - pad * 2) / page.width);
     if (full === "off") return byWidth;
-    return Math.max(0.05, Math.min(byWidth, (box.h - PAD * 2) / page.height));
-  }, [box, page, full]);
+    return Math.max(0.05, Math.min(byWidth, (box.h - pad * 2) / page.height));
+  }, [box, page, full, pad]);
   const scale = mode === "fit" ? fit : custom;
   const scaleRef = useRef(scale);
   scaleRef.current = scale;
@@ -88,20 +98,20 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, class
     if (el) {
       const fx = focal?.x ?? el.clientWidth / 2;
       const fy = focal?.y ?? el.clientHeight / 2;
-      pending.current = { x: (el.scrollLeft + fx - PAD) / prev, y: (el.scrollTop + fy - PAD) / prev, fx, fy };
+      pending.current = { x: (el.scrollLeft + fx - pad) / prev, y: (el.scrollTop + fy - pad) / prev, fx, fy };
     }
     setMode("custom");
     setCustom(target);
-  }, [fit]);
+  }, [fit, pad]);
 
   useLayoutEffect(() => {
     const el = viewportRef.current;
     const p = pending.current;
     if (!el || !p) return;
     pending.current = null;
-    el.scrollLeft = p.x * scale + PAD - p.fx;
-    el.scrollTop = p.y * scale + PAD - p.fy;
-  }, [scale]);
+    el.scrollLeft = p.x * scale + pad - p.fx;
+    el.scrollTop = p.y * scale + pad - p.fy;
+  }, [scale, pad]);
 
   const zoomIn = () => zoomTo(scale * STEP);
   const zoomOut = () => zoomTo(scale / STEP);
@@ -199,7 +209,9 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, class
   const isFull = full !== "off";
   const w = page.width * scale;
   const h = page.height * scale;
-  const alt = `Reconstructed factory build report for ${title}, VIN ${vin}`;
+  const label = documentLabel?.trim() || DEFAULT_DOCUMENT_LABEL;
+  const alt = `${label} for ${title}, VIN ${vin}`;
+  const zoomed = mode === "custom" && scale > fit + 1e-3;
 
   return (
     <section
@@ -230,6 +242,11 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, class
         {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">{actions}</div>}
       </div>
 
+      <p data-viewer-disclosure="" className={cn("text-[12px] font-semibold leading-[18px]", isFull ? "text-white/85" : "text-adm-ink")}>
+        {label}: a reproduction, not the original manufacturer-issued window sticker.
+      </p>
+
+      <div className={cn("relative min-w-0", isFull && "flex min-h-0 flex-1 flex-col")}>
       <div
         ref={viewportRef}
         tabIndex={0}
@@ -249,7 +266,7 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, class
           isFull ? "min-h-0 flex-1 border-white/15 bg-[#2a313b]" : "border-adm-border bg-adm-preview",
         )}
       >
-        <div className="flex" style={{ width: Math.max(w + PAD * 2, box.w || 0), minHeight: h + PAD * 2, padding: PAD }}>
+        <div className="flex" style={{ width: Math.max(w + pad * 2, box.w || 0), minHeight: h + pad * 2, padding: pad }}>
           <div className="relative m-auto flex-shrink-0 bg-white shadow-sm" style={{ width: w, height: h }} data-product-surface="document">
             {!loaded && <SkeletonBlock className="absolute inset-0 rounded-none" />}
             <img
@@ -266,8 +283,19 @@ export default function StickerViewer({ svg, title, vin, onShown, actions, class
           </div>
         </div>
       </div>
+      {(zoomed || isFull) && (
+        <span
+          data-viewer-mark=""
+          aria-hidden="true"
+          className="pointer-events-none absolute left-2 top-2 rounded-[4px] bg-[#111827]/85 px-2 py-1 text-[12px] font-bold uppercase leading-[16px] tracking-[0.06em] text-white"
+        >
+          Reproduction
+        </span>
+      )}
+      </div>
       <p id={keysId} className={cn("text-[12px] leading-[18px]", isFull ? "text-white/70" : "text-adm-muted")}>
-        Pinch or use plus and minus to zoom, 0 to fit, 1 for actual size, F for full screen{isFull ? ", Escape to leave it" : ""}.
+        <span className="[@media(pointer:coarse)]:hidden">Use plus and minus or ctrl and scroll to zoom, 0 to fit, 1 for actual size, F for full screen{isFull ? ", Escape to leave it" : ""}.</span>
+        <span className="hidden [@media(pointer:coarse)]:inline">Pinch to zoom and drag to move around the sticker{isFull ? ". Tap Exit full screen to leave it" : ""}.</span>
       </p>
     </section>
   );
@@ -286,6 +314,7 @@ function ToolButton({ label, onClick, children, dark, pressed, bordered, disable
       onClick={onClick}
       className={cn(
         "min-h-[40px] min-w-[40px] px-2 max-sm:min-w-[44px]",
+        TOUCH_TARGET,
         dark ? "text-white hover:bg-white/10" : "text-adm-ink",
         bordered && (dark ? "border border-white/25" : "border border-adm-border bg-adm-surface"),
         pressed && (dark ? "bg-white/15" : "bg-adm-selected text-adm-primary"),
