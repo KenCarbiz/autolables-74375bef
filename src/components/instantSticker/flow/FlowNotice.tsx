@@ -31,7 +31,7 @@ export function FlowNotice({ notice, canRepurchase, onRetry, onRepurchase, onRel
       </InlineNote>
       <PaidLookupConfirm
         open={asking !== null}
-        why={asking === "repurchase" ? notice.title : "This sticker's decode session has ended."}
+        why={asking === "repurchase" ? `${notice.title}.` : "This sticker's decode session has ended."}
         onCancel={() => setAsking(null)}
         onConfirm={() => {
           const what = asking;

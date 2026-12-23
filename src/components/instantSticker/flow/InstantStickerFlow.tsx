@@ -391,7 +391,8 @@ export default function InstantStickerFlow({
     />
   ) : undefined;
   const state = s ? COMPLETENESS[s.result.state] ?? COMPLETENESS.unavailable : null;
-  const heading = title ?? ([view.facts?.modelYear, view.facts?.manufacturer].filter(Boolean).join(" ") || vin);
+  // Until the decode names the vehicle, the heading says only what the VIN proves (a WMI names the maker, not the brand).
+  const heading = title ?? (view.facts?.modelYear ? `Model year ${view.facts.modelYear}` : vin);
   const pdfNotice = view.pdf.status === "failed" ? view.pdf.notice : null;
 
   return (
