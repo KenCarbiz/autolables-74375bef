@@ -159,6 +159,31 @@ SELECT t.ok((SELECT array_agg(tgname::text ORDER BY tgname) FROM pg_trigger WHER
   'the guard runs first among the BEFORE triggers (name order), so the policy version sees the stored settings');
 SELECT t.ok((SELECT policy_version FROM public.dealer_profiles WHERE tenant_id = '11111111-1111-4111-8111-111111111111') > 1, 'policy_version still moves on real changes');
 
+-- Stores: settings.instant_vin.stores is inside the guarded key. Without the
+-- Super Admin functions (and their write-mark table) nothing is sanctioned, so
+-- naming instant_vin_admin_set_store in the session does not open the key.
+SELECT t.iv('11111111-1111-4111-8111-111111111111') AS iv_before \gset
+SET ROLE service_role;
+SELECT set_config('instant_vin.admin_rpc', 'instant_vin_admin_set_store', false) IS NOT NULL;
+UPDATE public.dealer_profiles SET settings = jsonb_set(settings, '{instant_vin,stores}', '["d1111111-0000-4000-8000-000000000001"]') WHERE tenant_id = '11111111-1111-4111-8111-111111111111';
+SELECT set_config('instant_vin.admin_rpc', 'instant_vin_admin_set_rooftop', false) IS NOT NULL;
+UPDATE public.dealer_profiles SET settings = jsonb_set(settings, '{instant_vin,stores}', '["d1111111-0000-4000-8000-000000000002"]') WHERE tenant_id = '11111111-1111-4111-8111-111111111111';
+SELECT set_config('instant_vin.admin_rpc', '', false) IS NOT NULL;
+RESET ROLE;
+SELECT t.ok(t.iv('11111111-1111-4111-8111-111111111111') = :'iv_before'::jsonb, 'a service-role write of the stores list is kept as it was, whatever function the session names');
+SELECT t.ok(NOT public.instant_vin_settings_sanctioned(), 'nothing is sanctioned without the write-mark table');
+SET ROLE authenticated;
+SELECT t.as_user('bbbbbbbb-0000-4000-8000-000000000001');
+SELECT t.refused($$SELECT public.merge_dealer_settings('11111111-1111-4111-8111-111111111111', '{"instant_vin":{"stores":["d1111111-0000-4000-8000-000000000001"]}}')$$, 'instant_vin', 'a rooftop owner cannot write the stores list');
+SELECT t.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+UPDATE public.dealer_profiles SET settings = jsonb_set(settings, '{instant_vin,stores}', '["d1111111-0000-4000-8000-000000000001"]') WHERE tenant_id = '11111111-1111-4111-8111-111111111111';
+SELECT t.as_user(NULL);
+RESET ROLE;
+SELECT t.ok(t.iv('11111111-1111-4111-8111-111111111111') -> 'stores' = '["d1111111-0000-4000-8000-000000000001"]'::jsonb
+            AND (SELECT details -> 'after' -> 'stores' ->> 0 = 'd1111111-0000-4000-8000-000000000001' FROM public.audit_log
+                  WHERE action = 'instant_vin_settings_changed' ORDER BY created_at DESC, id DESC LIMIT 1),
+  'a platform admin writes the stores list, and the change is audited');
+
 -- SEC-10, SQL-09 and SQL-02.
 SELECT t.ok((SELECT bool_and(has_table_privilege('sandbox_exec', tbl, 'SELECT') AND NOT has_table_privilege('sandbox_exec', tbl, 'INSERT')
                              AND NOT has_table_privilege('sandbox_exec', tbl, 'UPDATE') AND NOT has_table_privilege('sandbox_exec', tbl, 'DELETE'))

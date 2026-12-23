@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   approvalProblems, budgetDraftFrom, budgetPatch, capUse, classifyAdminError, datasetHealth, duplicatesPrevented, latencyVerdict, loadOverview,
   parseOverview, parseReconcile, providerVerdict, pullState, reasonProblem, reconcile, rooftopDraftFrom, rooftopPatch, rooftopVerdict, servesLabel,
-  setRooftop, approvePull, revokeApproval, updateAuthorization,
-  type AdminRpc, type PullAuthorization, type RooftopRow,
+  setRooftop, setStore, approvePull, revokeApproval, updateAuthorization, storeCapUse, storeDraftFrom, storePatch, storeVerdict,
+  type AdminRpc, type PullAuthorization, type RooftopRow, type StoreRow,
 } from "./instantVinAdmin";
 
 // The overview exactly as instant_vin_admin_overview() builds it (schema 2),
@@ -38,6 +38,16 @@ const RAW = {
       in_sync: true,
       spend: { month: 7, day: 7, employee_max_day: 0, month_cap: 60, day_cap: 10, employee_day_cap: 2, last_at: "z" },
       last_claim: { at: "2026-12-23T14:00:00+00:00", decision: "authorized" }, open_approvals: 0, awaiting_approval: 0,
+      stores: [
+        { store_id: "a7000000-0000-4000-8000-000000000001", name: "North INFINITI", status: "active", listed: true, in_sync: true,
+          ledger: { enabled: true, monthly_cap: 3, daily_cap: 0, autofilm_enabled: true, note: "Pilot store", updated_at: "t", updated_by: "u" },
+          spend: { month: 3, day: 1, last_at: "z", month_cap: 3, day_cap: 0 } },
+        { store_id: "a7000000-0000-4000-8000-000000000002", name: "North Nissan", status: "active", listed: false, in_sync: true, ledger: null,
+          spend: { month: 0, day: 0, last_at: null, month_cap: null, day_cap: null } },
+        { store_id: "a7000000-0000-4000-8000-000000000007", name: "North Closed", status: "inactive", listed: false, in_sync: true, ledger: null,
+          spend: { month: 0, day: 0, last_at: null, month_cap: null, day_cap: null } },
+      ],
+      active_stores: 2, enabled_stores: 1, store_required: true, store_list: { present: true, valid: true },
     },
     {
       tenant_id: "55555555-5555-4555-8555-555555555555", name: "Pilot", is_active: true, autolabels_status: "active", ledger: null,
@@ -84,6 +94,24 @@ describe("parseOverview", () => {
     expect(o.rooftops[0].spend.month).toBe(0);
     expect(o.approvals[0].state).toBe("expired");
     expect(o.provider.available).toBe(false);
+  });
+});
+
+describe("parseOverview stores", () => {
+  it("reads every store of a group under its rooftop", () => {
+    const north = parseOverview(RAW)!.rooftops[0];
+    expect(north).toMatchObject({ activeStores: 2, enabledStores: 1, storeRequired: true, storeList: { present: true, valid: true } });
+    expect(north.stores).toHaveLength(3);
+    expect(north.stores[0]).toEqual({
+      storeId: "a7000000-0000-4000-8000-000000000001", name: "North INFINITI", status: "active", listed: true, inSync: true,
+      ledger: { enabled: true, monthlyCap: 3, dailyCap: 0, autofilmEnabled: true, note: "Pilot store", updatedAt: "t", updatedBy: "u" },
+      spend: { month: 3, day: 1, lastAt: "z", monthCap: 3, dayCap: 0 },
+    });
+    expect(north.stores[2]).toMatchObject({ status: "inactive", ledger: null });
+  });
+  it("a rooftop from an older overview reads as having no stores", () => {
+    const pilot = parseOverview(RAW)!.rooftops[1];
+    expect(pilot).toMatchObject({ stores: [], activeStores: 0, enabledStores: 0, storeRequired: false, storeList: { present: false, valid: true } });
   });
 });
 
@@ -145,6 +173,16 @@ describe("RPC calls send exactly the SQL signatures", () => {
     const q = recorder({ ok: true, applied: true, totals: {} });
     expect((await reconcile(q.rpc, true)).ok).toBe(true);
     expect(q.calls).toEqual([{ fn: "instant_vin_admin_reconcile", args: { p_apply: true } }]);
+  });
+  it("set_store sends the seven arguments of instant_vin_admin_set_store", async () => {
+    const r = recorder({ ok: true, changed: true, stores: ["a7000000-0000-4000-8000-000000000001", 5] });
+    const out = await setStore(r.rpc, "t1", "a7000000-0000-4000-8000-000000000001", { enabled: true, monthlyCap: 30, dailyCap: 5, autofilmEnabled: false, note: "Pilot store" });
+    expect(out).toEqual({ ok: true, value: { changed: true, stores: ["a7000000-0000-4000-8000-000000000001"] } });
+    expect(r.calls).toEqual([{ fn: "instant_vin_admin_set_store", args: {
+      p_tenant_id: "t1", p_store_id: "a7000000-0000-4000-8000-000000000001", p_enabled: true, p_monthly_cap: 30, p_daily_cap: 5, p_autofilm_enabled: false, p_note: "Pilot store",
+    } }]);
+    expect(classifyAdminError({ code: "22023", message: "store_not_in_tenant", details: "store x is not a store of tenant y" }))
+      .toEqual({ kind: "invalid", code: "store_not_in_tenant", message: "That store is not a store of this dealership: Store x is not a store of tenant y." });
   });
   it("a thrown client error is a failure, not a crash", async () => {
     const r = await loadOverview(() => Promise.reject(new Error("offline")));
@@ -269,5 +307,64 @@ describe("datasetHealth and servesLabel", () => {
     expect(servesLabel({ modelYear: 2026, model: "Spectre", trim: "Spectre" })).toBe("2026 Spectre");
     expect(servesLabel({ modelYear: 2019, model: "GLA", trim: "GLA 250" })).toBe("2019 GLA 250");
     expect(servesLabel({ modelYear: 2026, model: "Giulia", trim: "Veloce" })).toBe("2026 Giulia Veloce");
+  });
+});
+
+describe("storePatch", () => {
+  const north = () => parseOverview(RAW)!.rooftops[0];
+  const store = (i: number): StoreRow => north().stores[i];
+  it("activates a store with no row only with a note, and sends every value", () => {
+    const s = store(1);
+    const d = { ...storeDraftFrom(s), enabled: true };
+    expect(storePatch(s, d)).toMatchObject({ value: null, changes: ["enabled"], needsNote: true, errors: { note: expect.stringMatching(/at least 5/) } });
+    expect(storePatch(s, { ...d, note: "  Nissan joins " })).toEqual({
+      value: { enabled: true, monthlyCap: 0, dailyCap: 0, autofilmEnabled: false, note: "Nissan joins" }, changes: ["enabled", "note"], errors: {}, needsNote: true,
+    });
+  });
+  it("a store with no row that stays off sends nothing", () => {
+    expect(storePatch(store(1), storeDraftFrom(store(1)))).toMatchObject({ value: null, changes: [] });
+  });
+  it("switching off, or changing caps, needs no note; turning AutoFilm on does", () => {
+    const s = store(0);
+    expect(storePatch(s, { ...storeDraftFrom(s), enabled: false })).toMatchObject({ changes: ["enabled"], needsNote: false, value: { enabled: false, note: "Pilot store" } });
+    expect(storePatch(s, { ...storeDraftFrom(s), monthlyCap: "10", dailyCap: "2" })).toMatchObject({ changes: ["monthlyCap", "dailyCap"], value: { monthlyCap: 10, dailyCap: 2 } });
+    const autofilmOff = { ...s, ledger: { ...s.ledger!, autofilmEnabled: false } };
+    expect(storePatch(autofilmOff, { ...storeDraftFrom(autofilmOff), autofilm: true, note: "" })).toMatchObject({ needsNote: true, value: null });
+  });
+  it("refuses what the server refuses", () => {
+    const s = store(0);
+    expect(storePatch(s, { ...storeDraftFrom(s), monthlyCap: "-1" }).errors.monthlyCap).toMatch(/0 to 100,000/);
+    expect(storePatch(s, { ...storeDraftFrom(s), dailyCap: "100001" }).errors.dailyCap).toMatch(/0 to 100,000/);
+    expect(storePatch(s, { ...storeDraftFrom(s), monthlyCap: "5", dailyCap: "6" }).errors.dailyCap).toMatch(/above this store's monthly/);
+    expect(storePatch(s, { ...storeDraftFrom(s), monthlyCap: "0", dailyCap: "6" }).errors).toEqual({});
+    expect(storePatch(s, { ...storeDraftFrom(s), note: "x".repeat(501) }).errors.note).toMatch(/longer than 500/);
+    const closed = store(2);
+    expect(storePatch(closed, { ...storeDraftFrom(closed), enabled: true, note: "closed store on" }).errors.enabled).toMatch(/inactive store/);
+  });
+  it("a store out of sync with the stores list is a change by itself", () => {
+    const s = { ...store(0), inSync: false };
+    expect(storePatch(s, storeDraftFrom(s))).toMatchObject({ changes: ["list"], value: { enabled: true, monthlyCap: 3 } });
+    const unlisted = { ...store(1), listed: null, inSync: false };
+    expect(storePatch(unlisted, storeDraftFrom(unlisted))).toMatchObject({ changes: ["enabled"], value: { enabled: false } });
+  });
+});
+
+describe("storeVerdict", () => {
+  const o = () => parseOverview(RAW)!;
+  it("from the store row, the group's row and the global row", () => {
+    const r = o().rooftops[0];
+    expect(storeVerdict(r.stores[0], r, o().authorization).label).toBe("Month used up");
+    const fresh = { ...r.stores[0], spend: { ...r.stores[0].spend, month: 1 } };
+    expect(storeVerdict(fresh, r, o().authorization)).toMatchObject({ tone: "success", label: "On" });
+    expect(storeVerdict(fresh, { ...r, ledger: { ...r.ledger!, enabled: false } }, o().authorization).label).toBe("On, group off");
+    expect(storeVerdict(fresh, r, { ...o().authorization!, emergencyStop: true }).label).toBe("On, held");
+    expect(storeVerdict(r.stores[1], r, o().authorization)).toMatchObject({ tone: "neutral", label: "Off" });
+    expect(storeVerdict({ ...r.stores[1], listed: null, inSync: false }, r, o().authorization)).toMatchObject({ tone: "warning", label: "Not activated" });
+    expect(storeVerdict({ ...fresh, inSync: false }, r, o().authorization).label).toBe("Out of sync");
+    expect(storeVerdict(r.stores[2], r, o().authorization).label).toBe("Inactive");
+  });
+  it("a cap of 0 is no cap of the store's own", () => {
+    expect(storeCapUse(4, 0)).toEqual({ percent: null, tone: "neutral", label: "4, no own cap" });
+    expect(storeCapUse(3, 3)).toMatchObject({ percent: 100, tone: "danger", label: "3 of 3" });
   });
 });

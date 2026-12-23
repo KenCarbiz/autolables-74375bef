@@ -11,6 +11,7 @@ export const INSTANT_VIN_ADMIN_RPC = {
   overview: "instant_vin_admin_overview",
   update: "instant_vin_admin_update",
   setRooftop: "instant_vin_admin_set_rooftop",
+  setStore: "instant_vin_admin_set_store",
   approvePull: "instant_vin_admin_approve_pull",
   revokeApproval: "instant_vin_admin_revoke_approval",
   reconcile: "instant_vin_admin_reconcile",
@@ -98,6 +99,30 @@ export interface RooftopLedger {
   updatedBy: string | null;
 }
 
+export interface StoreLedger {
+  enabled: boolean;
+  /** 0 is no cap of the store's own; the rooftop group's caps still apply. */
+  monthlyCap: number;
+  dailyCap: number;
+  autofilmEnabled: boolean;
+  note: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+/** One dealer_stores row of a rooftop group (tenant). */
+export interface StoreRow {
+  storeId: string;
+  name: string;
+  status: "active" | "inactive";
+  ledger: StoreLedger | null;
+  /** In dealer_profiles.settings.instant_vin.stores; null when the rooftop has no stores list yet. */
+  listed: boolean | null;
+  /** What the edge lets through before the ledger equals what the ledger allows. */
+  inSync: boolean;
+  spend: { month: number; day: number; lastAt: string | null; monthCap: number | null; dayCap: number | null };
+}
+
 export interface RooftopRow {
   tenantId: string;
   name: string;
@@ -110,6 +135,14 @@ export interface RooftopRow {
   lastClaim: { at: string; decision: string } | null;
   openApprovals: number;
   awaitingApproval: number;
+  /** Every store of the group, active first. */
+  stores: StoreRow[];
+  activeStores: number;
+  enabledStores: number;
+  /** More than one active store: every lookup must name its store (store_id). */
+  storeRequired: boolean;
+  /** settings.instant_vin.stores: absent lets every active store through before the ledger. */
+  storeList: { present: boolean; valid: boolean };
 }
 
 export interface Approval {
@@ -225,10 +258,33 @@ function parseLedger(v: unknown): RooftopLedger | null {
   };
 }
 
+function parseStoreLedger(v: unknown): StoreLedger | null {
+  if (!isObj(v)) return null;
+  return {
+    enabled: bool(v.enabled), monthlyCap: num(v.monthly_cap), dailyCap: num(v.daily_cap), autofilmEnabled: bool(v.autofilm_enabled),
+    note: str(v.note), updatedAt: str(v.updated_at), updatedBy: str(v.updated_by),
+  };
+}
+
+function parseStore(v: Json): StoreRow {
+  const sp = obj(v.spend);
+  return {
+    storeId: String(v.store_id ?? ""),
+    name: str(v.name) ?? "Unnamed store",
+    status: v.status === "active" ? "active" : "inactive",
+    ledger: parseStoreLedger(v.ledger),
+    listed: typeof v.listed === "boolean" ? v.listed : null,
+    inSync: v.in_sync !== false,
+    spend: { month: num(sp.month), day: num(sp.day), lastAt: str(sp.last_at), monthCap: numOrNull(sp.month_cap), dayCap: numOrNull(sp.day_cap) },
+  };
+}
+
 function parseRooftop(r: Json): RooftopRow {
   const s = obj(r.settings);
   const sp = obj(r.spend);
   const last = obj(r.last_claim);
+  const stores = list(r.stores).map(parseStore);
+  const storeList = obj(r.store_list);
   return {
     tenantId: String(r.tenant_id ?? ""),
     name: str(r.name) ?? "Unnamed dealership",
@@ -244,6 +300,11 @@ function parseRooftop(r: Json): RooftopRow {
     lastClaim: str(last.at) && str(last.decision) ? { at: str(last.at) as string, decision: str(last.decision) as string } : null,
     openApprovals: num(r.open_approvals),
     awaitingApproval: num(r.awaiting_approval),
+    stores,
+    activeStores: num(r.active_stores, stores.filter((x) => x.status === "active").length),
+    enabledStores: num(r.enabled_stores, stores.filter((x) => x.status === "active" && x.ledger?.enabled).length),
+    storeRequired: typeof r.store_required === "boolean" ? r.store_required : stores.filter((x) => x.status === "active").length > 1,
+    storeList: { present: bool(storeList.present), valid: storeList.valid !== false },
   };
 }
 
@@ -413,6 +474,9 @@ const INVALID_TEXT: Record<string, string> = {
   settings_unreadable: "This rooftop's settings cannot be read",
   invalid_tenant: "A dealership is required",
   unknown_tenant: "That dealership does not exist",
+  invalid_store: "A store is required",
+  store_not_in_tenant: "That store is not a store of this dealership",
+  store_inactive: "That store is inactive",
 };
 
 /** What a failed admin RPC means for the screen. A missing function is the migration not applied yet. */
@@ -493,6 +557,27 @@ export type RooftopPatch = Partial<{
 export async function setRooftop(rpc: AdminRpc, tenantId: string, patch: RooftopPatch): Promise<AdminResult<{ changed: boolean }>> {
   const r = await call(rpc, INSTANT_VIN_ADMIN_RPC.setRooftop, { p_tenant_id: tenantId, p_patch: patch });
   return r.ok ? { ok: true, value: { changed: isObj(r.value) && r.value.changed === true } } : r;
+}
+
+export interface StoreSettings {
+  enabled: boolean;
+  monthlyCap: number;
+  dailyCap: number;
+  autofilmEnabled: boolean;
+  /** Kept on the store row; when this change turns paid pulls on it says why. */
+  note: string;
+}
+
+/** One store, atomically: its ledger row and the rooftop's dealer_profiles.settings.instant_vin.stores. */
+export async function setStore(rpc: AdminRpc, tenantId: string, storeId: string, v: StoreSettings): Promise<AdminResult<{ changed: boolean; stores: string[] }>> {
+  const r = await call(rpc, INSTANT_VIN_ADMIN_RPC.setStore, {
+    p_tenant_id: tenantId, p_store_id: storeId, p_enabled: v.enabled, p_monthly_cap: v.monthlyCap, p_daily_cap: v.dailyCap,
+    p_autofilm_enabled: v.autofilmEnabled, p_note: v.note,
+  });
+  if (!r.ok) return r;
+  const out = obj(r.value);
+  const listed = Array.isArray(out.stores) ? out.stores.filter((x): x is string => typeof x === "string") : [];
+  return { ok: true, value: { changed: out.changed === true, stores: listed } };
 }
 
 export async function approvePull(rpc: AdminRpc, tenantId: string, vin: string, minutes: number, note: string | null): Promise<AdminResult<{ approvalId: number | null; expiresAt: string | null; superseded: number }>> {
@@ -651,6 +736,59 @@ export function rooftopPatch(r: RooftopRow, draft: RooftopDraft): { patch: Rooft
   return { patch, errors, needsReason };
 }
 
+export interface StoreDraft {
+  enabled: boolean;
+  autofilm: boolean;
+  monthlyCap: string;
+  dailyCap: string;
+  note: string;
+}
+
+export const storeDraftFrom = (s: StoreRow): StoreDraft => ({
+  enabled: s.ledger?.enabled ?? false,
+  autofilm: s.ledger?.autofilmEnabled ?? false,
+  monthlyCap: String(s.ledger?.monthlyCap ?? 0),
+  dailyCap: String(s.ledger?.dailyCap ?? 0),
+  note: s.ledger?.note ?? "",
+});
+
+export type StoreChange = "enabled" | "autofilm" | "monthlyCap" | "dailyCap" | "note" | "list";
+
+/**
+ * The values to send for one store, mirroring instant_vin_admin_set_store: caps are whole
+ * numbers from 0 (no cap of the store's own) to the limit, a daily cap cannot exceed a monthly
+ * cap that is set, an inactive store cannot be turned on, and turning paid pulls on (Instant VIN
+ * or AutoFilm) needs a note of at least 5 characters. A store whose list entry disagrees with its
+ * ledger row is a change too: saving writes the two together.
+ */
+export function storePatch(s: StoreRow, draft: StoreDraft): { value: StoreSettings | null; changes: StoreChange[]; errors: Record<string, string>; needsNote: boolean } {
+  const errors: Record<string, string> = {};
+  const max = INSTANT_VIN_LIMITS.maxCap;
+  const monthly = wholeNumber(draft.monthlyCap, 0, max);
+  const daily = wholeNumber(draft.dailyCap, 0, max);
+  if (monthly === null) errors.monthlyCap = `Monthly pulls must be a whole number from 0 to ${fmtLimit(max)}.`;
+  if (daily === null) errors.dailyCap = `Daily pulls must be a whole number from 0 to ${fmtLimit(max)}.`;
+  else if (monthly !== null && monthly > 0 && daily > monthly) errors.dailyCap = "Daily pulls cannot be above this store's monthly pulls.";
+  if (draft.enabled && s.status !== "active") errors.enabled = "An inactive store cannot be turned on.";
+  const note = draft.note.trim();
+  if (note.length > INSTANT_VIN_LIMITS.noteMax) errors.note = `The note is longer than ${INSTANT_VIN_LIMITS.noteMax} characters.`;
+  const needsNote = (draft.enabled && !(s.ledger?.enabled ?? false)) || (draft.autofilm && !(s.ledger?.autofilmEnabled ?? false));
+  if (needsNote && !errors.note && note.length < INSTANT_VIN_LIMITS.noteMin) errors.note = `Say why paid pulls are being turned on, at least ${INSTANT_VIN_LIMITS.noteMin} characters.`;
+  const was = storeDraftFrom(s);
+  const changes: StoreChange[] = [];
+  if (!s.ledger || draft.enabled !== was.enabled) changes.push("enabled");
+  if (draft.autofilm !== was.autofilm) changes.push("autofilm");
+  if (monthly !== null && monthly !== (s.ledger?.monthlyCap ?? 0)) changes.push("monthlyCap");
+  if (daily !== null && daily !== (s.ledger?.dailyCap ?? 0)) changes.push("dailyCap");
+  if ((note || null) !== (s.ledger?.note ?? null)) changes.push("note");
+  if (!s.inSync && !changes.length) changes.push("list");
+  // A store with no row that stays off writes nothing.
+  if (!s.ledger && !draft.enabled && changes.length === 1 && changes[0] === "enabled" && s.inSync) changes.length = 0;
+  const value = Object.keys(errors).length || !changes.length || monthly === null || daily === null
+    ? null : { enabled: draft.enabled, monthlyCap: monthly, dailyCap: daily, autofilmEnabled: draft.autofilm, note };
+  return { value, changes, errors, needsNote };
+}
+
 export const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 export const normalizeVin = (v: string): string => v.trim().toUpperCase().replace(/\s+/g, "");
 
@@ -701,6 +839,30 @@ export function rooftopVerdict(r: RooftopRow, a: PullAuthorization | null): Verd
   return { tone: "success", label: "On", detail: "Buys decodes within its caps." };
 }
 
+/** Why one store would or would not buy a decode now: its row, the rooftop group's row and the global row. */
+export function storeVerdict(s: StoreRow, r: RooftopRow, a: PullAuthorization | null): Verdict {
+  if (s.status !== "active") return { tone: "neutral", label: "Inactive", detail: "An inactive store buys nothing." };
+  if (!s.ledger) {
+    return s.inSync
+      ? { tone: "neutral", label: "Off", detail: "No store row: this store cannot buy a decode." }
+      : { tone: "warning", label: "Not activated", detail: "The rooftop has no stores list, so the edge lets this store through, but it has no row, so the ledger refuses it. Save it on or off to write both." };
+  }
+  if (!s.ledger.enabled) {
+    return s.inSync ? { tone: "neutral", label: "Off", detail: "Switched off for this store." }
+      : { tone: "warning", label: "Out of sync", detail: "The stores list lets this store through but its row is off. Save it to write both." };
+  }
+  if (!s.inSync) return { tone: "warning", label: "Out of sync", detail: "Its row is on but the stores list leaves it out. Save it to write both." };
+  if (s.ledger.monthlyCap > 0 && s.spend.month >= s.ledger.monthlyCap) return { tone: "danger", label: "Month used up", detail: "This store reached its own monthly cap." };
+  if (s.ledger.dailyCap > 0 && s.spend.day >= s.ledger.dailyCap) return { tone: "danger", label: "Day used up", detail: "This store reached its own daily cap." };
+  if (!r.ledger?.enabled) return { tone: "neutral", label: "On, group off", detail: "On for this store; its rooftop group is off." };
+  if (a && (a.emergencyStop || !a.enabled)) return { tone: "neutral", label: "On, held", detail: "On for this store; pulls are held globally." };
+  return { tone: "success", label: "On", detail: "Buys decodes within its own caps and its group's." };
+}
+
+/** A store's own cap: 0 is none, so the group's caps are the only limit. */
+export const storeCapUse = (used: number, cap: number): { percent: number | null; tone: Tone; label: string } =>
+  cap > 0 ? capUse(used, cap) : { percent: null, tone: "neutral", label: `${used.toLocaleString("en-US")}, no own cap` };
+
 export function capUse(used: number, cap: number | null): { percent: number | null; tone: Tone; label: string } {
   if (cap === null) return { percent: null, tone: "neutral", label: `${used.toLocaleString("en-US")} used, no cap` };
   if (cap === 0) return { percent: 100, tone: used > 0 ? "danger" : "warning", label: `${used.toLocaleString("en-US")} of 0` };
@@ -748,6 +910,11 @@ export const DECISION_LABEL: Record<string, string> = {
   employee_daily_cap: "Employee daily cap",
   approval_required: "Needs approval",
   invalid_request: "Invalid request",
+  store_required: "No store named",
+  store_not_in_tenant: "Store not in group",
+  store_not_enabled: "Store off",
+  store_daily_cap: "Store daily cap",
+  store_monthly_cap: "Store monthly cap",
 };
 
 export const decisionTone = (d: string): Tone =>

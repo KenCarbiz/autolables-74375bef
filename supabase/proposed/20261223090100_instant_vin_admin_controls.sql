@@ -2,15 +2,22 @@
 --
 -- Functions for the platform-admin screen at /admin/instant-sticker:
 --   instant_vin_admin_overview()               read: the authorization row,
---       every rooftop's ledger row beside its dealer_profiles switches, spend
---       against every cap, decisions and outcomes for today and the month,
---       latency, provider health, approvals and the most recent claims.
+--       every rooftop's ledger row beside its dealer_profiles switches, every
+--       store of each rooftop group with its activation, caps and spend,
+--       spend against every cap, decisions and outcomes for today and the
+--       month, latency, provider health, approvals and the most recent claims.
 --   instant_vin_admin_update(patch)            master switch, caps, reuse
 --       window, pending timeout, product switches, emergency stop and release.
 --   instant_vin_admin_set_rooftop(tenant, patch)  one rooftop, atomically: its
 --       instant_vin_tenant_authorization row AND
 --       dealer_profiles.settings.instant_vin (written through jsonb_set on that
 --       key only), so the switches the edge reads and the ledger agree.
+--   instant_vin_admin_set_store(tenant, store, enabled, monthly cap, daily
+--       cap, AutoFilm, note)  one store (dealer_stores row), atomically: its
+--       instant_vin_store_authorization row AND
+--       dealer_profiles.settings.instant_vin.stores, the list of the tenant's
+--       enabled stores the edge reads before the ledger (jsonb_set on that key
+--       only).
 --   instant_vin_admin_approve_pull(tenant, vin, minutes, note)  a one-time,
 --       time-limited approval for a rooftop in approval_required mode.
 --   instant_vin_admin_revoke_approval(id, reason)
@@ -32,8 +39,9 @@ BEGIN;
 
 DO $$
 BEGIN
-  IF to_regprocedure('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean)') IS NULL
+  IF to_regprocedure('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean,uuid)') IS NULL
      OR to_regclass('public.instant_vin_tenant_authorization') IS NULL
+     OR to_regclass('public.instant_vin_store_authorization') IS NULL
      OR to_regclass('public.instant_vin_pull_approvals') IS NULL
      OR to_regprocedure('public.instant_vin_claim_is_spend(text,text)') IS NULL THEN
     RAISE EXCEPTION 'instant_vin_admin_controls needs instant_vin_decode_claims.sql applied first';
@@ -44,7 +52,9 @@ BEGIN
                              'pending_timeout_seconds', 'product_autolabels', 'product_autofilm', 'updated_by')) <> 9
      OR (SELECT count(*) FROM information_schema.columns
        WHERE table_schema = 'public' AND table_name = 'instant_vin_tenant_authorization'
-         AND column_name IN ('autofilm_enabled', 'approval_mode')) <> 2 THEN
+         AND column_name IN ('autofilm_enabled', 'approval_mode')) <> 2
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'instant_vin_claims' AND column_name = 'store_id') THEN
     RAISE EXCEPTION 'instant_vin_admin_controls needs the current instant_vin_decode_claims.sql columns';
   END IF;
 END $$;
@@ -53,7 +63,8 @@ END $$;
 DROP FUNCTION IF EXISTS public.instant_vin_admin_set_rooftop(uuid, boolean, boolean, boolean);
 
 -- Proof, for the settings guard (20261223090200), that a dealer_profiles write
--- comes from instant_vin_admin_set_rooftop: a row for the current transaction
+-- comes from instant_vin_admin_set_rooftop or instant_vin_admin_set_store: a
+-- row for the current transaction
 -- that only the function owner can write. A session setting alone could be set
 -- by anyone.
 CREATE TABLE IF NOT EXISTS public.instant_vin_admin_write_marks (
@@ -230,6 +241,45 @@ BEGIN
        AND NOT EXISTS (SELECT 1 FROM public.instant_vin_claims c2
                         WHERE c2.tenant_id = c.tenant_id AND c2.vin = c.vin AND c2.decision = 'authorized' AND c2.id > c.id)
      GROUP BY 1
+  ), sst AS (
+    SELECT c.store_id,
+           (count(*) FILTER (WHERE c.at >= v_month AND c.at < v_next_month))::integer AS month_spend,
+           (count(*) FILTER (WHERE c.at >= v_day AND c.at < v_next_day))::integer AS day_spend,
+           max(c.at) AS last_at
+      FROM public.instant_vin_claims c
+     WHERE c.store_id IS NOT NULL AND c.decision = 'authorized' AND c.at >= v_month AND c.at < v_next_month
+       AND public.instant_vin_claim_is_spend(c.decision, c.status)
+     GROUP BY c.store_id
+  ), stores AS (
+    -- Every store of the tenant, the ledger row beside the list the edge reads
+    -- (listed NULL: settings.instant_vin.stores is absent, which lets every
+    -- active store of an enabled tenant through before the ledger).
+    SELECT x.tenant_id,
+           jsonb_agg(jsonb_build_object(
+             'store_id', x.id, 'name', x.display_name, 'status', x.status,
+             'ledger', x.ledger, 'listed', x.listed,
+             'in_sync', COALESCE(x.listed, x.status = 'active') = COALESCE((x.ledger ->> 'enabled')::boolean, false),
+             'spend', jsonb_build_object('month', x.month_spend, 'day', x.day_spend, 'last_at', x.last_at,
+                                         'month_cap', (x.ledger ->> 'monthly_cap')::integer, 'day_cap', (x.ledger ->> 'daily_cap')::integer))
+             ORDER BY (x.status = 'active') DESC, lower(x.display_name), x.id) AS stores,
+           (count(*) FILTER (WHERE x.status = 'active'))::integer AS active_stores,
+           (count(*) FILTER (WHERE x.status = 'active' AND COALESCE((x.ledger ->> 'enabled')::boolean, false)))::integer AS enabled_stores
+      FROM (
+        SELECT ds.id, ds.tenant_id, ds.display_name, ds.status,
+               CASE WHEN sa.store_id IS NOT NULL THEN jsonb_build_object(
+                 'enabled', sa.enabled, 'monthly_cap', sa.monthly_cap, 'daily_cap', sa.daily_cap,
+                 'autofilm_enabled', sa.autofilm_enabled, 'note', sa.note, 'updated_at', sa.updated_at, 'updated_by', sa.updated_by) END AS ledger,
+               CASE WHEN jsonb_typeof(dp.settings) = 'object' AND jsonb_typeof(dp.settings -> 'instant_vin') = 'object'
+                         AND (dp.settings -> 'instant_vin') ? 'stores' THEN
+                 jsonb_typeof(dp.settings -> 'instant_vin' -> 'stores') = 'array'
+                 AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(dp.settings -> 'instant_vin' -> 'stores') e WHERE lower(btrim(e)) = ds.id::text)
+               END AS listed,
+               COALESCE(sst.month_spend, 0) AS month_spend, COALESCE(sst.day_spend, 0) AS day_spend, sst.last_at
+          FROM public.dealer_stores ds
+          LEFT JOIN public.instant_vin_store_authorization sa ON sa.store_id = ds.id AND sa.tenant_id = ds.tenant_id
+          LEFT JOIN public.dealer_profiles dp ON dp.tenant_id = ds.tenant_id
+          LEFT JOIN sst ON sst.store_id = ds.id) x
+     GROUP BY x.tenant_id
   ), cand AS (
     SELECT t.id, t.name, t.is_active,
            CASE WHEN jsonb_typeof(dp.settings) = 'object' THEN dp.settings -> 'instant_vin' END AS iv,
@@ -239,7 +289,9 @@ BEGIN
            COALESCE(per.month_spend, 0) AS month_spend, COALESCE(per.day_spend, 0) AS day_spend, per.last_spend_at,
            COALESCE(emp.employee_max_day, 0) AS employee_max_day,
            lastc.decision AS last_decision, lastc.at AS last_claim_at,
-           COALESCE(appr.open_approvals, 0) AS open_approvals, COALESCE(waiting.awaiting, 0) AS awaiting
+           COALESCE(appr.open_approvals, 0) AS open_approvals, COALESCE(waiting.awaiting, 0) AS awaiting,
+           COALESCE(stores.stores, '[]'::jsonb) AS store_rows, COALESCE(stores.active_stores, 0) AS active_stores,
+           COALESCE(stores.enabled_stores, 0) AS enabled_stores
       FROM public.tenants t
       LEFT JOIN public.dealer_profiles dp ON dp.tenant_id = t.id
       LEFT JOIN public.instant_vin_tenant_authorization ta ON ta.tenant_id = t.id
@@ -248,7 +300,9 @@ BEGIN
       LEFT JOIN lastc ON lastc.tenant_id = t.id
       LEFT JOIN appr ON appr.tenant_id = t.id
       LEFT JOIN waiting ON waiting.tenant_id = t.id
+      LEFT JOIN stores ON stores.tenant_id = t.id
      WHERE ta.tenant_id IS NOT NULL
+        OR EXISTS (SELECT 1 FROM public.instant_vin_store_authorization sx WHERE sx.tenant_id = t.id)
         OR dp.settings ? 'instant_vin'
         OR per.tenant_id IS NOT NULL
         OR lastc.tenant_id IS NOT NULL
@@ -281,7 +335,15 @@ BEGIN
                  'day_cap', r.daily_cap, 'employee_day_cap', r.per_employee_daily_cap, 'last_at', r.last_spend_at),
              'last_claim', CASE WHEN r.last_claim_at IS NULL THEN NULL ELSE jsonb_build_object('at', r.last_claim_at, 'decision', r.last_decision) END,
              'open_approvals', r.open_approvals,
-             'awaiting_approval', r.awaiting) AS j,
+             'awaiting_approval', r.awaiting,
+             -- A tenant with more than one active store must name one (store_id) on every request.
+             'stores', r.store_rows,
+             'active_stores', r.active_stores,
+             'enabled_stores', r.enabled_stores,
+             'store_required', r.active_stores > 1,
+             'store_list', CASE WHEN jsonb_typeof(r.iv) = 'object' AND r.iv ? 'stores' THEN
+                 jsonb_build_object('present', true, 'valid', jsonb_typeof(r.iv -> 'stores') = 'array')
+               ELSE jsonb_build_object('present', false, 'valid', true) END) AS j,
            COALESCE(r.l_enabled, false) AS on_, r.month_spend AS m, r.name AS n
       FROM shaped r
   )
@@ -336,7 +398,7 @@ BEGIN
                                  'month_start', v_month, 'day_start', v_day, 'next_month_start', v_next_month, 'next_day_start', v_next_day),
     'authorization', to_jsonb(a),
     'functions', jsonb_build_object(
-      'claim_decode', to_regprocedure('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean)') IS NOT NULL,
+      'claim_decode', to_regprocedure('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean,uuid)') IS NOT NULL,
       'settle_claim', to_regprocedure('public.instant_vin_settle_claim(bigint,text,integer,integer,bigint)') IS NOT NULL,
       'authorize_pull_v1', to_regprocedure('public.instant_vin_authorize_pull(uuid,text,text)') IS NOT NULL,
       'admin_summary', to_regprocedure('public.instant_vin_admin_summary(integer)') IS NOT NULL,
@@ -748,6 +810,170 @@ BEGIN
                             'instant_vin', v_iv_after, 'before', v_iv_before);
 END $$;
 
+CREATE OR REPLACE FUNCTION public.instant_vin_admin_set_store(
+  p_tenant_id uuid, p_store_id uuid, p_enabled boolean, p_monthly_cap integer, p_daily_cap integer,
+  p_autofilm_enabled boolean, p_note text DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  v_uid uuid := public.instant_vin_require_platform_admin();
+  c_max constant integer := 100000;
+  c_note_min constant integer := 5;
+  c_note_max constant integer := 500;
+  v_note text := NULLIF(btrim(COALESCE(p_note, '')), '');
+  v_store public.dealer_stores%ROWTYPE;
+  v_before public.instant_vin_store_authorization%ROWTYPE;
+  v_after public.instant_vin_store_authorization%ROWTYPE;
+  v_had boolean;
+  v_bj jsonb;
+  v_aj jsonb;
+  v_changed text[];
+  v_settings jsonb;
+  v_had_profile boolean;
+  v_iv jsonb;
+  v_list_before jsonb;
+  v_list_after jsonb;
+  v_list_changed boolean;
+BEGIN
+  IF p_tenant_id IS NULL THEN
+    RAISE EXCEPTION 'invalid_tenant' USING ERRCODE = '22023', DETAIL = 'a tenant id is required';
+  END IF;
+  IF p_store_id IS NULL THEN
+    RAISE EXCEPTION 'invalid_store' USING ERRCODE = '22023', DETAIL = 'a store id is required';
+  END IF;
+  IF p_enabled IS NULL OR p_autofilm_enabled IS NULL THEN
+    RAISE EXCEPTION 'invalid_value' USING ERRCODE = '22023', DETAIL = 'enabled and autofilm_enabled must be true or false';
+  END IF;
+  IF p_monthly_cap IS NULL OR p_monthly_cap < 0 OR p_monthly_cap > c_max THEN
+    RAISE EXCEPTION 'invalid_value' USING ERRCODE = '22023', DETAIL = format('monthly_cap must be a whole number from 0 to %s', c_max);
+  END IF;
+  IF p_daily_cap IS NULL OR p_daily_cap < 0 OR p_daily_cap > c_max THEN
+    RAISE EXCEPTION 'invalid_value' USING ERRCODE = '22023', DETAIL = format('daily_cap must be a whole number from 0 to %s', c_max);
+  END IF;
+  -- 0 is no cap of the store's own, so only a monthly cap bounds the daily one.
+  IF p_monthly_cap > 0 AND p_daily_cap > p_monthly_cap THEN
+    RAISE EXCEPTION 'invalid_caps' USING ERRCODE = '22023', DETAIL = 'the store daily cap is above its monthly cap';
+  END IF;
+  IF length(COALESCE(v_note, '')) > c_note_max THEN
+    RAISE EXCEPTION 'invalid_value' USING ERRCODE = '22023', DETAIL = format('note is longer than %s characters', c_note_max);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.tenants WHERE id = p_tenant_id) THEN
+    RAISE EXCEPTION 'unknown_tenant' USING ERRCODE = '22023', DETAIL = p_tenant_id::text;
+  END IF;
+
+  -- The claim lock: a store switched off here admits no claim once this returns.
+  PERFORM pg_advisory_xact_lock(hashtext('instant_vin_authorize_pull'));
+
+  SELECT * INTO v_store FROM public.dealer_stores ds WHERE ds.id = p_store_id;
+  IF NOT FOUND OR v_store.tenant_id <> p_tenant_id THEN
+    RAISE EXCEPTION 'store_not_in_tenant' USING ERRCODE = '22023', DETAIL = format('store %s is not a store of tenant %s', p_store_id, p_tenant_id);
+  END IF;
+  IF p_enabled AND v_store.status <> 'active' THEN
+    RAISE EXCEPTION 'store_inactive' USING ERRCODE = '22023', DETAIL = 'an inactive store cannot be turned on';
+  END IF;
+
+  SELECT * INTO v_before FROM public.instant_vin_store_authorization x WHERE x.store_id = p_store_id FOR UPDATE;
+  v_had := FOUND;
+  IF NOT v_had THEN
+    v_before.store_id := p_store_id;
+    v_before.tenant_id := p_tenant_id;
+    v_before.enabled := false;
+    v_before.monthly_cap := 0;
+    v_before.daily_cap := 0;
+    v_before.autofilm_enabled := false;
+  END IF;
+  -- A note that is not given keeps the note the row has.
+  v_after := v_before;
+  v_after.tenant_id := p_tenant_id;
+  v_after.enabled := p_enabled;
+  v_after.monthly_cap := p_monthly_cap;
+  v_after.daily_cap := p_daily_cap;
+  v_after.autofilm_enabled := p_autofilm_enabled;
+  IF p_note IS NOT NULL THEN v_after.note := v_note; END IF;
+  IF ((v_after.enabled AND NOT v_before.enabled) OR (v_after.autofilm_enabled AND NOT v_before.autofilm_enabled))
+     AND (v_note IS NULL OR length(v_note) < c_note_min) THEN
+    RAISE EXCEPTION 'reason_required' USING ERRCODE = '22023',
+      DETAIL = format('say in the note why paid pulls are being turned on for this store, at least %s characters', c_note_min);
+  END IF;
+
+  v_bj := to_jsonb(v_before) - 'store_id' - 'tenant_id' - 'updated_at' - 'updated_by';
+  v_aj := to_jsonb(v_after) - 'store_id' - 'tenant_id' - 'updated_at' - 'updated_by';
+  SELECT array_agg(k ORDER BY k) INTO v_changed FROM jsonb_object_keys(v_aj) AS t(k)
+   WHERE NOT v_had OR v_aj -> k IS DISTINCT FROM v_bj -> k;
+
+  IF v_changed IS NOT NULL THEN
+    INSERT INTO public.instant_vin_store_authorization AS sa (store_id, tenant_id, enabled, monthly_cap, daily_cap, autofilm_enabled, note, updated_at, updated_by)
+    VALUES (p_store_id, p_tenant_id, v_after.enabled, v_after.monthly_cap, v_after.daily_cap, v_after.autofilm_enabled, v_after.note, now(), v_uid::text)
+    ON CONFLICT (store_id) DO UPDATE SET
+      tenant_id = EXCLUDED.tenant_id, enabled = EXCLUDED.enabled, monthly_cap = EXCLUDED.monthly_cap, daily_cap = EXCLUDED.daily_cap,
+      autofilm_enabled = EXCLUDED.autofilm_enabled, note = EXCLUDED.note, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by
+    RETURNING to_jsonb(sa.*) INTO v_aj;
+  ELSE
+    v_aj := to_jsonb(v_before);
+  END IF;
+
+  -- The list the edge reads: every active store of this tenant with an enabled row.
+  SELECT COALESCE(jsonb_agg(sa.store_id::text ORDER BY sa.store_id::text), '[]'::jsonb) INTO v_list_after
+    FROM public.instant_vin_store_authorization sa
+    JOIN public.dealer_stores ds ON ds.id = sa.store_id AND ds.tenant_id = sa.tenant_id
+   WHERE sa.tenant_id = p_tenant_id AND sa.enabled AND ds.status = 'active';
+
+  SELECT dp.settings INTO v_settings FROM public.dealer_profiles dp WHERE dp.tenant_id = p_tenant_id FOR UPDATE;
+  v_had_profile := FOUND;
+  IF v_had_profile AND jsonb_typeof(v_settings) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'settings_unreadable' USING ERRCODE = '22023', DETAIL = 'dealer_profiles.settings is not a JSON object; fix it before changing Instant VIN';
+  END IF;
+  v_iv := v_settings -> 'instant_vin';
+  IF v_iv IS NOT NULL AND jsonb_typeof(v_iv) <> 'object' THEN
+    RAISE EXCEPTION 'settings_unreadable' USING ERRCODE = '22023',
+      DETAIL = 'dealer_profiles.settings.instant_vin is not a JSON object; save the rooftop first, which rewrites it from the ledger';
+  END IF;
+  v_list_before := v_iv -> 'stores';
+  v_list_changed := v_list_after IS DISTINCT FROM v_list_before;
+
+  IF v_changed IS NULL AND NOT v_list_changed THEN
+    RETURN jsonb_build_object('ok', true, 'changed', false, 'tenant_id', p_tenant_id, 'store_id', p_store_id,
+                              'store', v_aj, 'stores', v_list_after);
+  END IF;
+
+  IF v_list_changed THEN
+    -- Sanctioned write: the settings guard keeps instant_vin as it was for any
+    -- other writer that is not a platform admin. Only the stores key changes.
+    INSERT INTO public.instant_vin_admin_write_marks (txid, rpc) VALUES (txid_current(), 'instant_vin_admin_set_store')
+      ON CONFLICT (txid) DO UPDATE SET rpc = EXCLUDED.rpc, at = now();
+    PERFORM set_config('instant_vin.admin_rpc', 'instant_vin_admin_set_store', true);
+    IF v_had_profile THEN
+      UPDATE public.dealer_profiles
+         SET settings = CASE WHEN v_iv IS NULL THEN jsonb_set(settings, '{instant_vin}', jsonb_build_object('stores', v_list_after), true)
+                             ELSE jsonb_set(settings, '{instant_vin,stores}', v_list_after, true) END,
+             updated_by = v_uid
+       WHERE tenant_id = p_tenant_id;
+    ELSE
+      INSERT INTO public.dealer_profiles (tenant_id, settings, updated_by)
+      VALUES (p_tenant_id, jsonb_build_object('instant_vin', jsonb_build_object('stores', v_list_after)), v_uid);
+    END IF;
+    DELETE FROM public.instant_vin_admin_write_marks WHERE txid = txid_current();
+    PERFORM set_config('instant_vin.admin_rpc', '', true);
+  END IF;
+
+  PERFORM public.instant_vin_admin_audit('instant_vin_store_changed', 'dealer_store', p_store_id::text, p_tenant_id::text, v_uid,
+    jsonb_build_object(
+      'tenant_id', p_tenant_id,
+      'store_id', p_store_id,
+      'store_name', v_store.display_name,
+      'changed', COALESCE(to_jsonb(v_changed), '[]'::jsonb),
+      'before', CASE WHEN v_had THEN to_jsonb(v_before) END,
+      'after', v_aj,
+      'stores_before', v_list_before,
+      'stores_after', v_list_after,
+      'note', v_note));
+
+  RETURN jsonb_build_object('ok', true, 'changed', true, 'tenant_id', p_tenant_id, 'store_id', p_store_id,
+                            'store', v_aj, 'stores', v_list_after, 'stores_before', v_list_before);
+END $$;
+
 CREATE OR REPLACE FUNCTION public.instant_vin_admin_approve_pull(p_tenant_id uuid, p_vin text, p_minutes integer, p_note text DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
@@ -972,12 +1198,14 @@ REVOKE ALL ON FUNCTION public.instant_vin_admin_audit(text, text, text, text, uu
 REVOKE ALL ON FUNCTION public.instant_vin_admin_overview() FROM PUBLIC, anon, service_role;
 REVOKE ALL ON FUNCTION public.instant_vin_admin_update(jsonb) FROM PUBLIC, anon, service_role;
 REVOKE ALL ON FUNCTION public.instant_vin_admin_set_rooftop(uuid, jsonb) FROM PUBLIC, anon, service_role;
+REVOKE ALL ON FUNCTION public.instant_vin_admin_set_store(uuid, uuid, boolean, integer, integer, boolean, text) FROM PUBLIC, anon, service_role;
 REVOKE ALL ON FUNCTION public.instant_vin_admin_approve_pull(uuid, text, integer, text) FROM PUBLIC, anon, service_role;
 REVOKE ALL ON FUNCTION public.instant_vin_admin_revoke_approval(bigint, text) FROM PUBLIC, anon, service_role;
 REVOKE ALL ON FUNCTION public.instant_vin_admin_reconcile(boolean) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_overview() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_update(jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_set_rooftop(uuid, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.instant_vin_admin_set_store(uuid, uuid, boolean, integer, integer, boolean, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_approve_pull(uuid, text, integer, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_revoke_approval(bigint, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_reconcile(boolean) TO authenticated;
@@ -986,13 +1214,16 @@ DO $$ BEGIN
     EXECUTE 'REVOKE ALL ON FUNCTION public.instant_vin_require_platform_admin(), public.instant_vin_spend(timestamptz, timestamptz),
       public.instant_vin_admin_audit(text, text, text, text, uuid, jsonb), public.instant_vin_admin_overview(),
       public.instant_vin_admin_update(jsonb), public.instant_vin_admin_set_rooftop(uuid, jsonb),
+      public.instant_vin_admin_set_store(uuid, uuid, boolean, integer, integer, boolean, text),
       public.instant_vin_admin_approve_pull(uuid, text, integer, text), public.instant_vin_admin_revoke_approval(bigint, text),
       public.instant_vin_admin_reconcile(boolean) FROM sandbox_exec';
   END IF;
 END $$;
 
 COMMENT ON FUNCTION public.instant_vin_admin_overview() IS
-  'Platform admins only. Instant VIN authorization, every rooftop ledger row beside its dealer_profiles switches, spend against every cap in UTC windows, decisions, latency, provider health, approvals and recent claims.';
+  'Platform admins only. Instant VIN authorization, every rooftop ledger row beside its dealer_profiles switches, every store of each rooftop group with its activation, caps and spend, spend against every cap in UTC windows, decisions, latency, provider health, approvals and recent claims.';
+COMMENT ON FUNCTION public.instant_vin_admin_set_store(uuid, uuid, boolean, integer, integer, boolean, text) IS
+  'Platform admins only. Writes one store''s instant_vin_store_authorization row and dealer_profiles.settings.instant_vin.stores (the enabled active stores of the tenant) together under the claim lock; every other settings key is kept. Turning paid pulls on needs a note. Audited.';
 COMMENT ON FUNCTION public.instant_vin_admin_update(jsonb) IS
   'Platform admins only. Patches instant_vin_authorization from whitelisted keys under the claim lock; an emergency stop needs a note and turns pull authorization off; releasing it or switching pull authorization needs a reason. Audited.';
 COMMENT ON FUNCTION public.instant_vin_admin_set_rooftop(uuid, jsonb) IS

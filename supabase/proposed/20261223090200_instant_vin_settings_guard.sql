@@ -9,16 +9,17 @@
 --    (md5 of pg_get_functiondef d10f008ed8da583f91d4d2b519e7b708) with only
 --    those additions.
 -- 2. A BEFORE trigger on dealer_profiles keeps settings.instant_vin as it was
---    when anyone but a platform admin, or instant_vin_admin_set_rooftop, writes
---    a different value. It closes the paths around merge_dealer_settings:
+--    when anyone but a platform admin, instant_vin_admin_set_rooftop or
+--    instant_vin_admin_set_store (the per-store list, settings.instant_vin
+--    .stores) writes a different value. It closes the paths around merge_dealer_settings:
 --    whole-settings read-modify-write writers (google-reviews, lead-alert) that
 --    would restore a stale binding, and any other SECURITY DEFINER or service
 --    role writer. Each value kept is recorded as instant_vin_settings_change_refused.
 -- 3. An AFTER trigger writes an audit_log row for every instant_vin change by
 --    any writer (instant_vin_settings_changed): platform admins through the
 --    table, admin_set_tenant_features, merge_dealer_settings. The Super Admin
---    RPC writes its own row with the ledger beside the settings, so it is not
---    counted twice.
+--    RPCs write their own row with the ledger beside the settings, so they are
+--    not counted twice.
 -- 4. instant_vin_pulls becomes read-only for service_role and sandbox_exec:
 --    the SECURITY DEFINER pull and claim functions own every write, so a leaked
 --    service key cannot forge or erase spend. instant_vin_authorization keeps
@@ -164,17 +165,19 @@ $function$;
 REVOKE ALL ON FUNCTION public.merge_dealer_settings(uuid, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.merge_dealer_settings(uuid, jsonb) TO authenticated, service_role;
 
--- True only inside instant_vin_admin_set_rooftop: the session setting it sets
--- and the write mark only the function owner can insert, for this transaction.
+-- True only inside instant_vin_admin_set_rooftop or instant_vin_admin_set_store:
+-- the session setting the function sets and the write mark only the function
+-- owner can insert, naming the same function, for this transaction.
 CREATE OR REPLACE FUNCTION public.instant_vin_settings_sanctioned() RETURNS boolean
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+DECLARE v_rpc text := current_setting('instant_vin.admin_rpc', true);
 BEGIN
-  IF current_setting('instant_vin.admin_rpc', true) IS DISTINCT FROM 'instant_vin_admin_set_rooftop'
+  IF v_rpc IS NULL OR v_rpc NOT IN ('instant_vin_admin_set_rooftop', 'instant_vin_admin_set_store')
      OR to_regclass('public.instant_vin_admin_write_marks') IS NULL THEN
     RETURN false;
   END IF;
   RETURN EXISTS (SELECT 1 FROM public.instant_vin_admin_write_marks m
-                  WHERE m.txid = txid_current() AND m.rpc = 'instant_vin_admin_set_rooftop');
+                  WHERE m.txid = txid_current() AND m.rpc = v_rpc);
 END $$;
 
 CREATE OR REPLACE FUNCTION public.dealer_profiles_instant_vin_guard() RETURNS trigger
@@ -217,7 +220,7 @@ BEGIN
   IF jsonb_typeof(NEW.settings) = 'object' THEN v_new := NEW.settings -> 'instant_vin'; END IF;
   IF TG_OP = 'UPDATE' AND jsonb_typeof(OLD.settings) = 'object' THEN v_old := OLD.settings -> 'instant_vin'; END IF;
   IF v_new IS NOT DISTINCT FROM v_old THEN RETURN NULL; END IF;
-  -- instant_vin_admin_set_rooftop writes one row with the ledger beside the settings.
+  -- instant_vin_admin_set_rooftop and instant_vin_admin_set_store write one row with the ledger beside the settings.
   IF public.instant_vin_settings_sanctioned() THEN RETURN NULL; END IF;
   v_uid := (SELECT auth.uid());
   INSERT INTO public.audit_log (action, entity_type, entity_id, store_id, user_id, details)

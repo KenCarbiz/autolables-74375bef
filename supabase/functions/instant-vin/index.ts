@@ -5,6 +5,7 @@
 //         want?: "preview" | "enrich" | "pdf"  ("data" is read as "preview"),
 //         session?: <decode session from an earlier answer>,
 //         confirm_repurchase?: true, request_id?: uuid,
+//         store_id?: uuid,                   (the dealer_stores row; required when the tenant has more than one active store)
 //         actor?: { rep_id, rooftop_id } }   (the sister app's own employee and rooftop)
 // Bodies over 256 KiB are refused 413 before they are parsed.
 // Auth: a signed-in member of tenant_id with an active AutoLabels plan and a
@@ -13,6 +14,11 @@
 //       the sister path the tenant must also hold an active AutoLabels
 //       entitlement and its dealer_profiles.settings.instant_vin.sister_apps
 //       .autofilm must be true. tenant_id is read in one spelling (lower case).
+// Store: one active dealer_stores row of the tenant (named, or implied when it
+//       has one); dealer_profiles.settings.instant_vin.stores, when present,
+//       lists the stores activated for Instant VIN. Checked for lookups and
+//       sessions before inventory, the ledger or the provider; the decode
+//       session is sealed with the store and opens for no other.
 // mode: absent or "lookup". "render" is another name for presenting a session
 //       and is refused 400 session_missing without one; anything else is
 //       refused 400 invalid_mode. A session with want "pdf" replaced render mode.
@@ -36,7 +42,7 @@ import { decodedFactsFrom } from "../_shared/neovinRecovery.ts";
 import * as RenderContract from "../_shared/factorySticker/lib/render/contract.ts";
 import { layoutToSvg } from "../_shared/factorySticker/lib/render/previewSvg.ts";
 import {
-  authorizeCaller, canonicalUuid, claimsProbe, liveDecode, readJsonObject, runInstantVin,
+  authorizeCaller, canonicalUuid, claimsProbe, liveDecode, readJsonObject, runInstantVin, storeIds,
   REQUEST_BODY_MAX_BYTES, REQUEST_DEADLINE_MS,
   type DecodeContext, type DecodeOutcome, type InstantVinDeps, type InstantVinMetric,
 } from "./service.ts";
@@ -184,7 +190,15 @@ async function handle(req: Request): Promise<Response> {
       if (error || !data) return off;
       const s = ((data.settings as Record<string, unknown> | null)?.instant_vin ?? {}) as Record<string, unknown>;
       const sister = (s.sister_apps && typeof s.sister_apps === "object" ? s.sister_apps : {}) as Record<string, unknown>;
-      return { master: MASTER_ON, rooftop: s.enabled === true, automaticMiss: s.automatic_miss === true, autofilm: sister.autofilm === true };
+      // Absent: every active store of the tenant. Present: only the store ids listed (a non-array lists none).
+      const stores = s.stores === undefined ? undefined : Array.isArray(s.stores) ? storeIds(s.stores) : [];
+      return { master: MASTER_ON, rooftop: s.enabled === true, automaticMiss: s.automatic_miss === true, autofilm: sister.autofilm === true, stores };
+    },
+
+    async stores(tid) {
+      const { data, error } = await admin.from("dealer_stores").select("id").eq("tenant_id", tid).eq("status", "active").limit(1000);
+      if (error || !Array.isArray(data)) return null;
+      return data.map((r) => (r as { id?: unknown }).id);
     },
 
     async inventory(tid, vin): Promise<InventoryVerdict> {
@@ -240,7 +254,7 @@ async function handle(req: Request): Promise<Response> {
 
   const out = await runInstantVin({
     vin: body.vin, entryKind: body.entry_kind, want: body.want, session: body.session, mode: body.mode,
-    confirmRepurchase: body.confirm_repurchase, requestId: body.request_id, actor: body.actor,
+    confirmRepurchase: body.confirm_repurchase, requestId: body.request_id, actor: body.actor, storeId: body.store_id,
   }, deps);
   return reply(out.status, out.body);
 }

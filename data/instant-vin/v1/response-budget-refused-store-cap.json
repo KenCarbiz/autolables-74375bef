@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "disabled",
+    "reason": "budget_refused",
+    "detail": "claim_store_monthly_cap",
+    "store_id": "5a000000-0000-4000-8000-0000000000a1"
+  }
+}

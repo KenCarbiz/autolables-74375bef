@@ -1,0 +1,8 @@
+{
+  "status": 400,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "unavailable",
+    "reason": "store_required"
+  }
+}

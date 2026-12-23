@@ -255,3 +255,88 @@ describe("InstantVinConsole read-outs", () => {
     expect(within(ds).getByText("No dataset")).toBeInTheDocument();
   });
 });
+
+describe("InstantVinConsole stores", () => {
+  const GROUP = "5a000000-0000-4000-8000-000000000006";
+  const PILOT_STORE = "5b000000-0000-4000-8000-000000000061";
+  const HONDA = "5b000000-0000-4000-8000-000000000063";
+
+  it("lists every store of a group under it, with its activation, caps and AutoFilm", async () => {
+    setup("live");
+    const lists = await screen.findAllByTestId(`ivadmin-stores-${GROUP}`);
+    expect(lists.length).toBeGreaterThan(0);
+    const list = lists[0];
+    expect(list).toHaveTextContent("Stores: 1 of 6 active on");
+    expect(list).toHaveTextContent("store_id required");
+    const rows = within(list).getAllByTestId("ivadmin-store");
+    expect(rows).toHaveLength(7);
+    const pilot = rows.find((r) => r.dataset.store === PILOT_STORE)!;
+    expect(pilot).toHaveTextContent("Sample Group INFINITI");
+    expect(pilot).toHaveTextContent("in the stores list");
+    expect(pilot).toHaveTextContent("AutoFilm on");
+    expect(pilot).toHaveTextContent("12 of 30");
+    expect(pilot).toHaveTextContent("2 of 5");
+    expect(within(list).getByText("Sample Group Closed Store").closest("li")).toHaveTextContent("Inactive");
+    const settingsOnly = screen.getAllByTestId("ivadmin-stores-5a000000-0000-4000-8000-000000000005")[0];
+    expect(settingsOnly).toHaveTextContent("No stores list");
+    expect(within(settingsOnly).getAllByText("Not activated")).toHaveLength(2);
+  });
+
+  it("turns one store on with a note, sending exactly instant_vin_admin_set_store", async () => {
+    const { calls, audit } = setup("live");
+    fireEvent.click((await screen.findAllByTestId(`ivadmin-store-manage-${HONDA}`))[0]);
+    const editor = screen.getByTestId("ivadmin-store-editor");
+    expect(editor).toHaveTextContent("Sample Group Honda · Sample Auto Group");
+    expect(editor).toHaveTextContent("6 active stores, so every lookup must name its store (store_id)");
+    fireEvent.click(within(editor).getByTestId("ivadmin-store-enabled"));
+    fireEvent.change(within(editor).getByLabelText("Monthly pulls for this store"), { target: { value: "10" } });
+    const save = within(editor).getByTestId("ivadmin-store-save");
+    fireEvent.click(save);
+    expect(within(editor).getByText(/Say why paid pulls are being turned on/)).toBeInTheDocument();
+    expect(writes(calls)).toEqual([]);
+    fireEvent.change(within(editor).getByLabelText("Why are paid pulls being turned on for this store?"), { target: { value: "Honda joins the pilot" } });
+    expect(within(editor).getByTestId("ivadmin-store-changes")).toHaveTextContent("No row");
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.queryByTestId("ivadmin-store-editor")).toBeNull());
+    expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_set_store", args: {
+      p_tenant_id: GROUP, p_store_id: HONDA, p_enabled: true, p_monthly_cap: 10, p_daily_cap: 0, p_autofilm_enabled: false, p_note: "Honda joins the pilot",
+    } }]);
+    expect(audit.map((a) => a.action)).toEqual(["instant_vin_store_changed"]);
+    await waitFor(() => expect(screen.getAllByTestId(`ivadmin-stores-${GROUP}`)[0]).toHaveTextContent("Stores: 2 of 6 active on"));
+  });
+
+  it("switches a store's AutoFilm off with no note", async () => {
+    const { calls } = setup("live");
+    fireEvent.click((await screen.findAllByTestId(`ivadmin-store-manage-${PILOT_STORE}`))[0]);
+    const editor = screen.getByTestId("ivadmin-store-editor");
+    fireEvent.click(within(editor).getByTestId("ivadmin-store-autofilm"));
+    fireEvent.click(within(editor).getByTestId("ivadmin-store-save"));
+    await waitFor(() => expect(screen.queryByTestId("ivadmin-store-editor")).toBeNull());
+    expect(writes(calls)).toEqual([{ fn: "instant_vin_admin_set_store", args: {
+      p_tenant_id: GROUP, p_store_id: PILOT_STORE, p_enabled: true, p_monthly_cap: 30, p_daily_cap: 5, p_autofilm_enabled: false, p_note: "Sample: the one pilot store.",
+    } }]);
+  });
+
+  it("warns that the first save of a group with no stores list stops every other store", async () => {
+    setup("live");
+    fireEvent.click((await screen.findAllByTestId("ivadmin-store-manage-5b000000-0000-4000-8000-000000000051"))[0]);
+    expect(screen.getByTestId("ivadmin-store-editor")).toHaveTextContent("This group has no stores list yet");
+  });
+
+  it("shows a server refusal in the editor and keeps it open", async () => {
+    setup("live", { wrap: (rpc) => (fn, args) => fn === "instant_vin_admin_set_store"
+      ? Promise.resolve({ data: null, error: { code: "22023", message: "store_inactive", details: "an inactive store cannot be turned on" } }) : rpc(fn, args) });
+    fireEvent.click((await screen.findAllByTestId(`ivadmin-store-manage-${PILOT_STORE}`))[0]);
+    const editor = screen.getByTestId("ivadmin-store-editor");
+    fireEvent.change(within(editor).getByLabelText("Daily pulls for this store"), { target: { value: "4" } });
+    fireEvent.click(within(editor).getByTestId("ivadmin-store-save"));
+    expect(await within(editor).findByText(/That store is inactive: An inactive store cannot be turned on/)).toBeInTheDocument();
+  });
+
+  it("every store action is a 44px touch target", async () => {
+    setup("live");
+    const buttons = await screen.findAllByRole("button", { name: /^(Manage|Activate|View) store / });
+    expect(buttons.length).toBeGreaterThan(10);
+    for (const b of buttons) expect(b.className).toMatch(/min-h-\[44px\]/);
+  });
+});

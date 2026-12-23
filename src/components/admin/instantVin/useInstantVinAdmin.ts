@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  approvePull, loadOverview, reconcile, revokeApproval, setRooftop, updateAuthorization,
-  type AdminFailure, type AdminResult, type AdminRpc, type AuthorizationPatch, type InstantVinAdminOverview, type RooftopPatch,
+  approvePull, loadOverview, reconcile, revokeApproval, setRooftop, setStore, updateAuthorization,
+  type AdminFailure, type AdminResult, type AdminRpc, type AuthorizationPatch, type InstantVinAdminOverview, type RooftopPatch, type StoreSettings,
 } from "@/lib/instantVinAdmin";
 
 export type ConsoleState =
@@ -43,9 +43,10 @@ export function useInstantVinAdmin(rpc: AdminRpc) {
 
   const update = useCallback((patch: AuthorizationPatch) => run(() => updateAuthorization(rpc, patch)), [rpc, run]);
   const rooftop = useCallback((tenantId: string, patch: RooftopPatch) => run(() => setRooftop(rpc, tenantId, patch)), [rpc, run]);
+  const store = useCallback((tenantId: string, storeId: string, v: StoreSettings) => run(() => setStore(rpc, tenantId, storeId, v)), [rpc, run]);
   const approve = useCallback((tenantId: string, vin: string, minutes: number, note: string | null) => run(() => approvePull(rpc, tenantId, vin, minutes, note)), [rpc, run]);
   const revoke = useCallback((id: number, reason: string | null) => run(() => revokeApproval(rpc, id, reason)), [rpc, run]);
   const reconcileRun = useCallback((apply: boolean) => run(() => reconcile(rpc, apply), apply), [rpc, run]);
 
-  return { state, busy, reload, update, rooftop, approve, revoke, reconcile: reconcileRun };
+  return { state, busy, reload, update, rooftop, store, approve, revoke, reconcile: reconcileRun };
 }

@@ -18,13 +18,21 @@
 --                                     needs a platform admin's approval
 --                                     (writable by service role only: a tenant
 --                                     manager cannot self-activate);
+--   instant_vin_store_authorization   which stores (dealer_stores rows, the
+--                                     rooftops of a dealer group) may buy, with
+--                                     their own caps and AutoFilm switch; no row
+--                                     means the store cannot buy (service role
+--                                     and the definer functions only);
 --   instant_vin_pull_approvals        one-time, time-limited approvals for one
 --                                     tenant and VIN, consumed by the claim;
 --   instant_vin_claims                one row per decode attempt, written under a
 --                                     lock BEFORE the provider is asked, then
---                                     settled with what happened;
---   instant_vin_claim_decode()        the atomic decision. Idempotent on
---                                     request_id;
+--                                     settled with what happened, with the
+--                                     store it was for;
+--   instant_vin_claim_decode()        the atomic decision, for one store of the
+--                                     tenant (p_store_id, the last argument;
+--                                     implied when the tenant has one active
+--                                     store). Idempotent on request_id;
 --   instant_vin_settle_claim()        records the provider outcome;
 --   instant_vin_request_metrics       latency per request, no vehicle data;
 --   instant_vin_admin_summary()       System Controls read model;
@@ -87,6 +95,22 @@ ALTER TABLE public.instant_vin_tenant_authorization
   DROP CONSTRAINT IF EXISTS instant_vin_tenant_authorization_approval_mode_check,
   ADD CONSTRAINT instant_vin_tenant_authorization_approval_mode_check CHECK (approval_mode IN ('automatic', 'approval_required'));
 
+-- One row per store (dealer_stores) that may buy. A tenant that is enabled
+-- buys only for its stores with an enabled row here. Caps of 0 mean no cap of
+-- the store's own; the tenant and global caps still apply.
+CREATE TABLE IF NOT EXISTS public.instant_vin_store_authorization (
+  store_id uuid PRIMARY KEY REFERENCES public.dealer_stores(id) ON DELETE RESTRICT,
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  enabled boolean NOT NULL DEFAULT false,
+  monthly_cap integer NOT NULL DEFAULT 0 CHECK (monthly_cap >= 0),
+  daily_cap integer NOT NULL DEFAULT 0 CHECK (daily_cap >= 0),
+  autofilm_enabled boolean NOT NULL DEFAULT false,
+  note text,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  updated_by text
+);
+CREATE INDEX IF NOT EXISTS instant_vin_store_authorization_tenant_idx ON public.instant_vin_store_authorization (tenant_id);
+
 CREATE TABLE IF NOT EXISTS public.instant_vin_claims (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
@@ -109,13 +133,16 @@ CREATE TABLE IF NOT EXISTS public.instant_vin_claims (
 ALTER TABLE public.instant_vin_claims
   ADD COLUMN IF NOT EXISTS legacy_pull_id bigint REFERENCES public.instant_vin_pulls(id) ON DELETE RESTRICT,
   -- provider: the edge recorded the outcome; timeout or reconcile: nobody did in time.
-  ADD COLUMN IF NOT EXISTS settled_by text;
+  ADD COLUMN IF NOT EXISTS settled_by text,
+  -- The store the claim was for: NULL for a request that named no store of the tenant.
+  ADD COLUMN IF NOT EXISTS store_id uuid REFERENCES public.dealer_stores(id) ON DELETE RESTRICT;
 ALTER TABLE public.instant_vin_claims
   DROP CONSTRAINT IF EXISTS instant_vin_claims_decision_check,
   ADD CONSTRAINT instant_vin_claims_decision_check CHECK (decision IN ('authorized', 'in_flight', 'recently_decoded',
     'charge_uncertain', 'emergency_stop', 'not_authorized', 'product_disabled', 'tenant_not_authorized',
     'sister_app_not_enabled', 'rooftop_mismatch', 'daily_cap', 'monthly_cap', 'tenant_daily_cap', 'tenant_monthly_cap',
-    'employee_daily_cap', 'approval_required', 'invalid_request')),
+    'employee_daily_cap', 'approval_required', 'invalid_request',
+    'store_required', 'store_not_in_tenant', 'store_not_enabled', 'store_daily_cap', 'store_monthly_cap')),
   DROP CONSTRAINT IF EXISTS instant_vin_claims_status_check,
   ADD CONSTRAINT instant_vin_claims_status_check CHECK (status IN ('pending', 'succeeded', 'rejected', 'error',
     'rate_limited', 'uncertain', 'not_sent', 'prevented')),
@@ -132,6 +159,8 @@ CREATE INDEX IF NOT EXISTS instant_vin_claims_tenant_at_idx ON public.instant_vi
 CREATE INDEX IF NOT EXISTS instant_vin_claims_not_sent_idx ON public.instant_vin_claims (at, tenant_id) WHERE status = 'not_sent';
 CREATE INDEX IF NOT EXISTS instant_vin_claims_rep_day_idx ON public.instant_vin_claims (tenant_id, actor_rep_id, at) WHERE actor_rep_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS instant_vin_claims_provider_event_idx ON public.instant_vin_claims (provider_event_id) WHERE provider_event_id IS NOT NULL;
+-- Per-store spend under the claim lock, and the overview's per-store columns.
+CREATE INDEX IF NOT EXISTS instant_vin_claims_store_at_idx ON public.instant_vin_claims (store_id, at) WHERE store_id IS NOT NULL AND decision = 'authorized';
 CREATE UNIQUE INDEX IF NOT EXISTS instant_vin_claims_request_id_key ON public.instant_vin_claims (request_id) WHERE request_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS instant_vin_claims_legacy_pull_key ON public.instant_vin_claims (legacy_pull_id) WHERE legacy_pull_id IS NOT NULL;
 -- Backstop for the lock: never two unsettled purchases of one VIN for one tenant.
@@ -187,6 +216,7 @@ ALTER TABLE public.instant_vin_authorization_audit
   ADD COLUMN IF NOT EXISTS jwt_sub text;
 
 ALTER TABLE public.instant_vin_tenant_authorization ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.instant_vin_store_authorization ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.instant_vin_claims ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.instant_vin_pull_approvals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.instant_vin_request_metrics ENABLE ROW LEVEL SECURITY;
@@ -194,9 +224,9 @@ ALTER TABLE public.instant_vin_authorization_audit ENABLE ROW LEVEL SECURITY;
 -- Supabase default privileges hand every new table to anon, authenticated and
 -- service_role with ALL; take them all back, then grant only what is used.
 -- The SECURITY DEFINER functions own every write to the claim ledger.
-REVOKE ALL ON public.instant_vin_tenant_authorization, public.instant_vin_claims, public.instant_vin_pull_approvals,
-  public.instant_vin_request_metrics, public.instant_vin_authorization_audit FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, INSERT, UPDATE ON public.instant_vin_tenant_authorization TO service_role;
+REVOKE ALL ON public.instant_vin_tenant_authorization, public.instant_vin_store_authorization, public.instant_vin_claims,
+  public.instant_vin_pull_approvals, public.instant_vin_request_metrics, public.instant_vin_authorization_audit FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE ON public.instant_vin_tenant_authorization, public.instant_vin_store_authorization TO service_role;
 GRANT SELECT ON public.instant_vin_claims, public.instant_vin_pull_approvals, public.instant_vin_authorization_audit TO service_role;
 -- The edge writes one latency row per request, directly.
 GRANT SELECT, INSERT ON public.instant_vin_request_metrics TO service_role;
@@ -212,10 +242,10 @@ BEGIN
   END LOOP;
   -- The sandbox role reads, never writes, as on the other evidence tables.
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN
-    EXECUTE 'REVOKE ALL ON public.instant_vin_tenant_authorization, public.instant_vin_claims, public.instant_vin_pull_approvals,
-      public.instant_vin_request_metrics, public.instant_vin_authorization_audit FROM sandbox_exec';
-    EXECUTE 'GRANT SELECT ON public.instant_vin_tenant_authorization, public.instant_vin_claims, public.instant_vin_pull_approvals,
-      public.instant_vin_request_metrics, public.instant_vin_authorization_audit TO sandbox_exec';
+    EXECUTE 'REVOKE ALL ON public.instant_vin_tenant_authorization, public.instant_vin_store_authorization, public.instant_vin_claims,
+      public.instant_vin_pull_approvals, public.instant_vin_request_metrics, public.instant_vin_authorization_audit FROM sandbox_exec';
+    EXECUTE 'GRANT SELECT ON public.instant_vin_tenant_authorization, public.instant_vin_store_authorization, public.instant_vin_claims,
+      public.instant_vin_pull_approvals, public.instant_vin_request_metrics, public.instant_vin_authorization_audit TO sandbox_exec';
     FOREACH v_seq IN ARRAY ARRAY[
       pg_get_serial_sequence('public.instant_vin_claims', 'id'),
       pg_get_serial_sequence('public.instant_vin_pull_approvals', 'id'),
@@ -255,6 +285,33 @@ BEGIN
   RETURN GREATEST(v_rows - v_not_sent, 0);
 END $$;
 
+-- One store's spend in [p_from, p_to): its authorized claims that reached, or
+-- may have reached, the provider. Stops counting at p_cap, like the above.
+-- Live-ledger pulls name no store, so only claims count against a store cap.
+CREATE OR REPLACE FUNCTION public.instant_vin_store_bounded_spend(p_store_id uuid, p_from timestamptz, p_to timestamptz, p_cap integer)
+RETURNS integer LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
+  SELECT count(*)::integer FROM (
+    SELECT 1 FROM public.instant_vin_claims c
+     WHERE c.store_id = p_store_id AND c.decision = 'authorized' AND c.at >= p_from AND c.at < p_to
+       AND public.instant_vin_claim_is_spend(c.decision, c.status)
+     LIMIT GREATEST(p_cap, 0)) x
+$$;
+
+-- A store row names a store of its tenant; the claim checks the store again,
+-- under the lock, in case the store moved or closed since.
+CREATE OR REPLACE FUNCTION public.instant_vin_store_authorization_bind() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.dealer_stores ds WHERE ds.id = NEW.store_id AND ds.tenant_id = NEW.tenant_id) THEN
+    RAISE EXCEPTION 'store_not_in_tenant' USING ERRCODE = '23514',
+      DETAIL = format('store %s is not a store of tenant %s', NEW.store_id, NEW.tenant_id);
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS instant_vin_store_authorization_bind ON public.instant_vin_store_authorization;
+CREATE TRIGGER instant_vin_store_authorization_bind BEFORE INSERT OR UPDATE ON public.instant_vin_store_authorization
+  FOR EACH ROW EXECUTE FUNCTION public.instant_vin_store_authorization_bind();
+
 -- An emergency stop, however it is set, also switches pull authorization off:
 -- v1 reads only enabled.
 CREATE OR REPLACE FUNCTION public.instant_vin_authorization_stop_guard() RETURNS trigger
@@ -286,7 +343,7 @@ BEGIN
     IF NEW.updated_by IS NOT DISTINCT FROM OLD.updated_by THEN v_by := NULL; END IF;
   END IF;
   INSERT INTO public.instant_vin_authorization_audit (table_name, row_key, changed_by, old_row, new_row, db_role, jwt_sub)
-  VALUES (TG_TABLE_NAME, COALESCE((to_jsonb(NEW) ->> 'tenant_id'), (to_jsonb(NEW) ->> 'id')), v_by, v_old, to_jsonb(NEW),
+  VALUES (TG_TABLE_NAME, COALESCE((to_jsonb(NEW) ->> 'store_id'), (to_jsonb(NEW) ->> 'tenant_id'), (to_jsonb(NEW) ->> 'id')), v_by, v_old, to_jsonb(NEW),
           COALESCE(NULLIF(current_setting('role', true), 'none'), session_user::text),
           NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub');
   RETURN NEW;
@@ -297,15 +354,29 @@ CREATE TRIGGER instant_vin_authorization_audit AFTER INSERT OR UPDATE ON public.
 DROP TRIGGER IF EXISTS instant_vin_tenant_authorization_audit ON public.instant_vin_tenant_authorization;
 CREATE TRIGGER instant_vin_tenant_authorization_audit AFTER INSERT OR UPDATE ON public.instant_vin_tenant_authorization
   FOR EACH ROW EXECUTE FUNCTION public.instant_vin_authorization_audit_row();
+DROP TRIGGER IF EXISTS instant_vin_store_authorization_audit ON public.instant_vin_store_authorization;
+CREATE TRIGGER instant_vin_store_authorization_audit AFTER INSERT OR UPDATE ON public.instant_vin_store_authorization
+  FOR EACH ROW EXECUTE FUNCTION public.instant_vin_authorization_audit_row();
+
+-- The signature before stores. The function was never applied, so it is
+-- replaced rather than overloaded: two signatures would make a PostgREST call
+-- that names no store ambiguous.
+DROP FUNCTION IF EXISTS public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean);
 
 CREATE OR REPLACE FUNCTION public.instant_vin_claim_decode(
   p_tenant_id uuid, p_vin text, p_via text, p_request_id uuid,
-  p_actor_rep_id uuid, p_actor_rooftop_id uuid, p_confirm_repurchase boolean
+  p_actor_rep_id uuid, p_actor_rooftop_id uuid, p_confirm_repurchase boolean,
+  p_store_id uuid DEFAULT NULL
 ) RETURNS TABLE (decision text, claim_id bigint, reason text, retry_after_ms integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE
   a public.instant_vin_authorization%ROWTYPE;
   t public.instant_vin_tenant_authorization%ROWTYPE;
+  sa public.instant_vin_store_authorization%ROWTYPE;
+  v_store uuid;
+  v_store_ids uuid[];
+  v_store_problem text;
+  v_reason text;
   v_vin text := upper(btrim(COALESCE(p_vin, '')));
   v_now timestamptz := now();
   -- UTC calendar windows. Each bound is a timestamptz, so the comparison does
@@ -336,7 +407,8 @@ BEGIN
   IF p_request_id IS NOT NULL THEN
     SELECT * INTO v_prior FROM public.instant_vin_claims c WHERE c.request_id = p_request_id;
     IF FOUND THEN
-      IF v_prior.tenant_id <> p_tenant_id OR v_prior.vin <> v_vin THEN
+      IF v_prior.tenant_id <> p_tenant_id OR v_prior.vin <> v_vin
+         OR (p_store_id IS NOT NULL AND v_prior.store_id IS NOT NULL AND v_prior.store_id <> p_store_id) THEN
         RETURN QUERY SELECT 'invalid_request'::text, NULL::bigint, 'request_id_reused'::text, NULL::integer; RETURN;
       END IF;
       -- A settled purchase answers what it settled as, so a retry never loops on in_flight.
@@ -362,6 +434,26 @@ BEGIN
     RETURN QUERY SELECT 'tenant_not_authorized'::text, NULL::bigint, 'unknown_tenant'::text, NULL::integer; RETURN;
   END IF;
 
+  -- The store, under the lock: one active store of this tenant, named or the
+  -- only one, with an enabled row. A store changed by the Super Admin is
+  -- serialized with this call by the same lock.
+  IF p_store_id IS NOT NULL THEN
+    SELECT ds.id INTO v_store FROM public.dealer_stores ds
+     WHERE ds.id = p_store_id AND ds.tenant_id = p_tenant_id AND ds.status = 'active';
+    IF v_store IS NULL THEN v_store_problem := 'store_not_in_tenant'; END IF;
+  ELSE
+    SELECT array_agg(x.id) INTO v_store_ids
+      FROM (SELECT ds.id FROM public.dealer_stores ds WHERE ds.tenant_id = p_tenant_id AND ds.status = 'active' LIMIT 2) x;
+    IF COALESCE(cardinality(v_store_ids), 0) > 1 THEN v_store_problem := 'store_required';
+    ELSIF cardinality(v_store_ids) = 1 THEN v_store := v_store_ids[1];
+    ELSE v_store_problem := 'store_not_enabled'; v_reason := 'no_active_store';
+    END IF;
+  END IF;
+  IF v_store_problem IS NULL THEN
+    SELECT * INTO sa FROM public.instant_vin_store_authorization x WHERE x.store_id = v_store;
+    IF sa.store_id IS NULL OR NOT sa.enabled OR sa.tenant_id <> p_tenant_id THEN v_store_problem := 'store_not_enabled'; END IF;
+  END IF;
+
   -- A pending claim nobody settled within the timeout is treated as a possible charge.
   UPDATE public.instant_vin_claims SET status = 'uncertain', settled_at = v_now, settled_by = 'timeout'
    WHERE tenant_id = p_tenant_id AND vin = v_vin AND status = 'pending'
@@ -380,7 +472,9 @@ BEGIN
   -- The product is what the caller is, never what it says it is.
   ELSIF (p_via = 'member' AND NOT a.product_autolabels) OR (p_via = 'sister_app' AND NOT a.product_autofilm) THEN v_decision := 'product_disabled';
   ELSIF t.tenant_id IS NULL OR NOT t.enabled THEN v_decision := 'tenant_not_authorized';
+  ELSIF v_store_problem IS NOT NULL THEN v_decision := v_store_problem;
   ELSIF p_via = 'sister_app' AND NOT t.autofilm_enabled THEN v_decision := 'sister_app_not_enabled';
+  ELSIF p_via = 'sister_app' AND NOT sa.autofilm_enabled THEN v_decision := 'sister_app_not_enabled'; v_reason := 'store_autofilm_off';
   ELSIF p_via = 'sister_app' AND t.autofilm_rooftop_id IS NOT NULL AND p_actor_rooftop_id IS DISTINCT FROM t.autofilm_rooftop_id THEN v_decision := 'rooftop_mismatch';
   ELSIF v_prior.id IS NOT NULL AND v_prior.status = 'pending' THEN v_decision := 'in_flight';
   ELSIF v_prior.id IS NOT NULL AND NOT COALESCE(p_confirm_repurchase, false)
@@ -396,6 +490,11 @@ BEGIN
     ELSIF public.instant_vin_bounded_spend(p_tenant_id, v_month, v_next_month, LEAST(t.monthly_cap, a.per_tenant_monthly_cap))
           >= LEAST(t.monthly_cap, a.per_tenant_monthly_cap) THEN v_decision := 'tenant_monthly_cap';
     ELSIF public.instant_vin_bounded_spend(p_tenant_id, v_day, v_next_day, t.daily_cap) >= t.daily_cap THEN v_decision := 'tenant_daily_cap';
+    -- A store's own caps count that store's claims; 0 is no cap of its own.
+    ELSIF sa.monthly_cap > 0 AND public.instant_vin_store_bounded_spend(v_store, v_month, v_next_month, sa.monthly_cap) >= sa.monthly_cap THEN
+      v_decision := 'store_monthly_cap';
+    ELSIF sa.daily_cap > 0 AND public.instant_vin_store_bounded_spend(v_store, v_day, v_next_day, sa.daily_cap) >= sa.daily_cap THEN
+      v_decision := 'store_daily_cap';
     ELSIF p_actor_rep_id IS NOT NULL AND t.per_employee_daily_cap > 0
           AND (SELECT count(*) FROM (SELECT 1 FROM public.instant_vin_claims c
                 WHERE c.tenant_id = p_tenant_id AND c.actor_rep_id = p_actor_rep_id AND c.at >= v_day AND c.at < v_next_day
@@ -415,14 +514,15 @@ BEGIN
     INSERT INTO public.instant_vin_pulls (tenant_id, vin, requested_via) VALUES (p_tenant_id, v_vin, p_via) RETURNING id INTO v_pull;
   END IF;
   INSERT INTO public.instant_vin_claims (tenant_id, vin, requested_via, request_id, actor_rep_id, actor_rooftop_id, decision,
-                                         repurchase_confirmed, status, legacy_pull_id)
+                                         repurchase_confirmed, status, legacy_pull_id, store_id)
   VALUES (p_tenant_id, v_vin, p_via, p_request_id, p_actor_rep_id, p_actor_rooftop_id, v_decision, COALESCE(p_confirm_repurchase, false),
-          CASE WHEN v_decision = 'authorized' THEN 'pending' ELSE 'prevented' END, v_pull)
+          CASE WHEN v_decision = 'authorized' THEN 'pending' ELSE 'prevented' END, v_pull, v_store)
   RETURNING id INTO v_id;
   IF v_approval IS NOT NULL AND v_decision = 'authorized' THEN
     UPDATE public.instant_vin_pull_approvals SET consumed_at = v_now, consumed_claim_id = v_id WHERE id = v_approval;
   END IF;
-  RETURN QUERY SELECT v_decision, CASE WHEN v_decision = 'authorized' THEN v_id END, v_decision,
+  RETURN QUERY SELECT v_decision, CASE WHEN v_decision = 'authorized' THEN v_id END,
+    CASE WHEN v_decision IN ('store_not_enabled', 'sister_app_not_enabled') THEN COALESCE(v_reason, v_decision) ELSE v_decision END,
     CASE WHEN v_decision = 'in_flight' THEN 1500 END;
 END $$;
 
@@ -469,6 +569,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
   SELECT jsonb_build_object(
     'authorization', (SELECT to_jsonb(x) FROM public.instant_vin_authorization x WHERE id = 1),
     'tenants', (SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.tenant_id), '[]'::jsonb) FROM public.instant_vin_tenant_authorization x),
+    'stores', (SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.tenant_id, x.store_id), '[]'::jsonb) FROM public.instant_vin_store_authorization x),
     'claims_by_decision', (SELECT COALESCE(jsonb_object_agg(decision, n), '{}'::jsonb) FROM (SELECT decision, count(*) n FROM c GROUP BY decision) s),
     'claims_by_status', (SELECT COALESCE(jsonb_object_agg(status, n), '{}'::jsonb) FROM (SELECT status, count(*) n FROM c WHERE decision = 'authorized' GROUP BY status) s),
     'duplicates_prevented', (SELECT count(*) FROM c WHERE decision IN ('in_flight', 'recently_decoded', 'charge_uncertain')),
@@ -489,23 +590,26 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
   );
 $$;
 
-REVOKE ALL ON FUNCTION public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.instant_vin_settle_claim(bigint, text, integer, integer, bigint) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.instant_vin_admin_summary(integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.instant_vin_authorization_audit_row() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.instant_vin_authorization_stop_guard() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.instant_vin_claim_is_spend(text, text) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.instant_vin_bounded_spend(uuid, timestamptz, timestamptz, integer) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean) TO service_role;
+REVOKE ALL ON FUNCTION public.instant_vin_store_bounded_spend(uuid, timestamptz, timestamptz, integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.instant_vin_store_authorization_bind() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.instant_vin_settle_claim(bigint, text, integer, integer, bigint) TO service_role;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_summary(integer) TO service_role;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean),
+    EXECUTE 'REVOKE ALL ON FUNCTION public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean, uuid),
       public.instant_vin_settle_claim(bigint, text, integer, integer, bigint), public.instant_vin_admin_summary(integer),
       public.instant_vin_authorization_audit_row(), public.instant_vin_authorization_stop_guard(),
-      public.instant_vin_claim_is_spend(text, text), public.instant_vin_bounded_spend(uuid, timestamptz, timestamptz, integer) FROM sandbox_exec';
+      public.instant_vin_claim_is_spend(text, text), public.instant_vin_bounded_spend(uuid, timestamptz, timestamptz, integer),
+      public.instant_vin_store_bounded_spend(uuid, timestamptz, timestamptz, integer), public.instant_vin_store_authorization_bind() FROM sandbox_exec';
   END IF;
 END $$;
 

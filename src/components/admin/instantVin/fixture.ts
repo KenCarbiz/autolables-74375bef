@@ -1,5 +1,5 @@
 // Development fixture for the Instant VIN Super Admin console: an in-memory
-// stand-in for the six admin RPCs of 20261223090100, answering in the SQL
+// stand-in for the seven admin RPCs of 20261223090100, answering in the SQL
 // shape and applying the same validation, so screenshots and tests drive the
 // real screen. Every rooftop, count and latency here is made up.
 import { FIXTURE_VINS } from "@/lib/instantSticker/fixtures/v1";
@@ -43,8 +43,29 @@ interface LedgerRow {
   updated_by: string | null;
 }
 
+interface StoreLedgerRow {
+  enabled: boolean;
+  monthly_cap: number;
+  daily_cap: number;
+  autofilm_enabled: boolean;
+  note: string | null;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+interface FixtureStore {
+  store_id: string;
+  name: string;
+  status: "active" | "inactive";
+  ledger: StoreLedgerRow | null;
+  month: number;
+  day: number;
+  last_at: string | null;
+}
+
 interface FixtureRooftop {
   tenant_id: string;
+  stores: FixtureStore[];
   name: string;
   is_active: boolean;
   autolabels_status: string | null;
@@ -168,6 +189,54 @@ export function applyRooftopPatch(row: FixtureRooftop, patch: unknown, uid: stri
   return { ledger: changed ? after : before, instantVin: iv, changed };
 }
 
+/** The ids settings.instant_vin.stores lists, lower case; undefined when the key is absent, [] when it is not an array. */
+export function storeList(instantVin: unknown): string[] | undefined {
+  if (!isObj(instantVin) || !("stores" in instantVin)) return undefined;
+  const v = instantVin.stores;
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.trim().toLowerCase()) : [];
+}
+
+/** instant_vin_admin_set_store in TypeScript, for the fixture only. The SQL function is the authority. */
+export function applyStoreChange(row: FixtureRooftop, args: Record<string, unknown> | undefined, uid: string, now: string):
+  { store: FixtureStore; ledger: StoreLedgerRow; instantVin: Json; stores: string[]; changed: boolean } | { error: RpcError } {
+  const a = args ?? {};
+  const max = INSTANT_VIN_LIMITS.maxCap;
+  if (typeof a.p_tenant_id !== "string") return refuse("invalid_tenant", "a tenant id is required");
+  if (typeof a.p_store_id !== "string") return refuse("invalid_store", "a store id is required");
+  if (typeof a.p_enabled !== "boolean" || typeof a.p_autofilm_enabled !== "boolean") return refuse("invalid_value", "enabled and autofilm_enabled must be true or false");
+  if (!wholeIn(a.p_monthly_cap, 0, max)) return refuse("invalid_value", `monthly_cap must be a whole number from 0 to ${max}`);
+  if (!wholeIn(a.p_daily_cap, 0, max)) return refuse("invalid_value", `daily_cap must be a whole number from 0 to ${max}`);
+  const monthly = a.p_monthly_cap as number;
+  const daily = a.p_daily_cap as number;
+  if (monthly > 0 && daily > monthly) return refuse("invalid_caps", "the store daily cap is above its monthly cap");
+  const note = a.p_note === null || a.p_note === undefined ? undefined : trimmed(a.p_note);
+  if ((note ?? "").length > INSTANT_VIN_LIMITS.noteMax) return refuse("invalid_value", `note is longer than ${INSTANT_VIN_LIMITS.noteMax} characters`);
+  const store = row.stores.find((x) => x.store_id === a.p_store_id);
+  if (!store) return refuse("store_not_in_tenant", `store ${String(a.p_store_id)} is not a store of tenant ${row.tenant_id}`);
+  if (a.p_enabled && store.status !== "active") return refuse("store_inactive", "an inactive store cannot be turned on");
+  const before: StoreLedgerRow = store.ledger ?? { enabled: false, monthly_cap: 0, daily_cap: 0, autofilm_enabled: false, note: null, updated_at: null, updated_by: null };
+  const after: StoreLedgerRow = {
+    ...before, enabled: a.p_enabled, monthly_cap: monthly, daily_cap: daily, autofilm_enabled: a.p_autofilm_enabled,
+    note: note === undefined ? before.note : note,
+  };
+  if (((after.enabled && !before.enabled) || (after.autofilm_enabled && !before.autofilm_enabled)) && (note ?? "").length < INSTANT_VIN_LIMITS.noteMin) {
+    return refuse("reason_required", `say in the note why paid pulls are being turned on for this store, at least ${INSTANT_VIN_LIMITS.noteMin} characters`);
+  }
+  if (row.instant_vin !== null && row.instant_vin !== undefined && !isObj(row.instant_vin)) {
+    return refuse("settings_unreadable", "dealer_profiles.settings.instant_vin is not a JSON object; save the rooftop first, which rewrites it from the ledger");
+  }
+  const strip = (l: StoreLedgerRow) => JSON.stringify({ ...l, updated_at: null, updated_by: null });
+  const rowChanged = !store.ledger || strip(after) !== strip(before);
+  const next = row.stores.map((x) => (x.store_id === store.store_id ? { ...x, ledger: after } : x));
+  const listAfter = next.filter((x) => x.status === "active" && x.ledger?.enabled).map((x) => x.store_id).sort();
+  const listBefore = storeList(row.instant_vin);
+  const listChanged = JSON.stringify(listAfter) !== JSON.stringify(listBefore ?? null);
+  if (!rowChanged && !listChanged) return { store, ledger: before, instantVin: (isObj(row.instant_vin) ? row.instant_vin : {}) as Json, stores: listAfter, changed: false };
+  if (rowChanged) Object.assign(after, { updated_at: now, updated_by: uid });
+  const iv: Json = { ...(isObj(row.instant_vin) ? row.instant_vin : {}), stores: listAfter };
+  return { store: { ...store, ledger: after }, ledger: after, instantVin: iv, stores: listAfter, changed: true };
+}
+
 const ago = (now: number, minutes: number): string => new Date(now - minutes * 60_000).toISOString();
 const ahead = (now: number, minutes: number): string => new Date(now + minutes * 60_000).toISOString();
 const ADMIN_UID = "00000000-0000-4000-8000-0000000000ad";
@@ -196,25 +265,55 @@ function seed(scenario: FixtureScenario, now: number) {
     enabled: true, monthly_cap: 60, daily_cap: 10, per_employee_daily_cap: 4, autofilm_enabled: false, autofilm_rooftop_id: null,
     approval_mode: "automatic", note: null, updated_at: ago(now, 600), updated_by: ADMIN_UID, ...l,
   });
+  const storeLedger = (l: Partial<StoreLedgerRow>): StoreLedgerRow => ({
+    enabled: true, monthly_cap: 0, daily_cap: 0, autofilm_enabled: false, note: null, updated_at: ago(now, 600), updated_by: ADMIN_UID, ...l,
+  });
+  const store = (id: string, name: string, l: Partial<FixtureStore> = {}): FixtureStore => ({
+    store_id: id, name, status: "active", ledger: null, month: 0, day: 0, last_at: null, ...l,
+  });
+  const GROUP = "5a000000-0000-4000-8000-000000000006";
+  const groupStores: FixtureStore[] = [
+    store("5b000000-0000-4000-8000-000000000061", "Sample Group INFINITI", {
+      ledger: storeLedger({ monthly_cap: 30, daily_cap: 5, autofilm_enabled: true, note: "Sample: the one pilot store." }), month: 12, day: 2, last_at: ago(now, 9),
+    }),
+    store("5b000000-0000-4000-8000-000000000062", "Sample Group Nissan", { ledger: storeLedger({ enabled: false, monthly_cap: 10, note: "Sample: after the pilot." }) }),
+    store("5b000000-0000-4000-8000-000000000063", "Sample Group Honda"),
+    store("5b000000-0000-4000-8000-000000000064", "Sample Group Hyundai"),
+    store("5b000000-0000-4000-8000-000000000065", "Sample Group Kia"),
+    store("5b000000-0000-4000-8000-000000000066", "Sample Group Used Cars"),
+    store("5b000000-0000-4000-8000-000000000067", "Sample Group Closed Store", { status: "inactive" }),
+  ];
   const rooftops: FixtureRooftop[] = empty ? [
     { tenant_id: "5a000000-0000-4000-8000-000000000003", name: "Sample Rooftop East", is_active: true, autolabels_status: "trial", instant_vin: null, ledger: null,
+      stores: [store("5b000000-0000-4000-8000-000000000031", "Sample East Main")],
       month: 0, day: 0, employee_max_day: 0, last_at: null, last_claim: null },
   ] : [
     { tenant_id: "5a000000-0000-4000-8000-000000000001", name: "Sample Rooftop North", is_active: true, autolabels_status: "active",
-      instant_vin: { enabled: true, automatic_miss: true, sister_apps: { autofilm: true } },
+      instant_vin: { enabled: true, automatic_miss: true, sister_apps: { autofilm: true }, stores: ["5b000000-0000-4000-8000-000000000011"] },
       ledger: ledger({ autofilm_enabled: true, autofilm_rooftop_id: "af000000-0000-4000-8000-00000000a001", note: "Sample: pilot rooftop." }),
+      stores: [store("5b000000-0000-4000-8000-000000000011", "Sample North Main Street", { ledger: storeLedger({ autofilm_enabled: true }), month: 31, day: 5, last_at: ago(now, 12) })],
       month: 31, day: 5, employee_max_day: 3, last_at: ago(now, 12), last_claim: { at: ago(now, 4), decision: "recently_decoded" } },
     { tenant_id: "5a000000-0000-4000-8000-000000000002", name: "Sample Rooftop South", is_active: true, autolabels_status: "active",
-      instant_vin: { enabled: true, automatic_miss: false, sister_apps: { autofilm: false } },
+      instant_vin: { enabled: true, automatic_miss: false, sister_apps: { autofilm: false }, stores: ["5b000000-0000-4000-8000-000000000021"] },
       ledger: ledger({ monthly_cap: 20, daily_cap: 5, per_employee_daily_cap: 0, approval_mode: "approval_required" }),
+      stores: [store("5b000000-0000-4000-8000-000000000021", "Sample South Avenue", { ledger: storeLedger({}), month: 6, day: 1, last_at: ago(now, 95) })],
       month: 6, day: 1, employee_max_day: 1, last_at: ago(now, 95), last_claim: { at: ago(now, 18), decision: "approval_required" } },
     { tenant_id: "5a000000-0000-4000-8000-000000000005", name: "Sample Pilot Group (settings only)", is_active: true, autolabels_status: "active",
-      instant_vin: { automatic_miss: true, enabled: true }, ledger: null, month: 0, day: 0, employee_max_day: 0, last_at: null, last_claim: { at: ago(now, 300), decision: "tenant_not_authorized" } },
+      instant_vin: { automatic_miss: true, enabled: true }, ledger: null,
+      stores: [store("5b000000-0000-4000-8000-000000000051", "Sample Pilot Downtown"), store("5b000000-0000-4000-8000-000000000052", "Sample Pilot Airport")],
+      month: 0, day: 0, employee_max_day: 0, last_at: null, last_claim: { at: ago(now, 300), decision: "tenant_not_authorized" } },
     { tenant_id: "5a000000-0000-4000-8000-000000000003", name: "Sample Rooftop East", is_active: true, autolabels_status: "trial", instant_vin: null, ledger: null,
+      stores: [store("5b000000-0000-4000-8000-000000000031", "Sample East Main")],
       month: 0, day: 0, employee_max_day: 0, last_at: null, last_claim: null },
     { tenant_id: "5a000000-0000-4000-8000-000000000004", name: "Sample Pre-Owned Center", is_active: true, autolabels_status: "active",
-      instant_vin: { enabled: false, automatic_miss: false, sister_apps: { autofilm: false } }, ledger: ledger({ enabled: false, monthly_cap: 10, daily_cap: 2, per_employee_daily_cap: 0 }),
+      instant_vin: { enabled: false, automatic_miss: false, sister_apps: { autofilm: false }, stores: [] }, ledger: ledger({ enabled: false, monthly_cap: 10, daily_cap: 2, per_employee_daily_cap: 0 }),
+      stores: [store("5b000000-0000-4000-8000-000000000041", "Sample Pre-Owned Lot", { ledger: storeLedger({ enabled: false }) })],
       month: 0, day: 0, employee_max_day: 0, last_at: null, last_claim: null },
+    { tenant_id: GROUP, name: "Sample Auto Group", is_active: true, autolabels_status: "active",
+      instant_vin: { enabled: true, automatic_miss: true, sister_apps: { autofilm: true }, stores: ["5b000000-0000-4000-8000-000000000061"] },
+      ledger: ledger({ monthly_cap: 60, daily_cap: 10, per_employee_daily_cap: 3, autofilm_enabled: true, autofilm_rooftop_id: "af000000-0000-4000-8000-00000000a006", note: "Sample: six stores, one on." }),
+      stores: groupStores,
+      month: 12, day: 2, employee_max_day: 2, last_at: ago(now, 9), last_claim: { at: ago(now, 9), decision: "authorized" } },
   ];
   const approvals: ApprovalRow[] = empty ? [] : [
     { id: 12, tenant_id: rooftops[1].tenant_id, vin: FIXTURE_VINS.phev, granted_by: ADMIN_UID, granted_at: ago(now, 7), expires_at: ahead(now, 23), note: "Sample: customer on the lot", consumed_at: null, consumed_claim_id: null, revoked_at: null },
@@ -272,6 +371,16 @@ export function createFixtureRpc(scenario: FixtureScenario, opts: { now?: () => 
         enabled: o && iv.enabled === true, automatic_miss: o && iv.automatic_miss === true, autofilm: o && isObj(iv.sister_apps) && iv.sister_apps.autofilm === true,
       };
       const open = state.approvals.filter((x) => x.tenant_id === r.tenant_id && approvalState(x, t) === "open").length;
+      const listed = storeList(iv);
+      const stores = [...r.stores].sort((x, y) => Number(y.status === "active") - Number(x.status === "active") || x.name.localeCompare(y.name)).map((st) => {
+        const inList = listed === undefined ? null : listed.includes(st.store_id);
+        return {
+          store_id: st.store_id, name: st.name, status: st.status, ledger: st.ledger ? { ...st.ledger } : null, listed: inList,
+          in_sync: (inList ?? st.status === "active") === (st.ledger?.enabled ?? false),
+          spend: { month: st.month, day: st.day, last_at: st.last_at, month_cap: st.ledger?.monthly_cap ?? null, day_cap: st.ledger?.daily_cap ?? null },
+        };
+      });
+      const active = r.stores.filter((x) => x.status === "active");
       return {
         tenant_id: r.tenant_id, name: r.name, is_active: r.is_active, autolabels_status: r.autolabels_status,
         ledger: r.ledger ? { ...r.ledger } : null,
@@ -285,6 +394,11 @@ export function createFixtureRpc(scenario: FixtureScenario, opts: { now?: () => 
         last_claim: r.last_claim,
         open_approvals: open,
         awaiting_approval: state.requests.filter((q) => q.tenant_id === r.tenant_id).length,
+        stores,
+        active_stores: active.length,
+        enabled_stores: active.filter((x) => x.ledger?.enabled).length,
+        store_required: active.length > 1,
+        store_list: listed === undefined ? { present: false, valid: true } : { present: true, valid: isObj(iv) && Array.isArray(iv.stores) },
       };
     }).sort((x, y) => Number(y.ledger?.enabled ?? false) - Number(x.ledger?.enabled ?? false) || y.spend.month - x.spend.month || x.name.localeCompare(y.name));
     return {
@@ -292,7 +406,7 @@ export function createFixtureRpc(scenario: FixtureScenario, opts: { now?: () => 
       generated_at: new Date(t).toISOString(),
       window: { timezone: "UTC", session_timezone: "UTC", month_start: monthStart, day_start: dayStart },
       authorization: { ...a },
-      functions: { claim_decode: true, settle_claim: true, authorize_pull_v1: true, admin_summary: true, settings_guard: !empty },
+      functions: { claim_decode: true, settle_claim: true, authorize_pull_v1: true, admin_summary: true, settings_guard: !empty, set_store: true },
       limits: { max_cap: INSTANT_VIN_LIMITS.maxCap, reuse_window_max_seconds: INSTANT_VIN_LIMITS.reuseWindowMaxSeconds, approval_max_minutes: INSTANT_VIN_LIMITS.approvalMaxMinutes },
       spend: {
         month: { claims: month, legacy: legacyMonth, total: month + legacyMonth, cap: a.monthly_pull_cap, per_tenant_cap: a.per_tenant_monthly_cap,
@@ -386,6 +500,19 @@ export function createFixtureRpc(scenario: FixtureScenario, opts: { now?: () => 
         state.audit.push({ action: "instant_vin_rooftop_changed", details: { tenant_id: row.tenant_id } });
       }
       return settle({ data: { ok: true, changed: out.changed, tenant_id: row.tenant_id, ledger: row.ledger, instant_vin: row.instant_vin, before }, error: null });
+    }
+    if (fn === "instant_vin_admin_set_store") {
+      const row = state.rooftops.find((r) => r.tenant_id === args?.p_tenant_id);
+      if (!row) return settle({ data: null, error: { code: "22023", message: "unknown_tenant", details: String(args?.p_tenant_id) } });
+      const out = applyStoreChange(row, args, ADMIN_UID, stamp);
+      if ("error" in out) return settle({ data: null, error: out.error });
+      const before = storeList(row.instant_vin) ?? null;
+      if (out.changed) {
+        row.stores = row.stores.map((x) => (x.store_id === out.store.store_id ? out.store : x));
+        row.instant_vin = out.instantVin;
+        state.audit.push({ action: "instant_vin_store_changed", details: { tenant_id: row.tenant_id, store_id: out.store.store_id, stores_before: before, stores_after: out.stores } });
+      }
+      return settle({ data: { ok: true, changed: out.changed, tenant_id: row.tenant_id, store_id: out.store.store_id, store: out.ledger, stores: out.stores, stores_before: before }, error: null });
     }
     if (fn === "instant_vin_admin_approve_pull") {
       const tenant = String(args?.p_tenant_id ?? "");
