@@ -325,7 +325,9 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
   // A presented session is the only way to enrichment and to a PDF of an earlier decode. A bad
   // session is refused; it never falls through to buying a new decode.
   if (presented) {
+    s = clock();
     const opened = await openSession(deps.sessionKey, req.session, { tenantId: who.tenantId, vin, now: deps.now() });
+    t.open = clock() - s;
     if (!opened.ok) return refusal(200, "unavailable", opened.reason, { want });
     return fromSession(opened.session, req.session as string, want, deps, t);
   }

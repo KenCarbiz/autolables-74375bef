@@ -170,7 +170,7 @@ describe("one decode per tenant and VIN, the PDF only when asked", () => {
     }
     expect(t.total).toBeGreaterThanOrEqual(t.decode);
     const again = await runInstantVin({ vin: QX60, want: "pdf", session: out.body.session }, d);
-    expect(Object.keys(again.body.timings_ms!).sort()).toEqual(["authorize", "compose", "compose_render", "render", "switches", "total"]);
+    expect(Object.keys(again.body.timings_ms!).sort()).toEqual(["authorize", "compose", "compose_render", "open", "render", "switches", "total"]);
     expect(seen).toHaveLength(2);
     expect(seen[0].total).toBeGreaterThan(0);
   });
