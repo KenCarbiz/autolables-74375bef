@@ -3,6 +3,8 @@
   "body": {
     "contract": "instant-vin/1",
     "state": "unavailable",
+    "want": "preview",
+    "decoded_vin": "JN1BJ1CW0LW000029",
     "result": {
       "contract": "instant-vin/1",
       "vin": "JN1BJ1CW0LW000029",
@@ -139,6 +141,13 @@
         "build_sheet"
       ]
     },
-    "sticker": null
+    "sticker": null,
+    "enrichment": {
+      "epa": "complete",
+      "nhtsa": "complete"
+    },
+    "session": "ivs1.fixture-placeholder.sealed",
+    "session_expires_at": "2026-12-22T00:30:00.000Z",
+    "session_reuse": "issued"
   }
 }
