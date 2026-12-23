@@ -40,45 +40,47 @@ for (let i = 0, last = performance.now(); ticks.length < 50 && i < 1e7; i++) {
 }
 
 // --- NHTSA -----------------------------------------------------------------
+// The default source: the shards bundled in the function (bundled.ts), as deployed.
 const nhtsa = ACTIVE_REFERENCE.nhtsa_ncap as ActiveReferenceDataset;
 const shardDir = join(REPO, "data/reference/nhtsa_ncap", nhtsa.revision);
-const shards: { year: number; bytes: number; uncompressed_bytes: number; rows: number }[] = [];
+const shards: { make: string; bytes: number; uncompressed_bytes: number; rows: number }[] = [];
 const cars: { year: string; make: string; model: string; drive: string | null }[] = [];
 for (const f of readdirSync(shardDir).sort()) {
   const bytes = readFileSync(join(shardDir, f));
   const raw = await gunzipBytes(bytes);
   const shard = JSON.parse(new TextDecoder().decode(raw));
-  shards.push({ year: shard.year, bytes: bytes.length, uncompressed_bytes: raw.length, rows: shard.rows });
-  for (const [make, models] of Object.entries(shard.makes as Record<string, Record<string, unknown[]>>)) {
-    for (const model of Object.keys(models)) for (const drive of ["AWD", "FWD", "RWD", "4WD", null]) cars.push({ year: String(shard.year), make, model, drive });
+  shards.push({ make: shard.make, bytes: bytes.length, uncompressed_bytes: raw.length, rows: shard.rows });
+  for (const [year, models] of Object.entries(shard.years as Record<string, Record<string, unknown[]>>)) {
+    for (const model of Object.keys(models)) for (const drive of ["AWD", "FWD", "RWD", "4WD", null]) cars.push({ year, make: shard.make, model, drive });
   }
 }
 
 const COLD_ROUNDS = 20;
 const cold: number[] = [];
-const coldByYear: Record<string, number[]> = {};
+const coldByMake: Record<string, number[]> = {};
 for (let r = 0; r < COLD_ROUNDS; r++) {
   for (const s of shards) {
     configureReference();
-    const car = cars.find((c) => Number(c.year) === s.year)!;
+    const car = cars.find((c) => c.make === s.make)!;
     const t0 = performance.now();
     const res = await referenceNhtsa(car);
     const dt = performance.now() - t0;
-    if (!res) throw new Error(`cold lookup answered null for ${car.year}`);
+    if (!res) throw new Error(`cold lookup answered null for ${car.make}`);
     cold.push(dt);
-    (coldByYear[s.year] ??= []).push(dt);
+    (coldByMake[s.make] ??= []).push(dt);
   }
 }
 
 configureReference();
-for (const s of shards) await referenceNhtsa(cars.find((c) => Number(c.year) === s.year)!);
+// 24 make shards stay resident; time lookups within the 24 largest makes so no lookup reloads.
+const residentMakes = new Set([...shards].sort((a, b) => b.rows - a.rows).slice(0, 24).map((s) => s.make));
+for (const make of residentMakes) await referenceNhtsa(cars.find((c) => c.make === make)!);
 let seed = 20261222;
 const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const WARM = 20000;
 const warm: number[] = [];
 const outcomes: Record<string, number> = {};
-// Eight shards stay resident; time lookups within the last eight model years so no lookup reloads.
-const resident = cars.filter((c) => Number(c.year) >= 2019);
+const resident = cars.filter((c) => residentMakes.has(c.make));
 for (let i = 0; i < WARM; i++) {
   const car = resident[Math.floor(rand() * resident.length)];
   const t0 = performance.now();
@@ -133,7 +135,7 @@ for (const ref of INFINITI_QX_REFERENCES) {
   const want = Object.fromEntries(Object.entries(ref.nhtsa).map(([k, v]) => [k, printed(v)]));
   infiniti.push({
     vin: ref.vin, copy: `${ref.titleYear} ${ref.model} ${ref.titleTrim}`, decode: `${p.year} ${p.make} ${p.model} ${p.trim} ${p.drivetrain}`,
-    nhtsa: { verdict: !n ? "not_covered (MY outside revision span 2011-2026)" : JSON.stringify(n.ratings) === JSON.stringify(want) ? "agree" : "disagree", local_status: n?.status ?? null, local: n?.ratings ?? null, printed: want, evidence: n?.vehicleDescriptions ?? [] },
+    nhtsa: { verdict: !n ? `not_covered (outside revision ${nhtsa.revision})` : JSON.stringify(n.ratings) === JSON.stringify(want) ? "agree" : "disagree", local_status: n?.status ?? null, local: n?.ratings ?? null, printed: want, evidence: n?.vehicleDescriptions ?? [] },
     epa: { verdict: e ? ("error" in e ? `refused:${e.error}` : "compared") : "not_covered (epa_vehicles pending_download)", printed: { city: ref.epa.city, highway: ref.epa.highway, combined: ref.epa.combined, ghg: ref.epa.ghg, smog: ref.epa.smog } },
   });
 }
@@ -155,9 +157,9 @@ const report = {
   revisions: referenceRevision(),
   nhtsa: {
     revision: nhtsa.revision,
-    shards: { count: shards.length, total_bytes: shards.reduce((a, s) => a + s.bytes, 0), total_uncompressed_bytes: shards.reduce((a, s) => a + s.uncompressed_bytes, 0), largest_bytes: Math.max(...shards.map((s) => s.bytes)), per_year: shards },
-    cold_shard_load_and_first_lookup: { ...stats(cold), method: `fresh cache per call; one lookup per model year x ${COLD_ROUNDS} rounds; includes file read, sha256 check, gunzip, JSON.parse and the match` },
-    warm_lookup: { ...stats(warm), method: `${WARM} lookups over random (year, make, model, drive) drawn from MY2019-2026 with those 8 shards resident`, outcomes, shards_resident: nhtsaLoads },
+    shards: { count: shards.length, total_bytes: shards.reduce((a, s) => a + s.bytes, 0), total_uncompressed_bytes: shards.reduce((a, s) => a + s.uncompressed_bytes, 0), largest_bytes: Math.max(...shards.map((s) => s.bytes)), per_make: shards },
+    cold_shard_load_and_first_lookup: { ...stats(cold), method: `fresh cache per call; one lookup per make x ${COLD_ROUNDS} rounds from the bundled source; includes base64 decode, sha256 check, gunzip, JSON.parse and the match` },
+    warm_lookup: { ...stats(warm), method: `${WARM} lookups over random (year, make, model, drive) of the 24 largest makes with those shards resident`, outcomes, shards_resident: nhtsaLoads },
   },
   epa: {
     status: "epa_vehicles revision pending_download: fueleconomy.gov answered HTTP 503; no real EPA shard exists, so no real EPA size or latency was measured",
@@ -170,8 +172,8 @@ const report = {
   edge_upload_budget: {
     limit_bytes: 4_300_000, shared_bytes: shared, largest_function: largest[0], largest_function_bytes: largest[1],
     total_bytes: shared + largest[1], headroom_bytes: 4_300_000 - (shared + largest[1]),
-    reference_module_bytes: referenceCode, reference_data_in_edge_tree_bytes: 0,
-    note: "shards live in data/reference, outside supabase/functions; only the code and the pinned hashes (active.ts) are in the edge tree",
+    reference_module_bytes: referenceCode, reference_data_in_edge_tree_bytes: size(join(fnRoot, "instant-vin/reference/bundled.ts")),
+    note: "the active NHTSA shards ship in instant-vin/reference/bundled.ts (base64 of the pinned gzip files); EPA shards are read from INSTANT_VIN_REFERENCE_EPA_URL",
   },
   contract_shape: { epa: asEpa === null ? "null" : "value", nhtsa: asNhtsa?.status ?? null },
   infiniti_qx_agreement: infiniti,
