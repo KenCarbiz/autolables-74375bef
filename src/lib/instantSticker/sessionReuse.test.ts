@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { createReuseStore, DECODED_KEY_PREFIX, DEFAULT_REUSE_TTL_S, REUSE_KEY_PREFIX, reuseExpiry, sessionLifetimeMs, type ReuseRecord } from "./sessionReuse";
+import { describe, expect, it, vi } from "vitest";
+import {
+  createReuseStore, DECODED_KEY_PREFIX, DEFAULT_REUSE_TTL_S, pageReuseStore, REUSE_KEY_PREFIX, reuseExpiry, sessionLifetimeMs, SWEEP_EVERY_MS,
+  type ReuseRecord,
+} from "./sessionReuse";
 import type { InstantVinResult } from "@/lib/instantVin";
 
 class MemoryStorage implements Storage {
@@ -160,9 +163,9 @@ describe("createReuseStore", () => {
     store.put(record());
     store.drop(key);
     expect(store.get(key)).toBeNull();
-    expect(createReuseStore({ storage, now: () => now }).decodedAt!(key)).toEqual({ at: T0, storeId: STORE });
+    expect(createReuseStore({ storage, now: () => now }).decodedAt!(key)).toEqual({ at: T0, storeId: STORE, state: "decoded", requestId: null });
     // Another store of the same dealer group sees the mark, with the store it was for.
-    expect(createReuseStore({ storage, now: () => now }).decodedAt!({ ...key, storeId: "00000000-0000-4000-8000-0000000005a2" })).toEqual({ at: T0, storeId: STORE });
+    expect(createReuseStore({ storage, now: () => now }).decodedAt!({ ...key, storeId: "00000000-0000-4000-8000-0000000005a2" })).toEqual({ at: T0, storeId: STORE, state: "decoded", requestId: null });
     expect(store.decodedAt!({ ...key, tenantId: "t2" })).toBeNull();
     expect(store.decodedAt!({ ...key, userId: "u2" })).toBeNull();
     expect(storage.getItem(`${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`)).toBe(`${T0}|${STORE}`);
@@ -175,9 +178,9 @@ describe("createReuseStore", () => {
     const storage = new MemoryStorage();
     createReuseStore({ storage, now: () => T0 }).markDecoded!({ ...key, storeId: null }, T0);
     expect(storage.getItem(`${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`)).toBe(`${T0}|-`);
-    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toEqual({ at: T0, storeId: null });
+    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toEqual({ at: T0, storeId: null, state: "decoded", requestId: null });
     storage.setItem(`${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`, String(T0));
-    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toEqual({ at: T0, storeId: null });
+    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toEqual({ at: T0, storeId: null, state: "decoded", requestId: null });
     storage.setItem(`${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`, "garbage");
     expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toBeNull();
   });
@@ -188,5 +191,121 @@ describe("createReuseStore", () => {
     expect(store.get(key)?.token).toBe("p.s");
     store.drop(key);
     expect(store.get(key)).toBeNull();
+  });
+});
+
+describe("the tab's mark for a lookup that was sent (COR2-01)", () => {
+  const MARK = `${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`;
+  const REQUEST = "5b6f0c1e-2f6a-4a51-9c3e-0d1f2a3b4c5d";
+
+  it("keeps a sent lookup with its request id across a reload, and forgets it on request", () => {
+    const storage = new MemoryStorage();
+    const store = createReuseStore({ storage, now: () => T0 });
+    store.setMark!(key, { at: T0, storeId: STORE, state: "sent", requestId: REQUEST });
+    expect(storage.getItem(MARK)).toBe(`${T0}|${STORE}|sent|${REQUEST}`);
+    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toEqual({ at: T0, storeId: STORE, state: "sent", requestId: REQUEST });
+    store.setMark!(key, { at: T0, storeId: STORE, state: "lost", requestId: null });
+    expect(storage.getItem(MARK)).toBe(`${T0}|${STORE}|lost|`);
+    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toEqual({ at: T0, storeId: STORE, state: "lost", requestId: null });
+    store.setMark!(key, null);
+    expect(storage.getItem(MARK)).toBeNull();
+    expect(store.decodedAt!(key)).toBeNull();
+    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toBeNull();
+  });
+
+  it("reads a damaged request id as none, and holds no provider data in the mark", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(MARK, `${T0}|${STORE}|sent|<script>`);
+    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toEqual({ at: T0, storeId: STORE, state: "sent", requestId: null });
+    storage.setItem(MARK, `${T0}|${STORE}|unknown|x`);
+    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)?.state).toBe("decoded");
+  });
+
+  it("lets a sent mark lapse after a day, like any other", () => {
+    let now = T0;
+    const store = createReuseStore({ storage: new MemoryStorage(), now: () => now });
+    store.setMark!(key, { at: T0, storeId: STORE, state: "sent", requestId: REQUEST });
+    now = T0 + 24 * 3600 * 1000;
+    expect(store.decodedAt!(key)).toBeNull();
+  });
+});
+
+describe("looking for expired copies (COR-16)", () => {
+  const VINS = ["5N1DL1FS7TC000017", "JN1BJ1CW0LW000029", "1HGCM82633A004352", "5N1DL1FS0TC000025"];
+  const big = `<svg>${"x".repeat(20_000)}</svg>`;
+
+  it("reads every stored copy at most once a minute, and parses none of them to do it", () => {
+    let now = T0;
+    const storage = new MemoryStorage();
+    const writer = createReuseStore({ storage, now: () => now });
+    for (const vin of VINS) writer.put(record({ vin, previewSvg: big }));
+    // A fresh store, as after a reload: nothing in memory, everything in the tab's storage.
+    const store = createReuseStore({ storage, now: () => now });
+    const reads = vi.spyOn(storage, "getItem");
+    const parses = vi.spyOn(JSON, "parse");
+    expect(store.get(key)?.previewSvg).toBe(big);
+    // One look at each stored copy's expiry, then the one copy asked for: only that one is parsed.
+    expect(reads).toHaveBeenCalledTimes(VINS.length + 1);
+    expect(parses).toHaveBeenCalledTimes(1);
+    reads.mockClear();
+    parses.mockClear();
+    for (let i = 0; i < 10; i++) {
+      now += 1000;
+      expect(store.get(key)).not.toBeNull();
+      expect(store.get({ ...key, vin: VINS[1] })).not.toBeNull();
+    }
+    // The first read of the second copy parses it into memory; after that nothing is read or parsed at all.
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(parses).toHaveBeenCalledTimes(1);
+    now += SWEEP_EVERY_MS;
+    reads.mockClear();
+    parses.mockClear();
+    store.get(key);
+    expect(reads).toHaveBeenCalledTimes(VINS.length);
+    expect(parses).not.toHaveBeenCalled();
+    parses.mockRestore();
+  });
+
+  it("still never hands out an expired copy between sweeps, and clears the others at the next one", () => {
+    let now = T0;
+    const storage = new MemoryStorage();
+    const store = createReuseStore({ storage, now: () => now });
+    store.put(record({ expiresAt: T0 + 10_000 }));
+    store.put(record({ vin: VINS[1], expiresAt: T0 + 10_000 }));
+    store.put(record({ vin: VINS[2], expiresAt: T0 + 600_000 }));
+    expect(store.get(key)).not.toBeNull();
+    now = T0 + 10_000;
+    // Inside the minute: the copy asked for is checked on its own and dropped; the other expired one waits for the sweep.
+    expect(store.get(key)).toBeNull();
+    expect(storage.getItem(`${REUSE_KEY_PREFIX}${SCOPE}`)).toBeNull();
+    expect(storage.length).toBe(2);
+    now = T0 + SWEEP_EVERY_MS;
+    expect(store.get({ ...key, vin: VINS[2] })).not.toBeNull();
+    expect([...storage.map.keys()]).toEqual([`${REUSE_KEY_PREFIX}u1:t1:${STORE}:${VINS[2]}`]);
+  });
+
+  it("states the expiry first in a stored copy, and still sweeps one written the old way", () => {
+    const storage = new MemoryStorage();
+    createReuseStore({ storage, now: () => T0 }).put(record());
+    expect(storage.getItem(`${REUSE_KEY_PREFIX}${SCOPE}`)!.startsWith(`{"expiresAt":${T0 + 600_000},`)).toBe(true);
+    const old = `${REUSE_KEY_PREFIX}u1:t1:${STORE}:${VINS[1]}`;
+    storage.setItem(old, JSON.stringify(record({ vin: VINS[1], expiresAt: T0 - 1 })));
+    const kept = `${REUSE_KEY_PREFIX}u1:t1:${STORE}:${VINS[2]}`;
+    storage.setItem(kept, JSON.stringify(record({ vin: VINS[2] })));
+    const store = createReuseStore({ storage, now: () => T0 });
+    expect(store.get(key)?.token).toBe("p.s");
+    expect(storage.getItem(old)).toBeNull();
+    expect(store.get({ ...key, vin: VINS[2] })?.token).toBe("p.s");
+  });
+});
+
+describe("pageReuseStore", () => {
+  it("is one store for the page, so a copy without a session is seen by every screen", () => {
+    const a = pageReuseStore();
+    expect(pageReuseStore()).toBe(a);
+    const now = Date.now();
+    a.put(record({ token: null, expiresAt: now + 60_000, storedAt: now }));
+    expect(pageReuseStore().get(key)?.previewSvg).toBe("<svg/>");
+    a.clear();
   });
 });

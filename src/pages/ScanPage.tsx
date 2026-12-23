@@ -30,7 +30,8 @@ import {
 import VinBarcodeScanner from "@/components/scan/VinBarcodeScanner";
 import InstantVinPanel from "@/components/scan/InstantVinPanel";
 import { useScanStore } from "@/components/instantSticker/flow/useScanStore";
-import { askInstantVin, type InstantVinView } from "@/lib/instantVin";
+import type { InstantVinView } from "@/lib/instantVin";
+import { scanLookup } from "@/lib/instantSticker/flow";
 import { instantVinLookupsOn } from "@/lib/instantSticker/flags";
 import { liveStores } from "@/lib/instantSticker/liveAdapters";
 import { localStorePreference, storeIdOf } from "@/lib/instantSticker/store";
@@ -144,12 +145,13 @@ const ScanPage = () => {
     // signed-in member's own tenant and the store being scanned for go with it;
     // a dealer group whose store is not known yet is not asked.
     if (!user || !instantOn || instantStoreId === undefined) return;
-    const view = await askInstantVin(v, member?.tenant_id, async (body) => {
+    // Through the page's own lookups, so the decode bought here opens on the Instant Sticker screen with no second one.
+    const view = await scanLookup({ userId: user.id, tenantId: member?.tenant_id, storeId: instantStoreId }, v, async (body) => {
       const { data, error } = await supabase.functions.invoke("instant-vin", { body });
       if (!error) return { data, status: 200 };
       const refused = "context" in error && error.context instanceof Response ? error.context : null;
       return { data: refused ? await refused.json().catch(() => null) : null, status: refused ? refused.status : null };
-    }, { storeId: instantStoreId });
+    });
     if (run === decodeRun.current) setInstant(view);
   };
 

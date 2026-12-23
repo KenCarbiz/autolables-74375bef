@@ -134,6 +134,23 @@ describe("useStickerActions", () => {
     expect(screen.getByText(/Tap Share now to open the share sheet/)).toBeInTheDocument();
   });
 
+  it("says at once that the PDF was downloaded when the browser cannot show one to print, and not as an error (UI2-04)", async () => {
+    const print = vi.fn().mockResolvedValue({ ok: true, via: "download" });
+    mount(async () => ({ ok: true, blob: pdf() }), { output: { print, canShareFiles: () => true } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Print" })); });
+    const note = await screen.findByText("This browser has no PDF viewer of its own, so the PDF was downloaded instead of opened for printing. Open the downloaded file to print it.");
+    expect(note).toHaveAttribute("role", "status");
+    expect(note.className).not.toContain("text-adm-danger");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Print" })).toBeEnabled();
+    // A print that opened the dialog says nothing.
+    print.mockResolvedValue({ ok: true, via: "frame" });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Print" })); });
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/was downloaded instead/)).toBeNull();
+  });
+
   it("offers nothing without authorization and never asks for the PDF", () => {
     const loadPdf = vi.fn();
     mount(loadPdf, { authorized: false });

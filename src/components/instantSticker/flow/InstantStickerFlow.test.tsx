@@ -80,6 +80,110 @@ describe("InstantStickerFlow progressive paint", () => {
     await sticker(/QX60/);
   });
 
+  it("brings the sticker up for a typed VIN once the keystroke has settled, not inside it (PERF2-6)", async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => { frames.push(cb); return frames.length; });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    try {
+      // The result sits far below the fold, as it does under the entry card on a phone.
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+        return { top: this.getAttribute("data-testid") === "instant-sticker-result" ? 2000 : 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      });
+      const t = mount({}, { delays: { lookup: 40 } });
+      t.type(READY_VIN);
+      // Inside the keystroke nothing is scrolled: the browser's own caret reveal would undo it.
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+      expect(frames).toHaveLength(1);
+      act(() => { frames.shift()!(0); });
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "auto" });
+      // One more look a frame later, in case something moved it back.
+      act(() => { frames.shift()!(0); });
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(2);
+      await sticker(/QX60/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("gives up the on-screen keyboard on a touch screen when a typed VIN starts its scan, and keeps the field focused with a mouse", async () => {
+    const coarse = (matches: boolean) => vi.stubGlobal("matchMedia", (query: string) => ({ matches: matches && query === "(pointer: coarse)", media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      coarse(true);
+      const t = mount();
+      const field = screen.getByLabelText("VIN or stock number");
+      field.focus();
+      t.type(READY_VIN);
+      expect(document.activeElement).not.toBe(field);
+      await sticker(/QX60/);
+      coarse(false);
+      field.focus();
+      t.type("");
+      t.type(DEFERRED_VIN);
+      expect(document.activeElement).toBe(field);
+      await sticker(/QX60/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("paints a VIN it already holds at once, while inventory is still being read (PERF2-5)", async () => {
+    const t = mount({}, { delays: { inventory: 150 } });
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    t.type("");
+    t.type(READY_VIN);
+    // In the same turn as the keystroke: the sticker, and the inventory check still under way.
+    expect(screen.getByRole("img", { name: /QX60/ })).toBeInTheDocument();
+    expect(screen.getByText("Kept for this session")).toBeInTheDocument();
+    expect(screen.getByTestId("instant-sticker-timing")).toHaveTextContent("Inventory check still running.");
+    expect(t.calls.inventory).toBe(2);
+    await waitFor(() => expect(screen.getByTestId("instant-sticker-timing")).toHaveTextContent(/Inventory check (under 1|\d+) ms\./));
+    expect(screen.getByRole("img", { name: /QX60/ })).toBeInTheDocument();
+    expect(t.calls.lookup).toBe(1);
+  });
+
+  it("draws no detail stand-in where it would be pushed down when the answer lands (UI2-02)", async () => {
+    const t = mount({}, { delays: { lookup: 60 } });
+    t.type(READY_VIN);
+    await waitFor(() => expect(t.calls.lookup).toBe(1));
+    const standIn = document.querySelector("[data-testid='instant-sticker-result'] [aria-hidden='true'].space-y-4")!;
+    expect(standIn).not.toBeNull();
+    // Only at xl and up, where the details have their own column beside the card.
+    expect(standIn.parentElement!.className).toContain("max-xl:hidden");
+    await sticker(/QX60/);
+  });
+
+  it("keeps the vehicle's name on its own line on a phone, with the chips beside the VIN (UI2-06)", async () => {
+    const t = mount({}, { delays: { lookup: 40 } });
+    t.type(READY_VIN);
+    // While the scan runs: the row is already held at the chips' height, so the frame does not move when they appear.
+    const waiting = document.getElementById("instant-sticker-result-title")!.closest("header")!;
+    expect(waiting.querySelector("p > span")!.className).toContain("max-sm:min-h-[24px]");
+    expect(waiting.querySelector("button")).toHaveTextContent("Cancel");
+    expect(document.querySelector("[data-result-chips]")).toBeNull();
+    await sticker(/QX60/);
+    const title = document.getElementById("instant-sticker-result-title")!;
+    const vinRow = title.closest("header")!.querySelector("p > span")!;
+    const phone = document.querySelector("[data-result-chips='phone']")!;
+    const wide = document.querySelector("[data-result-chips='wide']")!;
+    expect(vinRow.className).toContain("max-sm:min-h-[24px]");
+    expect(vinRow.contains(phone)).toBe(true);
+    expect(phone.className).toContain("sm:hidden");
+    expect(wide.className).toContain("max-sm:hidden");
+    // One chip only: a second would wrap under the VIN at phone width and push the sticker down.
+    expect(phone).toHaveTextContent(/^Complete$/);
+    expect(wide).toHaveTextContent("Sample data");
+    expect(title).toHaveTextContent("2026 INFINITI QX60 Luxe");
+    // How the sticker got here stays out of the phone's row; the line under the sticker says it.
+    t.type("");
+    t.type(READY_VIN);
+    await sticker(/QX60/);
+    expect(document.querySelector("[data-result-chips='phone']")).not.toHaveTextContent("Kept for this session");
+    expect(document.querySelector("[data-result-chips='wide']")).toHaveTextContent("Kept for this session");
+    expect(screen.getByTestId("instant-sticker-timing")).toHaveTextContent("No lookup: shown from this session.");
+  });
+
   it("fills in deferred fuel economy in place, without a second lookup", async () => {
     const t = mount({}, { delays: { enrich: 2000 } });
     t.type(DEFERRED_VIN);
@@ -169,6 +273,66 @@ describe("InstantStickerFlow ledger answers", () => {
     expect(t.calls.bodies.at(-1)).toMatchObject({ vin: LEDGER_VIN, confirm_repurchase: true });
   });
 
+  it("puts a notice's action under its text on a phone, and lets the reference break (UI2-01)", async () => {
+    const t = mount();
+    t.type(LEDGER_VIN);
+    const title = await screen.findByText("This VIN was looked up a few minutes ago", {}, { timeout: 3000 });
+    const note = title.closest("[role='status'],[role='alert']")!;
+    expect(note.className).toContain("max-sm:flex-wrap");
+    expect(note.className).toContain("max-sm:[&>div:last-child]:basis-full");
+    expect(note.lastElementChild).toContainElement(screen.getByRole("button", { name: "Look it up again" }));
+    const reference = note.querySelector("[data-notice-reference]")!;
+    expect(reference).toHaveTextContent("unavailable / recently_decoded / claim_recently_decoded");
+    expect(reference.className).toContain("[overflow-wrap:anywhere]");
+    expect(screen.getByRole("button", { name: "Look it up again" }).className).toContain("min-h-[44px]");
+  });
+
+  it("leaves a notice with no action as it was", async () => {
+    mount({ canRepurchase: false });
+    fireEvent.click(screen.getByRole("button", { name: /Charge uncertain/ }));
+    const title = await screen.findByText("The last lookup of this VIN may already have been charged");
+    expect(title.closest("[role='status'],[role='alert']")!.className).not.toContain("max-sm:flex-wrap");
+  });
+
+  it("after a lost answer, asks about the same request and says the decode has nowhere to open (COR2-01)", async () => {
+    const t = mount({}, { loseFirstAnswer: true });
+    t.type(READY_VIN);
+    expect(await screen.findByText("instant-vin could not be reached")).toBeInTheDocument();
+    expect(screen.getByText(/this screen cannot tell whether the lookup was bought\. Try again asks about that same request, so it is not sent as a new lookup\./)).toBeInTheDocument();
+    expect(t.calls.decodes).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("This VIN was already bought, and no sticker reached this screen")).toBeInTheDocument();
+    expect(screen.queryByText(/Open it where it was scanned/)).toBeNull();
+    const [first, second] = t.calls.bodies as Array<{ request_id: string }>;
+    expect(second.request_id).toBe(first.request_id);
+    expect(t.calls.decodes).toBe(1);
+    // A manager may buy it again, after the explicit confirmation.
+    fireEvent.click(screen.getByRole("button", { name: "Look it up again" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use a paid lookup" }));
+    await sticker(/QX60/);
+    expect(t.calls.bodies.at(-1)).toMatchObject({ confirm_repurchase: true });
+    expect(t.calls.decodes).toBe(2);
+  });
+
+  it("tells a role that cannot buy twice that a manager can, with no button that would only be refused (COR2-07)", async () => {
+    const t = mount({ canRepurchase: false }, { loseFirstAnswer: true });
+    t.type(READY_VIN);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("This VIN was already bought, and no sticker reached this screen")).toBeInTheDocument();
+    expect(screen.getByText(/Your role cannot buy a second lookup; a manager can\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Look it up again" })).toBeNull();
+    expect(t.calls.bodies).toHaveLength(2);
+  });
+
+  it("says when instant-vin did not answer in time, and that a late answer is kept (COR2-06)", async () => {
+    const t = mount({ lookupTimeoutMs: 30, instantVin: { origin: "fixture", call: () => new Promise(() => {}) } });
+    t.type(READY_VIN);
+    expect(await screen.findByText("instant-vin did not answer in time")).toBeInTheDocument();
+    expect(screen.getByText(/No answer came back within 15 seconds, so this screen cannot tell whether the lookup was bought\. If the answer still arrives it is kept in this tab\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(t.registry.inflight.size).toBe(0);
+  });
+
   it("does not offer a repurchase to a role that may not buy", async () => {
     mount({ canRepurchase: false });
     fireEvent.click(screen.getByRole("button", { name: /Charge uncertain/ }));
@@ -201,7 +365,9 @@ describe("InstantStickerFlow ledger answers", () => {
     t.type(READY_VIN);
     await waitFor(() => expect(t.calls.lookup).toBe(1));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(await screen.findByText(/its answer is kept: scan this VIN again/)).toBeInTheDocument();
+    // It promises only what is true: the request went out, and its answer is kept if it arrives.
+    expect(await screen.findByText("The lookup had already been sent, so it could not be stopped. If its answer arrives it is kept in this tab: scan this VIN again to open it with no new lookup.")).toBeInTheDocument();
+    expect(screen.queryByText(/not bought twice/)).toBeNull();
     await waitFor(() => expect(t.calls.decodes).toBe(1));
     t.type("");
     t.type(READY_VIN);

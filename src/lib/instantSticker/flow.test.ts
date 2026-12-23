@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { createPageRegistry, InstantStickerFlow, type FlowDeps, type FlowView, type PageRegistry } from "./flow";
+import { createPageRegistry, InstantStickerFlow, LOOKUP_TIMEOUT_MS, scanLookup, type FlowDeps, type FlowView, type PageRegistry } from "./flow";
 import type { InstantVinPort, InventoryPort, ScanIdentity } from "./contract";
 import { createReuseStore, DECODED_KEY_PREFIX, REUSE_KEY_PREFIX, type ReuseStore } from "./sessionReuse";
 import {
   DEFERRED_VIN, FIXTURE_STORES, fixtureBackend, LEDGER_VIN, NO_BUILD_VIN, PARTIAL_VIN, READY_VIN, SCENARIO_VINS, type FixtureBackendOptions,
 } from "./fixtures/backend";
-import { INSTANT_VIN_CONTRACT, type InstantVinRequest } from "@/lib/instantVin";
+import { INSTANT_VIN_CONTRACT, resetInstantVinSwitch, type InstantVinRequest } from "@/lib/instantVin";
 
 const [STORE_A, STORE_B] = FIXTURE_STORES;
 const ME: ScanIdentity = { userId: "u1", tenantId: "00000000-0000-4000-8000-000000000001", storeId: STORE_A.id };
@@ -163,12 +163,12 @@ describe("one decode per VIN per page", () => {
     expect((t.calls.bodies[2] as { session: string }).session).toBe(t.flow.getState().sticker!.token);
   });
 
-  it("shows a rescan from the held copy after the inventory check, with no request to instant-vin", async () => {
+  it("shows a rescan from the held copy, checks inventory all the same, and sends no request to instant-vin", async () => {
     const t = setup();
     t.flow.submit(READY_VIN, "typed");
     await done(t.flow);
     t.flow.submit(READY_VIN, "barcode");
-    const v = await done(t.flow);
+    const v = await settle(t.flow, (x) => x.phase === "sticker" && x.steps.inventory === "done");
     expect(v).toMatchObject({ via: "held", steps: { inventory: "done", lookup: "skipped" }, sticker: { previewSvg: READY_SVG } });
     expect(t.calls).toMatchObject({ inventory: 2, lookup: 1, render: 0 });
   });
@@ -413,7 +413,7 @@ describe("rooftops on a shared device", () => {
 });
 
 describe("the claim ledger's answers", () => {
-  it("waits out decode_in_flight, retries once with the same request id, then offers a confirmed repurchase", async () => {
+  it("waits out decode_in_flight, asks again once with a new request id (COR2-03), then offers a confirmed repurchase", async () => {
     const t = setup();
     t.flow.submit(LEDGER_VIN, "typed");
     const waiting = await settle(t.flow, (v) => v.phase === "waiting");
@@ -421,15 +421,26 @@ describe("the claim ledger's answers", () => {
     expect(waiting.outcome).toMatchObject({ kind: "notice", notice: { code: "decode_in_flight" } });
     t.time.advance(1000);
     const refused = await done(t.flow);
+    // The stand-in replays an in-flight decision for the same request_id, as the ledger does: the same id would read "That request was already used".
     expect(refused.outcome).toMatchObject({ kind: "notice", notice: { code: "recently_decoded", offer: "repurchase", charged: "maybe", reference: "unavailable / recently_decoded / claim_recently_decoded" } });
     const [first, second] = t.calls.bodies as Array<{ request_id: string }>;
-    expect(second.request_id).toBe(first.request_id);
+    expect(second.request_id).toMatch(UUID);
+    expect(second.request_id).not.toBe(first.request_id);
+    expect(refused.requestId).toBe(second.request_id);
     t.flow.confirmRepurchase();
     const v = await done(t.flow);
     expect(v.phase).toBe("sticker");
     const third = t.calls.bodies[2] as { request_id: string; confirm_repurchase?: boolean };
     expect(third).toMatchObject({ vin: LEDGER_VIN, want: "preview", confirm_repurchase: true });
-    expect(third.request_id).not.toBe(first.request_id);
+    expect(new Set([first.request_id, second.request_id, third.request_id]).size).toBe(3);
+  });
+
+  it("would only ever hear duplicate_request if the retry reused its request id", async () => {
+    const t = setup();
+    const ask = (request_id: string) => t.instantVin.call({ vin: LEDGER_VIN, tenant_id: ME.tenantId, want: "preview", request_id, store_id: STORE_A.id });
+    expect((await ask("00000000-0000-4000-8000-00000000aaa1")).data).toMatchObject({ reason: "decode_in_flight" });
+    expect((await ask("00000000-0000-4000-8000-00000000aaa1")).data).toMatchObject({ state: "unavailable", reason: "duplicate_request", detail: "claim_duplicate_request" });
+    expect((await ask("00000000-0000-4000-8000-00000000aaa2")).data).toMatchObject({ reason: "recently_decoded" });
   });
 
   it("offers no repurchase to a role that may not buy, and sends nothing if asked anyway", async () => {
@@ -455,6 +466,12 @@ describe("the claim ledger's answers", () => {
     expect(t.calls.lookup).toBe(2);
     expect(v.outcome).toMatchObject({ kind: "notice", notice: { code: "decode_in_flight", body: expect.stringMatching(/asked again once/) } });
     expect(t.time.pending()).toBe(0);
+    const ids = (t.calls.bodies as Array<{ request_id: string }>).map((b) => b.request_id);
+    expect(ids[1]).not.toBe(ids[0]);
+    // Try again is a third question, so a third id.
+    t.flow.retry();
+    await settle(t.flow, (x) => x.phase === "waiting");
+    expect(new Set((t.calls.bodies as Array<{ request_id: string }>).map((b) => b.request_id)).size).toBe(3);
   });
 
   it("cancelling the wait stops the automatic retry", async () => {
@@ -487,7 +504,7 @@ describe("the claim ledger's answers", () => {
     });
     const t = setup({ deps: { instantVin: flaky } });
     t.flow.submit(READY_VIN, "typed");
-    expect((await done(t.flow)).outcome).toMatchObject({ notice: { code: "network", charged: "maybe" } });
+    expect((await done(t.flow)).outcome).toMatchObject({ notice: { code: "lookup_unanswered", charged: "maybe", offer: "retry" } });
     t.flow.retry();
     expect((await done(t.flow)).outcome).toMatchObject({ notice: { code: "provider_timeout", offer: "retry" } });
     t.flow.retry();
@@ -571,7 +588,7 @@ describe("every refusal in the contract is its own state", () => {
   it.each([
     ["contract mismatch", { status: 200, data: { contract: "instant-vin/2", state: "complete" } }, "contract_mismatch"],
     ["not deployed", { status: 404, data: null }, "not_deployed"],
-    ["no readable answer", { status: 502, data: "Bad gateway" }, "network"],
+    ["no readable answer", { status: 502, data: "Bad gateway" }, "lookup_unanswered"],
     ["a result for another VIN", { status: 200, data: (() => { const b = JSON.parse(readFileSync("data/instant-vin/v1/response-ready.json", "utf8")).body; b.result.vin = "1HGCM82633A004352"; return b; })() }, "vin_mismatch"],
   ] as const)("%s is refused, never shown", async (_n, answer, code) => {
     const t = setup({ deps: { instantVin: port(() => answer) } });
@@ -787,5 +804,482 @@ describe("a damaged PDF (COR-11)", () => {
     await done(t.flow);
     expect(() => t.flow.pdf()).not.toThrow();
     await expect(t.flow.pdf()).resolves.toMatchObject({ ok: false, notice: { code: "pdf_malformed" } });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The claims ledger as production runs it: one decode per tenant and VIN, and a
+// request_id answered once and replayed after that.
+
+const RECENTLY = { status: 200, data: refusalBody("unavailable", "recently_decoded", { detail: "claim_recently_decoded", repurchase_requires_confirmation: true }) };
+const DUPLICATE = { status: 200, data: refusalBody("unavailable", "duplicate_request", { detail: "claim_duplicate_request" }) };
+type Wire = { status: number; data: unknown };
+
+/**
+ * instant-vin on the ledger, for one tenant. By the ordinal of the sessionless
+ * request: `lose` handles it and drops the answer on the way back, `unreachable`
+ * never receives it, `fail` buys nothing because the provider errors.
+ */
+const ledgerServer = (fixture: { instantVin: InstantVinPort }, o: { lose?: number[]; unreachable?: number[]; fail?: number[] } = {}) => {
+  const claims = new Map<string, "bought" | "failed" | Wire>();
+  const held = new Set<string>();
+  const bodies: InstantVinRequest[] = [];
+  const state = { decodes: 0 };
+  const port: InstantVinPort = {
+    origin: "fixture",
+    call: async (body, opts) => {
+      if (body.session) return fixture.instantVin.call(body, opts);
+      bodies.push(body);
+      const n = bodies.length;
+      if (o.unreachable?.includes(n)) throw new TypeError("Failed to fetch");
+      const lookup = body as { request_id?: string; confirm_repurchase?: boolean };
+      const id = lookup.request_id ?? `none-${n}`;
+      const decide = async (): Promise<Wire> => {
+        const prior = claims.get(id);
+        if (prior === "bought") return RECENTLY;
+        if (prior === "failed") return DUPLICATE;
+        if (prior) return prior;
+        if (held.has(body.vin) && !lookup.confirm_repurchase) { claims.set(id, RECENTLY); return RECENTLY; }
+        if (o.fail?.includes(n)) { claims.set(id, "failed"); return { status: 200, data: refusalBody("unavailable", "provider_error") }; }
+        claims.set(id, "bought");
+        held.add(body.vin);
+        state.decodes += 1;
+        return fixture.instantVin.call(body, opts) as Promise<Wire>;
+      };
+      const answer = await decide();
+      if (o.lose?.includes(n)) throw new TypeError("Failed to fetch");
+      return answer;
+    },
+  };
+  return { port, bodies, state };
+};
+
+const idsOf = (bodies: InstantVinRequest[]) => bodies.map((b) => (b as { request_id?: string }).request_id);
+const markIn = (storage: Storage | null) => (storage as MemoryStorage).keys(DECODED_KEY_PREFIX).map((k) => storage!.getItem(k));
+
+describe("COR2-01: a lookup counts as possibly bought from the moment it is sent", () => {
+  it("marks the VIN, with its request id, before any answer, and as decoded once the sticker arrives", async () => {
+    const t = setup({ backend: { delays: { lookup: 30 } } });
+    t.flow.submit(READY_VIN, "typed");
+    const sent = await settle(t.flow, (v) => v.phase === "lookup");
+    expect(markIn(t.storage)).toEqual([`${T0}|${STORE_A.id}|sent|${sent.requestId}`]);
+    await done(t.flow);
+    expect(markIn(t.storage)).toEqual([`${T0}|${STORE_A.id}`]);
+  });
+
+  it("takes the mark away again when the answer is a refusal, which the ledger answers for itself next time", async () => {
+    for (const body of [refusalBody("disabled", "budget_refused", { detail: "claim_daily_cap" }), refusalBody("unavailable", "provider_timeout"), refusalBody("match", "inventory_match")]) {
+      const t = setup({ deps: { instantVin: port(() => ({ status: 200, data: body })) } });
+      t.flow.submit(READY_VIN, "typed");
+      await done(t.flow);
+      expect(markIn(t.storage)).toEqual([]);
+      expect(t.registry.decoded.size).toBe(0);
+    }
+  });
+
+  it("after a lost answer, Try again asks about the same request, and the ledger's answer is worded for a decode with nowhere to open", async () => {
+    const t = setup();
+    const server = ledgerServer(t, { lose: [1] });
+    t.flow.update({ instantVin: server.port });
+    t.flow.submit(READY_VIN, "typed");
+    const lost = await done(t.flow);
+    expect(lost.outcome).toMatchObject({ kind: "notice", notice: { code: "lookup_unanswered", offer: "retry", charged: "maybe" } });
+    expect(markIn(t.storage)).toEqual([`${T0}|${STORE_A.id}|sent|${lost.requestId}`]);
+    t.flow.retry();
+    const told = await done(t.flow);
+    expect(idsOf(server.bodies)[1]).toBe(idsOf(server.bodies)[0]);
+    expect(server.state.decodes).toBe(1);
+    expect(told.outcome).toMatchObject({
+      kind: "notice",
+      notice: { code: "recently_decoded", offer: "repurchase", title: "This VIN was already bought, and no sticker reached this screen", reference: "unavailable / recently_decoded / claim_recently_decoded" },
+    });
+    expect(told.outcome?.kind === "notice" && told.outcome.notice.body).not.toMatch(/Open it where it was scanned/);
+    expect(markIn(t.storage)).toEqual([`${T0}|${STORE_A.id}|lost|`]);
+  });
+
+  it("holds a lost decode behind an explicit paid lookup, and a confirmed repurchase ends it", async () => {
+    const t = setup();
+    const server = ledgerServer(t, { lose: [1] });
+    t.flow.update({ instantVin: server.port });
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    t.flow.retry();
+    await done(t.flow);
+    // A rescan sends nothing: the page knows the VIN was bought and holds no copy.
+    t.flow.submit(READY_VIN, "barcode");
+    const asked = await done(t.flow);
+    expect(asked.outcome).toMatchObject({ kind: "session_ended", notice: { code: "answer_lost", offer: "relookup", charged: "maybe" } });
+    expect(server.bodies).toHaveLength(2);
+    t.flow.relookup();
+    const refused = await done(t.flow);
+    expect(refused.outcome).toMatchObject({ kind: "notice", notice: { code: "recently_decoded", offer: "repurchase", title: "This VIN was already bought, and no sticker reached this screen" } });
+    expect(idsOf(server.bodies)[2]).not.toBe(idsOf(server.bodies)[0]);
+    expect(server.bodies[2]).not.toHaveProperty("confirm_repurchase");
+    t.flow.confirmRepurchase();
+    const v = await done(t.flow);
+    expect(v).toMatchObject({ phase: "sticker", via: "lookup" });
+    expect(server.bodies[3]).toMatchObject({ confirm_repurchase: true });
+    expect(server.state.decodes).toBe(2);
+    expect(markIn(t.storage)).toEqual([`${T0}|${STORE_A.id}`]);
+  });
+
+  it("a rescan after a lost answer is the same request too, not a new purchase", async () => {
+    const t = setup();
+    const server = ledgerServer(t, { lose: [1] });
+    t.flow.update({ instantVin: server.port });
+    t.flow.submit(READY_VIN, "typed");
+    const first = await done(t.flow);
+    t.flow.submit(READY_VIN, "barcode");
+    const again = await done(t.flow);
+    expect(idsOf(server.bodies)).toEqual([first.requestId, first.requestId]);
+    expect(again.requestId).toBe(first.requestId);
+    expect(server.state.decodes).toBe(1);
+  });
+
+  it("a reload while the answer is out asks about the same request afterwards", async () => {
+    const storage = new MemoryStorage();
+    const t = setup({ storage });
+    const server = ledgerServer(t, { lose: [1] });
+    t.flow.update({ instantVin: server.port });
+    t.flow.submit(READY_VIN, "typed");
+    const first = await done(t.flow);
+    // A reload: a new store over the same tab storage, a new page registry, a new flow.
+    const reloaded = new InstantStickerFlow({
+      identity: ME, access: { denial: null }, inventory: t.inventory, instantVin: server.port, store: createReuseStore({ storage, now: t.time.clock }),
+      liveLookups: true, canRepurchase: false, registry: createPageRegistry(), clock: t.time.clock, timers: t.time.timers,
+    });
+    reloaded.submit(READY_VIN, "typed");
+    const v = await done(reloaded);
+    expect(idsOf(server.bodies)).toEqual([first.requestId, first.requestId]);
+    expect(v.outcome).toMatchObject({ kind: "notice", notice: { code: "recently_decoded", title: "This VIN was already bought, and no sticker reached this screen" } });
+    expect(server.state.decodes).toBe(1);
+  });
+
+  it("a request that never reached the server buys once when it is asked again, and shows the sticker", async () => {
+    const t = setup();
+    const server = ledgerServer(t, { unreachable: [1] });
+    t.flow.update({ instantVin: server.port });
+    t.flow.submit(READY_VIN, "typed");
+    expect((await done(t.flow)).outcome).toMatchObject({ notice: { code: "lookup_unanswered" } });
+    t.flow.retry();
+    const v = await done(t.flow);
+    expect(v).toMatchObject({ phase: "sticker", via: "lookup", sticker: { previewSvg: READY_SVG } });
+    expect(idsOf(server.bodies)[1]).toBe(idsOf(server.bodies)[0]);
+    expect(server.state.decodes).toBe(1);
+    expect(markIn(t.storage)).toEqual([`${T0}|${STORE_A.id}`]);
+  });
+
+  it("when the ledger says the lost request came to nothing, the mark goes and Try again is a new request", async () => {
+    const t = setup();
+    const server = ledgerServer(t, { fail: [1], lose: [1] });
+    t.flow.update({ instantVin: server.port });
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    t.flow.retry();
+    const dup = await done(t.flow);
+    expect(dup.outcome).toMatchObject({ kind: "notice", notice: { code: "duplicate_request", offer: "retry" } });
+    expect(markIn(t.storage)).toEqual([]);
+    t.flow.retry();
+    const v = await done(t.flow);
+    expect(v.phase).toBe("sticker");
+    const ids = idsOf(server.bodies);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+    expect(server.state.decodes).toBe(1);
+  });
+
+  it("an answer that cannot be read is not an answer: Try again repeats the request id", async () => {
+    const bodies: InstantVinRequest[] = [];
+    const t = setup();
+    let first = true;
+    t.flow.update({ instantVin: { origin: "fixture", call: async (body, opts) => { bodies.push(body); if (first) { first = false; return { status: 502, data: "Bad gateway" }; } return t.instantVin.call(body, opts); } } });
+    t.flow.submit(READY_VIN, "typed");
+    expect((await done(t.flow)).outcome).toMatchObject({ notice: { code: "lookup_unanswered" } });
+    expect(markIn(t.storage)[0]).toMatch(/\|sent\|/);
+    t.flow.retry();
+    expect((await done(t.flow)).phase).toBe("sticker");
+    expect(idsOf(bodies)[1]).toBe(idsOf(bodies)[0]);
+  });
+
+  it("a refused relookup leaves the mark of the earlier decode in place", async () => {
+    const t = setup();
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    t.time.advance(1801 * 1000);
+    t.flow.submit(READY_VIN, "typed");
+    expect((await done(t.flow)).outcome).toMatchObject({ kind: "session_ended", notice: { code: "session_expired" } });
+    t.flow.update({ instantVin: port(() => ({ status: 200, data: refusalBody("disabled", "budget_refused", { detail: "claim_daily_cap" }) })) });
+    t.flow.relookup();
+    expect((await done(t.flow)).outcome).toMatchObject({ kind: "notice", notice: { code: "claim_daily_cap" } });
+    expect(markIn(t.storage)).toEqual([`${T0}|${STORE_A.id}`]);
+    t.flow.submit(READY_VIN, "typed");
+    expect((await done(t.flow)).outcome).toMatchObject({ kind: "session_ended" });
+  });
+});
+
+describe("COR2-02: the dealer-group guard sees a lookup that is still on its way", () => {
+  const SIX = { stores: { list: FIXTURE_STORES } };
+  const AT_B: ScanIdentity = { ...ME, storeId: STORE_B.id };
+
+  it("sends nothing for another store while the first store's lookup is out, and says why", async () => {
+    const t = setup({ backend: { ...SIX, delays: { lookup: 40 } } });
+    t.flow.submit(READY_VIN, "typed");
+    await settle(t.flow, (v) => v.phase === "lookup");
+    // The store picker changed: the first store's flow is disposed, as the screen does, and its lookup carries on.
+    t.flow.dispose();
+    const b = t.make(AT_B);
+    b.submit(READY_VIN, "typed");
+    const asked = await done(b);
+    expect(asked.outcome).toMatchObject({ kind: "session_ended", notice: { code: "sent_other_store", offer: "relookup", charged: "maybe" } });
+    expect(t.calls.lookup).toBe(1);
+    await vi.waitFor(() => expect(t.store.get({ ...ME, vin: READY_VIN })).not.toBeNull());
+    // Once it has landed the wording is the settled one, and the first store opens its copy with no request.
+    b.submit(READY_VIN, "typed");
+    expect((await done(b)).outcome).toMatchObject({ kind: "session_ended", notice: { code: "decoded_other_store" } });
+    const a = t.make(ME);
+    a.submit(READY_VIN, "typed");
+    expect((await done(a)).via).toBe("held");
+    expect(t.calls).toMatchObject({ lookup: 1, decodes: 1 });
+  });
+
+  it("asks before a second store's lookup of a VIN whose first lookup got no answer, with a request id of its own", async () => {
+    const t = setup({ backend: { ...SIX } });
+    const server = ledgerServer(t, { lose: [1] });
+    t.flow.update({ instantVin: server.port });
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    const b = t.make(AT_B, { instantVin: server.port });
+    b.submit(READY_VIN, "typed");
+    expect((await done(b)).outcome).toMatchObject({ kind: "session_ended", notice: { code: "sent_other_store" } });
+    expect(server.bodies).toHaveLength(1);
+    b.relookup();
+    const v = await done(b);
+    expect(server.bodies[1]).toMatchObject({ store_id: STORE_B.id });
+    expect(idsOf(server.bodies)[1]).not.toBe(idsOf(server.bodies)[0]);
+    expect(v.outcome).toMatchObject({ kind: "notice", notice: { code: "recently_decoded", offer: "repurchase" } });
+    expect(server.state.decodes).toBe(1);
+  });
+});
+
+describe("COR2-06: the lookup has a timeout of its own", () => {
+  it("stops waiting after 15 seconds, says so, and leaves no dead lookup for a rescan to join", async () => {
+    expect(LOOKUP_TIMEOUT_MS).toBe(15_000);
+    const bodies: InstantVinRequest[] = [];
+    const t = setup({ deps: { instantVin: { origin: "fixture", call: (body) => { bodies.push(body); return new Promise(() => {}); } } } });
+    t.flow.submit(READY_VIN, "typed");
+    await settle(t.flow, (v) => v.phase === "lookup");
+    t.time.advance(LOOKUP_TIMEOUT_MS - 1);
+    await Promise.resolve();
+    expect(t.flow.getState().phase).toBe("lookup");
+    t.time.advance(1);
+    const v = await done(t.flow);
+    expect(v.outcome).toMatchObject({ kind: "notice", notice: { code: "lookup_timeout", offer: "retry", charged: "maybe", title: "instant-vin did not answer in time" } });
+    expect(v.steps.lookup).toBe("failed");
+    expect(t.registry.inflight.size).toBe(0);
+    // The rescan is a request of its own on a new connection, about the same request id.
+    t.flow.submit(READY_VIN, "barcode");
+    await settle(t.flow, (x) => x.phase === "lookup");
+    expect(bodies).toHaveLength(2);
+    expect(idsOf(bodies)[1]).toBe(idsOf(bodies)[0]);
+  });
+
+  it("cancelling a lookup that never answers frees the screen at once, and the wait still ends", async () => {
+    const t = setup({ deps: { instantVin: { origin: "fixture", call: () => new Promise(() => {}) } } });
+    t.flow.submit(READY_VIN, "typed");
+    await settle(t.flow, (v) => v.phase === "lookup");
+    t.flow.cancel();
+    expect(t.flow.getState().outcome).toEqual({ kind: "cancelled", kept: true });
+    t.time.advance(LOOKUP_TIMEOUT_MS);
+    await vi.waitFor(() => expect(t.registry.inflight.size).toBe(0));
+    expect(t.time.pending()).toBe(0);
+  });
+
+  it("keeps an answer that arrives after the screen stopped waiting, and opens it with no new request", async () => {
+    const t = setup();
+    const bodies: InstantVinRequest[] = [];
+    let release = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    t.flow.update({ instantVin: { origin: "fixture", call: async (body, opts) => { bodies.push(body); await gate; return t.instantVin.call(body, opts); } } });
+    t.flow.submit(READY_VIN, "typed");
+    await settle(t.flow, (v) => v.phase === "lookup");
+    t.time.advance(LOOKUP_TIMEOUT_MS);
+    expect((await done(t.flow)).outcome).toMatchObject({ notice: { code: "lookup_timeout" } });
+    release();
+    await vi.waitFor(() => expect(t.store.get({ ...ME, vin: READY_VIN })?.token).toBeTruthy());
+    expect(markIn(t.storage)).toEqual([`${T0}|${STORE_A.id}`]);
+    t.flow.retry();
+    expect(await done(t.flow)).toMatchObject({ phase: "sticker", via: "held", sticker: { previewSvg: READY_SVG } });
+    expect(bodies).toHaveLength(1);
+  });
+});
+
+describe("PERF2-5: a held copy is painted without waiting for the inventory read", () => {
+  const slowInventory = (answers: { next: Awaited<ReturnType<InventoryPort["byVin"]>> }, ms = 20): InventoryPort => ({
+    origin: "fixture",
+    byVin: async () => { await new Promise((r) => setTimeout(r, ms)); return answers.next; },
+  });
+
+  it("shows the held sticker in the same turn the VIN is accepted, while inventory is still being read", async () => {
+    const t = setup({ backend: { delays: { inventory: 30 } } });
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    t.flow.submit(READY_VIN, "barcode");
+    expect(t.flow.getState()).toMatchObject({ phase: "sticker", via: "held", steps: { inventory: "running", lookup: "skipped" }, sticker: { previewSvg: READY_SVG } });
+    expect(t.calls.inventory).toBe(2);
+    const v = await settle(t.flow, (x) => x.steps.inventory === "done");
+    expect(v.phase).toBe("sticker");
+    expect(v.marks!.inventory).toBeGreaterThanOrEqual(v.marks!.preview!);
+    expect(v.trace.inventoryMs).not.toBeNull();
+    expect(t.calls).toMatchObject({ lookup: 1, render: 0 });
+  });
+
+  it("replaces it only when inventory says the car is in stock, or matches more than once", async () => {
+    const answers: { next: Awaited<ReturnType<InventoryPort["byVin"]>> } = { next: { status: "miss" } };
+    const t = setup({ deps: { inventory: slowInventory(answers) } });
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    answers.next = { status: "in_stock", vehicle: { id: "v1", vin: READY_VIN, label: "2026 INFINITI QX60" } };
+    t.flow.submit(READY_VIN, "typed");
+    expect(t.flow.getState().phase).toBe("sticker");
+    const stocked = await settle(t.flow, (x) => x.phase === "outcome");
+    expect(stocked).toMatchObject({ outcome: { kind: "in_stock", vehicle: { id: "v1" } }, sticker: null, via: null });
+    answers.next = { status: "ambiguous", count: 2 };
+    t.flow.submit(READY_VIN, "typed");
+    expect(await settle(t.flow, (x) => x.phase === "outcome")).toMatchObject({ outcome: { kind: "ambiguous_match", count: 2 }, sticker: null });
+    expect(t.calls.lookup).toBe(1);
+  });
+
+  it("leaves it on screen when the inventory read fails or is refused", async () => {
+    const answers: { next: Awaited<ReturnType<InventoryPort["byVin"]>> } = { next: { status: "miss" } };
+    const t = setup({ deps: { inventory: slowInventory(answers) } });
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    for (const next of [{ status: "failed" }, { status: "unauthorized" }] as const) {
+      answers.next = next;
+      t.flow.submit(READY_VIN, "typed");
+      const v = await settle(t.flow, (x) => x.steps.inventory === "failed");
+      expect(v).toMatchObject({ phase: "sticker", via: "held", outcome: null, sticker: { previewSvg: READY_SVG } });
+    }
+    expect((await t.flow.pdf()).ok).toBe(true);
+    expect(t.calls.lookup).toBe(1);
+  });
+
+  it("does not bring a sticker back when its enrichment lands after inventory took it off the screen", async () => {
+    const answers: { next: Awaited<ReturnType<InventoryPort["byVin"]>> } = { next: { status: "miss" } };
+    const t = setup({ backend: { delays: { enrich: 60 } }, deps: { inventory: slowInventory(answers, 10) } });
+    t.flow.submit(DEFERRED_VIN, "typed");
+    await enriched(t.flow);
+    const key = { ...ME, vin: DEFERRED_VIN };
+    t.store.put({ ...t.store.get(key)!, enrichment: { epa: "deferred", nhtsa: "complete" } });
+    answers.next = { status: "in_stock", vehicle: { id: "v2", vin: DEFERRED_VIN, label: null } };
+    t.flow.submit(DEFERRED_VIN, "typed");
+    expect(t.flow.getState().phase).toBe("sticker");
+    await settle(t.flow, (x) => x.phase === "outcome");
+    await vi.waitFor(() => expect(t.calls.enrich).toBe(2));
+    await new Promise((r) => setTimeout(r, 90));
+    expect(t.flow.getState()).toMatchObject({ phase: "outcome", outcome: { kind: "in_stock" }, sticker: null });
+  });
+
+  it("still redraws a held session that has no drawing only after the inventory read", async () => {
+    const storage = new MemoryStorage();
+    const time = manualTime();
+    const first = setup({ time, storage, store: createReuseStore({ storage, now: time.clock, maxSvgChars: 100 }) });
+    first.flow.submit(READY_VIN, "typed");
+    await done(first.flow);
+    const reloaded = setup({ time, storage, store: createReuseStore({ storage, now: time.clock, maxSvgChars: 100 }), backend: { delays: { inventory: 20 } } });
+    reloaded.flow.update({ instantVin: first.instantVin });
+    reloaded.flow.submit(READY_VIN, "typed");
+    expect(reloaded.flow.getState().phase).toBe("inventory");
+    expect(await done(reloaded.flow)).toMatchObject({ phase: "sticker", via: "session" });
+  });
+});
+
+describe("COR2-04: /scan and the Instant Sticker screen share one decode", () => {
+  const scan = (t: ReturnType<typeof setup>, vin: string, over: { invoke?: Parameters<typeof scanLookup>[2] } = {}) => scanLookup(
+    { userId: ME.userId, tenantId: ME.tenantId, storeId: STORE_A.id }, vin,
+    over.invoke ?? ((body) => t.instantVin.call(body)),
+    { store: t.store, registry: t.registry, clock: t.time.clock, timers: t.time.timers },
+  );
+
+  it("opens on the scanner what /scan decoded, and prints it from that session with no second lookup", async () => {
+    resetInstantVinSwitch();
+    const t = setup();
+    const view = await scan(t, READY_VIN.toLowerCase());
+    expect(view?.title).toBe("2026 INFINITI QX60 Luxe");
+    expect(view?.imageSrc?.startsWith("data:image/svg+xml")).toBe(true);
+    expect(t.calls.bodies[0]).toMatchObject({ vin: READY_VIN, tenant_id: ME.tenantId, store_id: STORE_A.id, want: "preview", request_id: expect.stringMatching(UUID) });
+    expect(t.store.get({ ...ME, vin: READY_VIN })?.token).toBeTruthy();
+    expect(markIn(t.storage)).toEqual([`${T0}|${STORE_A.id}`]);
+    t.flow.submit(READY_VIN, "typed");
+    const v = await done(t.flow);
+    expect(v).toMatchObject({ phase: "sticker", via: "held", sticker: { previewSvg: READY_SVG } });
+    expect((await t.flow.pdf()).ok).toBe(true);
+    expect(kinds(t.calls.bodies)).toEqual(["lookup:preview", "session:pdf"]);
+    expect(t.calls.decodes).toBe(1);
+  });
+
+  it("carries a session-less answer and its PDF across too, in the page's memory", async () => {
+    resetInstantVinSwitch();
+    const t = setup({ backend: { reuse: false } });
+    await scan(t, READY_VIN);
+    t.flow.submit(READY_VIN, "typed");
+    expect(await done(t.flow)).toMatchObject({ via: "held", sticker: { token: null, eagerPdf: true } });
+    expect((await t.flow.pdf()).ok).toBe(true);
+    expect(t.calls.bodies).toHaveLength(1);
+  });
+
+  it("shows on /scan the copy the scanner already holds, and sends nothing", async () => {
+    resetInstantVinSwitch();
+    const t = setup();
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    const invoke = vi.fn();
+    expect((await scan(t, READY_VIN, { invoke }))?.title).toBe("2026 INFINITI QX60 Luxe");
+    expect(invoke).not.toHaveBeenCalled();
+    expect(t.calls.lookup).toBe(1);
+  });
+
+  it("joins a lookup already on its way, in either direction", async () => {
+    resetInstantVinSwitch();
+    const t = setup({ backend: { delays: { lookup: 40 } } });
+    t.flow.submit(READY_VIN, "typed");
+    await settle(t.flow, (v) => v.phase === "lookup");
+    const invoke = vi.fn();
+    const [view] = await Promise.all([scan(t, READY_VIN, { invoke }), done(t.flow)]);
+    expect(view?.title).toBe("2026 INFINITI QX60 Luxe");
+    expect(invoke).not.toHaveBeenCalled();
+
+    const pending = scan(t, PARTIAL_VIN);
+    await vi.waitFor(() => expect(t.calls.lookup).toBe(2));
+    t.flow.submit(PARTIAL_VIN, "typed");
+    const [, joined] = await Promise.all([pending, done(t.flow)]);
+    expect(joined).toMatchObject({ phase: "sticker", via: "joined" });
+    expect(t.calls).toMatchObject({ lookup: 2, decodes: 2 });
+  });
+
+  it("sends nothing from /scan on its own for a VIN the page may already have bought", async () => {
+    resetInstantVinSwitch();
+    const t = setup();
+    const server = ledgerServer(t, { lose: [1] });
+    expect(await scan(t, READY_VIN, { invoke: (body) => server.port.call(body) })).toBeNull();
+    expect(markIn(t.storage)[0]).toMatch(/\|sent\|/);
+    const invoke = vi.fn();
+    expect(await scan(t, READY_VIN, { invoke })).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
+    // On the scanner the person asks, and it is the same request /scan sent.
+    t.flow.update({ instantVin: server.port });
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    expect(idsOf(server.bodies)[1]).toBe(idsOf(server.bodies)[0]);
+    expect(server.state.decodes).toBe(1);
+  });
+
+  it("asks nothing without a tenant, or for a store id it cannot read", async () => {
+    resetInstantVinSwitch();
+    const t = setup();
+    const invoke = vi.fn();
+    expect(await scanLookup({ userId: "u1", tenantId: null, storeId: null }, READY_VIN, invoke, { store: t.store, registry: t.registry })).toBeNull();
+    expect(await scanLookup({ userId: "u1", tenantId: ME.tenantId, storeId: "not-a-store" }, READY_VIN, invoke, { store: t.store, registry: t.registry })).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
   });
 });
