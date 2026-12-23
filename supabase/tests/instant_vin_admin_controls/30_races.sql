@@ -22,6 +22,16 @@ BEGIN
   PERFORM t.gate();
   RETURN (SELECT 'claim:' || decision FROM public.instant_vin_claim_decode(p_tenant, p_vin, p_via, NULL, NULL, p_roof, p_confirm));
 END $$;
+CREATE FUNCTION t.race_sclaim(p_tenant uuid, p_vin text, p_store uuid) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM t.gate();
+  RETURN (SELECT 'claim:' || decision FROM public.instant_vin_claim_decode(p_tenant, p_vin, 'member', NULL, NULL, NULL, false, p_store));
+END $$;
+CREATE FUNCTION t.race_set_store(p_tenant uuid, p_store uuid, p_enabled boolean, p_monthly integer) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM t.gate();
+  RETURN 'store:' || (public.instant_vin_admin_set_store(p_tenant, p_store, p_enabled, p_monthly, 0, false, 'race: store change') ->> 'changed');
+END $$;
 CREATE FUNCTION t.race_v1(p_tenant uuid, p_vin text) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM t.gate();
@@ -60,12 +70,23 @@ INSERT INTO auth.users (id, email) VALUES ('aaaaaaaa-0000-4000-8000-000000000001
 INSERT INTO public.user_roles (user_id, role) VALUES ('aaaaaaaa-0000-4000-8000-000000000001', 'admin');
 INSERT INTO public.tenants (id, name, slug) VALUES
   ('11111111-1111-4111-8111-111111111111', 'Race North', 'race-north'),
-  ('22222222-2222-4222-8222-222222222222', 'Race South', 'race-south');
+  ('22222222-2222-4222-8222-222222222222', 'Race South', 'race-south'),
+  ('33333333-3333-4333-8333-333333333333', 'Race Group (three stores)', 'race-group');
+INSERT INTO public.dealer_stores (id, tenant_id, display_name) VALUES
+  ('d1111111-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Race North Store'),
+  ('d2222222-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'Race South Store'),
+  ('d3333333-0000-4000-8000-00000000000a', '33333333-3333-4333-8333-333333333333', 'Race Group Store A'),
+  ('d3333333-0000-4000-8000-00000000000b', '33333333-3333-4333-8333-333333333333', 'Race Group Store B'),
+  ('d3333333-0000-4000-8000-00000000000c', '33333333-3333-4333-8333-333333333333', 'Race Group Store C');
 SELECT set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000001"}', false);
 SELECT public.instant_vin_admin_set_rooftop('11111111-1111-4111-8111-111111111111',
   '{"enabled":true,"monthly_cap":1000,"daily_cap":1000,"reason":"race harness rooftop"}') IS NOT NULL;
 SELECT public.instant_vin_admin_set_rooftop('22222222-2222-4222-8222-222222222222',
   '{"enabled":true,"monthly_cap":1000,"daily_cap":1000,"reason":"race harness rooftop"}') IS NOT NULL;
+SELECT public.instant_vin_admin_set_rooftop('33333333-3333-4333-8333-333333333333',
+  '{"enabled":true,"monthly_cap":1000,"daily_cap":1000,"reason":"race harness rooftop group"}') IS NOT NULL;
+SELECT public.instant_vin_admin_set_store('11111111-1111-4111-8111-111111111111', 'd1111111-0000-4000-8000-000000000001', true, 0, 0, false, 'race harness store') IS NOT NULL;
+SELECT public.instant_vin_admin_set_store('22222222-2222-4222-8222-222222222222', 'd2222222-0000-4000-8000-000000000001', true, 0, 0, false, 'race harness store') IS NOT NULL;
 SELECT set_config('request.jwt.claims', '', false);
 
 -- R1 claims and v1 share one lock: with 3 slots left in the month, 20 claims
@@ -208,7 +229,7 @@ TRUNCATE public.instant_vin_pull_approvals, public.instant_vin_claims, public.in
 UPDATE public.instant_vin_tenant_authorization SET approval_mode = 'automatic';
 INSERT INTO public.instant_vin_pulls (tenant_id, vin, requested_via) SELECT '22222222-2222-4222-8222-222222222222', t.vin(g), 'member' FROM generate_series(1, 7) g;
 UPDATE public.instant_vin_authorization SET monthly_pull_cap = 10, per_tenant_monthly_cap = 10;
-SELECT set_config('t.claim_src', pg_get_functiondef('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean)'::regprocedure), false);
+SELECT set_config('t.claim_src', pg_get_functiondef('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean,uuid)'::regprocedure), false);
 DO $$
 DECLARE v_src text := current_setting('t.claim_src');
 BEGIN
@@ -223,5 +244,93 @@ SELECT format('OBSERVED R7 plant (separate locks): %s authorized against 3 slots
   FROM t.answers WHERE scenario = 'R7';
 -- Put the real function back.
 \ir ../../proposed/instant_vin_decode_claims.sql
-SELECT t.ok(position($k$hashtext('instant_vin_authorize_pull')$k$ IN pg_get_functiondef('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean)'::regprocedure)) > 0,
+SELECT t.ok(position($k$hashtext('instant_vin_authorize_pull')$k$ IN pg_get_functiondef('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean,uuid)'::regprocedure)) > 0,
   'R7 the shared lock is back after the plant');
+
+-- ── Stores: a dealer group's rooftops under the same lock ───────────────
+TRUNCATE public.instant_vin_pull_approvals, public.instant_vin_claims, public.instant_vin_pulls;
+UPDATE public.instant_vin_authorization SET enabled = true, monthly_pull_cap = 1000, per_tenant_monthly_cap = 1000, daily_pull_cap = 1000;
+SELECT dblink_connect('admin', current_setting('t.dsn'));
+SELECT dblink_exec('admin', $s$SET request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001"}'$s$);
+SELECT t.q('admin', format('SELECT public.instant_vin_admin_set_store(%L, %L, true, 2, 0, false, %L)', '33333333-3333-4333-8333-333333333333', 'd3333333-0000-4000-8000-00000000000a', 'race: store A, 2 a month'));
+SELECT t.q('admin', format('SELECT public.instant_vin_admin_set_store(%L, %L, true, 2, 0, false, %L)', '33333333-3333-4333-8333-333333333333', 'd3333333-0000-4000-8000-00000000000b', 'race: store B, 2 a month'));
+
+-- R8 two stores of one group, each with its own cap of 2, and a third store
+-- that is not on: 15 racers each, plus 10 that name no store.
+INSERT INTO t.answers SELECT 'R8', t.race(
+  (SELECT array_agg(format('SELECT t.race_sclaim(%L, %L, %L)', '33333333-3333-4333-8333-333333333333', t.vin(900 + g),
+     CASE g % 3 WHEN 0 THEN 'd3333333-0000-4000-8000-00000000000a' WHEN 1 THEN 'd3333333-0000-4000-8000-00000000000b' ELSE 'd3333333-0000-4000-8000-00000000000c' END) ORDER BY g)
+     FROM generate_series(1, 45) g)
+  || (SELECT array_agg(format('SELECT t.race_sclaim(%L, %L, NULL)', '33333333-3333-4333-8333-333333333333', t.vin(1000 + g)) ORDER BY g) FROM generate_series(1, 10) g));
+SELECT t.ok((SELECT t.n(answers, 'claim:authorized') = 4 AND t.n(answers, 'claim:store_monthly_cap') = 26
+                    AND t.n(answers, 'claim:store_not_enabled') = 15 AND t.n(answers, 'claim:store_required') = 10 FROM t.answers WHERE scenario = 'R8'),
+  'R8 55 racers over a three-store group (A and B on with 2 a month each, C off, 10 naming no store): exactly 4 authorized, 26 store_monthly_cap, 15 store_not_enabled, 10 store_required');
+SELECT t.ok((SELECT array_agg(store_id::text || ':' || n ORDER BY store_id) = ARRAY['d3333333-0000-4000-8000-00000000000a:2', 'd3333333-0000-4000-8000-00000000000b:2']
+             FROM (SELECT store_id, count(*) AS n FROM public.instant_vin_claims WHERE decision = 'authorized' GROUP BY store_id) x),
+  'R8 two purchases per store, each recorded with its store');
+
+-- R9 the tenant cap binds before the stores' own: the group has 3 slots left,
+-- stores A and B have 10 each; 20 racers split over them buy exactly 3.
+TRUNCATE public.instant_vin_pull_approvals, public.instant_vin_claims, public.instant_vin_pulls;
+UPDATE public.instant_vin_tenant_authorization SET monthly_cap = 3 WHERE tenant_id = '33333333-3333-4333-8333-333333333333';
+UPDATE public.instant_vin_store_authorization SET monthly_cap = 10 WHERE tenant_id = '33333333-3333-4333-8333-333333333333';
+INSERT INTO t.answers SELECT 'R9', t.race(
+  (SELECT array_agg(format('SELECT t.race_sclaim(%L, %L, %L)', '33333333-3333-4333-8333-333333333333', t.vin(1100 + g),
+     CASE WHEN g % 2 = 0 THEN 'd3333333-0000-4000-8000-00000000000a' ELSE 'd3333333-0000-4000-8000-00000000000b' END) ORDER BY g) FROM generate_series(1, 20) g));
+SELECT t.ok((SELECT t.n(answers, 'claim:authorized') = 3 AND t.n(answers, 'claim:tenant_monthly_cap') = 17 FROM t.answers WHERE scenario = 'R9'),
+  'R9 20 racers over two stores with 10 slots each but 3 left for the group: exactly 3 authorized, 17 tenant_monthly_cap');
+UPDATE public.instant_vin_tenant_authorization SET monthly_cap = 1000 WHERE tenant_id = '33333333-3333-4333-8333-333333333333';
+
+-- R10 a store switched off mid-flight: while the switch-off transaction holds
+-- the lock, 12 claims for that store wait, then all read it off.
+TRUNCATE public.instant_vin_pull_approvals, public.instant_vin_claims, public.instant_vin_pulls;
+SELECT dblink_exec('admin', 'BEGIN');
+SELECT t.q('admin', format('SELECT public.instant_vin_admin_set_store(%L, %L, false, 10, 0, false, %L) ->> %L', '33333333-3333-4333-8333-333333333333', 'd3333333-0000-4000-8000-00000000000a', 'race: switch A off', 'changed'));
+DO $$
+DECLARE i integer;
+BEGIN
+  FOR i IN 1 .. 12 LOOP
+    PERFORM dblink_connect('s' || i, current_setting('t.dsn'));
+    PERFORM dblink_send_query('s' || i, format('SELECT decision FROM public.instant_vin_claim_decode(%L, %L, %L, NULL, NULL, NULL, false, %L)',
+      '33333333-3333-4333-8333-333333333333', t.vin(1200 + i), 'member', 'd3333333-0000-4000-8000-00000000000a'));
+  END LOOP;
+END $$;
+SELECT pg_sleep(0.5);
+SELECT t.ok((SELECT bool_and(dblink_is_busy('s' || i) = 1) FROM generate_series(1, 12) i), 'R10 while the switch-off is open, every claim for that store waits on the lock');
+SELECT dblink_exec('admin', 'COMMIT');
+DO $$
+DECLARE i integer; v text; v_all text[] := ARRAY[]::text[];
+BEGIN
+  FOR i IN 1 .. 12 LOOP
+    SELECT x INTO v FROM dblink_get_result('s' || i) AS d(x text);
+    v_all := v_all || v;
+    PERFORM * FROM dblink_get_result('s' || i) AS d(x text);
+    PERFORM dblink_disconnect('s' || i);
+  END LOOP;
+  INSERT INTO t.answers VALUES ('R10', v_all);
+END $$;
+SELECT t.ok((SELECT t.n(answers, 'store_not_enabled') = 12 FROM t.answers WHERE scenario = 'R10'),
+  'R10 all 12 claims that raced the switch-off were refused store_not_enabled; none bought against the store as it was');
+SELECT t.ok((SELECT count(*) = 0 FROM public.instant_vin_claims WHERE decision = 'authorized') AND (SELECT count(*) = 0 FROM public.instant_vin_pulls),
+  'R10 nothing spent');
+SELECT t.ok((SELECT settings -> 'instant_vin' -> 'stores' = '["d3333333-0000-4000-8000-00000000000b"]'::jsonb FROM public.dealer_profiles
+              WHERE tenant_id = '33333333-3333-4333-8333-333333333333'), 'R10 and the list the edge reads names only store B');
+
+-- R11 a switch-on and a switch-off of two stores race 20 claims for each: every
+-- claim is decided against one state of its store, none against a half-written one.
+TRUNCATE public.instant_vin_pull_approvals, public.instant_vin_claims, public.instant_vin_pulls;
+UPDATE public.instant_vin_store_authorization SET monthly_cap = 0, daily_cap = 0 WHERE tenant_id = '33333333-3333-4333-8333-333333333333';
+INSERT INTO t.answers SELECT 'R11', t.race(
+  ARRAY[format('SELECT t.race_set_store(%L, %L, true, 0)', '33333333-3333-4333-8333-333333333333', 'd3333333-0000-4000-8000-00000000000a'),
+        format('SELECT t.race_set_store(%L, %L, false, 0)', '33333333-3333-4333-8333-333333333333', 'd3333333-0000-4000-8000-00000000000b')]
+  || (SELECT array_agg(format('SELECT t.race_sclaim(%L, %L, %L)', '33333333-3333-4333-8333-333333333333', t.vin(1300 + g),
+       CASE WHEN g % 2 = 0 THEN 'd3333333-0000-4000-8000-00000000000a' ELSE 'd3333333-0000-4000-8000-00000000000b' END) ORDER BY g) FROM generate_series(1, 40) g));
+SELECT t.ok((SELECT answers[1] = 'store:true' AND answers[2] = 'store:true'
+                    AND t.n(answers, 'claim:authorized') + t.n(answers, 'claim:store_not_enabled') = 40 FROM t.answers WHERE scenario = 'R11'),
+  'R11 both switches applied and every one of the 40 racing claims was authorized or refused store_not_enabled');
+SELECT t.ok((SELECT bool_and(store_id IN ('d3333333-0000-4000-8000-00000000000a', 'd3333333-0000-4000-8000-00000000000b')) FROM public.instant_vin_claims WHERE decision = 'authorized')
+            AND (SELECT count(*) = 40 FROM public.instant_vin_claims WHERE store_id IS NOT NULL),
+  'R11 every claim is recorded with the store it named');
+SELECT t.ok((SELECT settings -> 'instant_vin' -> 'stores' = '["d3333333-0000-4000-8000-00000000000a"]'::jsonb FROM public.dealer_profiles
+              WHERE tenant_id = '33333333-3333-4333-8333-333333333333'), 'R11 the list the edge reads matches the ledger after the race');
+SELECT dblink_disconnect('admin');

@@ -331,9 +331,9 @@ describe("decode sessions: preview, enrichment, PDF, print and share share one d
     const rep = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", roof = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", rid = "cccccccc-cccc-cccc-cccc-cccccccccccc";
     const plain = () => { const { remainingMs, ...rest } = seen as Record<string, unknown>; expect(typeof remainingMs).toBe("function"); return rest; };
     await runInstantVin({ vin: QX60, actor: { rep_id: rep, rooftop_id: roof }, requestId: rid, confirmRepurchase: true }, d);
-    expect(plain()).toEqual({ via: "member", confirmRepurchase: true, requestId: rid, actor: { repId: rep, rooftopId: roof } });
+    expect(plain()).toEqual({ via: "member", confirmRepurchase: true, requestId: rid, actor: { repId: rep, rooftopId: roof }, storeId: null });
     await runInstantVin({ vin: QX60, actor: { rep_id: "x' or 1=1" }, requestId: "nope", confirmRepurchase: "true" }, d);
-    expect(plain()).toEqual({ via: "member", confirmRepurchase: false, requestId: null, actor: { repId: null, rooftopId: null } });
+    expect(plain()).toEqual({ via: "member", confirmRepurchase: false, requestId: null, actor: { repId: null, rooftopId: null }, storeId: null });
   });
 
   const gate: Array<[DecodeOutcome & { ok: false }, Record<string, unknown>]> = [

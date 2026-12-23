@@ -83,6 +83,21 @@ CREATE TABLE IF NOT EXISTS public.app_entitlements (
 );
 ALTER TABLE public.app_entitlements ENABLE ROW LEVEL SECURITY;
 
+-- drizzle 0006: dealer_stores, a dealer group's rooftops (the columns the
+-- functions read, with their production checks; group_id and the feed columns
+-- are left out).
+CREATE TABLE IF NOT EXISTS public.dealer_stores (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  display_name text NOT NULL CHECK (length(trim(display_name)) BETWEEN 2 AND 120),
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  subscription_status text NOT NULL DEFAULT 'unsubscribed' CHECK (subscription_status IN ('subscribed','unsubscribed','suspended')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS dealer_stores_tenant_idx ON public.dealer_stores (tenant_id);
+ALTER TABLE public.dealer_stores ENABLE ROW LEVEL SECURITY;
+
 -- 20260417000000 + 20260419000000: audit_log with its hash chain.
 CREATE TABLE IF NOT EXISTS public.audit_log (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),

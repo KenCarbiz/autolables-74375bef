@@ -65,6 +65,14 @@ const slim = (r: InstantVinResponse) => {
 };
 
 const inv = (v: InventoryVerdict) => ({ inventory: async () => v });
+const STORE_A = "5a000000-0000-4000-8000-0000000000a1";
+const STORE_B = "5a000000-0000-4000-8000-0000000000b2";
+const OTHER_STORE = "5a000000-0000-4000-8000-0000000000c3";
+// Two active stores; list: settings.instant_vin.stores (absent when not given).
+const group = (list?: string[]): Partial<InstantVinDeps> => ({
+  stores: async () => [STORE_A, STORE_B],
+  switches: async () => ({ master: true, rooftop: true, automaticMiss: true, ...(list ? { stores: list } : {}) }),
+});
 const refused = (o: DecodeOutcome) => deps({ decode: async () => o });
 const sessionOf = async () => (await runInstantVin({ vin: QX60 }, deps())).body.session!;
 const later = (ms: number, v: unknown) => new Promise<never>((r) => setTimeout(() => r(v as never), ms));
@@ -116,6 +124,20 @@ const RESPONSES: Record<string, () => Promise<InstantVinResponse>> = {
   "provider-error": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "provider_error", detail: "network" })),
   "internal-error": () => runInstantVin({ vin: QX60 }, deps({ switches: async () => { throw new Error("x"); } })),
   "ready-sessions-unconfigured": () => runInstantVin({ vin: QX60 }, deps({ sessionKey: null })),
+  // Store-level activation: every one additive. A synthetic two-store group; store A is on.
+  "store-required": () => runInstantVin({ vin: QX60 }, deps(group())),
+  "store-not-in-tenant": () => runInstantVin({ vin: QX60, storeId: OTHER_STORE }, deps(group())),
+  "store-not-enabled": () => runInstantVin({ vin: QX60, storeId: STORE_B }, deps(group([STORE_A]))),
+  "store-gate-unavailable": () => runInstantVin({ vin: QX60, storeId: STORE_A }, deps({ stores: async () => null })),
+  "ready-store": () => runInstantVin({ vin: QX60, storeId: STORE_A }, deps(group([STORE_A]))),
+  "session-wrong-store": async () => {
+    const first = await runInstantVin({ vin: QX60, storeId: STORE_A }, deps(group()));
+    return runInstantVin({ vin: QX60, want: "pdf", session: first.body.session, storeId: STORE_B }, deps(group()));
+  },
+  "budget-refused-store-cap": () => runInstantVin({ vin: QX60, storeId: STORE_A },
+    deps({ ...group([STORE_A]), decode: async () => ({ ok: false, reason: "budget_refused", detail: "claim_store_monthly_cap" }) })),
+  "store-not-enabled-claim": () => runInstantVin({ vin: QX60, storeId: STORE_A },
+    deps({ ...group([STORE_A]), decode: async () => ({ ok: false, reason: "store_not_enabled", detail: "claim_store_not_enabled" }) })),
 };
 
 const check = (name: string, value: unknown, lines = false) => {

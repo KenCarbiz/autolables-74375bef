@@ -13,16 +13,17 @@ DB1="ivadmin_behaviour_$$"
 DB2="ivadmin_review_$$"
 DB3="ivadmin_races_$$"
 DB4="ivadmin_v1_sessions_$$"
-cleanup() { for d in "$DB1" "$DB2" "$DB3" "$DB4"; do dropdb --if-exists "$d" >/dev/null 2>&1 || true; done; }
+DB5="ivadmin_order_$$"
+cleanup() { for d in "$DB1" "$DB2" "$DB3" "$DB4" "$DB5"; do dropdb --if-exists "$d" >/dev/null 2>&1 || true; done; }
 trap cleanup EXIT
 run() { psql -X -q -t -A -v ON_ERROR_STOP=1 "$@" 2>&1 | sed -E "s/^psql:[^ ]* (NOTICE|WARNING):  //" \
   | grep -E "^(PASS|FAIL|OBSERVED|NOTE|ERROR|R[0-9] split)|ERROR:" || true; }
 total=0
 check() { echo "$1"; if echo "$1" | grep -q -E "FAIL|ERROR"; then exit 1; fi; total=$((total + $(echo "$1" | grep -c "^PASS" || true))); }
 
-echo "== behaviour, then full rollback and re-apply (00_stub + 10_behaviour + 40_rollback)"
+echo "== behaviour, stores, then full rollback and re-apply (00_stub + 10_behaviour + 15_stores + 40_rollback)"
 createdb "$DB1"
-check "$(run -d "$DB1" -f 00_stub.sql -f 10_behaviour.sql -f 40_rollback.sql)"
+check "$(run -d "$DB1" -f 00_stub.sql -f 10_behaviour.sql -f 15_stores.sql -f 40_rollback.sql)"
 
 echo "== review of 0093 as applied (00_stub + 20_review_0093)"
 createdb "$DB2"
@@ -61,6 +62,15 @@ s3=$(psql -X -q -t -A -d "$DB4" -c "SELECT reason FROM public.instant_vin_author
 wait "$holder"
 n3=$(psql -X -q -t -A -d "$DB4" -c "SELECT count(*) FROM public.instant_vin_pulls;")
 if [ "$s3" = "monthly_cap" ] && [ "$n3" = "1" ]; then echo "PASS S3 two concurrent READ COMMITTED v1 pulls against a cap of 1: one row, the second refused monthly_cap"; total=$((total + 1)); else echo "FAIL S3 reason=$s3 rows=$n3"; fail=1; fi
+
+echo "== apply order: the Super Admin controls refuse to install before the claim ledger"
+createdb "$DB5"
+psql -X -q -v ON_ERROR_STOP=1 -d "$DB5" -f 00_stub.sql >/dev/null 2>&1
+order=$(psql -X -q -v ON_ERROR_STOP=1 -d "$DB5" -f ../../proposed/20261223090100_instant_vin_admin_controls.sql 2>&1 | grep -o "needs instant_vin_decode_claims.sql applied first" | head -1 || true)
+left=$(psql -X -q -t -A -d "$DB5" -c "SELECT count(*) FROM pg_proc WHERE proname LIKE 'instant\\_vin\\_admin\\_%'")
+if [ "$order" = "needs instant_vin_decode_claims.sql applied first" ] && [ "$left" = "0" ]; then
+  echo "PASS O1 20261223090100 on 0093 alone stops with 'needs instant_vin_decode_claims.sql applied first' and installs nothing"; total=$((total + 1))
+else echo "FAIL O1 order check: '$order', $left admin functions installed"; fail=1; fi
 
 echo "== $total PASS"
 exit $fail

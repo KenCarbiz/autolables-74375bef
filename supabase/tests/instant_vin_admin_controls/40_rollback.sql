@@ -34,6 +34,8 @@ SELECT t.admin();
 SELECT t.upd('{"emergency_stop":true,"emergency_note":"stop before rolling back"}') ->> 'ok';
 RESET ROLE;
 SELECT count(*) AS claims_before FROM public.instant_vin_claims \gset
+SELECT count(*) AS store_rows_before FROM public.instant_vin_store_authorization \gset
+SELECT count(*) AS store_claims_before FROM public.instant_vin_claims WHERE store_id IS NOT NULL \gset
 SELECT count(*) AS audit_before FROM public.audit_log \gset
 
 \ir ../../proposed/20261223090200_instant_vin_settings_guard.rollback.sql
@@ -46,6 +48,13 @@ SELECT t.ok((SELECT count(*) = :claims_before FROM public.instant_vin_claims) AN
             AND to_regclass('public.instant_vin_pull_approvals') IS NOT NULL AND to_regclass('public.instant_vin_tenant_authorization') IS NOT NULL
             AND to_regclass('public.instant_vin_request_metrics') IS NOT NULL AND to_regclass('public.instant_vin_authorization_audit') IS NOT NULL,
   'RB1 the paid-call records are kept: claims, approvals, rooftop rows, metrics, both audit trails');
+SELECT t.ok((SELECT count(*) = :store_rows_before FROM public.instant_vin_store_authorization)
+            AND (SELECT count(*) = :store_claims_before FROM public.instant_vin_claims WHERE store_id IS NOT NULL)
+            AND NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.instant_vin_store_authorization'::regclass AND NOT tgisinternal),
+  'RB1 the store rows and every claim''s store are kept; no trigger is left on the store table');
+SELECT t.ok((SELECT settings -> 'instant_vin' -> 'stores' = '["a7000000-0000-4000-8000-000000000001"]'::jsonb
+             FROM public.dealer_profiles WHERE tenant_id = '77777777-7777-4777-8777-777777777777'),
+  'RB1 the stores list a Super Admin wrote stays in force for the edge');
 SELECT 'NOTE RB1 kept on instant_vin_authorization (nothing reads them once the functions are gone): '
        || string_agg(column_name, ', ' ORDER BY ordinal_position)
   FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'instant_vin_authorization'
@@ -77,6 +86,12 @@ RESET ROLE;
 UPDATE public.instant_vin_authorization SET monthly_pull_cap = 100000, per_tenant_monthly_cap = 100000, daily_pull_cap = 100000;
 UPDATE public.instant_vin_tenant_authorization SET monthly_cap = 100000, daily_cap = 100000 WHERE tenant_id = '11111111-1111-4111-8111-111111111111';
 SELECT t.ok(t.claim('11111111-1111-4111-8111-111111111111', t.vin(902)) = 'authorized', 'RA1 claims are authorized again once released and reopened');
+SELECT t.ok(t.sclaim('77777777-7777-4777-8777-777777777777', t.vin(903), 'a7000000-0000-4000-8000-000000000001') = 'authorized'
+            AND t.sclaim('77777777-7777-4777-8777-777777777777', t.vin(904), 'a7000000-0000-4000-8000-000000000002') = 'store_not_enabled'
+            AND t.sclaim('77777777-7777-4777-8777-777777777777', t.vin(905), NULL) = 'store_required',
+  'RA1 the kept store rows are in force again after the re-apply');
+SELECT t.ok(EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.instant_vin_store_authorization'::regclass AND tgname = 'instant_vin_store_authorization_bind'),
+  'RA1 the store row tenant check is back');
 SELECT t.as_user(NULL);
 SET ROLE service_role;
 UPDATE public.dealer_profiles SET settings = settings || '{"instant_vin":{"enabled":true,"sister_apps":{"autofilm":true}}}' WHERE tenant_id = '55555555-5555-4555-8555-555555555555';

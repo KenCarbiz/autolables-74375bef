@@ -18,6 +18,11 @@ INSERT INTO public.tenants (id, name, slug, is_active) VALUES
   ('44444444-4444-4444-8444-444444444444', 'Odd Settings Motors', 'odd', true),
   ('55555555-5555-4555-8555-555555555555', 'Pilot Rooftop (production shape)', 'pilot', true),
   ('66666666-6666-4666-8666-666666666666', 'Broken Settings Motors', 'broken', true);
+-- One rooftop each for the dealers that buy below (Harte-shaped groups are in 15_stores.sql).
+INSERT INTO public.dealer_stores (id, tenant_id, display_name, status) VALUES
+  ('d1111111-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'North Main Street', 'active'),
+  ('d2222222-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'South Avenue', 'active'),
+  ('d5555555-0000-4000-8000-000000000001', '55555555-5555-4555-8555-555555555555', 'Pilot Rooftop Store', 'active');
 INSERT INTO public.tenant_members (tenant_id, user_id, role, accepted_at) VALUES
   ('11111111-1111-4111-8111-111111111111', 'bbbbbbbb-0000-4000-8000-000000000001', 'owner', now()),
   ('11111111-1111-4111-8111-111111111111', 'bbbbbbbb-0000-4000-8000-000000000002', 'manager', now());
@@ -81,6 +86,7 @@ SELECT t.as_user(NULL);
 SELECT t.refused('SELECT public.instant_vin_admin_overview()', 'permission denied', 'A1 anon cannot run the overview');
 SELECT t.refused($q$SELECT public.instant_vin_admin_update('{"enabled":false}')$q$, 'permission denied', 'A1 anon cannot run the update');
 SELECT t.refused($q$SELECT public.instant_vin_admin_set_rooftop('11111111-1111-4111-8111-111111111111', '{"enabled":false}')$q$, 'permission denied', 'A1 anon cannot set a rooftop');
+SELECT t.refused($q$SELECT public.instant_vin_admin_set_store('11111111-1111-4111-8111-111111111111', 'd1111111-0000-4000-8000-000000000001', false, 0, 0, false, NULL)$q$, 'permission denied', 'A1 anon cannot set a store');
 SELECT t.refused($q$SELECT public.instant_vin_admin_approve_pull('11111111-1111-4111-8111-111111111111', '5N1DL1FS7TC000017', 10)$q$, 'permission denied', 'A1 anon cannot approve a pull');
 SELECT t.refused('SELECT public.instant_vin_admin_reconcile(false)', 'permission denied', 'A1 anon cannot reconcile');
 RESET ROLE;
@@ -99,6 +105,7 @@ BEGIN
       'SELECT public.instant_vin_admin_overview()',
       $q$SELECT public.instant_vin_admin_update('{"enabled":false,"reason":"not allowed"}')$q$,
       $q$SELECT public.instant_vin_admin_set_rooftop('11111111-1111-4111-8111-111111111111', '{"enabled":true,"reason":"self activation"}')$q$,
+      $q$SELECT public.instant_vin_admin_set_store('11111111-1111-4111-8111-111111111111', 'd1111111-0000-4000-8000-000000000001', true, 0, 0, true, 'self activation')$q$,
       $q$SELECT public.instant_vin_admin_approve_pull('11111111-1111-4111-8111-111111111111', '5N1DL1FS7TC000017', 10)$q$,
       'SELECT public.instant_vin_admin_revoke_approval(1)',
       'SELECT public.instant_vin_admin_reconcile(true)'] LOOP
@@ -111,20 +118,23 @@ SET ROLE service_role;
 SELECT t.as_user(NULL);
 SELECT t.refused('SELECT public.instant_vin_admin_overview()', 'permission denied', 'A3 service_role cannot run the admin overview');
 SELECT t.refused($q$SELECT public.instant_vin_admin_set_rooftop('11111111-1111-4111-8111-111111111111', '{"enabled":true}')$q$, 'permission denied', 'A3 service_role cannot set a rooftop');
+SELECT t.refused($q$SELECT public.instant_vin_admin_set_store('11111111-1111-4111-8111-111111111111', 'd1111111-0000-4000-8000-000000000001', true, 0, 0, false, 'service key')$q$, 'permission denied', 'A3 service_role cannot set a store');
 RESET ROLE;
 SELECT t.ok((SELECT count(*) = 0 FROM public.audit_log), 'A4 refused calls wrote no audit row');
 
 SELECT t.ok(
-  has_function_privilege('service_role', 'public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean)', 'EXECUTE')
-  AND NOT has_function_privilege('authenticated', 'public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean)', 'EXECUTE')
+  has_function_privilege('service_role', 'public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean,uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean,uuid)', 'EXECUTE')
   AND NOT has_function_privilege('anon', 'public.instant_vin_settle_claim(bigint,text,integer,integer,bigint)', 'EXECUTE')
-  AND NOT has_function_privilege('sandbox_exec', 'public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean)', 'EXECUTE'),
-  'A5 only service_role claims and settles');
+  AND NOT has_function_privilege('sandbox_exec', 'public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean,uuid)', 'EXECUTE')
+  AND to_regprocedure('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean)') IS NULL,
+  'A5 only service_role claims and settles, and only the signature with p_store_id exists');
 SELECT t.ok((SELECT bool_and(NOT has_function_privilege(r, f, 'EXECUTE'))
              FROM (VALUES ('anon'), ('authenticated'), ('service_role'), ('sandbox_exec')) a(r)
              CROSS JOIN (VALUES ('public.instant_vin_require_platform_admin()'), ('public.instant_vin_spend(timestamptz,timestamptz)'),
                                 ('public.instant_vin_admin_audit(text,text,text,text,uuid,jsonb)'), ('public.instant_vin_settings_sanctioned()'),
-                                ('public.dealer_profiles_instant_vin_guard()'), ('public.instant_vin_claim_is_spend(text,text)'), ('public.instant_vin_bounded_spend(uuid,timestamptz,timestamptz,integer)')) b(f)),
+                                ('public.dealer_profiles_instant_vin_guard()'), ('public.instant_vin_claim_is_spend(text,text)'), ('public.instant_vin_bounded_spend(uuid,timestamptz,timestamptz,integer)'),
+                                ('public.instant_vin_store_bounded_spend(uuid,timestamptz,timestamptz,integer)'), ('public.instant_vin_store_authorization_bind()')) b(f)),
   'A5 the internal helpers are executable by no API role');
 SELECT t.ok((SELECT count(*) = 0 FROM pg_proc p
               WHERE p.pronamespace = 'public'::regnamespace
@@ -267,6 +277,22 @@ SELECT t.ok((SELECT enabled FROM public.instant_vin_tenant_authorization WHERE t
             AND (SELECT (settings -> 'instant_vin' ->> 'enabled')::boolean FROM public.dealer_profiles WHERE tenant_id = '11111111-1111-4111-8111-111111111111'),
   'C6 and leaves the ledger and the settings as they were, together');
 SELECT t.ok((SELECT count(*) = 0 FROM public.instant_vin_admin_write_marks), 'C6 no write mark survives a failed call');
+-- Each of these dealers has one store; it buys only once its store row is on (15_stores.sql covers groups of stores).
+SELECT t.ok(t.claim('11111111-1111-4111-8111-111111111111', t.vin(1)) = 'store_not_enabled', 'C7 a rooftop that is on buys nothing until its store is on');
+SET ROLE authenticated;
+SELECT t.admin();
+SELECT t.ok((public.instant_vin_admin_set_store('11111111-1111-4111-8111-111111111111', 'd1111111-0000-4000-8000-000000000001', true, 0, 0, true, 'North store joins the pilot') ->> 'changed')::boolean
+            AND (public.instant_vin_admin_set_store('22222222-2222-4222-8222-222222222222', 'd2222222-0000-4000-8000-000000000001', true, 0, 0, false, 'South store joins the pilot') ->> 'changed')::boolean
+            AND (public.instant_vin_admin_set_store('55555555-5555-4555-8555-555555555555', 'd5555555-0000-4000-8000-000000000001', true, 0, 0, false, 'Pilot store joins the pilot') ->> 'changed')::boolean,
+  'C7 the three single stores are turned on, AutoFilm for North');
+RESET ROLE;
+SELECT t.ok((SELECT settings -> 'instant_vin' -> 'stores' = '["d1111111-0000-4000-8000-000000000001"]'::jsonb
+                    AND settings -> 'instant_vin' ->> 'pilot_note' = 'keep me' AND settings ->> 'doc_fee_amount' = '499'
+             FROM public.dealer_profiles WHERE tenant_id = '11111111-1111-4111-8111-111111111111'),
+  'C7 North''s settings list its one store and keep every other key');
+SELECT t.ok((SELECT settings -> 'instant_vin' = '{"stores":["d2222222-0000-4000-8000-000000000001"]}'::jsonb
+             FROM public.dealer_profiles WHERE tenant_id = '22222222-2222-4222-8222-222222222222'),
+  'C7 a dealer with no instant_vin settings gets the stores list only (Instant VIN stays off in its settings)');
 
 -- ── D. The claim decision reads the switches ────────────────────────────
 SELECT t.ok(t.claim('11111111-1111-4111-8111-111111111111', t.vin(1), 'sister_app', NULL, NULL, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') = 'authorized', 'D1 a bound AutoFilm claim is authorized');
@@ -284,8 +310,8 @@ SELECT t.upd('{"product_autofilm":true,"product_autolabels":false}');
 RESET ROLE;
 SELECT t.ok(t.claim('11111111-1111-4111-8111-111111111111', t.vin(5), 'member') = 'product_disabled', 'D2 AutoLabels switched off refuses member claims');
 SELECT t.ok((SELECT count(*) = 1 FROM pg_proc WHERE proname = 'instant_vin_claim_decode'
-              AND pg_get_function_identity_arguments(oid) = 'p_tenant_id uuid, p_vin text, p_via text, p_request_id uuid, p_actor_rep_id uuid, p_actor_rooftop_id uuid, p_confirm_repurchase boolean'),
-  'D2 the product is derived from the caller: the claim takes no product argument');
+              AND pg_get_function_identity_arguments(oid) = 'p_tenant_id uuid, p_vin text, p_via text, p_request_id uuid, p_actor_rep_id uuid, p_actor_rooftop_id uuid, p_confirm_repurchase boolean, p_store_id uuid'),
+  'D2 the product is derived from the caller: the claim takes no product argument (the store is its last argument)');
 SET ROLE authenticated;
 SELECT t.admin();
 SELECT t.upd('{"product_autolabels":true}');
@@ -565,5 +591,9 @@ COMMIT;
 SELECT t.refused($q$DELETE FROM public.tenants WHERE id = '11111111-1111-4111-8111-111111111111'$q$, 'violates foreign key constraint', 'K1 a tenant with pulls and claims cannot be deleted');
 SELECT t.ok((SELECT confdeltype = 'r' FROM pg_constraint WHERE conrelid = 'public.instant_vin_pulls'::regclass AND contype = 'f'), 'K1 instant_vin_pulls references tenants ON DELETE RESTRICT');
 SELECT t.ok((SELECT bool_and(confdeltype = 'r') FROM pg_constraint
-              WHERE contype = 'f' AND conrelid IN ('public.instant_vin_claims'::regclass, 'public.instant_vin_pull_approvals'::regclass, 'public.instant_vin_tenant_authorization'::regclass)),
-  'K1 every claim ledger foreign key is ON DELETE RESTRICT');
+              WHERE contype = 'f' AND conrelid IN ('public.instant_vin_claims'::regclass, 'public.instant_vin_pull_approvals'::regclass,
+                                                   'public.instant_vin_tenant_authorization'::regclass, 'public.instant_vin_store_authorization'::regclass))
+            AND (SELECT count(*) = 1 FROM pg_constraint WHERE contype = 'f' AND conrelid = 'public.instant_vin_claims'::regclass
+                   AND confrelid = 'public.dealer_stores'::regclass AND confdeltype = 'r'),
+  'K1 every claim ledger foreign key is ON DELETE RESTRICT, the claim''s store included');
+SELECT t.refused($q$DELETE FROM public.dealer_stores WHERE id = 'd1111111-0000-4000-8000-000000000001'$q$, 'violates foreign key constraint', 'K1 a store with a ledger row and claims cannot be deleted');

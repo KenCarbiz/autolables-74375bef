@@ -21,6 +21,10 @@
 // One absolute request deadline (REQUEST_DEADLINE_MS) bounds the provider wait
 // and the enrichment wait together, so a lookup answers inside it even when
 // NeoVIN takes its whole timeout and EPA or NHTSA stall.
+// A rooftop is a dealer_stores row. Every lookup and every session request is
+// for one store of the tenant (store_id, implied when the tenant has a single
+// active store), checked before inventory, the ledger or the provider, and the
+// decode session is sealed with it.
 import {
   composeInstantVin, decideDecode, vinVerdict, INSTANT_VIN_CONTRACT, INSTANT_VIN_TEMPLATES_REVISION,
   type EpaInput, type InstantVinComposition, type InstantVinState, type InventoryVerdict, type NhtsaInput,
@@ -54,6 +58,12 @@ export interface InstantVinSwitches {
   automaticMiss: boolean;
   /** dealer_profiles.settings.instant_vin.sister_apps.autofilm === true. Anything else refuses AutoFilm. */
   autofilm?: boolean;
+  /**
+   * dealer_profiles.settings.instant_vin.stores: the stores activated for Instant VIN. undefined when
+   * the key is absent, which allows every active store of an enabled tenant; any value that is present
+   * allows only the store ids it lists (a value that is not an array lists none).
+   */
+  stores?: readonly string[];
 }
 
 export type Via = "member" | "sister_app";
@@ -68,7 +78,9 @@ export type DecodeRefusalReason =
   /** A request_id already used by a claim that has settled without a decode to show: send a new request_id. */
   | "duplicate_request"
   /** The rooftop is in approval mode and no platform admin has approved this VIN: nothing was bought. */
-  | "approval_required";
+  | "approval_required"
+  /** The claim ledger's own store decisions, answered like the edge's store checks. */
+  | "store_required" | "store_not_in_tenant" | "store_not_enabled";
 export type DecodeOutcome =
   | { ok: true; payload: unknown; fixture: boolean; claimId?: number | null }
   | { ok: false; reason: DecodeRefusalReason; detail?: string | null; retryAfterMs?: number | null };
@@ -78,6 +90,8 @@ export interface DecodeContext {
   confirmRepurchase: boolean;
   requestId: string | null;
   actor: { repId: string | null; rooftopId: string | null };
+  /** The dealer_stores row this decode is bought for (null only for a tenant with no active store). */
+  storeId?: string | null;
   /** Milliseconds of the request deadline the provider may still use (render reserve already held back). */
   remainingMs?: () => number;
 }
@@ -96,6 +110,11 @@ export interface InstantVinDeps {
   /** null when the caller is not authorized for this tenant; a refusal when its role may not use Instant VIN. */
   authorize(): Promise<Caller | CallerRefusal | null>;
   switches(tenantId: string): Promise<InstantVinSwitches>;
+  /**
+   * The ids of the tenant's active dealer_stores rows (status 'active'), or null when they could not
+   * be read. Absent: no store registry, so the tenant has no store and a named store_id is refused.
+   */
+  stores?(tenantId: string): Promise<readonly unknown[] | null>;
   /** The server's own answer about this tenant's inventory. A failed read is lookup_failure, never a miss. */
   inventory(tenantId: string, vin: string): Promise<InventoryVerdict>;
   decode(tenantId: string, vin: string, ctx: DecodeContext): Promise<DecodeOutcome>;
@@ -141,6 +160,8 @@ export type Want = "preview" | "enrich" | "pdf";
 export interface InstantVinRequest {
   vin: unknown; entryKind?: unknown; want?: unknown; session?: unknown; mode?: unknown;
   confirmRepurchase?: unknown; requestId?: unknown; actor?: unknown;
+  /** body.store_id: a dealer_stores id of the tenant. */
+  storeId?: unknown;
 }
 
 export interface InstantVinResponse {
@@ -162,6 +183,8 @@ export interface InstantVinResponse {
     retry_after_ms?: number;
     retry_after_seconds?: number;
     repurchase_requires_confirmation?: boolean;
+    /** The store the answer is for, once the request named or implied one. */
+    store_id?: string;
     timings_ms?: Record<string, number>;
   };
 }
@@ -282,7 +305,7 @@ async function enrich(
 const LEDGER_DETAIL = /^((pull|claim)_[a-z_]+|provider_gate_unavailable)$/;
 const DETAILED: ReadonlySet<DecodeRefusalReason> = new Set([
   "budget_refused", "decode_in_flight", "recently_decoded", "charge_uncertain", "gate_unavailable", "duplicate_request",
-  "approval_required",
+  "approval_required", "store_required", "store_not_in_tenant", "store_not_enabled",
 ]);
 
 function decodeRefusal(outcome: DecodeOutcome & { ok: false }): InstantVinResponse {
@@ -305,6 +328,13 @@ function decodeRefusal(outcome: DecodeOutcome & { ok: false }): InstantVinRespon
     case "gate_unavailable":
     case "duplicate_request":
       return refusal(200, "unavailable", outcome.reason, extra);
+    // The ledger saw the store change after the edge checked it: the same answers as the edge's checks.
+    case "store_required":
+      return refusal(400, "unavailable", outcome.reason, extra);
+    case "store_not_in_tenant":
+      return refusal(403, "unauthorized", outcome.reason, extra);
+    case "store_not_enabled":
+      return refusal(403, "disabled", outcome.reason, extra);
     default:
       return refusal(200, "unavailable", outcome.reason);
   }
@@ -318,6 +348,43 @@ function parseActor(a: unknown): DecodeContext["actor"] {
   const o = a && typeof a === "object" ? a as Record<string, unknown> : {};
   return { repId: canonicalUuid(o.rep_id), rooftopId: canonicalUuid(o.rooftop_id) };
 }
+
+export type StoreRefusal = "store_required" | "store_not_in_tenant" | "store_not_enabled" | "store_gate_unavailable";
+
+/**
+ * The store a request is for. A store_id that is present must be one of the tenant's active stores
+ * (anything else, a malformed id included, is store_not_in_tenant). Without one, a tenant with more
+ * than one active store is refused store_required, a single active store is implied, and a tenant
+ * with no active store has none. Then the runtime allow-list (settings.instant_vin.stores): absent
+ * allows every active store; present, the store must be listed, so a tenant with no store is refused.
+ */
+export function resolveStore(requested: unknown, active: readonly string[] | null, allowList: readonly string[] | undefined):
+  { ok: true; storeId: string | null } | { ok: false; reason: StoreRefusal } {
+  const absent = requested === undefined || requested === null || requested === "";
+  const asked = absent ? null : canonicalUuid(requested);
+  if (!absent && !asked) return { ok: false, reason: "store_not_in_tenant" };
+  if (active === null) return { ok: false, reason: "store_gate_unavailable" };
+  let store: string | null;
+  if (asked) {
+    if (!active.includes(asked)) return { ok: false, reason: "store_not_in_tenant" };
+    store = asked;
+  } else if (active.length > 1) {
+    return { ok: false, reason: "store_required" };
+  } else {
+    store = active[0] ?? null;
+  }
+  if (allowList !== undefined && (store === null || !allowList.includes(store))) return { ok: false, reason: "store_not_enabled" };
+  return { ok: true, storeId: store };
+}
+
+const storeRefusal = (reason: StoreRefusal): InstantVinResponse =>
+  reason === "store_required" ? refusal(400, "unavailable", reason)
+    : reason === "store_not_in_tenant" ? refusal(403, "unauthorized", reason)
+      : reason === "store_not_enabled" ? refusal(403, "disabled", reason)
+        : refusal(200, "unavailable", "gate_unavailable", { detail: "store_gate_unavailable" });
+
+/** Ids as the store registry gives them, in the one spelling used everywhere. */
+export const storeIds = (ids: readonly unknown[]): string[] => ids.map(canonicalUuid).filter((x): x is string => x !== null);
 
 export async function runInstantVin(req: InstantVinRequest, deps: InstantVinDeps): Promise<InstantVinResponse> {
   const clock = deps.clock ?? defaultClock;
@@ -357,7 +424,6 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
   if (!verdict.ok) return refusal(400, "candidate", `invalid_vin:${verdict.reason}`);
   const vin = verdict.vin;
 
-  const deadlineAt = t0 + (deps.deadlineMs ?? REQUEST_DEADLINE_MS);
   let s = clock();
   const answer = await deps.authorize();
   t.authorize = clock() - s;
@@ -367,7 +433,12 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
   // One spelling of the tenant for the switches, the in-isolate decode key and the session's AAD.
   const who: Caller = { ...answer, tenantId: answer.tenantId.trim().toLowerCase() };
   s = clock();
-  const sw = await deps.switches(who.tenantId);
+  // The store registry is read beside the switches: both are reads, and neither answer is shown until
+  // the caller has passed the checks before it.
+  const [sw, active] = await Promise.all([
+    deps.switches(who.tenantId),
+    deps.stores ? deps.stores(who.tenantId).then((ids) => (ids === null ? null : storeIds(ids)), () => null) : Promise.resolve<string[]>([]),
+  ]);
   t.switches = clock() - s;
   // A sister app proves it holds the shared secret, not which rooftop its user works for, so the
   // rooftop must have bound it. Refused before a session opens and before inventory, the ledger or
@@ -382,12 +453,44 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
   const pre = gate("confirmed_miss");
   if (!pre.admit) return refusal(pre.reason === "disabled" ? 403 : 400, pre.state, pre.reason);
 
+  // One store of the tenant, named or implied, activated for Instant VIN. Checked for lookups and
+  // sessions alike, before a session opens and before inventory, the ledger or the provider.
+  const scope = resolveStore(req.storeId, active, sw.stores);
+  if (!scope.ok) {
+    deps.log("instant_vin_store_refused", { reason: scope.reason, via: who.via });
+    return storeRefusal(scope.reason);
+  }
+  const store = scope.storeId;
+  const out = await forStore(req, want, deps, t, { who, vin, gate, store, presented, t0 });
+  // Every answer from here on names the store it is for, so a client can drop one meant for another.
+  if (store && out.body.store_id === undefined) out.body.store_id = store;
+  return out;
+}
+
+interface StoreScope {
+  who: Caller;
+  vin: string;
+  gate: (inventory: InventoryVerdict) => ReturnType<typeof decideDecode>;
+  /** The dealer_stores row the request is for; null only for a tenant with no active store. */
+  store: string | null;
+  presented: boolean;
+  t0: number;
+}
+
+async function forStore(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t: Timings, scope: StoreScope): Promise<InstantVinResponse> {
+  const { who, vin, gate, store, presented, t0 } = scope;
+  const clock = deps.clock ?? defaultClock;
+  const deadlineAt = t0 + (deps.deadlineMs ?? REQUEST_DEADLINE_MS);
+  let s: number;
+
   // A presented session is the only way to enrichment and to a PDF of an earlier decode. A bad
   // session is refused; it never falls through to buying a new decode.
   if (presented) {
     s = clock();
-    const opened = await openSession(deps.sessionKey, req.session, { tenantId: who.tenantId, vin, now: deps.now() });
+    const opened = await openSession(deps.sessionKey, req.session, { tenantId: who.tenantId, vin, now: deps.now(), storeId: store });
     t.open = clock() - s;
+    // A session opens only for the store it was bought for.
+    if (!opened.ok && opened.reason === "session_wrong_store") return refusal(403, "unauthorized", opened.reason, { want });
     if (!opened.ok) return refusal(200, "unavailable", opened.reason, { want });
     return fromSession(opened.session, req.session as string, want, deps, t, deadlineAt);
   }
@@ -415,9 +518,11 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
     via: who.via, confirmRepurchase,
     requestId: canonicalUuid(req.requestId),
     actor: parseActor(req.actor),
+    storeId: store,
     remainingMs: left,
   };
-  const key = `${who.tenantId}:${vin}`;
+  // One decode per tenant, store and VIN in this isolate: each store's purchase is its own claim.
+  const key = `${who.tenantId}:${store ?? "-"}:${vin}`;
   s = clock();
   let decoding = deps.inflight.get(key);
   const joined = !!decoding;
@@ -444,7 +549,7 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
   const enriched = await enrich(deps, decoded.payload, Math.max(0, Math.min(deps.enrichBudgetMs, left())));
   Object.assign(t, enriched.timings);
   const session: DecodeSession = {
-    v: 1, tenant_id: who.tenantId, vin, claim_id: decoded.claimId ?? null, decoded_at: deps.now(),
+    v: 1, tenant_id: who.tenantId, store_id: store, vin, claim_id: decoded.claimId ?? null, decoded_at: deps.now(),
     expires_at: new Date(Date.parse(deps.now()) + deps.sessionTtlMs).toISOString(), fixture: decoded.fixture,
     payload: decoded.payload, epa: enriched.epa, nhtsa: enriched.nhtsa, enrichment: enriched.enrichment, sources: enriched.sources,
   };
@@ -590,6 +695,10 @@ export function claimDecision(answer: { data: unknown; error: unknown }): ClaimA
       return { kind: "refused", outcome: { ok: false, reason: "duplicate_request", detail } };
     case "approval_required":
       return { kind: "refused", outcome: { ok: false, reason: "approval_required", detail } };
+    case "store_required":
+    case "store_not_in_tenant":
+    case "store_not_enabled":
+      return { kind: "refused", outcome: { ok: false, reason: r.decision, detail } };
     default:
       return { kind: "refused", outcome: { ok: false, reason: "budget_refused", detail } };
   }
@@ -808,6 +917,7 @@ export async function liveDecode(d: LiveDecodeDeps, tenantId: string, vin: strin
       answer = await d.claim({
         p_tenant_id: tenantId, p_vin: vin, p_via: ctx.via, p_request_id: ctx.requestId,
         p_actor_rep_id: ctx.actor.repId, p_actor_rooftop_id: ctx.actor.rooftopId, p_confirm_repurchase: ctx.confirmRepurchase,
+        p_store_id: ctx.storeId ?? null,
       });
     } catch (_e) {
       answer = { data: null, error: { code: "thrown" } };

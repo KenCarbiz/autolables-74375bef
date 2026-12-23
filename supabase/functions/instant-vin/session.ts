@@ -3,7 +3,8 @@
 // from the same paid decode without the server storing it anywhere. The
 // tenant id is the additional authenticated data, so a session opens only for
 // the tenant that bought it; the VIN and expiry are inside the sealed body and
-// checked on open. Web Crypto only, so Deno and the vitest suite run the same
+// checked on open, and so is the store (dealer_stores row) it was bought for.
+// Web Crypto only, so Deno and the vitest suite run the same
 // code. Persistent caching is NOT this: nothing outlives the session TTL and
 // nothing is written server-side.
 import type { EpaInput, NhtsaInput } from "./contract.ts";
@@ -17,6 +18,8 @@ export const SESSION_MAX_CHARS = 196_608;
 export interface DecodeSession {
   v: typeof SESSION_VERSION;
   tenant_id: string;
+  /** The dealer_stores row the decode was bought for; null for a tenant with no active store. Absent in sessions sealed before stores. */
+  store_id?: string | null;
   vin: string;
   /** The claim row that paid for the decode, when the claim ledger exists. */
   claim_id: number | null;
@@ -35,7 +38,9 @@ export type EnrichmentStatus = "complete" | "deferred" | "unavailable" | "not_ap
 export interface EnrichmentState { epa: EnrichmentStatus; nhtsa: EnrichmentStatus }
 export interface EnrichmentSources { epa: string; nhtsa: string }
 
-export type OpenRefusal = "session_missing" | "session_malformed" | "session_invalid" | "session_expired" | "session_wrong_vin" | "session_unconfigured";
+export type OpenRefusal =
+  | "session_missing" | "session_malformed" | "session_invalid" | "session_expired" | "session_wrong_vin" | "session_unconfigured"
+  | "session_wrong_store";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -75,7 +80,7 @@ export async function sealSession(key: CryptoKey, s: DecodeSession): Promise<str
 }
 
 export async function openSession(
-  key: CryptoKey | null, token: unknown, expect: { tenantId: string; vin: string; now: string },
+  key: CryptoKey | null, token: unknown, expect: { tenantId: string; vin: string; now: string; storeId?: string | null },
 ): Promise<{ ok: true; session: DecodeSession } | { ok: false; reason: OpenRefusal }> {
   if (!key) return { ok: false, reason: "session_unconfigured" };
   if (typeof token !== "string" || !token) return { ok: false, reason: "session_missing" };
@@ -91,6 +96,8 @@ export async function openSession(
     return { ok: false, reason: "session_invalid" };
   }
   if (!s || s.v !== SESSION_VERSION || s.tenant_id !== expect.tenantId) return { ok: false, reason: "session_invalid" };
+  // Strict: a session sealed before stores, or for another store, does not open for this one.
+  if ((s.store_id ?? null) !== (expect.storeId ?? null)) return { ok: false, reason: "session_wrong_store" };
   if (s.vin !== expect.vin) return { ok: false, reason: "session_wrong_vin" };
   if (!(Date.parse(s.expires_at) > Date.parse(expect.now))) return { ok: false, reason: "session_expired" };
   return { ok: true, session: s };
