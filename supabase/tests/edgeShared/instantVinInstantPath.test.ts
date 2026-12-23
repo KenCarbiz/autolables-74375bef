@@ -24,6 +24,7 @@ import type { PdfLibModule } from "../../functions/_shared/factorySticker/lib/re
 import { NHTSA_SAFETY_VERSION, type NhtsaFacts, type NhtsaSafetyRecord } from "../../functions/_shared/nhtsaSafety.ts";
 import type { EpaRecord } from "../../functions/_shared/epaLookup.ts";
 import { INFINITI_QX_REFERENCES, type Stars } from "../../../src/lib/factorySticker/__acceptance__/infinitiQx/references";
+import { RENDERER_VERSION } from "../../../src/lib/factorySticker/render/contract";
 
 const QX60 = "5N1DL1FS7TC000017";
 const NOW = "2026-12-22T00:00:00.000Z";
@@ -252,7 +253,8 @@ describe("data_revision", () => {
     const expected = createHash("sha256").update(canonicalJson(payload)).digest("hex").slice(0, 12);
     expect(await decodeRevision(payload)).toBe(`neovin:${expected}`);
     const out = await runInstantVin({ vin: QX60 }, deps());
-    expect(out.body.data_revision).toEqual({ decode: `neovin:${expected}`, epa: "live:fueleconomy.gov", nhtsa: "live:api.nhtsa.gov", templates: "1.0.0" });
+    // templates is the renderer's own revision, not a constant written beside it.
+    expect(out.body.data_revision).toEqual({ decode: `neovin:${expected}`, epa: "live:fueleconomy.gov", nhtsa: "live:api.nhtsa.gov", templates: RENDERER_VERSION });
   });
 
   it("is the same on a fresh answer and on every answer drawn from its session", async () => {

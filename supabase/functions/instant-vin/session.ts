@@ -9,7 +9,10 @@
 import type { EpaInput, NhtsaInput } from "./contract.ts";
 
 export const SESSION_VERSION = 1;
-export const SESSION_MAX_CHARS = 600_000;
+// The largest real session measured is about 22 KB (authentic INFINITI decodes, enrichment
+// included); the request body itself is capped at 256 KiB (service.ts). A sealed session
+// longer than this is never issued, and one presented longer than this is refused unread.
+export const SESSION_MAX_CHARS = 196_608;
 
 export interface DecodeSession {
   v: typeof SESSION_VERSION;

@@ -61,10 +61,10 @@ function subjects(): Subject[] {
   ];
 }
 
-type Mode = "lookup_preview" | "lookup_want_pdf" | "session_preview" | "session_pdf";
-const MODES: Mode[] = ["lookup_preview", "lookup_want_pdf", "session_preview", "session_pdf"];
+type Mode = "lookup_preview" | "lookup_want_pdf" | "lookup_preview_unconfigured" | "session_preview" | "session_pdf";
+const MODES: Mode[] = ["lookup_preview", "lookup_want_pdf", "lookup_preview_unconfigured", "session_preview", "session_pdf"];
 
-const depsFor = (s: Subject, sink: (t: Record<string, number>) => void): InstantVinDeps => ({
+const depsFor = (s: Subject, sink: (t: Record<string, number>) => void, key: CryptoKey | null = KEY): InstantVinDeps => ({
   now: () => NOW,
   authorize: async () => ({ tenantId: "11111111-1111-1111-1111-111111111111", via: "member" }),
   switches: async () => ({ master: true, rooftop: true, automaticMiss: true }),
@@ -77,7 +77,7 @@ const depsFor = (s: Subject, sink: (t: Record<string, number>) => void): Instant
     return { previewSvg: m.fit.ok ? layoutToSvg(m) : "", pages: m.pages.length, fitOk: m.fit.ok };
   },
   render: (data, theme) => runRenderPipeline(data, theme, LIB),
-  sessionKey: KEY,
+  sessionKey: key,
   sessionTtlMs: 30 * 60 * 1000,
   enrichBudgetMs: 1500,
   enrichFullBudgetMs: 8000,
@@ -103,7 +103,7 @@ describe.skipIf(!RUN)("instant-vin stage timings on this machine", () => {
     const load0 = os.loadavg();
     const started = new Date().toISOString();
     const perVin: Record<string, unknown> = {};
-    const pooled: Record<Mode, Array<Record<string, number>>> = { lookup_preview: [], lookup_want_pdf: [], session_preview: [], session_pdf: [] };
+    const pooled: Record<Mode, Array<Record<string, number>>> = { lookup_preview: [], lookup_want_pdf: [], lookup_preview_unconfigured: [], session_preview: [], session_pdf: [] };
     for (const s of subjects()) {
       const probe = await runInstantVin({ vin: s.vin, want: "pdf" }, depsFor(s, () => {}));
       const token = probe.body.session;
@@ -119,8 +119,8 @@ describe.skipIf(!RUN)("instant-vin stage timings on this machine", () => {
         const samples: Array<Record<string, number>> = [];
         const one = async (keep: boolean) => {
           const sink = (t: Record<string, number>) => { if (keep) samples.push(t); };
-          const d = depsFor(s, sink);
-          const out = mode === "lookup_preview" ? await runInstantVin({ vin: s.vin }, d)
+          const d = depsFor(s, sink, mode === "lookup_preview_unconfigured" ? null : KEY);
+          const out = mode === "lookup_preview" || mode === "lookup_preview_unconfigured" ? await runInstantVin({ vin: s.vin }, d)
             : mode === "lookup_want_pdf" ? await runInstantVin({ vin: s.vin, want: "pdf" }, d)
             : await runInstantVin({ vin: s.vin, session: token, want: mode === "session_pdf" ? "pdf" : "preview" }, d);
           expect(out.status).toBe(200);
@@ -140,6 +140,7 @@ describe.skipIf(!RUN)("instant-vin stage timings on this machine", () => {
       modes: {
         lookup_preview: "lookup, want preview: decode, enrich, compose, SVG preview, seal the session; no PDF",
         lookup_want_pdf: "lookup, want pdf: as above through runRenderPipeline, SVG and PDF from one layout",
+        lookup_preview_unconfigured: "lookup, want preview, INSTANT_VIN_SESSION_KEY not configured: no session can be issued, so the one paid answer carries the PDF (runRenderPipeline) and nothing is sealed",
         session_preview: "the session presented again, want preview: open, compose, SVG; no inventory, decode or enrichment",
         session_pdf: "the session presented again, want pdf (print and share): open, compose, SVG and PDF; no inventory, decode or enrichment",
       },
@@ -150,6 +151,15 @@ describe.skipIf(!RUN)("instant-vin stage timings on this machine", () => {
         note: "Shared sandbox; other build agents were running on the same machine, so absolute numbers carry that noise. Not a Supabase edge isolate: Deno on the edge was not measured.",
       },
       pooled_all_vins: Object.fromEntries(MODES.map((m) => [m, summarize(pooled[m])])),
+      pdf_inline_added_ms: (() => {
+        const a = summarize(pooled.lookup_preview) as Record<string, { p50: number; p95: number }>;
+        const b = summarize(pooled.lookup_preview_unconfigured) as Record<string, { p50: number; p95: number }>;
+        return {
+          what: "lookup_preview_unconfigured minus lookup_preview: the added server time of carrying the PDF in the one paid answer (render grows, seal is skipped)",
+          total_p50: round(b.total.p50 - a.total.p50), total_p95: round(b.total.p95 - a.total.p95),
+          render_p50: round(b.render.p50 - a.render.p50), render_p95: round(b.render.p95 - a.render.p95),
+        };
+      })(),
       per_vin: perVin,
     };
     writeFileSync(OUT, `${JSON.stringify(report, null, 2)}\n`);

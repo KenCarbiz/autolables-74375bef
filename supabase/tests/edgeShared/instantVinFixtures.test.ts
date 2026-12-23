@@ -106,6 +106,16 @@ const RESPONSES: Record<string, () => Promise<InstantVinResponse>> = {
   "session-wrong-vin": async () => runInstantVin({ vin: "1HGCM82633A004352", want: "pdf", session: await sessionOf() }, deps()),
   "session-unconfigured": async () => runInstantVin({ vin: QX60, want: "pdf", session: await sessionOf() }, deps({ sessionKey: null })),
   "enrich-without-session": () => runInstantVin({ vin: QX60, want: "enrich" }, deps()),
+  // Phase 2b: every one additive.
+  "role-not-permitted": () => runInstantVin({ vin: QX60 }, deps({ authorize: async () => ({ refused: "role_not_permitted" }) })),
+  "repurchase-not-permitted": () => runInstantVin({ vin: QX60, confirmRepurchase: true }, deps({ authorize: async () => ({ tenantId: "t1", via: "member", mayRepurchase: false }) })),
+  "gate-unavailable": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "gate_unavailable", detail: "claim_gate_unavailable" })),
+  "provider-gate-unavailable": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "gate_unavailable", detail: "provider_gate_unavailable" })),
+  "duplicate-request": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "duplicate_request", detail: "claim_duplicate_request" })),
+  "deadline-exceeded": () => runInstantVin({ vin: QX60 }, deps({ deadlineMs: 3000 })),
+  "provider-error": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "provider_error", detail: "network" })),
+  "internal-error": () => runInstantVin({ vin: QX60 }, deps({ switches: async () => { throw new Error("x"); } })),
+  "ready-sessions-unconfigured": () => runInstantVin({ vin: QX60 }, deps({ sessionKey: null })),
 };
 
 const check = (name: string, value: unknown, lines = false) => {

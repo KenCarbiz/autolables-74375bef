@@ -18,17 +18,35 @@
 // and the live source only when the index does not cover the vehicle.
 // data_revision names the decode, the EPA and NHTSA sources and the templates,
 // and is the same for an answer drawn fresh and one drawn from its session.
+// One absolute request deadline (REQUEST_DEADLINE_MS) bounds the provider wait
+// and the enrichment wait together, so a lookup answers inside it even when
+// NeoVIN takes its whole timeout and EPA or NHTSA stall.
 import {
-  composeInstantVin, decideDecode, vinVerdict, INSTANT_VIN_CONTRACT, INSTANT_VIN_TEMPLATE_VERSION,
+  composeInstantVin, decideDecode, vinVerdict, INSTANT_VIN_CONTRACT,
   type EpaInput, type InstantVinComposition, type InstantVinState, type InventoryVerdict, type NhtsaInput,
 } from "./contract.ts";
 import { neovinBody } from "../_shared/neovinExtract.ts";
 import { NHTSA_SAFETY_VERSION, type NhtsaFacts } from "../_shared/nhtsaSafety.ts";
 import {
-  openSession, sealSession, type DecodeSession, type EnrichmentSources, type EnrichmentState, type EnrichmentStatus,
+  openSession, sealSession, SESSION_MAX_CHARS, type DecodeSession, type EnrichmentSources, type EnrichmentState, type EnrichmentStatus,
 } from "./session.ts";
-import { decodeRevision, EPA_LIVE, NHTSA_LIVE, type DataRevision } from "./revision.ts";
+import { decodeRevision, templatesRevisionFrom, EPA_LIVE, NHTSA_LIVE, type DataRevision } from "./revision.ts";
+import * as RenderContract from "../_shared/factorySticker/lib/render/contract.ts";
 import type { FactoryStickerRenderData, FactoryStickerRenderResult, FactoryStickerTheme } from "../_shared/factorySticker/lib/render/contract.ts";
+
+/** data_revision.templates when the binding names none: the renderer's own revision export, else its version. */
+export const TEMPLATES_REVISION = templatesRevisionFrom([RenderContract], RenderContract.RENDERER_VERSION);
+
+/** The whole request, provider and enrichment included, answers inside this. AutoFilm's own upstream deadline is 9 s. */
+export const REQUEST_DEADLINE_MS = 6500;
+/** Held back from the deadline for compose, render and seal: a preview, or a PDF. */
+export const RENDER_RESERVE_MS = { preview: 500, pdf: 1000 } as const;
+/** A purchase is not started with less than this left for the claim, the gate and the provider. */
+export const MIN_DECODE_WINDOW_MS = 3000;
+/** Once a decode is claimed and admitted, the provider always gets at least this long. */
+export const MIN_PROVIDER_MS = 2500;
+/** Request bodies are refused past this, before parsing. The largest real session is about 22 KB. */
+export const REQUEST_BODY_MAX_BYTES = 262_144;
 
 export interface InstantVinSwitches {
   master: boolean;
@@ -42,7 +60,13 @@ export type Via = "member" | "sister_app";
 
 export type DecodeRefusalReason =
   | "budget_refused" | "provider_unsupported" | "provider_timeout" | "provider_rate_limited" | "provider_error" | "not_configured"
-  | "decode_in_flight" | "recently_decoded" | "charge_uncertain";
+  | "decode_in_flight" | "recently_decoded" | "charge_uncertain"
+  /** The claim ledger, the live pull gate or the shared provider gate could not answer: try again, nothing was bought. */
+  | "gate_unavailable"
+  /** Too little of the request deadline was left to start a purchase: try again, nothing was bought. */
+  | "deadline_exceeded"
+  /** A request_id already used by a claim that has settled without a decode to show: send a new request_id. */
+  | "duplicate_request";
 export type DecodeOutcome =
   | { ok: true; payload: unknown; fixture: boolean; claimId?: number | null }
   | { ok: false; reason: DecodeRefusalReason; detail?: string | null; retryAfterMs?: number | null };
@@ -52,7 +76,14 @@ export interface DecodeContext {
   confirmRepurchase: boolean;
   requestId: string | null;
   actor: { repId: string | null; rooftopId: string | null };
+  /** Milliseconds of the request deadline the provider may still use (render reserve already held back). */
+  remainingMs?: () => number;
 }
+
+/** An authorized caller. mayRepurchase false: confirm_repurchase is refused (only manager roles may buy a VIN again). */
+export interface Caller { tenantId: string; via: Via; mayRepurchase?: boolean }
+/** An authenticated member of the tenant whose role may not create documents. */
+export interface CallerRefusal { refused: "role_not_permitted" }
 
 export interface PreviewRender { previewSvg: string; pages: number; fitOk: boolean }
 
@@ -60,8 +91,8 @@ export type EpaFacts = { ymm: string; trim: string | null; payload: unknown };
 
 export interface InstantVinDeps {
   now(): string;
-  /** null when the caller is not authorized for this tenant. */
-  authorize(): Promise<{ tenantId: string; via: Via } | null>;
+  /** null when the caller is not authorized for this tenant; a refusal when its role may not use Instant VIN. */
+  authorize(): Promise<Caller | CallerRefusal | null>;
   switches(tenantId: string): Promise<InstantVinSwitches>;
   /** The server's own answer about this tenant's inventory. A failed read is lookup_failure, never a miss. */
   inventory(tenantId: string, vin: string): Promise<InventoryVerdict>;
@@ -92,6 +123,10 @@ export interface InstantVinDeps {
   clock?(): number;
   /** Unrounded stage timings of each answered request, for measurement. */
   observe?(timings: Record<string, number>, want: Want): void;
+  /** The whole request answers inside this many milliseconds (default REQUEST_DEADLINE_MS). */
+  deadlineMs?: number;
+  /** data_revision.templates; default TEMPLATES_REVISION. */
+  templatesRevision?: string;
 }
 
 export interface InstantVinMetric {
@@ -240,9 +275,12 @@ async function enrich(
   };
 }
 
-// The ledger's own decision rides along as detail; a provider gate's reason never does.
-const LEDGER_DETAIL = /^(pull|claim)_[a-z_]+$/;
-const DETAILED: ReadonlySet<DecodeRefusalReason> = new Set(["budget_refused", "decode_in_flight", "recently_decoded", "charge_uncertain"]);
+// The ledger's own decision rides along as detail; a provider gate's reason never does (it is only
+// ever named as the fixed provider_gate_unavailable).
+const LEDGER_DETAIL = /^((pull|claim)_[a-z_]+|provider_gate_unavailable)$/;
+const DETAILED: ReadonlySet<DecodeRefusalReason> = new Set([
+  "budget_refused", "decode_in_flight", "recently_decoded", "charge_uncertain", "gate_unavailable", "duplicate_request",
+]);
 
 function decodeRefusal(outcome: DecodeOutcome & { ok: false }): InstantVinResponse {
   const extra: Partial<Body> = DETAILED.has(outcome.reason) && typeof outcome.detail === "string" && LEDGER_DETAIL.test(outcome.detail)
@@ -260,15 +298,21 @@ function decodeRefusal(outcome: DecodeOutcome & { ok: false }): InstantVinRespon
     case "budget_refused":
     case "not_configured":
       return refusal(200, "disabled", outcome.reason, extra);
+    case "gate_unavailable":
+    case "duplicate_request":
+      return refusal(200, "unavailable", outcome.reason, extra);
     default:
       return refusal(200, "unavailable", outcome.reason);
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The one spelling of a uuid used everywhere: trimmed, lower case, 8-4-4-4-12. Anything else is null. */
+export const canonicalUuid = (v: unknown): string | null => (typeof v === "string" && UUID.test(v.trim()) ? v.trim().toLowerCase() : null);
+
 function parseActor(a: unknown): DecodeContext["actor"] {
   const o = a && typeof a === "object" ? a as Record<string, unknown> : {};
-  const id = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v) ? v.toLowerCase() : null);
-  return { repId: id(o.rep_id), rooftopId: id(o.rooftop_id) };
+  return { repId: canonicalUuid(o.rep_id), rooftopId: canonicalUuid(o.rooftop_id) };
 }
 
 export async function runInstantVin(req: InstantVinRequest, deps: InstantVinDeps): Promise<InstantVinResponse> {
@@ -276,7 +320,14 @@ export async function runInstantVin(req: InstantVinRequest, deps: InstantVinDeps
   const t0 = clock();
   const want = normalizeWant(req.want);
   const t: Timings = {};
-  const out = await route(req, want, deps, t0, t);
+  let out: InstantVinResponse;
+  try {
+    out = await route(req, want, deps, t0, t);
+  } catch (_e) {
+    // A fixed code to the caller; neither the exception nor its text leaves the function.
+    try { deps.log("instant_vin_internal_error", { want }); } catch (_l) { /* the answer stands */ }
+    out = refusal(500, "unavailable", "internal_error");
+  }
   t.total = clock() - t0;
   const body = out.body;
   if (body.result) body.timings_ms = rounded(t);
@@ -302,10 +353,15 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
   if (!verdict.ok) return refusal(400, "candidate", `invalid_vin:${verdict.reason}`);
   const vin = verdict.vin;
 
+  const deadlineAt = t0 + (deps.deadlineMs ?? REQUEST_DEADLINE_MS);
   let s = clock();
-  const who = await deps.authorize();
+  const answer = await deps.authorize();
   t.authorize = clock() - s;
-  if (!who) return refusal(403, "unauthorized", "unauthorized");
+  if (!answer) return refusal(403, "unauthorized", "unauthorized");
+  // Only roles that may create documents buy a decode or present a session (dealerRoleCapabilities).
+  if ("refused" in answer) return refusal(403, "unauthorized", answer.refused);
+  // One spelling of the tenant for the switches, the in-isolate decode key and the session's AAD.
+  const who: Caller = { ...answer, tenantId: answer.tenantId.trim().toLowerCase() };
   s = clock();
   const sw = await deps.switches(who.tenantId);
   t.switches = clock() - s;
@@ -329,9 +385,16 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
     const opened = await openSession(deps.sessionKey, req.session, { tenantId: who.tenantId, vin, now: deps.now() });
     t.open = clock() - s;
     if (!opened.ok) return refusal(200, "unavailable", opened.reason, { want });
-    return fromSession(opened.session, req.session as string, want, deps, t);
+    return fromSession(opened.session, req.session as string, want, deps, t, deadlineAt);
   }
   if (want === "enrich") return refusal(400, "unavailable", "session_missing", { want });
+  // Buying the same VIN again inside the reuse window is a manager's decision.
+  const confirmRepurchase = req.confirmRepurchase === true;
+  if (confirmRepurchase && who.mayRepurchase === false) return refusal(403, "unauthorized", "repurchase_not_permitted");
+  // Without sessions there is no later PDF request to draw from, so the one paid answer carries the PDF.
+  const pdfInline = want === "preview" && !deps.sessionKey;
+  const reserve = want === "pdf" || pdfInline ? RENDER_RESERVE_MS.pdf : RENDER_RESERVE_MS.preview;
+  const left = () => deadlineAt - clock() - reserve;
 
   s = clock();
   let inventory: InventoryVerdict;
@@ -345,15 +408,22 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
   if (!admitted.admit) return refusal(200, admitted.state, admitted.reason);
 
   const ctx: DecodeContext = {
-    via: who.via, confirmRepurchase: req.confirmRepurchase === true,
-    requestId: typeof req.requestId === "string" && /^[0-9a-f-]{36}$/i.test(req.requestId) ? req.requestId.toLowerCase() : null,
+    via: who.via, confirmRepurchase,
+    requestId: canonicalUuid(req.requestId),
     actor: parseActor(req.actor),
+    remainingMs: left,
   };
   const key = `${who.tenantId}:${vin}`;
   s = clock();
   let decoding = deps.inflight.get(key);
   const joined = !!decoding;
   if (!decoding) {
+    // Never start a purchase that could not finish inside the deadline; nothing has been bought yet.
+    if (left() < MIN_DECODE_WINDOW_MS) {
+      deps.log("instant_vin_decode_refused", { reason: "deadline_exceeded", via: who.via, joined, detail: null });
+      return decodeRefusal({ ok: false, reason: "deadline_exceeded" });
+    }
+    // The entry is removed however the decode ends, so a failure is never served to a later request.
     const started = deps.decode(who.tenantId, vin, ctx).catch((): DecodeOutcome => ({ ok: false, reason: "provider_error" }));
     decoding = started;
     deps.inflight.set(key, started);
@@ -366,19 +436,25 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
     return decodeRefusal(decoded);
   }
 
-  const enriched = await enrich(deps, decoded.payload, deps.enrichBudgetMs);
+  // Enrichment waits only for what the deadline leaves; a source still running is deferred to want="enrich".
+  const enriched = await enrich(deps, decoded.payload, Math.max(0, Math.min(deps.enrichBudgetMs, left())));
   Object.assign(t, enriched.timings);
   const session: DecodeSession = {
     v: 1, tenant_id: who.tenantId, vin, claim_id: decoded.claimId ?? null, decoded_at: deps.now(),
     expires_at: new Date(Date.parse(deps.now()) + deps.sessionTtlMs).toISOString(), fixture: decoded.fixture,
     payload: decoded.payload, epa: enriched.epa, nhtsa: enriched.nhtsa, enrichment: enriched.enrichment, sources: enriched.sources,
   };
-  const built = await build(session, want, deps, t);
+  s = clock();
+  let sealed = deps.sessionKey ? await sealSession(deps.sessionKey, session) : null;
+  if (sealed && sealed.length > SESSION_MAX_CHARS) {
+    // Never issue a session the function would refuse to open; this answer carries the PDF instead.
+    deps.log("instant_vin_session_too_large", { chars: sealed.length });
+    sealed = null;
+  }
+  t.seal = clock() - s;
+  const built = await build(session, want, deps, t, want === "pdf" || !sealed);
   deps.log("instant_vin_resolved", { state: built.body.state, via: who.via, fixture: decoded.fixture, joined, total_ms: Math.round(clock() - t0) });
   if (!built.body.result) return built;
-  s = clock();
-  const sealed = deps.sessionKey ? await sealSession(deps.sessionKey, session) : null;
-  t.seal = clock() - s;
   return {
     status: built.status,
     body: {
@@ -388,14 +464,16 @@ async function route(req: InstantVinRequest, want: Want, deps: InstantVinDeps, t
   };
 }
 
-async function fromSession(s: DecodeSession, token: string, want: Want, deps: InstantVinDeps, t: Timings): Promise<InstantVinResponse> {
+async function fromSession(s: DecodeSession, token: string, want: Want, deps: InstantVinDeps, t: Timings, deadlineAt: number): Promise<InstantVinResponse> {
+  const clock = deps.clock ?? defaultClock;
   let next = s;
   if (want === "enrich") {
-    const e = await enrich(deps, s.payload, deps.enrichFullBudgetMs, s);
+    const budget = Math.max(0, Math.min(deps.enrichFullBudgetMs, deadlineAt - clock() - RENDER_RESERVE_MS.preview));
+    const e = await enrich(deps, s.payload, budget, s);
     next = { ...s, epa: e.epa, nhtsa: e.nhtsa, enrichment: e.enrichment, sources: e.sources };
     Object.assign(t, e.timings);
   }
-  const built = await build(next, want, deps, t);
+  const built = await build(next, want, deps, t, want === "pdf");
   if (!built.body.result) return built;
   // Enrichment changes what is sealed, so it gets a fresh token with the ORIGINAL expiry; a PDF reuses the token it was given.
   const sealed = want === "enrich" && deps.sessionKey ? await sealSession(deps.sessionKey, next) : token;
@@ -405,7 +483,7 @@ async function fromSession(s: DecodeSession, token: string, want: Want, deps: In
   };
 }
 
-async function build(s: DecodeSession, want: Want, deps: InstantVinDeps, t: Timings): Promise<InstantVinResponse> {
+async function build(s: DecodeSession, want: Want, deps: InstantVinDeps, t: Timings, withPdf: boolean): Promise<InstantVinResponse> {
   const clock = deps.clock ?? defaultClock;
   let st = clock();
   let composed: InstantVinComposition;
@@ -425,7 +503,7 @@ async function build(s: DecodeSession, want: Want, deps: InstantVinDeps, t: Timi
   st = clock();
   if (composed.render) {
     try {
-      if (want === "pdf") {
+      if (withPdf) {
         const r = await deps.render(composed.render.data, composed.render.theme);
         // fit.ok false is the renderer holding a page it could not lay out without clipping.
         if (r.layout.fit.ok && r.previewSvg) sticker = { preview_svg: r.previewSvg, pages: r.layout.pages, pdf_base64: base64(r.pdfBytes) };
@@ -448,7 +526,7 @@ async function build(s: DecodeSession, want: Want, deps: InstantVinDeps, t: Timi
       contract: INSTANT_VIN_CONTRACT, state, want, decoded_vin: decodedVin,
       result: { ...composed.result, state: state as InstantVinComposition["result"]["state"] },
       sticker, enrichment: s.enrichment,
-      data_revision: { decode: await decodeRevision(s.payload), epa: sources.epa, nhtsa: sources.nhtsa, templates: INSTANT_VIN_TEMPLATE_VERSION },
+      data_revision: { decode: await decodeRevision(s.payload), epa: sources.epa, nhtsa: sources.nhtsa, templates: deps.templatesRevision ?? TEMPLATES_REVISION },
     },
   };
 }
@@ -468,16 +546,18 @@ export function pullAuthorized(answer: { data: unknown; error: unknown }): { ok:
 export type ClaimAnswer =
   | { kind: "authorized"; claimId: number }
   | { kind: "refused"; outcome: DecodeOutcome & { ok: false } }
+  /** A repeated request_id whose first claim was authorized: what to answer depends on how that claim settled. */
+  | { kind: "duplicate" }
   | { kind: "missing" };
 
 /**
  * The claim ledger's answer (instant_vin_claim_decode, PROPOSED). "missing" only when the
  * function does not exist yet (PostgREST PGRST202, Postgres 42883), so the caller can use the
- * live per-pull gate; every other error refuses. Every refusal names the ledger's decision in
- * detail as claim_<decision>.
+ * live per-pull gate; every other error is the ledger being unavailable, never a budget. Every
+ * refusal names the ledger's decision in detail as claim_<decision>.
  */
 export function claimDecision(answer: { data: unknown; error: unknown }): ClaimAnswer {
-  const unavailable: ClaimAnswer = { kind: "refused", outcome: { ok: false, reason: "budget_refused", detail: "claim_gate_unavailable" } };
+  const unavailable: ClaimAnswer = { kind: "refused", outcome: { ok: false, reason: "gate_unavailable", detail: "claim_gate_unavailable" } };
   const err = answer.error as { code?: unknown } | null;
   if (err) return err.code === "PGRST202" || err.code === "42883" ? { kind: "missing" } : unavailable;
   const row = Array.isArray(answer.data) ? answer.data[0] : answer.data;
@@ -492,6 +572,8 @@ export function claimDecision(answer: { data: unknown; error: unknown }): ClaimA
         ? { kind: "authorized", claimId: r.claim_id }
         : unavailable;
     case "in_flight":
+      // The ledger answers in_flight for every repeat of an authorized request_id, settled or not.
+      if (reason === "duplicate_request") return { kind: "duplicate" };
       return {
         kind: "refused",
         outcome: { ok: false, reason: "decode_in_flight", detail, retryAfterMs: typeof r.retry_after_ms === "number" && r.retry_after_ms > 0 ? r.retry_after_ms : 1500 },
@@ -500,7 +582,305 @@ export function claimDecision(answer: { data: unknown; error: unknown }): ClaimA
       return { kind: "refused", outcome: { ok: false, reason: "recently_decoded", detail } };
     case "charge_uncertain":
       return { kind: "refused", outcome: { ok: false, reason: "charge_uncertain", detail } };
+    case "duplicate_request":
+      return { kind: "refused", outcome: { ok: false, reason: "duplicate_request", detail } };
     default:
       return { kind: "refused", outcome: { ok: false, reason: "budget_refused", detail } };
   }
+}
+
+/** instant_vin_authorization.pending_timeout_seconds default: a claim pending longer may have been charged. */
+export const CLAIM_PENDING_TIMEOUT_MS = 30_000;
+
+/**
+ * A repeated request_id whose first claim was authorized, answered by how that claim settled
+ * (instant_vin_claims.status, at), so a client retrying with the same id never loops on
+ * decode_in_flight: still pending -> in flight; succeeded -> recently_decoded; uncertain, or
+ * pending past the timeout -> charge_uncertain; anything else -> duplicate_request (that id
+ * can never buy again; a new scan sends a new request_id). An unreadable row is the ledger
+ * being unavailable.
+ */
+export function duplicateOutcome(answer: { data: unknown; error: unknown }, nowMs: number, pendingTimeoutMs = CLAIM_PENDING_TIMEOUT_MS): DecodeOutcome & { ok: false } {
+  const row = answer.error ? null : Array.isArray(answer.data) ? answer.data[0] : answer.data;
+  if (!row || typeof row !== "object") return { ok: false, reason: "gate_unavailable", detail: "claim_gate_unavailable" };
+  const r = row as { status?: unknown; at?: unknown };
+  const at = typeof r.at === "string" ? Date.parse(r.at) : NaN;
+  const age = Number.isFinite(at) ? nowMs - at : Infinity;
+  switch (r.status) {
+    case "pending":
+      return age < pendingTimeoutMs
+        ? { ok: false, reason: "decode_in_flight", detail: "claim_in_flight", retryAfterMs: Math.max(500, Math.min(1500, pendingTimeoutMs - age)) }
+        : { ok: false, reason: "charge_uncertain", detail: "claim_charge_uncertain" };
+    case "succeeded":
+      return { ok: false, reason: "recently_decoded", detail: "claim_recently_decoded" };
+    case "uncertain":
+      return { ok: false, reason: "charge_uncertain", detail: "claim_charge_uncertain" };
+    default:
+      return { ok: false, reason: "duplicate_request", detail: "claim_duplicate_request" };
+  }
+}
+
+// ── Roles ─────────────────────────────────────────────────────────────────
+// Mirrors src/lib/permissions/dealerRoleCapabilities.ts: the roles holding
+// can_create_documents, with the legacy aliases staff and sales (salesperson).
+// instantVinHardening.test.ts fails when the two drift.
+export const INSTANT_VIN_DECODE_ROLES: readonly string[] = [
+  "owner", "general_manager", "gsm", "admin", "manager", "sales_manager", "salesperson", "used_car_manager",
+  "inventory_manager", "office", "finance", "compliance", "staff", "sales",
+];
+/** Of those, the manager roles (they also hold can_approve_print): only they may confirm buying a VIN again. */
+export const INSTANT_VIN_REPURCHASE_ROLES: readonly string[] = [
+  "owner", "general_manager", "gsm", "admin", "manager", "sales_manager", "used_car_manager", "inventory_manager",
+];
+const roleKey = (role: unknown) => (typeof role === "string" ? role.trim().toLowerCase() : "");
+export const roleMayDecode = (role: unknown): boolean => INSTANT_VIN_DECODE_ROLES.includes(roleKey(role));
+export const roleMayRepurchase = (role: unknown): boolean => INSTANT_VIN_REPURCHASE_ROLES.includes(roleKey(role));
+
+export interface AuthorizeInput {
+  /** body.tenant_id as sent. */
+  tenantId: unknown;
+  /** x-lookup-secret as sent, or "". */
+  secret: string;
+  /** The bearer token as sent, or "". */
+  bearer: string;
+}
+export interface AuthorizeDb {
+  /** INSTANT_VIN_SISTER_SECRET, or AUTOLABELS_LOOKUP_SECRET only while that is unset. */
+  sisterSecret: string;
+  /** Constant-time comparison. */
+  equals(presented: string, configured: string): Promise<boolean>;
+  /** An active or trial AutoLabels entitlement for the tenant. */
+  entitled(tenantId: string): Promise<boolean>;
+  /** The user a JWT names, or null. */
+  userId(token: string): Promise<string | null>;
+  /** The accepted membership of that user in the tenant, with its role, or null. */
+  membership(userId: string, tenantId: string): Promise<{ role: unknown } | null>;
+}
+
+/**
+ * Who is asking. The tenant id is canonicalized first and used in that one spelling from
+ * here on. A sister app must present the sister secret and the tenant must hold an
+ * AutoLabels entitlement; it is trusted for its own employee's capability (it sends
+ * confirm_repurchase only on its manager's say). A member needs a valid JWT, an accepted
+ * membership, the entitlement, and a role that may create documents; only manager roles may
+ * confirm a repurchase.
+ */
+export async function authorizeCaller(input: AuthorizeInput, db: AuthorizeDb): Promise<Caller | CallerRefusal | null> {
+  const tenantId = canonicalUuid(input.tenantId);
+  if (!tenantId) return null;
+  if (input.secret) {
+    if (!db.sisterSecret || !await db.equals(input.secret, db.sisterSecret)) return null;
+    return await db.entitled(tenantId) ? { tenantId, via: "sister_app", mayRepurchase: true } : null;
+  }
+  if (!input.bearer) return null;
+  const userId = await db.userId(input.bearer);
+  if (!userId) return null;
+  const [membership, entitled] = await Promise.all([db.membership(userId, tenantId), db.entitled(tenantId)]);
+  if (!membership || !entitled) return null;
+  if (!roleMayDecode(membership.role)) return { refused: "role_not_permitted" };
+  return { tenantId, via: "member", mayRepurchase: roleMayRepurchase(membership.role) };
+}
+
+// ── Request body ──────────────────────────────────────────────────────────
+/** The JSON object body, read no further than maxBytes. A non-object or unparsable body is {}. */
+export async function readJsonObject(req: Request, maxBytes = REQUEST_BODY_MAX_BYTES): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false }> {
+  const declared = Number(req.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await req.body?.cancel().catch(() => {});
+    return { ok: false };
+  }
+  if (!req.body) return { ok: true, body: {} };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false };
+      }
+      chunks.push(value);
+    }
+  } catch (_e) {
+    return { ok: true, body: {} };
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { bytes.set(c, at); at += c.byteLength; }
+  let parsed: unknown = {};
+  try { parsed = JSON.parse(new TextDecoder().decode(bytes)); } catch (_e) { parsed = {}; }
+  return { ok: true, body: parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {} };
+}
+
+// ── The live decode ───────────────────────────────────────────────────────
+/** Per isolate: the claims function was missing, so the live gate answers without asking again until recheckMs passes. */
+export interface ClaimsProbe { skip(): boolean; missing(): void; present(): void }
+export function claimsProbe(recheckMs = 60_000, now: () => number = () => Date.now()): ClaimsProbe {
+  let missingUntil = 0;
+  return {
+    skip: () => now() < missingUntil,
+    missing: () => { missingUntil = now() + recheckMs; },
+    present: () => { missingUntil = 0; },
+  };
+}
+
+export interface ProviderAdmission {
+  admitted: boolean;
+  eventId: number | null;
+  reason?: string | null;
+  policyReason?: string | null;
+  accountReason?: string | null;
+}
+
+/** The shared provider gate could not decide (down, not installed, unreadable): not a budget answer. */
+export function gateDown(g: ProviderAdmission): boolean {
+  if (g.reason === "gate_unavailable") return true;
+  if (g.reason === "call_policy") return g.policyReason === "policy_unavailable";
+  if (g.reason === "store_policy") return g.policyReason === "gate_unavailable" || g.policyReason === "store_gate_not_installed";
+  if (g.reason === "account_quota") return g.accountReason === "coordinator_unavailable" || g.accountReason === "coordinator_not_installed";
+  return false;
+}
+
+export interface ProviderAnswer {
+  ok: boolean;
+  status: number;
+  json(): Promise<unknown>;
+  body?: { cancel(): Promise<void> } | null;
+  headers?: { get(name: string): string | null } | null;
+}
+
+export interface LiveDecodeDeps {
+  /** INSTANT_VIN_FIXTURES=on: answer from the synthetic fixtures, never the provider. */
+  fixtures: boolean;
+  fixture(vin: string): unknown;
+  /** A MarketCheck key is configured. */
+  configured: boolean;
+  /** INSTANT_VIN_DECODE_TIMEOUT_MS. */
+  timeoutMs: number;
+  claims: ClaimsProbe;
+  claim(args: Record<string, unknown>): Promise<{ data: unknown; error: unknown }>;
+  /** instant_vin_claims (status, at) of the claim a request_id made. */
+  claimRow(requestId: string): Promise<{ data: unknown; error: unknown }>;
+  pull(args: Record<string, unknown>): Promise<{ data: unknown; error: unknown }>;
+  settle(args: { p_claim_id: number; p_outcome: string; p_http_status: number | null; p_latency_ms: number | null; p_provider_event_id: number | null }): Promise<unknown>;
+  admit(): Promise<ProviderAdmission>;
+  record(eventId: number | null, status: number | null, bodyText: string | null, note: string | null, headers: ProviderAnswer["headers"]): Promise<unknown>;
+  /** The one NeoVIN request. Never retried. */
+  request(signal: AbortSignal): Promise<ProviderAnswer>;
+  nowMs?(): number;
+}
+
+/** Claimed and admitted: the provider gets its own timeout, cut to what the deadline leaves but never below MIN_PROVIDER_MS. */
+export const providerTimeoutMs = (timeoutMs: number, remainingMs: number): number =>
+  Math.min(timeoutMs, Math.max(MIN_PROVIDER_MS, Number.isFinite(remainingMs) ? remainingMs : timeoutMs));
+
+const quietly = async (p: () => Promise<unknown>) => { try { await p(); } catch (_e) { /* bookkeeping never fails a decode */ } };
+
+/**
+ * The one MarketCheck NeoVIN purchase: fixtures, key, claim ledger (or the live per-pull gate
+ * while the ledger is not installed), shared provider gate, then one request bounded by its
+ * own timeout and by the request deadline. Every outcome is recorded on the provider ledger
+ * and, with a claim, settled: succeeded, rejected (404/422), rate_limited, error (an HTTP
+ * error, or a request that failed before any answer), uncertain (a timeout, or a 2xx whose
+ * body could not be read: it may have been charged), not_sent (the gate refused).
+ */
+export async function liveDecode(d: LiveDecodeDeps, tenantId: string, vin: string, ctx: DecodeContext): Promise<DecodeOutcome> {
+  if (d.fixtures) {
+    const payload = d.fixture(vin);
+    return payload ? { ok: true, payload, fixture: true, claimId: null } : { ok: false, reason: "provider_unsupported", detail: "no_fixture" };
+  }
+  if (!d.configured) return { ok: false, reason: "not_configured" };
+  const nowMs = d.nowMs ?? (() => Date.now());
+
+  let claim: ClaimAnswer = { kind: "missing" };
+  if (!d.claims.skip()) {
+    let answer: { data: unknown; error: unknown };
+    try {
+      answer = await d.claim({
+        p_tenant_id: tenantId, p_vin: vin, p_via: ctx.via, p_request_id: ctx.requestId,
+        p_actor_rep_id: ctx.actor.repId, p_actor_rooftop_id: ctx.actor.rooftopId, p_confirm_repurchase: ctx.confirmRepurchase,
+      });
+    } catch (_e) {
+      answer = { data: null, error: { code: "thrown" } };
+    }
+    claim = claimDecision(answer);
+    if (claim.kind === "missing") d.claims.missing(); else d.claims.present();
+  }
+  let claimId: number | null = null;
+  if (claim.kind === "duplicate") {
+    let row: { data: unknown; error: unknown };
+    try { row = ctx.requestId ? await d.claimRow(ctx.requestId) : { data: null, error: { code: "no_request_id" } }; }
+    catch (_e) { row = { data: null, error: { code: "thrown" } }; }
+    return duplicateOutcome(row, nowMs());
+  }
+  if (claim.kind === "refused") return claim.outcome;
+  if (claim.kind === "authorized") claimId = claim.claimId;
+  else {
+    let answer: { data: unknown; error: unknown };
+    try { answer = await d.pull({ p_tenant_id: tenantId, p_vin: vin, p_via: ctx.via }); }
+    catch (_e) { answer = { data: null, error: { code: "thrown" } }; }
+    const pull = pullAuthorized(answer);
+    if (!pull.ok) {
+      return pull.reason === "pull_gate_unavailable"
+        ? { ok: false, reason: "gate_unavailable", detail: pull.reason }
+        : { ok: false, reason: "budget_refused", detail: pull.reason };
+    }
+  }
+  const settle = (outcome: string, status: number | null, ms: number | null, eventId: number | null) => claimId === null
+    ? Promise.resolve()
+    : quietly(() => d.settle({ p_claim_id: claimId as number, p_outcome: outcome, p_http_status: status, p_latency_ms: ms, p_provider_event_id: eventId }));
+
+  let gate: ProviderAdmission;
+  try { gate = await d.admit(); } catch (_e) { gate = { admitted: false, eventId: null, reason: "gate_unavailable" }; }
+  if (!gate.admitted) {
+    await settle("not_sent", null, null, null);
+    return gateDown(gate)
+      ? { ok: false, reason: "gate_unavailable", detail: "provider_gate_unavailable" }
+      : { ok: false, reason: "budget_refused", detail: gate.reason ?? null };
+  }
+
+  const timeout = providerTimeoutMs(d.timeoutMs, ctx.remainingMs ? ctx.remainingMs() : d.timeoutMs);
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeout);
+  const t = nowMs();
+  const finish = async (outcome: string, status: number | null, bodyText: string | null, note: string | null, headers: ProviderAnswer["headers"]) => {
+    await Promise.all([
+      quietly(() => d.record(gate.eventId, status, bodyText, note, headers ?? null)),
+      settle(outcome, status, nowMs() - t, gate.eventId),
+    ]);
+  };
+  let res: ProviderAnswer;
+  try {
+    res = await d.request(abort.signal);
+  } catch (_e) {
+    clearTimeout(timer);
+    // The exception text can carry the request URL, and with it the key: it is never logged or returned.
+    // A timeout may still have been billed, so it is uncertain; a request that failed without an answer is an error.
+    const timedOut = abort.signal.aborted;
+    await finish(timedOut ? "uncertain" : "error", null, null, timedOut ? "timeout" : "network_error", null);
+    return timedOut ? { ok: false, reason: "provider_timeout" } : { ok: false, reason: "provider_error", detail: "network" };
+  }
+  let payload: unknown = null;
+  if (res.ok) {
+    try { payload = await res.json(); } catch (_e) { payload = null; }
+  } else {
+    // An error answer's body is never read; it is released so the connection is not held.
+    try { await res.body?.cancel(); } catch (_e) { /* already closed */ }
+  }
+  clearTimeout(timer);
+  const headers = res.headers ?? null;
+  if (res.status === 429) { await finish("rate_limited", 429, "rate limited", null, headers); return { ok: false, reason: "provider_rate_limited" }; }
+  if (res.status === 404 || res.status === 422) { await finish("rejected", res.status, null, null, headers); return { ok: false, reason: "provider_unsupported" }; }
+  if (!res.ok) { await finish("error", res.status, null, null, headers); return { ok: false, reason: "provider_error", detail: String(res.status) }; }
+  if (!payload || typeof payload !== "object") {
+    // Answered 2xx, so it may have been charged, but there is nothing to draw.
+    const timedOut = abort.signal.aborted;
+    await finish("uncertain", res.status, null, timedOut ? "timeout_reading_body" : "unreadable_body", headers);
+    return timedOut ? { ok: false, reason: "provider_timeout" } : { ok: false, reason: "provider_error", detail: "unreadable" };
+  }
+  await finish("succeeded", res.status, null, null, headers);
+  return { ok: true, payload, fixture: false, claimId };
 }

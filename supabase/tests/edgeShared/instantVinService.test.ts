@@ -196,14 +196,16 @@ describe("the owner's authorization for one pull", () => {
     expect(pullAuthorized({ data: [{ authorized: true }], error: { code: "PGRST202" } })).toEqual({ ok: false, reason: "pull_gate_unavailable" });
   });
 
-  it("the function asks for authorization before the budget gate and before the provider", () => {
-    const claim = index.indexOf('admin.rpc("instant_vin_claim_decode"');
-    const auth = index.indexOf('admin.rpc("instant_vin_authorize_pull"');
-    expect(claim).toBeGreaterThan(-1);
-    expect(auth).toBeGreaterThan(claim);
-    expect(auth).toBeLessThan(index.indexOf("admitProviderCall(admin"));
-    expect(index.indexOf("admitProviderCall(admin")).toBeLessThan(index.indexOf("fetch(`${url}?api_key="));
-    expect(index.indexOf("if (FIXTURES_ON)")).toBeLessThan(auth);
+  it("the function binds the one decode to the claim ledger, the live gate, the provider gate and one provider request", () => {
+    const decode = index.slice(index.indexOf("decode(tid, vin, ctx"), index.indexOf("epa: ({ ymm"));
+    expect(decode).toMatch(/return liveDecode\(\{/);
+    expect(decode).toMatch(/fixtures: FIXTURES_ON/);
+    expect(decode).toMatch(/claim: async \(args\) => await admin\.rpc\("instant_vin_claim_decode", args\)/);
+    expect(decode).toMatch(/pull: async \(args\) => await admin\.rpc\("instant_vin_authorize_pull", args\)/);
+    expect(decode).toMatch(/settle: async \(args\) => await admin\.rpc\("instant_vin_settle_claim", args\)/);
+    expect(decode).toMatch(/admit: \(\) => admitProviderCall\(admin, /);
+    expect(decode).toMatch(/request: \(signal\) => fetch\(`\$\{url\}\?api_key=\$\{encodeURIComponent\(MC_KEY\)\}`, \{ signal \}\)/);
+    // The order itself (fixtures, key, claim or live gate, provider gate, request) is executed in instantVinHardening.test.ts.
   });
 
   it("the proposal ships off, capped at zero, and touches nothing that exists", () => {
@@ -327,10 +329,11 @@ describe("decode sessions: preview, enrichment, PDF, print and share share one d
     let seen: unknown = null;
     const { d } = deps({ decode: async (_t, vin, ctx) => { seen = ctx; return { ok: true, payload: INSTANT_VIN_FIXTURES[vin], fixture: true }; } });
     const rep = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", roof = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", rid = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+    const plain = () => { const { remainingMs, ...rest } = seen as Record<string, unknown>; expect(typeof remainingMs).toBe("function"); return rest; };
     await runInstantVin({ vin: QX60, actor: { rep_id: rep, rooftop_id: roof }, requestId: rid, confirmRepurchase: true }, d);
-    expect(seen).toEqual({ via: "member", confirmRepurchase: true, requestId: rid, actor: { repId: rep, rooftopId: roof } });
+    expect(plain()).toEqual({ via: "member", confirmRepurchase: true, requestId: rid, actor: { repId: rep, rooftopId: roof } });
     await runInstantVin({ vin: QX60, actor: { rep_id: "x' or 1=1" }, requestId: "nope", confirmRepurchase: "true" }, d);
-    expect(seen).toEqual({ via: "member", confirmRepurchase: false, requestId: null, actor: { repId: null, rooftopId: null } });
+    expect(plain()).toEqual({ via: "member", confirmRepurchase: false, requestId: null, actor: { repId: null, rooftopId: null } });
   });
 
   const gate: Array<[DecodeOutcome & { ok: false }, Record<string, unknown>]> = [
@@ -418,13 +421,14 @@ describe("the edge function's wiring", () => {
   it("keeps the sister secret out of the browser CORS allow-list", () => {
     expect(index).not.toMatch(/Allow-Headers[^\n]*x-lookup-secret/);
   });
-  it("checks the AutoLabels entitlement on the sister path too", () => {
-    const sister = index.slice(index.indexOf("if (presented)"), index.indexOf("const token ="));
-    expect(sister).toMatch(/await entitled\(tenantId\)/);
+  it("authorizes through authorizeCaller, which checks the AutoLabels entitlement on the sister path too", () => {
+    expect(index).toMatch(/authorize: \(\) => authorizeCaller\(\{/);
+    expect(index).toMatch(/entitled,\n/);
+    expect(index).toMatch(/select\("tenant_id, role"\)/);
   });
-  it("settles every provider outcome and never logs the provider exception", () => {
-    for (const o of ["not_sent", "rate_limited", "rejected", "error", "succeeded", "uncertain"]) expect(index).toContain(`settle("${o}"`);
+  it("never logs or returns a provider exception", () => {
     expect(index).not.toMatch(/catch \((e|err)\)[^}]*console/);
+    expect(index).not.toMatch(/\.message/);
   });
   it("the preview path never realizes a PDF", () => {
     const preview = index.slice(index.indexOf("renderPreview:"), index.indexOf("render: (data"));
@@ -479,7 +483,7 @@ describe("the read-only System Controls summary", async () => {
     const index = readFileSync(resolve("supabase/functions/instant-vin/index.ts"), "utf8");
     const block = index.slice(index.indexOf('body.admin === "summary"'), index.indexOf("const deps: InstantVinDeps"));
     expect(block).toMatch(/constantTimeEquals\(presented, SISTER_SECRET\)/);
-    expect(block).toMatch(/return json\(401/);
+    expect(block).toMatch(/return reply\(401/);
     expect(block).not.toMatch(/\.(insert|update|upsert|delete)\(/);
     expect(index.indexOf('body.admin === "summary"')).toBeLessThan(index.indexOf("const deps: InstantVinDeps"));
   });
