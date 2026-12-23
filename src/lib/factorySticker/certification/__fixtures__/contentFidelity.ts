@@ -149,7 +149,7 @@ export interface VinFidelity {
     interiorColor: { reference: string; composed: string | null; exact: boolean; containsReference: boolean; printed: boolean };
     baseMsrp: { reference: number; composed: number | null; agree: boolean; printed: boolean };
     destination: { reference: number; composed: number | null; agree: boolean; printed: boolean };
-    totalMsrp: { reference: number; composed: number | null; agree: boolean; printed: boolean };
+    totalMsrp: { reference: number; composed: number | null; agree: boolean; withheld: boolean; printed: boolean };
     epaRendered: boolean;
     nhtsaRendered: boolean;
   };
@@ -210,7 +210,11 @@ export async function measureVin(ref: InfinitiQxReference): Promise<VinFidelity>
       interiorColor: { reference: ref.interior, composed: int, exact: !!int && normName(int) === normName(ref.interior), containsReference: !!int && colorContainsReference(ref.interior, int), printed: has(int) },
       baseMsrp: { reference: ref.baseMsrp, composed: d.pricing.baseMsrp, agree: d.pricing.baseMsrp === ref.baseMsrp, printed: d.pricing.baseMsrp !== null && hay.includes(normName(money(d.pricing.baseMsrp))) },
       destination: { reference: ref.destination, composed: d.pricing.destinationCharge, agree: d.pricing.destinationCharge === ref.destination, printed: d.pricing.destinationCharge !== null && hay.includes(normName(money(d.pricing.destinationCharge))) },
-      totalMsrp: { reference: ref.total, composed: d.pricing.totalMsrp, agree: d.pricing.totalMsrp === ref.total, printed: d.pricing.totalMsrp !== null && hay.includes(normName(money(d.pricing.totalMsrp))) },
+      // A total the decode's own lines do not add up to is withheld by the composer; "printed as composed" is then its absence.
+      totalMsrp: {
+        reference: ref.total, composed: d.pricing.totalMsrp, agree: d.pricing.totalMsrp === ref.total, withheld: d.pricing.totalUnreconciled === true,
+        printed: d.pricing.totalMsrp !== null && hay.includes(normName(money(d.pricing.totalMsrp))) !== (d.pricing.totalUnreconciled === true),
+      },
       epaRendered: [String(ref.epa.combined), String(ref.epa.city), String(ref.epa.highway), `$${ref.epa.annualFuelCost.toLocaleString("en-US")}`, `$${ref.epa.fiveYearSpend.toLocaleString("en-US")}`]
         .every((s) => drawn.includes(s)) && drawn.join(" ").includes(`${ref.epa.co2} g`),
       nhtsaRendered: Object.values(ref.nhtsa).every((v) => v === null) ? drawn.filter((s) => s === "Not Rated").length >= 6 : drawn.includes("Overall Vehicle Score"),

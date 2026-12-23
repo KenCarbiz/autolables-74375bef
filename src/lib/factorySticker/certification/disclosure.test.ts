@@ -37,14 +37,17 @@ describe("reconstructed-document disclosure", () => {
     expect(everyPage(m, INSTANT_VIN_DISCLOSURE)).toBe(true);
   });
 
-  // Recorded gap (contract.ts, backend): composeInstantVin returns the
-  // disclosure in result.disclosure but never puts it in render.data.disclaimers,
-  // so no instant sticker prints it. Flip to it() once the composer supplies it.
-  it.fails("an instant-vin sticker prints INSTANT_VIN_DISCLOSURE on its page", async () => {
+  // composeInstantVin puts the disclosure first in render.data.disclaimers (owner decision: required on every instant sticker).
+  it("an instant-vin sticker prints INSTANT_VIN_DISCLOSURE on its one page, for every authentic INFINITI decode", async () => {
     const payloads = JSON.parse(gunzipSync(readFileSync(join(__dirname, "../__acceptance__/infinitiQx/neovin.json.gz"))).toString("utf8")) as Record<string, unknown>;
-    const vin = "5N1AL1HZ6VC346379";
-    const c = composeInstantVin({ vin, payload: payloads[vin], epa: null, nhtsa: null, now: "2026-12-22T00:00:00.000Z" });
-    const out = await renderFactorySticker(c.render!.data, c.render!.theme);
-    expect(norm(out.layout.drawnStrings.join(" "))).toContain(norm(INSTANT_VIN_DISCLOSURE));
-  });
+    for (const vin of Object.keys(payloads)) {
+      const c = composeInstantVin({ vin, payload: payloads[vin], epa: null, nhtsa: null, now: "2026-12-22T00:00:00.000Z" });
+      expect(c.render!.data.disclaimers[0], vin).toBe(INSTANT_VIN_DISCLOSURE);
+      const out = await renderFactorySticker(c.render!.data, c.render!.theme);
+      expect(out.layout.fit.ok, vin).toBe(true);
+      expect(out.layout.pages, vin).toBe(1);
+      expect(norm(out.layout.drawnStrings.join(" ")), vin).toContain(norm(INSTANT_VIN_DISCLOSURE));
+      expect(norm(out.layout.drawnStrings.join(" ")), vin).toContain(norm(REPRODUCTION_BANNER));
+    }
+  }, 60_000);
 });

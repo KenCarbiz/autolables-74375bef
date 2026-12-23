@@ -243,7 +243,8 @@ describe("Kia profile (kia-us-2026-v1)", () => {
     expect(page1).toContain("MPG");
     expect(page1.some((s) => s.includes("MPGe"))).toBe(false);
     expect(page1.some((s) => s.includes("gallons per 100 miles"))).toBe(true);
-    expect(page1.some((s) => s.includes("grams CO2"))).toBe(true);
+    // The fixture's EPA row carries no tailpipe CO2, and none is ever derived from MPG.
+    expect(page1.some((s) => s.includes("grams CO2"))).toBe(false);
   });
 
   it("Sportage PHEV uses the plug-in module, never gasoline-only or EV-only language", () => {
@@ -1788,12 +1789,14 @@ describe("Dodge profile (dodge-us-2026-v1, muscle-factory-technical)", () => {
     }
     for (const noise of [
       "FCA US LLC", "Stellantis", "CDJR", "Chrysler Dodge Jeep Ram",
-      "Mopar", "Mopar accessory", "Fiat",
+      "Mopar", "Mopar accessory",
     ]) {
       const r = resolveThemeProfile(noise, 2026);
       expect(r.theme.oemId, noise).not.toBe("DODGE");
       expect(r.resolution, noise).toBe("FALLBACK");
     }
+    // FIAT is its own registered brand (for its approved catalog template), never Dodge.
+    expect(resolveThemeProfile("Fiat", 2026).theme.oemId).toBe("FIAT");
     // A pre-2011 "Ram" is a Dodge nameplate and still resolves to Dodge.
     expect(resolveThemeProfile("Ram", 2009).theme.oemId).toBe("DODGE");
     expect(resolveThemeProfile("Dodge", 2019).profile.status).toBe("fallback");

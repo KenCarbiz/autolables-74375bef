@@ -24,6 +24,8 @@ export interface StickerVehicle {
   titleYear?: string;
   /** The copy marks this build as a mid-year change. */
   midYearChange?: boolean;
+  /** A full hybrid that EPA names by its gasoline grade. */
+  hybrid?: boolean;
 }
 
 export type EquipmentCategory =

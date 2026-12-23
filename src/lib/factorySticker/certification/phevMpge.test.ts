@@ -27,6 +27,9 @@ describe("plug-in hybrid MPGe slot", () => {
     expect(m.fit.ok).toBe(true);
     expect(after(m.drawnStrings, "MPGe")).toEqual(["56"]);
     expect(after(m.drawnStrings, "MPG")).toEqual(["23"]);
+    // The record's city/highway are gasoline-only figures: never printed beside the MPGe (FID-2).
+    expect(after(m.drawnStrings, "city")).not.toContain("22");
+    expect(after(m.drawnStrings, "hwy")).not.toContain("25");
   });
 
   it("the generic layout prints EPA's MPGe for a plug-in and keeps the gasoline-only figure as such", () => {
@@ -36,11 +39,15 @@ describe("plug-in hybrid MPGe slot", () => {
     expect(m.fit.ok).toBe(true);
     expect(after(m.drawnStrings, "MPGe")).toEqual(["56"]);
     expect(m.drawnStrings.join(" ")).toContain("23 MPG gasoline only");
+    expect(after(m.drawnStrings, "city")).not.toContain("22");
+    expect(after(m.drawnStrings, "highway")).not.toContain("25");
   });
 
-  it("a record without a separate MPGe figure prints what it printed before", () => {
+  it("a record without a separate MPGe figure prints Not Available in the MPGe slot, never the gasoline-only MPG", () => {
     const m = buildRenderLayout(savedRow(jeep4xe(), undefined), theme);
-    expect(after(m.drawnStrings, "MPGe")).toEqual(["23"]);
+    expect(after(m.drawnStrings, "MPGe")).toEqual([]);
+    expect(m.drawnStrings).toContain("Not Available");
+    expect(after(m.drawnStrings, "MPG")).toEqual(["23"]);
     const gas = buildRenderLayout(completeRecord({ year: 2026, make: "Mazda", model: "CX-50", trim: "Premium", bodyClass: "Sport Utility", fuelClass: "gasoline", drivetrain: "AWD" }), theme);
     expect(after(gas.drawnStrings, "MPG")).toContain("26");
     expect(gas.drawnStrings).not.toContain("MPGe");

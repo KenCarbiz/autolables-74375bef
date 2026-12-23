@@ -7,12 +7,29 @@ import { neovinBody } from "../_shared/neovinExtract.ts";
 import { decodedFactsFrom } from "../_shared/neovinRecovery.ts";
 import { normalizeForSticker, type NormalizeResult } from "./normalize.ts";
 import { planGeneration, type GenerationPlan } from "../_shared/factorySticker/lib/generationPlan.ts";
-import type { FactoryStickerRenderData, FactoryStickerTheme } from "../_shared/factorySticker/lib/render/contract.ts";
+import {
+  MAKE_WIDE_MASTERS, MASTER_APPROVAL, RENDERER_VERSION, approvedTemplateRoute, templateBlocker, templateRoutingFacts,
+  type ApprovedTemplateRoute, type FactoryStickerRenderData, type FactoryStickerTheme,
+} from "../_shared/factorySticker/lib/render/contract.ts";
+import { TEMPLATE_CATALOG, TEMPLATE_CATALOG_VERSION } from "../_shared/factorySticker/lib/oem/templateCatalog.ts";
+import { REFERENCE_VARIANTS } from "../_shared/factorySticker/lib/oem/referenceVariants.ts";
+import { sha256HexSync } from "../_shared/factorySticker/lib/fingerprint.ts";
 import type { EpaRecord } from "../_shared/epaLookup.ts";
+import { listingPowertrain } from "../_shared/epaMatch.ts";
 import { NHTSA_SAFETY_VERSION, nhtsaBodyGuard, type NhtsaSafetyRecord } from "../_shared/nhtsaSafety.ts";
 
 export const INSTANT_VIN_CONTRACT = "instant-vin/1";
 export const INSTANT_VIN_TEMPLATE_VERSION = "1.0.0";
+
+/**
+ * Which drawing an answer carries: the renderer version plus a hash of the
+ * approved-template catalog (catalog entries, master approvals, make-wide
+ * routing and reference variants). Any approval or routing change, or a
+ * renderer bump, changes it. For data_revision.templates.
+ */
+export const INSTANT_VIN_TEMPLATES_REVISION = `${RENDERER_VERSION}+${sha256HexSync(JSON.stringify({
+  catalog: TEMPLATE_CATALOG_VERSION, templates: TEMPLATE_CATALOG, masters: MASTER_APPROVAL, makeWide: MAKE_WIDE_MASTERS, variants: REFERENCE_VARIANTS,
+})).slice(0, 12)}`;
 
 export const INSTANT_VIN_STATES = [
   "scanning", "candidate", "validated", "inventory_checking", "match", "ambiguous_match",
@@ -147,8 +164,12 @@ export interface InstantVinResult {
     | { status: "rated"; ratings: NonNullable<NhtsaSafetyRecord["ratings"]>; vehicle_ids: number[]; evidence: string }
     | { status: "not_rated" | "ambiguous" | "not_yet_available" | "source_unavailable" | "not_requested"; reason: string };
   template:
-    | { status: "selected"; template_key: string | null; layout_family: string; theme_version: string; approved_master: boolean }
-    | { status: "unsupported" | "ineligible"; reason: string };
+    | {
+      status: "selected"; template_key: string | null; layout_family: string; theme_version: string; approved_master: boolean;
+      /** The owner-approved layout the page prints on. */
+      approved_route?: { key: string; kind: ApprovedTemplateRoute["kind"] };
+    }
+    | { status: "unsupported" | "ineligible"; reason: string; /** With no_approved_template: each missing approval or template, named. */ missing_templates?: string[] };
   provenance: {
     decode: { source: "marketcheck_neovin"; record_source: string | null; partial: boolean; parser_version: number; fixture: boolean };
     epa_source: "fueleconomy.gov" | null;
@@ -221,6 +242,19 @@ function nhtsaBlock(rec: NhtsaInput, modelYear: number | null, currentYear: numb
   // NHTSA publishes a model year's tests after it goes on sale: an unlisted current or future year is pending, not unrated.
   if (modelYear !== null && modelYear >= currentYear) return { status: "not_yet_available", reason: String(rec.matchEvidence ?? "no_variant") };
   return { status: "ambiguous", reason: String(rec.matchEvidence ?? "no_variant") };
+}
+
+/** The decode's own powertrain as a fuel name the template router reads; null when it does not say. */
+function decodeFuelType(body: Record<string, unknown>): string | null {
+  const pt = listingPowertrain({ powertrainType: body.powertrain_type, fuelType: body.fuel_type, trim: body.trim, model: body.model });
+  if (pt === "ev") return "Electricity";
+  if (pt === "phev") return "Plug-in Hybrid";
+  if (pt === "hybrid") return "Hybrid";
+  if (pt === "diesel") return "Diesel";
+  const fuel = text(body.fuel_type) ?? "";
+  if (/electric|hybrid|diesel|e85|flex|cng|hydrogen/i.test(fuel)) return null;
+  // A mild hybrid carries the gasoline label.
+  return pt === "gas" || pt === "mild_hybrid" || /^(gasoline|unleaded|regular|premium|midgrade)\b/i.test(fuel.trim()) ? "Gasoline" : null;
 }
 
 export function composeInstantVin(input: {
@@ -318,31 +352,45 @@ export function composeInstantVin(input: {
     templateVersion: INSTANT_VIN_TEMPLATE_VERSION, storedOverride: null,
   });
 
-  const d = normalized.data;
+  const n = normalized.data;
+  const audit = normalized.msrpAudit;
+  // A total its printed lines do not add up to is not drawn.
+  const unreconciled = audit.comparisons.some((c) => c.role === "combined_total" && c.status !== "MATCHED");
+  const d: FactoryStickerRenderData = {
+    ...n,
+    pricing: { ...n.pricing, ...(unreconciled ? { totalUnreconciled: true as const } : {}) },
+    disclaimers: [INSTANT_VIN_DISCLOSURE, ...n.disclaimers],
+    decodeFuelType: decodeFuelType(body),
+    approvedTemplateOnly: true,
+  };
+  const route = plan.kind === "ready" && !d.generic ? approvedTemplateRoute(d, plan.theme) : null;
   if (epa.status === "matched") epa.fuel_cost = fuelCostOf(epa.record, d.epa);
   const installed: InstantVinItem[] = [
     ...d.packages.map((p) => ({ code: p.code ?? null, name: p.name, msrp_cents: toCents(p.msrp), kind: "package" as const, contents: p.contents ?? [] })),
     ...d.options.map((o) => ({ code: o.code ?? null, name: o.name, msrp_cents: toCents(o.msrp), kind: "option" as const, contents: [] })),
   ];
-  const audit = normalized.msrpAudit;
   const pricing: InstantVinResult["pricing"] = {
     currency: "USD",
     base_msrp_cents: toCents(normalized.baseMsrp), options_total_cents: toCents(normalized.optionsTotal),
     destination_cents: toCents(normalized.destinationCharge), stated_total_cents: toCents(normalized.statedTotalMsrp),
     calculated_total_cents: toCents(audit.calculatedTotal),
     reconciliation: plan.kind === "ready" ? plan.reconciliation.status : "NOT_RUN",
-    reasons: [...audit.reasons],
+    reasons: [...audit.reasons, ...(unreconciled ? ["total_msrp_unreconciled"] : [])],
   };
-  const template: InstantVinResult["template"] = plan.kind === "ready"
+  // Only an owner-approved template is ever served; the generic layout is not one.
+  const routing = plan.kind === "ready" && route ? templateRoutingFacts(d) : null;
+  const template: InstantVinResult["template"] = plan.kind === "ready" && route && routing
     ? {
-      status: "selected", template_key: plan.theme.templateOverrideKey ?? plan.templateRouting.template?.id ?? null,
+      status: "selected", template_key: plan.theme.templateOverrideKey ?? routing.template?.id ?? null,
       layout_family: plan.profileFamily, theme_version: plan.theme.oemThemeVersion,
-      approved_master: plan.templateRouting.servedByApprovedMaster,
+      approved_master: routing.servedByApprovedMaster, approved_route: { key: route.key, kind: route.kind },
     }
+    : plan.kind === "ready" ? { status: "unsupported", reason: "no_approved_template", missing_templates: templateBlocker(d).missing }
     : plan.kind === "selection_blocked" ? { status: "unsupported", reason: plan.reason }
     : { status: "ineligible", reason: plan.eligibility.reasons.join("; ") || plan.eligibility.status };
 
   const missing = [...normalized.missing];
+  if (unreconciled) missing.push("total_msrp_unreconciled");
   if (epa.status !== "matched") missing.push(`epa:${epa.status}`);
   if (nhtsa.status !== "rated" && nhtsa.status !== "not_rated") missing.push(`nhtsa:${nhtsa.status}`);
   const state: InstantVinResult["state"] = template.status !== "selected" ? "unsupported"
@@ -354,7 +402,7 @@ export function composeInstantVin(input: {
       standard_equipment_count: Object.values(d.standardEquipment).reduce((n, lines) => n + lines.length, 0),
       pricing, epa, nhtsa, template, provenance, missing: [...new Set(missing)],
     },
-    render: plan.kind === "ready" ? { data: d, theme: plan.theme } : null,
+    render: plan.kind === "ready" && template.status === "selected" ? { data: d, theme: plan.theme } : null,
     normalized, plan,
   };
 }
