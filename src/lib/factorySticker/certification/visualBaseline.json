@@ -1,0 +1,335 @@
+{
+  "schema": 1,
+  "templates": {
+    "alfa_romeo_2026_giulia_veloce": {
+      "svg": "5d75c800",
+      "page": "1224x792",
+      "bytes": 90360
+    },
+    "aston_martin_2026_vantage_roadster": {
+      "svg": "edaabbe8",
+      "page": "1224x792",
+      "bytes": 78531
+    },
+    "bentley_2026_continental_gt_azure": {
+      "svg": "ff593c75",
+      "page": "1159.29x697.01",
+      "bytes": 114954
+    },
+    "buick_2026_envista_avenir": {
+      "svg": "a71a2caf",
+      "page": "1224x792",
+      "bytes": 85614
+    },
+    "cadillac_2026_escalade_iql_premium_sport": {
+      "svg": "2d571629",
+      "page": "1224x792",
+      "bytes": 103064
+    },
+    "chevrolet_2026_silverado_2500_high_country": {
+      "svg": "512af4c5",
+      "page": "1224x792",
+      "bytes": 97885
+    },
+    "chrysler_2026_voyager_lx": {
+      "svg": "fc61d02a",
+      "page": "1224x792",
+      "bytes": 83848
+    },
+    "dodge_2026_durango_gt_blacktop": {
+      "svg": "c56d7d95",
+      "page": "1224x792",
+      "bytes": 72640
+    },
+    "ford_2026_f250": {
+      "svg": "fef0f80d",
+      "page": "1224x792",
+      "bytes": 78754
+    },
+    "gmc_2026_sierra_3500_denali_ultimate": {
+      "svg": "1857f342",
+      "page": "1224x792",
+      "bytes": 127690
+    },
+    "genesis_2026_gv80_3.5t_prestige": {
+      "svg": "7b8847c6",
+      "page": "1224x792",
+      "bytes": 75559
+    },
+    "honda_2026_odyssey_touring": {
+      "svg": "299e796d",
+      "page": "792x612",
+      "bytes": 68137
+    },
+    "hyundai_2026_tucson_se_awd": {
+      "svg": "d390d20c",
+      "page": "1224x792",
+      "bytes": 76118
+    },
+    "jeep_2026_wrangler_willys_392": {
+      "svg": "4a9d257e",
+      "page": "1224x792",
+      "bytes": 79240
+    },
+    "kia_2026_sorento_lx": {
+      "svg": "b0ca6229",
+      "page": "1224x792",
+      "bytes": 72526
+    },
+    "lamborghini_2026_urus_se": {
+      "svg": "35d188f4",
+      "page": "1224x792",
+      "bytes": 90711
+    },
+    "lincoln_2026_nautilus_premiere": {
+      "svg": "f1dbfda7",
+      "page": "1224x792",
+      "bytes": 82700
+    },
+    "maserati_2026_granturismo_trofeo": {
+      "svg": "88d9a361",
+      "page": "1224x792",
+      "bytes": 96211
+    },
+    "mercedes_benz_2022_eqs": {
+      "svg": "72faca71",
+      "page": "792x612",
+      "bytes": 78354
+    },
+    "mercedes_benz_2019_gla_250": {
+      "svg": "88dc31eb",
+      "page": "792x612",
+      "bytes": 76715
+    },
+    "mitsubishi_2026_outlander_sport_s": {
+      "svg": "22320663",
+      "page": "1224x792",
+      "bytes": 91759
+    },
+    "ram_2026_2500_limited": {
+      "svg": "1e410e25",
+      "page": "1224x792",
+      "bytes": 81327
+    },
+    "ram_2026_2500_gas": {
+      "svg": "1f302013",
+      "page": "1224x792",
+      "bytes": 81446
+    },
+    "rolls-royce_2026_spectre": {
+      "svg": "5db99516",
+      "page": "1224x792",
+      "bytes": 76985
+    },
+    "subaru_2026_forester_wilderness": {
+      "svg": "34906788",
+      "page": "1224x792",
+      "bytes": 77196
+    },
+    "infiniti_2026_qx60_sport": {
+      "svg": "697f3aad",
+      "page": "792x612",
+      "bytes": 81421
+    },
+    "lexus_2026_rx_350_awd": {
+      "svg": "ad5fc37b",
+      "page": "1224x792",
+      "bytes": 93384
+    },
+    "nissan_2026_pathfinder_platinum": {
+      "svg": "cdd3fb60",
+      "page": "792x612",
+      "bytes": 87359
+    },
+    "toyota_2026_4runner_trd_sport": {
+      "svg": "27777fc4",
+      "page": "1224x792",
+      "bytes": 78459
+    },
+    "fiat_2025_500e_giorgio_armani": {
+      "svg": "71461fa5",
+      "page": "1224x792",
+      "bytes": 119987
+    },
+    "volvo_2025_xc60_b5_awd_plus": {
+      "svg": "a89568ac",
+      "page": "1224x792",
+      "bytes": 72388
+    },
+    "infiniti-2026-qx60-sport-awd": {
+      "svg": "4272e0a1",
+      "page": "792x612",
+      "bytes": 81425
+    },
+    "nissan-2026-pathfinder-platinum-4wd": {
+      "svg": "5664d68d",
+      "page": "792x612",
+      "bytes": 87359
+    },
+    "hyundai-2026-santa-fe-hybrid-se-awd": {
+      "svg": "284847a7",
+      "page": "1224x792",
+      "bytes": 70433
+    },
+    "jeep-2024-grand-cherokee-4xe-phev": {
+      "svg": "34817795",
+      "page": "1224x792",
+      "bytes": 87112
+    },
+    "ford-2025-transit-250-cargo-rwd-e85-carb": {
+      "svg": "a2e35f96",
+      "page": "1224x792",
+      "bytes": 84031
+    },
+    "generic:acura": {
+      "svg": "6269c056",
+      "page": "792x612",
+      "bytes": 109157
+    },
+    "generic:audi": {
+      "svg": "1635aefe",
+      "page": "792x612",
+      "bytes": 105852
+    },
+    "generic:autolabels_fallback": {
+      "svg": "f0190927",
+      "page": "792x612",
+      "bytes": 104354
+    },
+    "generic:bmw": {
+      "svg": "e4967d1c",
+      "page": "792x612",
+      "bytes": 105547
+    },
+    "generic:buick": {
+      "svg": "c049b36c",
+      "page": "792x612",
+      "bytes": 106896
+    },
+    "generic:cadillac": {
+      "svg": "75b32e8c",
+      "page": "792x612",
+      "bytes": 109349
+    },
+    "generic:chevrolet": {
+      "svg": "3814f16b",
+      "page": "792x612",
+      "bytes": 104225
+    },
+    "generic:chrysler": {
+      "svg": "420d4ce2",
+      "page": "792x612",
+      "bytes": 102546
+    },
+    "generic:dodge": {
+      "svg": "e3885977",
+      "page": "792x612",
+      "bytes": 103927
+    },
+    "generic:ford": {
+      "svg": "40d7cb23",
+      "page": "792x612",
+      "bytes": 104543
+    },
+    "generic:genesis": {
+      "svg": "b819fe44",
+      "page": "792x612",
+      "bytes": 106863
+    },
+    "generic:gmc": {
+      "svg": "c551b975",
+      "page": "792x612",
+      "bytes": 103993
+    },
+    "generic:honda": {
+      "svg": "0e301f5e",
+      "page": "792x612",
+      "bytes": 105710
+    },
+    "generic:hyundai": {
+      "svg": "20859f84",
+      "page": "792x612",
+      "bytes": 109778
+    },
+    "generic:infiniti": {
+      "svg": "8540cdeb",
+      "page": "792x612",
+      "bytes": 108457
+    },
+    "generic:jeep": {
+      "svg": "18392dd7",
+      "page": "792x612",
+      "bytes": 104140
+    },
+    "generic:kia": {
+      "svg": "2f9dbf66",
+      "page": "792x612",
+      "bytes": 106762
+    },
+    "generic:land_rover": {
+      "svg": "95792f61",
+      "page": "792x612",
+      "bytes": 108092
+    },
+    "generic:lexus": {
+      "svg": "c0e11534",
+      "page": "792x612",
+      "bytes": 108956
+    },
+    "generic:lincoln": {
+      "svg": "0871807d",
+      "page": "792x612",
+      "bytes": 109092
+    },
+    "generic:mazda": {
+      "svg": "467c1be9",
+      "page": "792x612",
+      "bytes": 105709
+    },
+    "generic:mercedes_benz": {
+      "svg": "a7f3b4d2",
+      "page": "792x612",
+      "bytes": 109103
+    },
+    "generic:nissan": {
+      "svg": "9489ae78",
+      "page": "792x612",
+      "bytes": 106632
+    },
+    "generic:porsche": {
+      "svg": "c5147ae4",
+      "page": "792x612",
+      "bytes": 106192
+    },
+    "generic:ram": {
+      "svg": "1cb23d0a",
+      "page": "792x612",
+      "bytes": 109149
+    },
+    "generic:subaru": {
+      "svg": "30c0cead",
+      "page": "792x612",
+      "bytes": 105711
+    },
+    "generic:tesla": {
+      "svg": "c1087213",
+      "page": "792x612",
+      "bytes": 107166
+    },
+    "generic:toyota": {
+      "svg": "1fe033ff",
+      "page": "792x612",
+      "bytes": 106933
+    },
+    "generic:volkswagen": {
+      "svg": "eeeabd30",
+      "page": "792x612",
+      "bytes": 104800
+    },
+    "generic:volvo": {
+      "svg": "f27b87f9",
+      "page": "792x612",
+      "bytes": 107106
+    }
+  }
+}

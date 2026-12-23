@@ -1619,7 +1619,7 @@ function paintEpaPanel(p: Painter, y: number, ctx: BuildContext): number {
 
   // MPG/MPGe block: number, city/highway, class note.
   const mpgTop = cy + 5;
-  const combined = reg.combinedMpg;
+  const combined = isPhev ? reg.combinedMpge ?? reg.combinedMpg : reg.combinedMpg;
   let numW = 0;
   if (combined !== undefined) {
     p.text(String(combined), RX + 6, mpgTop + 24, 27, "bold", BLACK);

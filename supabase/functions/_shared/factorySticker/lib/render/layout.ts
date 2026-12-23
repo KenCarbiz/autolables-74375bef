@@ -1510,7 +1510,7 @@ function paintEpaPanel(p: Painter, y: number, ctx: BuildContext): number {
     p.rect(RX + RW - tagW - 5, cy - 8, tagW, 11, EPA_TAG_BLUE);
     p.text(fuelCategoryLabel(input.data.vehicle.fuelType), RX + RW - tagW / 2 - 5, cy, 6.2, "bold", BLACK, { align: "center" });
     const mpgTop = cy + 5;
-    const combined = reg.combinedMpg;
+    const combined = isPhev ? reg.combinedMpge ?? reg.combinedMpg : reg.combinedMpg;
     let numW = 0;
     if (combined !== undefined) {
         p.text(String(combined), RX + 6, mpgTop + 24, 27, "bold", BLACK);
