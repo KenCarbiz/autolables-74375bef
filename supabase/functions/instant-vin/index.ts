@@ -31,6 +31,7 @@ import { liveDecode } from "./liveDecode.ts";
 import { stageFactorySticker } from "./preview.ts";
 import { reuseTtlSeconds, usableReuseSecret } from "./reuse.ts";
 import { INSTANT_VIN_FIXTURES } from "./fixtures.ts";
+import { referenceEpa, referenceNhtsa, referenceRevision } from "./reference/index.ts";
 import type { InventoryVerdict } from "./contract.ts";
 
 const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
@@ -59,8 +60,10 @@ Deno.serve(async (req) => {
     inflight,
     log: (event, fields) => console.log(JSON.stringify({ event, ...fields })),
     reuse: REUSE_SECRET ? { secret: REUSE_SECRET, ttlSeconds: REUSE_TTL_S } : null,
-    // referenceEpa, referenceNhtsa and referenceRevision are wired to the bundled index by the integrator.
     referenceLocal: REFERENCE_LOCAL,
+    referenceEpa,
+    referenceNhtsa,
+    referenceRevision,
 
     async authorize() {
       if (!/^[0-9a-f-]{36}$/i.test(tenantId)) return null;

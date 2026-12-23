@@ -8,11 +8,11 @@ import { gunzipSync } from "node:zlib";
 import {
   configureReference, referenceDiagnostics, referenceEpa, referenceNhtsa, referenceRevision, urlSource,
   type ReferenceEpaRecord, type ReferenceNhtsaRecord, type ShardSource,
-} from "../../functions/_shared/reference/index.ts";
-import { matchNhtsa, nhtsaBody, decodedBody, type NhtsaShard } from "../../functions/_shared/reference/nhtsa.ts";
-import { epaDrive, epaFromShard, localEpaClient, optionText, type EpaShard } from "../../functions/_shared/reference/epa.ts";
-import type { ActiveReferenceDataset } from "../../functions/_shared/reference/store.ts";
-import { ACTIVE_REFERENCE } from "../../functions/_shared/reference/active.ts";
+} from "../../functions/instant-vin/reference/index.ts";
+import { matchNhtsa, nhtsaBody, decodedBody, type NhtsaShard } from "../../functions/instant-vin/reference/nhtsa.ts";
+import { epaDrive, epaFromShard, localEpaClient, optionText, type EpaShard } from "../../functions/instant-vin/reference/epa.ts";
+import type { ActiveReferenceDataset } from "../../functions/instant-vin/reference/store.ts";
+import { ACTIVE_REFERENCE } from "../../functions/instant-vin/reference/active.ts";
 import { lookupNhtsaSafety, stickerSafety, NHTSA_SAFETY_VERSION, type NhtsaClient } from "../../functions/_shared/nhtsaSafety.ts";
 import { lookupEpa } from "../../functions/_shared/epaLookup.ts";
 import type { EpaClient } from "../../functions/_shared/epaMatch.ts";

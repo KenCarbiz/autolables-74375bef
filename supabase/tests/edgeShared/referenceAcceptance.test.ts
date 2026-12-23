@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { referenceEpa, referenceNhtsa } from "../../functions/_shared/reference/index.ts";
+import { referenceEpa, referenceNhtsa } from "../../functions/instant-vin/reference/index.ts";
 import { composeInstantVin } from "../../functions/instant-vin/contract.ts";
 import { INFINITI_QX_REFERENCES, type Stars } from "../../../src/lib/factorySticker/__acceptance__/infinitiQx/references.ts";
 

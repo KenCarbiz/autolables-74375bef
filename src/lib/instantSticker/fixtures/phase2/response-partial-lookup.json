@@ -145,6 +145,12 @@
     "sticker": {
       "preview_svg": "<svg data-fixture=\"placeholder\"/>",
       "pages": 1
+    },
+    "data_revision": {
+      "decode": "neovin:2ff1ecb3ee1b",
+      "epa": "live:fueleconomy.gov",
+      "nhtsa": "live:api.nhtsa.gov",
+      "templates": "1.0.0"
     }
   }
 }

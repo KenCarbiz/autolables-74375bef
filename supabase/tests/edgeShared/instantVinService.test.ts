@@ -122,6 +122,15 @@ describe("runInstantVin on a confirmed miss", () => {
     });
   }
 
+  it("names the pull ledger's refusal in detail and keeps every other detail out of the body", async () => {
+    const ledger = await runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "budget_refused", detail: "pull_emergency_stop" }) }).d);
+    expect(ledger.body).toMatchObject({ state: "disabled", reason: "budget_refused", detail: "pull_emergency_stop" });
+    const gate = await runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "budget_refused", detail: "call_policy" }) }).d);
+    expect(gate.body.detail).toBeUndefined();
+    const other = await runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "provider_unsupported", detail: "pull_daily_cap" }) }).d);
+    expect(other.body.detail).toBeUndefined();
+  });
+
   it("answers a decode with no build data without a sticker or a price", async () => {
     const { d } = deps();
     const out = await runInstantVin({ vin: NO_BUILD }, d);

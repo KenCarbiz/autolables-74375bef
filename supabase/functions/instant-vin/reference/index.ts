@@ -3,9 +3,9 @@
 // datasets instead of a live request per scan. Each call loads only its model
 // year's shard. A null answer means the revision does not cover the vehicle
 // and the caller asks the live service, so no value is ever invented here.
-import type { EpaRecord } from "../epaLookup.ts";
-import type { NhtsaSafetyRecord } from "../nhtsaSafety.ts";
-import { neovinBody } from "../neovinExtract.ts";
+import type { EpaRecord } from "../../_shared/epaLookup.ts";
+import type { NhtsaSafetyRecord } from "../../_shared/nhtsaSafety.ts";
+import { neovinBody } from "../../_shared/neovinExtract.ts";
 import { epaFromShard, type EpaShard } from "./epa.ts";
 import { matchNhtsa, type NhtsaShard } from "./nhtsa.ts";
 import { activeDataset, loadShard } from "./store.ts";

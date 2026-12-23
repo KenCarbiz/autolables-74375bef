@@ -7812,7 +7812,7 @@
       "instant_vin_disclosure": 0
     },
     "hybridPowertrain": {
-      "composerMarksHybrid": false,
+      "composerMarksHybrid": true,
       "normalizerMarksHybridWhenGiven": true
     }
   }

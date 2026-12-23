@@ -201,10 +201,10 @@ describe("the pull ledger's answers reach the caller", () => {
     [{ ok: false, reason: "in_flight", retryAfterSeconds: 87 }, { state: "unavailable", reason: "in_flight", retry_after_seconds: 87 }],
     [{ ok: false, reason: "duplicate_recent_pull", retryAfterSeconds: 2999 }, { state: "unavailable", reason: "duplicate_recent_pull", retry_after_seconds: 2999 }],
     [{ ok: false, reason: "in_flight" }, { state: "unavailable", reason: "in_flight" }],
-    [{ ok: false, reason: "budget_refused", detail: "pull_emergency_stop" }, { state: "disabled", reason: "budget_refused" }],
-    [{ ok: false, reason: "budget_refused", detail: "pull_product_disabled" }, { state: "disabled", reason: "budget_refused" }],
-    [{ ok: false, reason: "budget_refused", detail: "pull_daily_cap" }, { state: "disabled", reason: "budget_refused" }],
-    [{ ok: false, reason: "budget_refused", detail: "pull_tenant_daily_cap" }, { state: "disabled", reason: "budget_refused" }],
+    [{ ok: false, reason: "budget_refused", detail: "pull_emergency_stop" }, { state: "disabled", reason: "budget_refused", detail: "pull_emergency_stop" }],
+    [{ ok: false, reason: "budget_refused", detail: "pull_product_disabled" }, { state: "disabled", reason: "budget_refused", detail: "pull_product_disabled" }],
+    [{ ok: false, reason: "budget_refused", detail: "pull_daily_cap" }, { state: "disabled", reason: "budget_refused", detail: "pull_daily_cap" }],
+    [{ ok: false, reason: "budget_refused", detail: "pull_tenant_daily_cap" }, { state: "disabled", reason: "budget_refused", detail: "pull_tenant_daily_cap" }],
   ];
   for (const [outcome, body] of cases) {
     it(`${outcome.ok ? "" : `${outcome.reason} ${outcome.detail ?? outcome.retryAfterSeconds ?? ""}`}`.trim(), async () => {

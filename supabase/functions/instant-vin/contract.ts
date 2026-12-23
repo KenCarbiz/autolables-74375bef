@@ -251,6 +251,7 @@ export function composeInstantVin(input: {
     id: `instant-${vin}`, vin, slug: vin.toLowerCase(), ymm, trim: text(body.trim), condition: "new",
     mc_attributes: {
       specs_source: "neovin", make,
+      powertrain_type: text(body.powertrain_type),
       decoded_facts: decodedFactsFrom(input.payload, { snapshotId: null, decodedAt: input.now }),
       build_sheet: sheet,
     },

@@ -9,7 +9,7 @@
 //   node scripts/reference/build.mjs sync [--check]
 //
 // Common options: --root <dir> (default data/reference), --active-module <file>
-// (default supabase/functions/_shared/reference/active.ts), --min-year <yyyy>.
+// (default supabase/functions/instant-vin/reference/active.ts), --min-year <yyyy>.
 // A revision that fails validation is recorded as rejected and can never be
 // activated. Sources are read from disk only; this script makes no requests.
 import { readFileSync, statSync, writeFileSync, existsSync } from "node:fs";
@@ -22,7 +22,7 @@ import { sourceText } from "./lib/zip.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const DEFAULT_ROOT = join(repo, "data/reference");
-export const DEFAULT_ACTIVE_MODULE = join(repo, "supabase/functions/_shared/reference/active.ts");
+export const DEFAULT_ACTIVE_MODULE = join(repo, "supabase/functions/instant-vin/reference/active.ts");
 
 function writeActive(m, file) {
   writeFileSync(file, renderActiveModule(m));

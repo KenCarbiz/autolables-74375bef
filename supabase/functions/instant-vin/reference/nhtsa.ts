@@ -4,7 +4,7 @@
 // disagree are held for review; a seat NHTSA did not rate stays Not Rated.
 // The one addition: when drive-fitting candidates disagree, the decoded body
 // style may settle it the way decoded MPG settles an EPA tie, never otherwise.
-import { driveClass, NHTSA_SAFETY_VERSION, type NhtsaRatings, type NhtsaSafetyRecord, type SeatRating } from "../nhtsaSafety.ts";
+import { driveClass, NHTSA_SAFETY_VERSION, type NhtsaRatings, type NhtsaSafetyRecord, type SeatRating } from "../../_shared/nhtsaSafety.ts";
 import type { ActiveReferenceDataset } from "./store.ts";
 
 export interface NhtsaShard {

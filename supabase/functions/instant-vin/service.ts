@@ -82,6 +82,7 @@ export interface InstantVinResponse {
     reuse_token?: string;
     reuse_expires_at?: string;
     retry_after_seconds?: number;
+    detail?: string;
   };
 }
 
@@ -263,6 +264,9 @@ async function resolveCore(
       const state: InstantVinState = decoded.reason === "provider_unsupported" ? "unsupported"
         : decoded.reason === "budget_refused" || decoded.reason === "not_configured" ? "disabled" : "unavailable";
       const response = refusal(200, state, decoded.reason);
+      if (decoded.reason === "budget_refused" && typeof decoded.detail === "string" && /^pull_[a-z_]+$/.test(decoded.detail)) {
+        response.body.detail = decoded.detail;
+      }
       if ((decoded.reason === "in_flight" || decoded.reason === "duplicate_recent_pull") && typeof decoded.retryAfterSeconds === "number") {
         response.body.retry_after_seconds = decoded.retryAfterSeconds;
       }

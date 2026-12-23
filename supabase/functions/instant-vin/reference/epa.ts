@@ -5,9 +5,9 @@
 // unchanged. EPA's structured drive column additionally removes a candidate
 // whose drive contradicts the decode, the rule matchEpa applies to drive
 // words in a model name.
-import { lookupEpa, type EpaRecord } from "../epaLookup.ts";
-import { driveOf, type Drive, type EpaClient, type EpaVehicle, type MenuItem } from "../epaMatch.ts";
-import { decodedFactsFrom } from "../neovinRecovery.ts";
+import { lookupEpa, type EpaRecord } from "../../_shared/epaLookup.ts";
+import { driveOf, type Drive, type EpaClient, type EpaVehicle, type MenuItem } from "../../_shared/epaMatch.ts";
+import { decodedFactsFrom } from "../../_shared/neovinRecovery.ts";
 import type { ActiveReferenceDataset } from "./store.ts";
 
 export interface EpaShard {

@@ -257,7 +257,7 @@ describe("the committed index", () => {
       const bytes = readFileSync(join(ROOT, s.file));
       expect([bytes.length, sha(bytes)], s.file).toEqual([s.bytes, s.sha256]);
     }
-    expect(readFileSync(join(REPO, "supabase/functions/_shared/reference/active.ts"), "utf8")).toBe(renderActiveModule(m));
+    expect(readFileSync(join(REPO, "supabase/functions/instant-vin/reference/active.ts"), "utf8")).toBe(renderActiveModule(m));
   });
 
   const SOURCE = process.env.REFERENCE_NHTSA_SOURCE ?? "/tmp/claude-0/-home-user-autolables-74375bef/4bd5b04c-fe84-5e26-8567-dd019c94e8b0/scratchpad/refdata/Safercar_data.csv";

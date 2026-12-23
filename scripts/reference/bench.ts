@@ -6,9 +6,9 @@
 import { mkdtempSync, readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { configureReference, referenceDiagnostics, referenceEpa, referenceNhtsa, referenceRevision, urlSource } from "../../supabase/functions/_shared/reference/index.ts";
-import { ACTIVE_REFERENCE } from "../../supabase/functions/_shared/reference/active.ts";
-import type { ActiveReferenceDataset } from "../../supabase/functions/_shared/reference/store.ts";
+import { configureReference, referenceDiagnostics, referenceEpa, referenceNhtsa, referenceRevision, urlSource } from "../../supabase/functions/instant-vin/reference/index.ts";
+import { ACTIVE_REFERENCE } from "../../supabase/functions/instant-vin/reference/active.ts";
+import type { ActiveReferenceDataset } from "../../supabase/functions/instant-vin/reference/store.ts";
 import type { EpaInput, NhtsaInput } from "../../supabase/functions/instant-vin/contract.ts";
 import { INFINITI_QX_REFERENCES, type Stars } from "../../src/lib/factorySticker/__acceptance__/infinitiQx/references.ts";
 import { buildEpaRevision } from "./build.mjs";
@@ -145,7 +145,7 @@ const entries = readdirSync(fnRoot);
 const deployable = entries.filter((e) => !e.startsWith("_") && statSync(join(fnRoot, e)).isDirectory() && existsSync(join(fnRoot, e, "index.ts")));
 const shared = entries.filter((e) => !deployable.includes(e)).reduce((n, e) => n + size(join(fnRoot, e)), 0);
 const largest = deployable.map((e) => [e, size(join(fnRoot, e))] as const).sort((a, b) => b[1] - a[1])[0];
-const referenceCode = readdirSync(join(fnRoot, "_shared/reference")).reduce((n, e) => n + size(join(fnRoot, "_shared/reference", e)), 0);
+const referenceCode = readdirSync(join(fnRoot, "instant-vin/reference")).reduce((n, e) => n + size(join(fnRoot, "instant-vin/reference", e)), 0);
 
 const report = {
   measured_at: new Date().toISOString(),
