@@ -1,0 +1,152 @@
+// @vitest-environment node
+// Stage timings of the instant path on this machine, through runInstantVin
+// with the real compose and the real renderer. The decode is answered from
+// memory (the synthetic fixtures, and the ten authentic INFINITI decodes
+// already in the repository) and the database, EPA and NHTSA are fakes that
+// answer at once, so provider and network latency are NOT included.
+// Skipped unless INSTANT_VIN_BENCH=1; writes INSTANT_VIN_BENCH_OUT.
+//   INSTANT_VIN_BENCH=1 INSTANT_VIN_BENCH_OUT=/path/bench.json bunx vitest run supabase/tests/edgeShared/instantVinBench.test.ts
+import { describe, expect, it } from "vitest";
+import { readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { resolve } from "node:path";
+import os from "node:os";
+import * as pdfLib from "pdf-lib";
+import { runInstantVin, type InstantVinCore, type InstantVinDeps } from "../../functions/instant-vin/service.ts";
+import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
+import { stageFactorySticker } from "../../functions/instant-vin/preview.ts";
+import type { EpaInput, NhtsaInput } from "../../functions/instant-vin/contract.ts";
+import { runRenderPipeline } from "../../functions/_shared/factorySticker/lib/render/contract.ts";
+import type { PdfLibModule } from "../../functions/_shared/factorySticker/lib/render/toPdf.ts";
+import { NHTSA_SAFETY_VERSION } from "../../functions/_shared/nhtsaSafety.ts";
+import { INFINITI_QX_REFERENCES, type Stars } from "../../../src/lib/factorySticker/__acceptance__/infinitiQx/references";
+
+const RUN = process.env.INSTANT_VIN_BENCH === "1";
+const OUT = process.env.INSTANT_VIN_BENCH_OUT ?? "";
+const ITERATIONS = Number(process.env.INSTANT_VIN_BENCH_ITERATIONS ?? 50);
+const WARMUP = 3;
+const LIB = pdfLib as unknown as PdfLibModule;
+const NOW = "2026-12-22T00:00:00.000Z";
+const SECRET = "bench-secret-0123456789abcdef0123456789";
+
+interface Subject { vin: string; label: string; payload: Record<string, unknown>; epa: EpaInput; nhtsa: NhtsaInput }
+const seat = (s: Stars) => (s === null ? "not_rated" as const : s);
+const epaRecord = (o: { city: number; highway: number; combined: number; annualFuelCost: number; ghg: number; co2: number }): EpaInput => ({
+  vehicleId: 1, matchedOption: "bench", city: o.city, highway: o.highway, combined: o.combined, annualFuelCost: o.annualFuelCost,
+  co2TailpipeGpm: o.co2, ghgScore: o.ghg, rangeMiles: null, fuelType: "Premium", atvType: null,
+  matchBasis: { matcher_version: "epa-match-v7", powertrain: "gas", record_powertrain: "gas", drive: "4", liters: null, candidates: 1 },
+  matcherVersion: "epa-match-v7", source: "fueleconomy.gov", checkedAt: NOW,
+} as EpaInput);
+const nhtsaRecord = (r: Record<string, Stars | number>): NhtsaInput => ({
+  source: "api.nhtsa.gov", version: NHTSA_SAFETY_VERSION, checkedAt: NOW, status: "verified",
+  ratings: { overall: seat(r.overall as Stars), frontalDriver: seat(r.frontalDriver as Stars), frontalPassenger: seat(r.frontalPassenger as Stars),
+    sideFront: seat(r.sideFront as Stars), sideRear: seat(r.sideRear as Stars), rollover: seat(r.rollover as Stars) },
+  safetyConcerns: [], vehicleIds: [1], vehicleDescriptions: ["bench"], matchEvidence: "single_variant",
+});
+
+function subjects(): Subject[] {
+  const real = JSON.parse(gunzipSync(readFileSync(resolve("src/lib/factorySticker/__acceptance__/infinitiQx/neovin.json.gz"))).toString("utf8")) as Record<string, Record<string, unknown>>;
+  return [
+    ...Object.entries(INSTANT_VIN_FIXTURES).map(([vin, payload]) => ({
+      vin, label: `synthetic ${payload.year} ${payload.make} ${payload.model}`, payload,
+      epa: epaRecord({ city: 22, highway: 28, combined: 24, annualFuelCost: 2450, ghg: 5, co2: 368 }),
+      nhtsa: nhtsaRecord({ overall: 5, frontalDriver: 4, frontalPassenger: 5, sideFront: 5, sideRear: 5, rollover: 4 }),
+    })),
+    ...INFINITI_QX_REFERENCES.map((ref) => ({
+      vin: ref.vin, label: `authentic ${ref.titleYear} INFINITI ${ref.model} ${ref.titleTrim}`, payload: real[ref.vin],
+      epa: epaRecord({ city: ref.epa.city, highway: ref.epa.highway, combined: ref.epa.combined, annualFuelCost: ref.epa.annualFuelCost, ghg: ref.epa.ghg, co2: ref.epa.co2 }),
+      nhtsa: nhtsaRecord(ref.nhtsa as unknown as Record<string, Stars>),
+    })),
+  ];
+}
+
+type Mode = "lookup_preview" | "lookup_want_pdf" | "render_svg" | "render_pdf" | "legacy_lookup_full_pipeline";
+const MODES: Mode[] = ["lookup_preview", "lookup_want_pdf", "render_svg", "render_pdf", "legacy_lookup_full_pipeline"];
+
+const depsFor = (s: Subject, sink: (t: Record<string, number>) => void, legacy = false): InstantVinDeps => ({
+  now: () => NOW,
+  authorize: async () => ({ tenantId: "11111111-1111-1111-1111-111111111111", via: "member" }),
+  switches: async () => ({ master: true, rooftop: true, automaticMiss: true }),
+  inventory: async () => "confirmed_miss",
+  decode: async () => ({ ok: true, payload: s.payload, fixture: true }),
+  epa: async () => s.epa,
+  nhtsa: async () => s.nhtsa,
+  ...(legacy
+    ? { render: (data, theme) => runRenderPipeline(data, theme, LIB) }
+    : { renderStaged: async (data, theme) => stageFactorySticker(data, theme, LIB) }),
+  reuse: legacy ? null : { secret: SECRET, ttlSeconds: 1800 },
+  inflight: new Map<string, Promise<InstantVinCore>>(),
+  log: () => {},
+  clock: () => performance.now(),
+  observe: (t) => sink(t),
+});
+
+const pct = (sorted: number[], p: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))];
+const round = (n: number) => Math.round(n * 1000) / 1000;
+function summarize(samples: Array<Record<string, number>>) {
+  const keys = [...new Set(samples.flatMap((s) => Object.keys(s)))].filter((k) => k !== "enrich" && k !== "compose_render").sort();
+  return Object.fromEntries(keys.map((k) => {
+    const v = samples.map((s) => s[k]).filter((x) => typeof x === "number").sort((a, b) => a - b);
+    return [k, { n: v.length, p50: round(pct(v, 50)), p95: round(pct(v, 95)), min: round(v[0]), max: round(v[v.length - 1]), mean: round(v.reduce((a, b) => a + b, 0) / v.length) }];
+  }));
+}
+
+describe.skipIf(!RUN)("instant-vin stage timings on this machine", () => {
+  it("50 iterations per fixture VIN per mode", async () => {
+    expect(OUT, "set INSTANT_VIN_BENCH_OUT").not.toBe("");
+    const load0 = os.loadavg();
+    const started = new Date().toISOString();
+    const perVin: Record<string, unknown> = {};
+    const pooled: Record<Mode, Array<Record<string, number>>> = { lookup_preview: [], lookup_want_pdf: [], render_svg: [], render_pdf: [], legacy_lookup_full_pipeline: [] };
+    for (const s of subjects()) {
+      const probe = await runInstantVin({ vin: s.vin, want: "pdf" }, depsFor(s, () => {}));
+      const token = probe.body.reuse_token;
+      const sizes = {
+        state: probe.body.state, template: probe.body.result?.template,
+        preview_svg_bytes: probe.body.sticker?.preview_svg ? Buffer.byteLength(probe.body.sticker.preview_svg) : null,
+        pdf_bytes: probe.body.sticker?.pdf_base64 ? Buffer.from(probe.body.sticker.pdf_base64, "base64").length : null,
+        reuse_token_chars: token ? token.length : null,
+      };
+      const modes: Record<string, unknown> = {};
+      for (const mode of MODES) {
+        if (mode.startsWith("render") && !token) { modes[mode] = "not applicable: no sticker, so no reuse token"; continue; }
+        const samples: Array<Record<string, number>> = [];
+        const one = async (keep: boolean) => {
+          const sink = (t: Record<string, number>) => { if (keep) samples.push(t); };
+          const d = depsFor(s, sink, mode === "legacy_lookup_full_pipeline");
+          const out = mode === "lookup_preview" || mode === "legacy_lookup_full_pipeline" ? await runInstantVin({ vin: s.vin }, d)
+            : mode === "lookup_want_pdf" ? await runInstantVin({ vin: s.vin, want: "pdf" }, d)
+            : await runInstantVin({ vin: undefined, mode: "render", reuseToken: token, want: mode === "render_pdf" ? "pdf" : "svg" }, d);
+          expect(out.status).toBe(200);
+        };
+        for (let i = 0; i < WARMUP; i++) await one(false);
+        for (let i = 0; i < ITERATIONS; i++) await one(true);
+        pooled[mode].push(...samples);
+        modes[mode] = summarize(samples);
+      }
+      perVin[s.vin] = { label: s.label, ...sizes, modes };
+    }
+    const report = {
+      generated_at: new Date().toISOString(), started_at: started,
+      what: "runInstantVin per request, unrounded stage timings in milliseconds (performance.now), real composeInstantVin and the real factory-sticker renderer and PDF writer (pdf-lib 1.17.1)",
+      not_included: "Provider (NeoVIN) latency, database round trips, EPA and NHTSA network latency, HTTP and edge cold start: every one of those is a fake that answers at once. decode, pull_gate, authorize, switches, inventory, epa and nhtsa therefore measure only in-process overhead.",
+      method: { iterations_per_vin_per_mode: ITERATIONS, warmup_per_vin_per_mode: WARMUP, percentile: "nearest rank", sequential: true, fresh_inflight_map_per_request: true, reuse_token_issued_on_lookups: true },
+      modes: {
+        lookup_preview: "lookup, want data: decode, enrich, compose, SVG preview; no PDF",
+        lookup_want_pdf: "lookup, want pdf: as above plus the PDF from the same layout",
+        render_svg: "render mode from the reuse token, want svg",
+        render_pdf: "render mode from the reuse token, want pdf",
+        legacy_lookup_full_pipeline: "for comparison, the pre-Phase-2 path: lookup, want data, through runRenderPipeline, which always builds the PDF; no reuse token",
+      },
+      machine: {
+        platform: `${os.platform()} ${os.release()} ${os.arch()}`, cpu_model: os.cpus()[0]?.model ?? null, logical_cpus: os.cpus().length,
+        total_memory_gb: round(os.totalmem() / 1024 ** 3), node: process.version, vitest_environment: "node",
+        loadavg_start: load0.map(round), loadavg_end: os.loadavg().map(round),
+        note: "Shared sandbox; other build agents were running on the same machine, so absolute numbers carry that noise. Not a Supabase edge isolate: Deno on the edge was not measured.",
+      },
+      pooled_all_vins: Object.fromEntries(MODES.map((m) => [m, summarize(pooled[m])])),
+      per_vin: perVin,
+    };
+    writeFileSync(OUT, `${JSON.stringify(report, null, 2)}\n`);
+  }, 30 * 60 * 1000);
+});

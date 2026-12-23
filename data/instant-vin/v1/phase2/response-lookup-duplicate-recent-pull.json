@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "unavailable",
+    "reason": "duplicate_recent_pull",
+    "retry_after_seconds": 2999
+  }
+}

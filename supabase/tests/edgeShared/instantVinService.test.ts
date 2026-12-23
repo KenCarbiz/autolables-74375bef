@@ -1,9 +1,9 @@
 // Executes the real request flow and the real renderer on synthetic fixtures.
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as pdfLib from "pdf-lib";
-import { pullAuthorized, runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
+import { pullAuthorized, runInstantVin, type DecodeOutcome, type InstantVinCore, type InstantVinDeps } from "../../functions/instant-vin/service.ts";
 import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
 import { vinVerdict, type InventoryVerdict } from "../../functions/instant-vin/contract.ts";
 import { runRenderPipeline } from "../../../src/lib/factorySticker/render/contract";
@@ -27,7 +27,7 @@ const deps = (over: Partial<InstantVinDeps> = {}, calls: Calls = { inventory: 0,
     epa: async () => { calls.epa++; return { error: "no_option_match" }; },
     nhtsa: async () => { calls.nhtsa++; return null; },
     render: async (data, theme) => { calls.render++; return runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule); },
-    inflight: new Map<string, Promise<InstantVinResponse>>(),
+    inflight: new Map<string, Promise<InstantVinCore>>(),
     log: () => {},
     ...over,
   };
@@ -98,7 +98,7 @@ describe("runInstantVin on a confirmed miss", () => {
 
   it("keeps one tenant's in-flight decode away from another tenant", async () => {
     const calls: Calls = { inventory: 0, decode: 0, epa: 0, nhtsa: 0, render: 0 };
-    const inflight = new Map<string, Promise<InstantVinResponse>>();
+    const inflight = new Map<string, Promise<InstantVinCore>>();
     const a = deps({ inflight }, calls).d;
     const b = deps({ inflight, authorize: async () => ({ tenantId: "t2", via: "member" }) }, calls).d;
     await Promise.all([runInstantVin({ vin: QX60 }, a), runInstantVin({ vin: QX60 }, b)]);
@@ -150,7 +150,9 @@ describe("instant-vin normalizer copy", () => {
     });
   }
   it("imports nothing from another function's folder", () => {
-    for (const file of ["index.ts", "contract.ts", "service.ts", "fixtures.ts", "normalize.ts", "oemLabelCopy.ts"]) {
+    const files = readdirSync(resolve(__dirname, "../../functions/instant-vin")).filter((f) => f.endsWith(".ts"));
+    expect(files).toEqual(expect.arrayContaining(["index.ts", "contract.ts", "service.ts", "fixtures.ts", "normalize.ts", "oemLabelCopy.ts", "ledger.ts", "liveDecode.ts", "preview.ts", "reuse.ts", "revision.ts"]));
+    for (const file of files) {
       const imports = [...fn("instant-vin", file).matchAll(/from "(\.\.?\/[^"]+)"/g)].map((m) => m[1]);
       for (const i of imports) expect(i.startsWith("./") || i.startsWith("../_shared/"), `${file}: ${i}`).toBe(true);
     }
@@ -172,11 +174,17 @@ describe("the owner's authorization for one pull", () => {
   });
 
   it("the function asks for authorization before the budget gate and before the provider", () => {
-    const auth = index.indexOf('admin.rpc("instant_vin_authorize_pull"');
+    const live = readFileSync(resolve("supabase/functions/instant-vin/liveDecode.ts"), "utf8");
+    const ledger = readFileSync(resolve("supabase/functions/instant-vin/ledger.ts"), "utf8");
+    const auth = live.indexOf("await authorizePull(env.client");
     expect(auth).toBeGreaterThan(-1);
-    expect(auth).toBeLessThan(index.indexOf("admitProviderCall(admin"));
-    expect(index.indexOf("admitProviderCall(admin")).toBeLessThan(index.indexOf("fetch(`${url}?api_key="));
-    expect(index.indexOf("if (FIXTURES_ON)")).toBeLessThan(auth);
+    expect(auth).toBeLessThan(live.indexOf("await env.admit("));
+    expect(live.indexOf("await env.admit(")).toBeLessThan(live.indexOf("env.fetch(`${url}?api_key="));
+    expect(ledger.indexOf('"instant_vin_authorize_pull_v2"')).toBeLessThan(ledger.indexOf('"instant_vin_authorize_pull", {'));
+    expect(index.indexOf("if (FIXTURES_ON)")).toBeGreaterThan(-1);
+    expect(index.indexOf("if (FIXTURES_ON)")).toBeLessThan(index.indexOf("return liveDecode("));
+    expect(index).toMatch(/admit: \(a\) => admitProviderCall\(admin, a\)/);
+    expect(index).not.toMatch(/api\.marketcheck\.com[^"]*\?api_key/);
   });
 
   it("the proposal ships off, capped at zero, and touches nothing that exists", () => {
