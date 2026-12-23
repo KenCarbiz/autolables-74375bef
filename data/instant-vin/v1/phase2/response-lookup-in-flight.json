@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "unavailable",
+    "reason": "in_flight",
+    "retry_after_seconds": 87
+  }
+}
