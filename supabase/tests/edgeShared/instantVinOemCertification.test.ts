@@ -308,8 +308,10 @@ describe("hybrid and plug-in powertrains", () => {
     expect(withFuel("Premium and Electricity").text).toMatch(/Plug-In Hybrid/i);
   });
 
-  it.fails("DEFECT: the 'Gas or Electricity' form must not print as Electric Vehicle", () => {
+  it("the 'Gas or Electricity' form prints as a plug-in hybrid, not Electric Vehicle", () => {
     expect(withFuel("Premium Gas or Electricity").text).not.toMatch(/Electric Vehicle/);
+    expect(withFuel("Premium Gas or Electricity").text).toMatch(/Plug-In Hybrid/i);
+    expect(withFuel("Regular Gas or Electricity").text).toMatch(/Plug-In Hybrid/i);
   });
 });
 

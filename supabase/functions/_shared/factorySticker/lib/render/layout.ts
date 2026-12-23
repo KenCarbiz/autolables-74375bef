@@ -1433,7 +1433,7 @@ function paintTotalBand(p: Painter, y: number, ctx: BuildContext): number {
     p.text(amount, LX + LW - 12, bandTop + 27, 18, "bold", theme.colors.totalMsrpText, { align: "right" });
     return bandTop + bandH;
 }
-export const isPlugInFuel = (fuelType: string | null | undefined): boolean => /phev|plug/i.test(fuelType ?? "") || /(gas|gasoline|premium|regular|midgrade|diesel)\s+and\s+electricity/i.test(fuelType ?? "");
+export const isPlugInFuel = (fuelType: string | null | undefined): boolean => /phev|plug/i.test(fuelType ?? "") || /(gas|gasoline|premium|regular|midgrade|diesel)\s+(and|or)\s+electricity/i.test(fuelType ?? "");
 export function fuelCategoryLabel(fuelType: string | undefined): string {
     const f = (fuelType || "").toLowerCase();
     if (isPlugInFuel(f))
