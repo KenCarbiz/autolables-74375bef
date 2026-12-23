@@ -16,9 +16,9 @@ describe("instantStickerAccess", () => {
     }
   });
 
-  it("refuses a rooftop that is not permitted, or whose permission is unknown", () => {
+  it("refuses a rooftop known not to be permitted, and leaves an unknown one to instant-vin", () => {
     expect(instantStickerAccess({ ...allowed, rooftopPermitted: false })).toEqual({ denial: "rooftop_not_permitted" });
-    expect(instantStickerAccess({ ...allowed, rooftopPermitted: null })).toEqual({ denial: "rooftop_not_permitted" });
+    expect(instantStickerAccess({ ...allowed, rooftopPermitted: null })).toEqual({ denial: null });
   });
 
   it("refuses a role that cannot create documents", () => {

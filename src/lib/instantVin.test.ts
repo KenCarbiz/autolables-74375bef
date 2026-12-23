@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { askInstantVin, centsToDollars, readInstantVin, resetInstantVinSwitch } from "./instantVin";
+import {
+  askInstantVin, centsToDollars, classifyRefusal, drawable, invokeTransport, lookupRequest, parseInstantVinAnswer,
+  readInstantVin, renderRequest, resetInstantVinSwitch,
+} from "./instantVin";
 
 const dir = "data/instant-vin/v1/";
 const fixture = (name: string) => JSON.parse(readFileSync(`${dir}response-${name}.json`, "utf8")) as { status: number; body: Record<string, unknown> };
@@ -78,6 +81,116 @@ describe("askInstantVin", () => {
     expect(await askInstantVin(VIN, invoke)).toBeNull();
     expect((await askInstantVin(VIN, invoke))?.title).toBe("2026 INFINITI QX60 Luxe");
     expect(invoke).toHaveBeenLastCalledWith({ vin: VIN, want: "data" });
+  });
+});
+
+describe("parseInstantVinAnswer", () => {
+  const lookup = (name: string, vin = VIN) => {
+    const { status, body } = fixture(name);
+    return parseInstantVinAnswer({ status, data: body }, { mode: "lookup", vin });
+  };
+
+  it("reads every instant-vin/1 fixture without a phase 2 field", () => {
+    const ready = lookup("ready");
+    expect(ready).toMatchObject({ kind: "result", state: "complete", reuse: null, dataRevision: null, sticker: { pages: 1 } });
+    expect(ready.kind === "result" && ready.result.pricing.stated_total_cents).toBe(6164000);
+    expect(lookup("partial-epa-ambiguous")).toMatchObject({ kind: "result", state: "partial" });
+    expect(lookup("unsupported-no-build", "JN1BJ1CW0LW000029")).toMatchObject({ kind: "result", state: "unavailable", sticker: null });
+    const expected: Record<string, string> = {
+      "match": "inventory_match", "ambiguous-match": "inventory_ambiguous", "lookup-failure": "inventory_unconfirmed",
+      "unauthorized": "unauthorized", "disabled": "disabled", "invalid-vin": "invalid_vin", "provider-timeout": "provider_unavailable",
+      "provider-rate-limited": "provider_unavailable", "budget-refused": "budget",
+    };
+    for (const [name, refusal] of Object.entries(expected)) expect(lookup(name), name).toMatchObject({ kind: "refusal", refusal });
+  });
+
+  it("reads the optional phase 2 fields: reuse token, expiry, data revision and stage timings", () => {
+    const { status, body } = fixture("ready");
+    const a = parseInstantVinAnswer({
+      status,
+      data: {
+        ...body, reuse_token: "p.s", reuse_expires_at: "2026-12-22T00:30:00.000Z",
+        data_revision: { decode: "neovin:0123456789ab", epa: "local:epa-2026-12", nhtsa: "live:api.nhtsa.gov", templates: "1.0.0" },
+        timings_ms: { inventory: 4, decode: 900, epa: 3, nhtsa: 2, compose_render: 120, total: 1030 },
+      },
+    }, { mode: "lookup", vin: VIN });
+    expect(a).toMatchObject({
+      kind: "result", reuse: { token: "p.s", expiresAt: "2026-12-22T00:30:00.000Z" },
+      dataRevision: { decode: "neovin:0123456789ab", epa: "local:epa-2026-12", nhtsa: "live:api.nhtsa.gov", templates: "1.0.0" },
+      timings: { epa: 3, nhtsa: 2, total: 1030 },
+    });
+  });
+
+  it("takes a render answer's completeness from its result", () => {
+    const { body } = fixture("partial-epa-ambiguous");
+    const a = parseInstantVinAnswer({ status: 200, data: { contract: "instant-vin/1", state: "ready", result: body.result, sticker: { pdf_base64: "JVBERi0=", pages: 1 } } }, { mode: "render" });
+    expect(a).toMatchObject({ kind: "result", mode: "render", state: "partial", sticker: { previewSvg: null, pdfBase64: "JVBERi0=" } });
+    expect(a.kind === "result" && drawable(a)).toBe(false);
+  });
+
+  it("names each render refusal, and reads a server without render mode as reuse_unavailable", () => {
+    for (const reason of ["reuse_unavailable", "reuse_invalid", "reuse_expired", "reuse_tenant_mismatch"]) {
+      expect(parseInstantVinAnswer({ status: 200, data: { contract: "instant-vin/1", state: "unavailable", reason } }, { mode: "render" })).toMatchObject({ kind: "refusal", refusal: reason });
+    }
+    expect(parseInstantVinAnswer({ status: 400, data: fixture("invalid-vin").body }, { mode: "render" })).toMatchObject({ refusal: "reuse_unavailable" });
+  });
+
+  it("refuses anything it cannot vouch for", () => {
+    expect(parseInstantVinAnswer({ status: 200, data: { ...ready(), contract: "instant-vin/2" } }, { mode: "lookup", vin: VIN })).toMatchObject({ kind: "broken", why: "contract_mismatch" });
+    expect(parseInstantVinAnswer({ status: 200, data: ready() }, { mode: "lookup", vin: "1HGCM82633A004352" })).toMatchObject({ kind: "broken", why: "vin_mismatch" });
+    expect(parseInstantVinAnswer({ status: 404, data: null }, { mode: "lookup" })).toMatchObject({ kind: "broken", why: "not_deployed" });
+    expect(parseInstantVinAnswer({ status: 502, data: "Bad gateway" }, { mode: "lookup" })).toMatchObject({ kind: "broken", why: "no_answer" });
+    expect(parseInstantVinAnswer({ status: 200, data: { contract: "instant-vin/1", state: "complete", result: { vin: VIN } } }, { mode: "lookup", vin: VIN })).toMatchObject({ kind: "broken", why: "malformed" });
+  });
+
+  it("reads a retry time given in seconds or as a time", () => {
+    const now = Date.parse("2026-12-22T15:00:00Z");
+    const body = { contract: "instant-vin/1", state: "disabled", reason: "budget_refused", detail: "pull_duplicate_recent_pull" };
+    expect(parseInstantVinAnswer({ status: 200, data: { ...body, retry_after_seconds: 300 } }, { mode: "lookup", now })).toMatchObject({ retryAfterSeconds: 300 });
+    expect(parseInstantVinAnswer({ status: 200, data: { ...body, retry_at: "2026-12-22T15:10:00Z" } }, { mode: "lookup", now })).toMatchObject({ retryAfterSeconds: 600 });
+    expect(parseInstantVinAnswer({ status: 200, data: body }, { mode: "lookup", now })).toMatchObject({ retryAfterSeconds: null });
+  });
+});
+
+describe("classifyRefusal", () => {
+  it.each([
+    ["disabled", "budget_refused", "pull_emergency_stop", "emergency_stop"],
+    ["disabled", "budget_refused", "pull_duplicate_recent_pull", "duplicate_recent_pull"],
+    ["disabled", "duplicate_recent_pull", null, "duplicate_recent_pull"],
+    ["disabled", "budget_refused", "pull_in_flight", "in_flight"],
+    ["disabled", "budget_refused", "pull_daily_cap", "budget"],
+    ["disabled", "budget_refused", "pull_tenant_daily_cap", "budget"],
+    ["disabled", "budget_refused", "pull_monthly_cap", "budget"],
+    ["disabled", "budget_refused", "pull_tenant_monthly_cap", "budget"],
+    ["disabled", "budget_refused", "pull_not_authorized", "disabled"],
+    ["disabled", "budget_refused", "pull_product_disabled", "disabled"],
+    ["disabled", "budget_refused", "pull_gate_unavailable", "budget"],
+    ["disabled", "budget_refused", null, "budget"],
+    ["disabled", "not_configured", null, "not_configured"],
+    ["disabled", "disabled", null, "disabled"],
+    ["unsupported", "provider_unsupported", null, "unsupported"],
+    ["unavailable", "provider_error", "500", "provider_unavailable"],
+    ["confirmed_miss", "stock_entry", null, "stock_entry"],
+    ["cancelled", "cancelled", null, "cancelled"],
+  ] as const)("%s / %s / %s is %s", (state, reason, detail, expected) => {
+    expect(classifyRefusal(state, reason, detail, "lookup")).toBe(expected);
+  });
+});
+
+describe("requests and transport", () => {
+  it("sends a lookup exactly as the first release reads it, and a render with the token", () => {
+    expect(lookupRequest(VIN, "t1")).toEqual({ vin: VIN, tenant_id: "t1", want: "data" });
+    expect(lookupRequest(VIN, "t1", "pdf")).toEqual({ vin: VIN, tenant_id: "t1", want: "pdf" });
+    expect(renderRequest("t1", "p.s", "svg")).toEqual({ mode: "render", tenant_id: "t1", reuse_token: "p.s", want: "svg" });
+  });
+
+  it("reads a refusal out of an HTTP error and rethrows a network failure", async () => {
+    const ok = invokeTransport(async () => ({ data: { contract: "instant-vin/1" }, error: null }));
+    expect(await ok(lookupRequest(VIN, "t1"))).toEqual({ status: 200, data: { contract: "instant-vin/1" } });
+    const refused = invokeTransport(async () => ({ data: null, error: { context: new Response(JSON.stringify(fixture("disabled").body), { status: 403 }) } }));
+    expect(await refused(lookupRequest(VIN, "t1"))).toEqual({ status: 403, data: fixture("disabled").body });
+    const down = invokeTransport(async () => ({ data: null, error: new TypeError("Failed to fetch") }));
+    await expect(down(lookupRequest(VIN, "t1"))).rejects.toThrow("Failed to fetch");
   });
 });
 

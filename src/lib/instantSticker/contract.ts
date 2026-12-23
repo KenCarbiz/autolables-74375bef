@@ -1,50 +1,21 @@
-// Instant Sticker's view of the shared RooftopOS VIN Intelligence service.
+// Instant Sticker's screen-level view of the shared instant-vin service.
 //
-// PROVISIONAL. The shared contract is owned by the RooftopOS spine, not by this
-// module, and was not in the repository when this was written. Everything here
-// is the smallest client-side port the screen needs so it can be built and
-// tested against versioned synthetic fixtures. When the shared contract lands,
-// only the live adapter in liveAdapters.ts changes; no table, endpoint or
-// provider call is defined here.
+// The wire contract is "instant-vin/1" (src/lib/instantVin.ts, mirroring
+// supabase/functions/instant-vin/contract.ts). This file names what the
+// scan screen needs on top of it: the inventory port, the outcome of one
+// scan, and the trace that times it. No table, endpoint or provider call is
+// defined here.
 
 import type { FactoryStickerRenderData } from "@/lib/factorySticker/render/contract.ts";
+import {
+  INSTANT_VIN_CONTRACT,
+  type InstantVinDataRevision, type InstantVinRefusal, type InstantVinResult, type InstantVinTransport,
+} from "@/lib/instantVin";
 
-export const VIN_INTELLIGENCE_PORT = {
-  name: "rooftopos-vin-intelligence",
-  /** Version of this provisional port, not of the shared contract. */
-  version: "0.1.0-provisional",
-  status: "awaiting_shared_contract",
-} as const;
+export { INSTANT_VIN_CONTRACT };
+export type { InstantVinDataRevision, InstantVinRefusal, InstantVinResult, InstantVinTransport };
 
 export type DataOrigin = "fixture" | "live";
-
-export type SourceCompleteness = "complete" | "partial" | "missing";
-
-export interface VinIntelligenceReport {
-  portVersion: string;
-  /** Revision of the dataset the answer was read from. */
-  datasetRevision: string;
-  origin: DataOrigin;
-  vin: string;
-  /** Normalized NeoVIN, EPA and NHTSA facts in the shape the approved templates already read. */
-  renderData: FactoryStickerRenderData;
-  sources: { neovin: SourceCompleteness; epa: SourceCompleteness; nhtsa: SourceCompleteness };
-}
-
-export type VinIntelligenceResult =
-  | { status: "ok"; report: VinIntelligenceReport }
-  /** More than one build matches the VIN; the caller must not pick one. */
-  | { status: "ambiguous_variant"; candidates: string[] }
-  | { status: "not_found" }
-  | { status: "provider_error"; retryable: boolean }
-  | { status: "unauthorized" }
-  | { status: "budget_exhausted" }
-  | { status: "unavailable" };
-
-export interface VinIntelligencePort {
-  origin: DataOrigin;
-  lookup(vin: string, opts: { signal: AbortSignal }): Promise<VinIntelligenceResult>;
-}
 
 export interface InventoryVehicleRef {
   id: string;
@@ -66,6 +37,12 @@ export interface InventoryPort {
   byStockNumber?(stock: string, opts: { signal: AbortSignal }): Promise<InventoryResult>;
 }
 
+/** The instant-vin transport plus where its answers come from. */
+export interface InstantVinPort {
+  origin: DataOrigin;
+  call: InstantVinTransport;
+}
+
 /** Why the caller may not use Instant Sticker; null means allowed. */
 export type AccessDenial = "feature_off" | "rooftop_not_permitted" | "no_entitlement" | "no_capability";
 
@@ -73,28 +50,78 @@ export interface InstantStickerAccess {
   denial: AccessDenial | null;
 }
 
+/** Who is scanning, for the request and for the session reuse key. */
+export interface ScanIdentity {
+  userId: string;
+  tenantId: string;
+}
+
+/** What a scan produced that the viewer draws: the server's own answer, never a client re-render. */
+export interface StickerAnswer {
+  result: InstantVinResult;
+  /** The server's preview_svg, unchanged. Null when it drew nothing. */
+  previewSvg: string | null;
+  pages: number | null;
+  dataRevision: InstantVinDataRevision | null;
+  /** A reuse token is held for this VIN, so PDF and rescan go through render mode. */
+  reusable: boolean;
+  /** Epoch milliseconds after which the session copy is dropped. */
+  expiresAt: number;
+  serverTimings: Record<string, number> | null;
+}
+
+export type StickerVia = "lookup" | "session" | "render";
+
 export type InstantStickerOutcome =
-  | { kind: "unauthorized"; denial: AccessDenial | "inventory" | "provider" }
+  | { kind: "unauthorized"; denial: AccessDenial | "inventory" | "server" | "no_tenant" }
   | { kind: "invalid_vin"; message: string }
   | { kind: "stock_miss"; stock: string; lookupConnected: boolean }
   | { kind: "in_stock"; vehicle: InventoryVehicleRef }
-  | { kind: "ambiguous_match"; count: number }
-  | { kind: "lookup_failed" }
-  | { kind: "not_found"; vin: string }
-  | { kind: "ambiguous_variant"; vin: string; candidates: string[] }
-  | { kind: "provider_failed"; vin: string; retryable: boolean; reason: "error" | "budget" | "unavailable" }
-  | { kind: "report"; vin: string; report: VinIntelligenceReport }
+  /** instant-vin found the VIN in this tenant's inventory (it also reads the store feed). */
+  | { kind: "server_match"; vin: string }
+  | { kind: "ambiguous_match"; count: number | null }
+  | { kind: "lookup_failed"; where: "inventory" | "server" }
+  | { kind: "refused"; vin: string; refusal: InstantVinRefusal; reason: string; retryAfterSeconds: number | null; retryAt: number | null }
+  | { kind: "service_error"; vin: string; why: "network" | "contract_mismatch" | "malformed" | "not_deployed" | "vin_mismatch" | "live_off" }
+  | { kind: "result"; vin: string; answer: StickerAnswer; via: StickerVia }
   | { kind: "cancelled" };
 
 export interface InstantStickerTrace {
   inventoryCalls: number;
-  providerCalls: number;
+  lookupCalls: number;
+  renderCalls: number;
   /** Milliseconds; null when the step did not run. */
   inventoryMs: number | null;
-  providerMs: number | null;
+  lookupMs: number | null;
+  renderMs: number | null;
 }
 
 export interface InstantStickerRun {
   outcome: InstantStickerOutcome;
   trace: InstantStickerTrace;
+}
+
+export type FlowPhase = "inventory" | "reuse" | "lookup" | "render";
+
+// ---------------------------------------------------------------------------
+// Sample drawing reports. The Administration screen (InstantStickerAdminPanel)
+// still times the approved templates by drawing these synthetic reports in the
+// browser (prepare.ts). The scan screen does not use them: it shows the
+// server's preview_svg.
+
+export const VIN_INTELLIGENCE_PORT = {
+  name: "instant-vin",
+  version: "1",
+  status: "shared_contract",
+} as const;
+
+export type SourceCompleteness = "complete" | "partial" | "missing";
+
+export interface VinIntelligenceReport {
+  portVersion: string;
+  datasetRevision: string;
+  origin: DataOrigin;
+  vin: string;
+  renderData: FactoryStickerRenderData;
+  sources: { neovin: SourceCompleteness; epa: SourceCompleteness; nhtsa: SourceCompleteness };
 }
