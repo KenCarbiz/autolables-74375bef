@@ -7,6 +7,12 @@ import { AdminButton, InlineNote } from "@/components/admin/v2/primitives";
 import type { Notice } from "@/lib/instantSticker/notices";
 import { TOUCH_TARGET } from "../touch";
 
+/**
+ * For a note with an action: on a phone the action sits under the text, so the
+ * text keeps the note's width instead of a narrow column beside the button.
+ */
+export const NOTE_STACK = "max-sm:flex-wrap max-sm:[&>div:last-child]:basis-full max-sm:[&>div:last-child]:pl-10";
+
 /** One answer that is not a sticker, with what the person may do next. */
 export function FlowNotice({ notice, canRepurchase, onRetry, onRepurchase, onRelookup }: {
   notice: Notice;
@@ -25,10 +31,11 @@ export function FlowNotice({ notice, canRepurchase, onRetry, onRepurchase, onRel
         : undefined;
   return (
     <>
-      <InlineNote tone={notice.tone} title={notice.title} action={action}>
+      <InlineNote tone={notice.tone} title={notice.title} action={action} className={action ? NOTE_STACK : undefined}>
         {notice.body}
         {notice.offer === "repurchase" && !canRepurchase && " Your role cannot buy a second lookup; a manager can."}
-        {notice.reference && <span className="block pt-1 font-mono text-[12px] opacity-80" data-notice-reference>{notice.reference}</span>}
+        {/* state / reason / detail is one unbroken run of characters: it may break anywhere rather than push the note wider. */}
+        {notice.reference && <span className="block pt-1 font-mono text-[12px] opacity-80 [overflow-wrap:anywhere]" data-notice-reference>{notice.reference}</span>}
       </InlineNote>
       <PaidLookupConfirm
         open={asking !== null}

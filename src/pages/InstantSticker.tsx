@@ -6,10 +6,10 @@ import { InlineNote } from "@/components/admin/v2/primitives";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
-import { instantStickerAccess } from "@/lib/instantSticker/access";
+import { instantStickerAccess, mayRepurchaseLookup } from "@/lib/instantSticker/access";
 import { INSTANT_STICKER_FLAGS } from "@/lib/instantSticker/flags";
 import { liveInstantVin, liveInventory, liveStores } from "@/lib/instantSticker/liveAdapters";
-import { sessionReuseStore } from "@/lib/instantSticker/sessionReuse";
+import { pageReuseStore } from "@/lib/instantSticker/sessionReuse";
 import { localStorePreference, storeIdOf } from "@/lib/instantSticker/store";
 import { lazyVinOcr } from "@/lib/instantSticker/vinOcr";
 import { hasDealerCapability } from "@/lib/permissions/dealerRoleCapabilities";
@@ -24,9 +24,11 @@ export default function InstantSticker() {
   const { member, entitlements, loading } = useEntitlements();
   const { currentStore } = useTenant();
   const tenantId = member?.tenant_id ?? null;
-  // A lookup is a purchase: the roles that create documents are the ones allowed to make one,
-  // and so the only ones offered a second, confirmed purchase of a recently decoded VIN.
+  // A lookup is a purchase: the roles that create documents are the ones allowed to make one.
   const canBuy = hasDealerCapability(member?.role, "can_create_documents", isAdmin);
+  // A second, confirmed purchase of a recently decoded VIN is a manager's decision on the server,
+  // so only those roles are offered it; anyone else is told a manager can.
+  const canRebuy = canBuy && mayRepurchaseLookup(member?.role);
   const access = useMemo(() => instantStickerAccess({
     featureEnabled: INSTANT_STICKER_FLAGS.enabled,
     rooftopPermitted: null,
@@ -49,7 +51,8 @@ export default function InstantSticker() {
     [user, tenantId, storeId],
   );
   const inventory = useMemo(() => liveInventory(tenantId ?? ""), [tenantId]);
-  const store = useMemo(() => sessionReuseStore(), []);
+  // The page's one store, shared with /scan, so a VIN decoded there opens here with no second lookup.
+  const store = useMemo(() => pageReuseStore(), []);
   const ocr = useMemo(() => lazyVinOcr(), []);
   useEffect(() => () => { void ocr.dispose(); }, [ocr]);
 
@@ -76,7 +79,7 @@ export default function InstantSticker() {
             storeSelection={storeSelection}
             ocr={ocr}
             canPrint={canPrint}
-            canRepurchase={canBuy}
+            canRepurchase={canRebuy}
             liveLookups={INSTANT_STICKER_FLAGS.liveProvider}
           />
         )}

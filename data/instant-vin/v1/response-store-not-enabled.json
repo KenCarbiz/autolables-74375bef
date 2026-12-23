@@ -3,6 +3,7 @@
   "body": {
     "contract": "instant-vin/1",
     "state": "disabled",
-    "reason": "store_not_enabled"
+    "reason": "store_not_enabled",
+    "store_id": "5a000000-0000-4000-8000-0000000000b2"
   }
 }

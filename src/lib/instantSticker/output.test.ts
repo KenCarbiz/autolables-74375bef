@@ -115,6 +115,35 @@ describe("printPdf", () => {
     expect(document.querySelector("iframe")).toBeNull();
   });
 
+  it("saves one named file, with no frame and no tab, where the browser has no PDF viewer of its own (UI2-04)", async () => {
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+    const open = vi.fn();
+    for (const appleTouch of [false, true]) {
+      const out = await printPdf(pdf(), { authorized: true, meta: { ...META, sampleData: true } }, fakeEnv({ pdfViewer: false, appleTouch, win: { open } as unknown as Window }));
+      expect(out).toEqual({ ok: true, via: "download" });
+    }
+    expect(names).toEqual([`SAMPLE-reconstructed-factory-build-report-${VIN}.pdf`, `SAMPLE-reconstructed-factory-build-report-${VIN}.pdf`]);
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(open).not.toHaveBeenCalled();
+    // Still refused before anything is saved.
+    expect(await printPdf(junk(), { authorized: true, meta: META }, fakeEnv({ pdfViewer: false }))).toEqual({ ok: false, reason: "unreadable" });
+    expect(await printPdf(pdf(), { authorized: false, meta: META }, fakeEnv({ pdfViewer: false }))).toEqual({ ok: false, reason: "unauthorized" });
+    expect(names).toHaveLength(2);
+  });
+
+  it("keeps the print frame where the browser has a viewer, or does not say", async () => {
+    for (const pdfViewer of [true, undefined]) {
+      const done = printPdf(pdf(), { authorized: true, meta: META }, fakeEnv({ pdfViewer }));
+      await vi.waitFor(() => expect(document.querySelector("iframe")).not.toBeNull());
+      const frame = document.querySelector("iframe")!;
+      Object.defineProperty(frame, "contentWindow", { configurable: true, value: { focus: vi.fn(), print: vi.fn(), addEventListener: vi.fn() } });
+      frame.dispatchEvent(new Event("load"));
+      expect(await done).toEqual({ ok: true, via: "frame" });
+      frame.remove();
+    }
+  });
+
   it("falls back to a tab when the frame never loads", async () => {
     vi.useFakeTimers();
     try {

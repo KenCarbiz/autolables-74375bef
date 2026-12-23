@@ -19,7 +19,7 @@ import { pdfBlob, svgPageSize } from "../stickerFiles";
 import { useStickerActions, type PdfLoad, type StickerOutput } from "../StickerActions";
 import VinEntryForm from "../VinEntryForm";
 import { TOUCH_TARGET } from "../touch";
-import { FlowNotice, PaidLookupConfirm, useCountdown } from "./FlowNotice";
+import { FlowNotice, NOTE_STACK, PaidLookupConfirm, useCountdown } from "./FlowNotice";
 import { StickerFrame } from "./StickerFrame";
 import { StorePicker } from "./StorePicker";
 import { useInstantStickerFlow } from "./useInstantStickerFlow";
@@ -65,6 +65,8 @@ export interface InstantStickerFlowProps {
   inStockHref?: (vehicle: InventoryVehicleRef) => string;
   onTiming?: (t: FlowTiming) => void;
   registry?: PageRegistry;
+  /** How long a lookup's answer is waited for; the flow's own 15 seconds unless a test shortens it. */
+  lookupTimeoutMs?: number;
 }
 
 const DENIAL_TEXT: Record<AccessDenial | "inventory" | "no_tenant", string> = {
@@ -156,7 +158,7 @@ function OutcomeNote({ outcome, view, inStockHref, onRetry, onRepurchase, onRelo
       );
     case "in_stock":
       return (
-        <InlineNote tone="success" title="This vehicle is already in inventory" action={<AdminLinkButton variant="primary" to={inStockHref(outcome.vehicle)} className={TOUCH_TARGET}>Open its window sticker</AdminLinkButton>}>
+        <InlineNote tone="success" title="This vehicle is already in inventory" className={NOTE_STACK} action={<AdminLinkButton variant="primary" to={inStockHref(outcome.vehicle)} className={TOUCH_TARGET}>Open its window sticker</AdminLinkButton>}>
           {outcome.vehicle.label ?? outcome.vehicle.vin}. Its sticker is built from the saved vehicle record, as before. No lookup was made.
         </InlineNote>
       );
@@ -164,7 +166,7 @@ function OutcomeNote({ outcome, view, inStockHref, onRetry, onRepurchase, onRelo
       return <InlineNote tone="warning" title={`${outcome.count} inventory records match this VIN`}>Resolve the duplicate in Inventory first. No lookup was made.</InlineNote>;
     case "inventory_failed":
       return (
-        <InlineNote tone="danger" title="Inventory could not be checked" action={<AdminButton onClick={onRetry} className={TOUCH_TARGET}>Try again</AdminButton>}>
+        <InlineNote tone="danger" title="Inventory could not be checked" className={NOTE_STACK} action={<AdminButton onClick={onRetry} className={TOUCH_TARGET}>Try again</AdminButton>}>
           Without that check the VIN is not looked up, so nothing was requested.
         </InlineNote>
       );
@@ -174,7 +176,7 @@ function OutcomeNote({ outcome, view, inStockHref, onRetry, onRepurchase, onRelo
       return (
         <InlineNote tone="neutral" title="Cancelled">
           {outcome.kept
-            ? "The lookup had already reached the server, so its answer is kept: scan this VIN again to open it. It is not bought twice."
+            ? "The lookup had already been sent, so it could not be stopped. If its answer arrives it is kept in this tab: scan this VIN again to open it with no new lookup."
             : "Nothing was looked up."}
         </InlineNote>
       );
@@ -334,6 +336,8 @@ function ScanResult({ flow, view, authorized, canPrint, sampleData, storeName, o
   const terminal = view.phase === "outcome" && view.outcome && view.outcome.kind !== "cancelled" ? view.outcome : null;
   const cancelled = view.phase === "outcome" && view.outcome?.kind === "cancelled" ? view.outcome : null;
   const state = s ? COMPLETENESS[s.result.state] ?? COMPLETENESS.unavailable : null;
+  const stateChip = state && <StatusChip tone={state.tone}>{state.label}</StatusChip>;
+  const sampleChip = sampleData && <StatusChip tone="warning">Sample data</StatusChip>;
   // Until the decode names the vehicle, the heading says only what the VIN proves (a WMI names the maker, not the brand).
   const heading = title ?? (view.facts?.modelYear ? `Model year ${view.facts.modelYear}` : vin);
   const note = (o: FlowOutcome) => (
@@ -350,15 +354,25 @@ function ScanResult({ flow, view, authorized, canPrint, sampleData, storeName, o
             headerClassName="max-sm:px-4"
             bodyClassName="max-sm:px-2"
             title={<span id="instant-sticker-result-title" tabIndex={-1} className="block truncate focus:outline-none">{heading}</span>}
-            description={<span className="font-mono">{vin}</span>}
+            // On a phone the completeness chip sits beside the VIN, so the vehicle's name keeps the whole first line.
+            // That line is held at the chip's height from the start, so the frame below does not move when it appears;
+            // wider, it is held at 20px, which keeps the header as tall as the 44px Cancel it shows on a touch screen.
+            // Only that one chip fits beside a VIN at 393px: how the sticker got here is said by the timing line, and
+            // sample data by the note at the top of the screen.
+            description={
+              <span className="flex min-h-[20px] flex-wrap items-center gap-x-3 gap-y-1 max-sm:min-h-[24px]">
+                <span className="font-mono">{vin}</span>
+                {!busy && stateChip && <span className="flex items-center sm:hidden" data-result-chips="phone">{stateChip}</span>}
+              </span>
+            }
             action={
               busy ? (
                 <AdminButton onClick={() => flow.cancel()} className={TOUCH_TARGET}><X className={`${ICON.button} flex-shrink-0`} aria-hidden="true" /> Cancel</AdminButton>
               ) : (
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  {state && <StatusChip tone={state.tone}>{state.label}</StatusChip>}
+                <div className="flex flex-wrap items-center justify-end gap-2 max-sm:hidden" data-result-chips="wide">
+                  {stateChip}
                   {view.via && VIA_LABEL[view.via] && <StatusChip tone="info">{VIA_LABEL[view.via]}</StatusChip>}
-                  {sampleData && <StatusChip tone="warning">Sample data</StatusChip>}
+                  {sampleChip}
                 </div>
               )
             }
@@ -424,7 +438,7 @@ function ScanResult({ flow, view, authorized, canPrint, sampleData, storeName, o
                 <p className="mt-2 text-[12px] leading-[18px] text-adm-muted" data-testid="instant-sticker-timing">
                   {/* Its line is held before the paint, so the time landing moves nothing below it. */}
                   <span className="block min-h-[18px]">{paintMs !== null ? <>Sticker on screen {ms(paintMs)} after the VIN was accepted.</> : null}</span>
-                  Inventory check {ms(view.trace.inventoryMs)}.{" "}
+                  {view.steps.inventory === "running" ? <>Inventory check still running.</> : <>Inventory check {ms(view.trace.inventoryMs)}.</>}{" "}
                   {view.via === "lookup" ? <>VIN lookup {ms(view.trace.lookupMs)}.</> : view.via === "session" ? <>Redrawn from the session in {ms(view.trace.sessionMs)}; no lookup.</> : view.via === "joined" ? <>Joined a lookup already running; no second lookup.</> : <>No lookup: shown from this session.</>}
                   {view.trace.enrichMs !== null && <> Enrichment {ms(view.trace.enrichMs)}.</>}
                   {sampleData && <> Sample-data timings do not measure the live service.</>}
@@ -434,15 +448,17 @@ function ScanResult({ flow, view, authorized, canPrint, sampleData, storeName, o
           </AdminCard>
         )}
       </div>
-      <div className="min-w-0">{s ? <Details view={view} sticker={s} /> : terminal ? null : <DetailSkeleton />}</div>
+      {/* Below xl the details sit under the card, which grows when the answer adds its notes: a stand-in there would be pushed down, so none is drawn. */}
+      <div className="min-w-0">{s ? <Details view={view} sticker={s} /> : terminal ? null : <div className="max-xl:hidden"><DetailSkeleton /></div>}</div>
     </div>
   );
 }
 
 export default function InstantStickerFlow({
   access, identity, inventory, instantVin, store, ocr, canPrint, canRepurchase, liveLookups, storeSelection, output, scenarios, inStockHref, onTiming, registry,
+  lookupTimeoutMs,
 }: InstantStickerFlowProps) {
-  const { flow, view } = useInstantStickerFlow({ access, identity, inventory, instantVin, store, liveLookups, canRepurchase, registry });
+  const { flow, view } = useInstantStickerFlow({ access, identity, inventory, instantVin, store, liveLookups, canRepurchase, registry, lookupTimeoutMs });
   const sampleData = instantVin.origin === "fixture" || inventory.origin === "fixture";
   const [entry, setEntry] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -466,7 +482,19 @@ export default function InstantStickerFlow({
     const el = resultRef.current;
     if (!el || typeof el.scrollIntoView !== "function") return;
     const camera = view.source === "barcode" || view.source === "ocr";
-    if (camera || el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ block: "start", behavior: "auto" });
+    const bring = () => {
+      if (camera || el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ block: "start", behavior: "auto" });
+    };
+    if (camera || typeof requestAnimationFrame !== "function") { bring(); return; }
+    // A typed VIN starts its scan inside the keystroke, and the browser then scrolls the field's caret back
+    // into view, undoing a scroll made here. So the result is brought up once the keystroke has settled, and
+    // checked once more a frame later (PERF2-6). On a touch screen the field gives up the keyboard first,
+    // which would otherwise cover the sticker.
+    const field = document.activeElement;
+    if (field instanceof HTMLElement && field.id === "instant-sticker-entry" && window.matchMedia?.("(pointer: coarse)").matches) field.blur();
+    let second = 0;
+    const first = requestAnimationFrame(() => { bring(); second = requestAnimationFrame(bring); });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
   }, [view.scan, view.source]);
 
   const title = view.sticker ? vehicleTitle(view.sticker.result) : null;

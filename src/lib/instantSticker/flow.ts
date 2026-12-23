@@ -16,29 +16,36 @@
 // Purchases. A lookup without a session is the only request that can buy a
 // decode, so:
 //   - a lookup is never aborted with the screen; its answer is kept for the
-//     next scan of the VIN even if the scan was cancelled or superseded;
+//     next scan of the VIN even if the scan was cancelled or superseded, or
+//     the screen stopped waiting for it;
 //   - a rescan of a VIN this page already holds shows the held copy, and a
-//     rescan while its lookup is still on the way joins that lookup;
-//   - once this page has had a decode for a VIN, for any store of the dealer
-//     group, a second sessionless lookup is sent only after the person
-//     explicitly asks for a paid lookup;
+//     rescan while its lookup is still on the way joins that lookup, whichever
+//     screen of the page sent it (/scan keeps its lookups here too);
+//   - a lookup counts as possibly bought from the moment it is sent until an
+//     answer says otherwise. While it is unanswered, asking again for the same
+//     store sends the same request_id, which the claims ledger answers for
+//     that request and never as a new purchase;
+//   - once this page has had a decode for a VIN, or has sent a lookup that may
+//     have bought one, for any store of the dealer group, a new sessionless
+//     lookup is sent only after the person explicitly asks for a paid lookup;
 //   - a failed PDF, enrichment or redraw never falls back to a lookup;
-//   - each action of the person gets one request_id, reused when the same
-//     request is sent again (the automatic in-flight retry, or a retry after
-//     no answer came back at all).
+//   - a request_id is sent again only for a request no answer came back for.
+//     Every new question gets a new one, the automatic retry after
+//     decode_in_flight included: the ledger replays what it first answered a
+//     request_id, so the same id could only come back as duplicate_request.
 
 import { CHECK_DIGIT_MESSAGE } from "@/lib/vinScan";
 import {
-  drawable, newRequestId, parseInstantVinAnswer, previewLookup, sessionRequest,
-  type InstantVinAnswer, type InstantVinDataRevision, type InstantVinEnrichment, type InstantVinRequest,
-  type InstantVinResult, type InstantVinSessionReuse, type InstantVinWant,
+  askInstantVin, drawable, INSTANT_VIN_CONTRACT, newRequestId, normalizeStoreId, parseInstantVinAnswer, previewLookup, readInstantVin, sessionRequest,
+  type InstantVinAnswer, type InstantVinDataRevision, type InstantVinEnrichment, type InstantVinInvoke, type InstantVinLookupRequest,
+  type InstantVinResult, type InstantVinSessionReuse, type InstantVinTransport, type InstantVinView, type InstantVinWant, type InstantVinWireAnswer,
 } from "@/lib/instantVin";
 import type {
   AccessDenial, InstantStickerAccess, InstantVinPort, InventoryPort, InventoryResult, InventoryVehicleRef, ScanIdentity,
 } from "./contract";
-import { describeRefusal, clientNotice, type Notice } from "./notices";
+import { describeRefusal, clientNotice, lostAnswerNotice, type Notice } from "./notices";
 import { parseEntry, pdfFromBase64, type EntrySource, type ParsedEntry } from "./orchestrate";
-import { reuseExpiry, type ReuseKey, type ReuseRecord, type ReuseStore } from "./sessionReuse";
+import { pageReuseStore, reuseExpiry, type DecodedMark, type ReuseKey, type ReuseRecord, type ReuseStore } from "./sessionReuse";
 import { vinFacts, type VinFacts } from "./vinFacts";
 
 export type FlowStep = "inventory" | "lookup" | "enrich";
@@ -74,7 +81,7 @@ export type FlowOutcome =
   | { kind: "live_off" }
   /** instant-vin's own answer, or the client's when none could be read. */
   | { kind: "notice"; notice: Notice }
-  /** This page already had a decode for the VIN and its session is gone: only an explicit paid lookup follows. */
+  /** This page already had a decode for the VIN, or sent a lookup that may have bought one, and holds no copy to show: only an explicit paid lookup follows. */
   | { kind: "session_ended"; notice: Notice }
   /** kept: a lookup was already on its way; its answer opens on the next scan of the VIN. */
   | { kind: "cancelled"; kept: boolean };
@@ -138,21 +145,35 @@ export interface FlowDeps {
   clock?: () => number;
   requestId?: () => string;
   timers?: { set: (fn: () => void, ms: number) => unknown; clear: (handle: unknown) => void };
+  /** How long a lookup's answer is waited for; LOOKUP_TIMEOUT_MS unless a test shortens it. */
+  lookupTimeoutMs?: number;
 }
 
 export type PdfResult = { ok: true; bytes: Uint8Array } | { ok: false; notice: Notice };
 
-interface Settled { answer: InstantVinAnswer | "thrown"; sentAt: number }
+/** The browser waits this long for a lookup's answer: past the server's own 6.5 s deadline and a sister app's 9 s. */
+export const LOOKUP_TIMEOUT_MS = 15_000;
+
+/** thrown: the request failed before any answer. timeout: none came inside LOOKUP_TIMEOUT_MS. Either way it may have been bought. */
+export type Unanswered = "thrown" | "timeout";
+
+export interface Settled {
+  answer: InstantVinAnswer | Unanswered;
+  sentAt: number;
+  /** Where the page stood with this VIN before the request went out. */
+  prior: DecodedMark | null;
+}
 
 /**
  * What one page load knows across scans and screens: the lookups still on
- * their way, the VINs it has had a decode for, and PDFs the server sent with
- * a session-less first answer. Memory only, keyed by user, tenant, store and VIN.
+ * their way, where it stands with a paid lookup of each VIN, and PDFs the
+ * server sent with a session-less first answer. Memory only, keyed by user,
+ * tenant, store and VIN.
  */
 export interface PageRegistry {
   inflight: Map<string, Promise<Settled>>;
-  /** By user, tenant and VIN (any store): the store the decode was for. */
-  decoded: Map<string, string | null>;
+  /** By user, tenant and VIN (any store): the page's mark for the VIN, from the moment a lookup is sent. */
+  decoded: Map<string, DecodedMark>;
   eagerPdf: Map<string, string>;
 }
 
@@ -176,13 +197,170 @@ export const initialFlowView = (canRepurchase = false): FlowView => ({
 
 const deferred = (e: InstantVinEnrichment | null | undefined): boolean => !!e && (e.epa === "deferred" || e.nhtsa === "deferred");
 
+/** A held session whose drawing was not kept (too large for the tab's storage): the session draws it again, which buys nothing. */
+const needsRedraw = (r: ReuseRecord): boolean => !!r.token && !r.previewSvg && (r.result.state === "complete" || r.result.state === "partial");
+
+type Timers = { set: (fn: () => void, ms: number) => unknown; clear: (handle: unknown) => void };
+const realTimers: Timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
+
+// ---- the one request that can buy a decode ---------------------------------
+
+export interface LookupDeps {
+  call: InstantVinTransport;
+  store: ReuseStore;
+  registry: PageRegistry;
+  /** Wall clock. */
+  clock: () => number;
+  timers?: Timers;
+  timeoutMs?: number;
+}
+
+const markFor = (d: Pick<LookupDeps, "store" | "registry">, key: ReuseKey): DecodedMark | null =>
+  d.registry.decoded.get(groupText(key)) ?? d.store.decodedAt?.(key) ?? null;
+
+const setMark = (d: Pick<LookupDeps, "store" | "registry">, key: ReuseKey, mark: DecodedMark | null): void => {
+  if (mark) d.registry.decoded.set(groupText(key), mark);
+  else d.registry.decoded.delete(groupText(key));
+  d.store.setMark?.(key, mark);
+};
+
+const recordFrom = (key: ReuseKey, a: Extract<InstantVinAnswer, { kind: "result" }>, sentAt: number, prior: ReuseRecord | null, now: number): ReuseRecord => {
+  const token = a.reuse?.token ?? null;
+  const sameSession = !!prior?.token && !!token && (prior.token === token || a.sessionReuse === "reused");
+  const expiresAt = sameSession ? prior!.expiresAt : reuseExpiry(token, a.reuse?.expiresAt ?? null, sentAt, a.result.generated_at);
+  return {
+    v: 2, userId: key.userId, tenantId: key.tenantId, storeId: key.storeId, vin: key.vin, token, expiresAt, storedAt: now,
+    dataRevision: a.dataRevision ?? prior?.dataRevision ?? null, result: a.result,
+    previewSvg: drawable(a) ? a.sticker!.previewSvg : prior?.previewSvg ?? null,
+    pages: a.sticker?.pages ?? prior?.pages ?? null,
+    enrichment: a.enrichment ?? prior?.enrichment ?? null,
+    sessionReuse: a.sessionReuse ?? prior?.sessionReuse ?? null,
+  };
+};
+
+/**
+ * The page's mark once a lookup has an answer that is not a sticker. "keep"
+ * leaves it as sent: nothing readable came back, so the lookup may have been
+ * bought. A readable refusal means the ledger knows how the request ended and
+ * answers the next one itself, so the mark goes back to what it was, except:
+ *   - recently_decoded or charge_uncertain after a lookup from this page that
+ *     was never answered: that lookup was bought, or may have been, and its
+ *     sticker never arrived (lost);
+ *   - the unanswered request itself, asked again and refused for any other
+ *     reason: nothing came of it, and the next lookup is a new request.
+ */
+function markAfter(answer: InstantVinAnswer | "thrown", prior: DecodedMark | null, requestId: string | null): DecodedMark | null | "keep" {
+  if (answer === "thrown") return "keep";
+  if (answer.kind === "broken") return answer.why === "not_deployed" ? prior : "keep";
+  if (answer.kind !== "refusal") return "keep";
+  if (answer.reason === "recently_decoded" || answer.reason === "charge_uncertain") {
+    return prior && prior.state !== "decoded" ? { at: prior.at, storeId: prior.storeId, state: "lost", requestId: null } : prior;
+  }
+  if (answer.reason === "decode_in_flight") return prior;
+  const sameRequest = prior?.state === "sent" && !!requestId && prior.requestId === requestId;
+  return sameRequest ? null : prior;
+}
+
+/**
+ * Sends a sessionless lookup and keeps what comes of it for the whole page:
+ * the mark that it was sent (before any answer), the lookup itself for a
+ * rescan to join, and the answer's copy. It is not tied to a screen. The
+ * promise settles after timeoutMs at the latest, so nothing waits on a
+ * connection that never answers; the request is left to finish, and a late
+ * answer is still kept.
+ */
+export function sendLookup(d: LookupDeps, key: ReuseKey, body: InstantVinLookupRequest): Promise<Settled> {
+  const k = keyText(key);
+  const sentAt = d.clock();
+  const timers = d.timers ?? realTimers;
+  const requestId = body.request_id ?? null;
+  const prior = markFor(d, key);
+  setMark(d, key, { at: sentAt, storeId: key.storeId, state: "sent", requestId });
+  // Another lookup of the VIN may have been sent since; only the newest one's answer moves the mark.
+  const mine = () => {
+    const m = markFor(d, key);
+    return !!m && m.state === "sent" && m.at === sentAt && m.requestId === requestId;
+  };
+  // A transport that throws instead of rejecting is a request that failed too; the mark is already set.
+  let sent: Promise<InstantVinWireAnswer>;
+  try {
+    sent = d.call(body, {});
+  } catch (e) {
+    sent = Promise.reject(e);
+  }
+  const answered: Promise<InstantVinAnswer | "thrown"> = sent
+    .then((wire) => parseInstantVinAnswer(wire, { mode: "lookup", vin: key.vin, now: d.clock(), storeId: key.storeId }))
+    .catch((): "thrown" => "thrown")
+    .then((answer) => {
+      if (answer !== "thrown" && answer.kind === "result") {
+        setMark(d, key, { at: sentAt, storeId: key.storeId, state: "decoded", requestId: null });
+        d.store.put(recordFrom(key, answer, sentAt, null, d.clock()));
+        if (!answer.reuse?.token && answer.sticker?.pdfBase64) d.registry.eagerPdf.set(k, answer.sticker.pdfBase64);
+      } else if (mine()) {
+        const next = markAfter(answer, prior, requestId);
+        if (next !== "keep") setMark(d, key, next);
+      }
+      return answer;
+    });
+  let timer: unknown;
+  const late = new Promise<"timeout">((resolve) => { timer = timers.set(() => resolve("timeout"), d.timeoutMs ?? LOOKUP_TIMEOUT_MS); });
+  const p: Promise<Settled> = Promise.race([answered, late])
+    .then((answer) => { timers.clear(timer); return { answer, sentAt, prior }; })
+    .finally(() => { if (d.registry.inflight.get(k) === p) d.registry.inflight.delete(k); });
+  d.registry.inflight.set(k, p);
+  return p;
+}
+
+/**
+ * /scan's instant read-out, through the page's own lookups. /scan asks
+ * instant-vin for the same decode the Instant Sticker screen would, so it
+ * shows a copy the page already holds, waits for a lookup already on its way,
+ * and sends its own through sendLookup: the decode it buys is then held under
+ * the same user, tenant, store and VIN, and opens on /instant-sticker (to
+ * print, download or share) with no second lookup. /scan asks on its own, on
+ * the 17th character, so where the page has already had a decode for the VIN
+ * or sent a lookup that may have bought one, and holds no copy, it sends
+ * nothing: a new paid lookup needs the person's say-so on the scan screen.
+ */
+export async function scanLookup(
+  identity: { userId: string; tenantId: string | null | undefined; storeId: string | null },
+  vin: string,
+  invoke: InstantVinInvoke,
+  deps: Partial<Omit<LookupDeps, "call">> = {},
+): Promise<InstantVinView | null> {
+  const tenantId = identity.tenantId;
+  if (!tenantId) return null;
+  const storeId = identity.storeId === null ? null : normalizeStoreId(identity.storeId);
+  if (identity.storeId !== null && !storeId) return null;
+  const key: ReuseKey = { userId: identity.userId, tenantId, storeId, vin: vin.toUpperCase() };
+  const d = { store: deps.store ?? pageReuseStore(), registry: deps.registry ?? PAGE, clock: deps.clock ?? (() => Date.now()), timers: deps.timers, timeoutMs: deps.timeoutMs };
+  const held = (): InstantVinView | null => {
+    const r = d.store.get(key);
+    return r ? readInstantVin({ contract: INSTANT_VIN_CONTRACT, state: r.result.state, result: r.result, sticker: { preview_svg: r.previewSvg } }, key.vin) : null;
+  };
+  const copy = held();
+  if (copy) return copy;
+  const pending = d.registry.inflight.get(keyText(key));
+  if (pending) {
+    await pending;
+    return held();
+  }
+  if (markFor(d, key)) return null;
+  return askInstantVin(key.vin, tenantId, async (body) => {
+    const got: { wire: InstantVinWireAnswer | null } = { wire: null };
+    await sendLookup({ ...d, call: async () => (got.wire = await invoke(body)) }, key, body);
+    if (!got.wire) throw new Error("instant_vin_unanswered");
+    return got.wire;
+  }, { storeId });
+}
+
 interface Run {
   id: number;
   parsed: ParsedEntry;
   source: EntrySource;
   vin: string | null;
   requestId: string;
-  /** An answer (of any kind) came back for this run's own request. */
+  /** A readable answer (a sticker or a refusal) came back for this run's own request. */
   answered: boolean;
   autoRetried: boolean;
   confirmRepurchase: boolean;
@@ -205,7 +383,7 @@ export class InstantStickerFlow {
   private readonly now: () => number;
   private readonly clock: () => number;
   private readonly newId: () => string;
-  private readonly timers: NonNullable<FlowDeps["timers"]>;
+  private readonly timers: Timers;
 
   constructor(deps: FlowDeps) {
     this.deps = deps;
@@ -213,7 +391,7 @@ export class InstantStickerFlow {
     this.now = deps.now ?? (() => (typeof performance !== "undefined" ? performance.now() : Date.now()));
     this.clock = deps.clock ?? (() => Date.now());
     this.newId = deps.requestId ?? newRequestId;
-    this.timers = deps.timers ?? { set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
+    this.timers = deps.timers ?? realTimers;
     this.view = initialFlowView(deps.canRepurchase);
   }
 
@@ -235,6 +413,7 @@ export class InstantStickerFlow {
   /** Stops the scan's own timers and reads. A lookup already sent is left to finish, and its answer is kept. */
   dispose(): void {
     this.stopRun();
+    this.last?.abort.abort();
     this.listeners.clear();
   }
 
@@ -245,6 +424,11 @@ export class InstantStickerFlow {
 
   private live(run: Run): boolean {
     return this.run === run;
+  }
+
+  /** The scan's sticker is the one on screen. */
+  private showing(run: Run): boolean {
+    return this.last === run && this.view.phase === "sticker";
   }
 
   /** Updates the screen for a scan that is still the one on screen (running, or showing its sticker). */
@@ -271,7 +455,7 @@ export class InstantStickerFlow {
     void this.begin(parsed, source, this.newId(), {});
   }
 
-  /** Try again after a failure. The same request_id when no answer came back; a new one otherwise. */
+  /** Try again after a failure. The same request_id when no readable answer came back; a new one otherwise. */
   retry(): void {
     const last = this.last;
     if (!last || this.busy()) return;
@@ -321,6 +505,8 @@ export class InstantStickerFlow {
 
   private async begin(parsed: ParsedEntry, source: EntrySource, requestId: string, opts: { confirmRepurchase?: boolean; relookup?: boolean }): Promise<void> {
     this.stopRun();
+    // The scan before this one may still be reading inventory behind a sticker it already showed.
+    this.last?.abort.abort();
     const vin = parsed.kind === "vin" ? parsed.vin : null;
     const run: Run = {
       id: ++this.seq, parsed, source, vin, requestId, answered: false, autoRetried: false,
@@ -349,11 +535,28 @@ export class InstantStickerFlow {
     }
 
     const v = parsed.vin;
+    const key = keyFor(identity, v);
     this.step(run, { inventory: "running" });
-    const found = await this.readInventory(run, () => this.deps.inventory.byVin(v, { signal: run.abort.signal }));
-    if (!this.live(run)) return;
+    // The inventory read and the look for a held copy start together. A held copy is painted at once,
+    // with no wait on the network, and comes off the screen only if inventory says the car is in stock.
+    const reading = this.readInventory(run, () => this.deps.inventory.byVin(v, { signal: run.abort.signal }));
+    const held = run.confirmRepurchase || run.relookup ? null : this.deps.store.get(key);
+    const early = held && !needsRedraw(held) ? held : null;
+    if (early) this.showSticker(run, this.fromRecord(early, keyText(key)), "held");
+    const found = await reading;
+    if (early ? !this.showing(run) : !this.live(run)) return;
     const settled = this.fromInventory(found);
     this.step(run, { inventory: settled ? "failed" : "done" }, { marks: { ...this.view.marks!, inventory: this.now() } });
+    if (early) {
+      if (settled?.kind === "in_stock" || settled?.kind === "ambiguous_match") {
+        this.set({
+          phase: "outcome", outcome: settled, sticker: null, via: null, wait: null,
+          enrich: { status: "idle", notice: null }, pdf: { status: "idle", notice: null },
+          steps: { ...this.view.steps, lookup: "waiting", enrich: "waiting" },
+        });
+      }
+      return;
+    }
     if (settled) return this.finish(run, settled);
     await this.afterMiss(run, identity, v);
   }
@@ -366,7 +569,7 @@ export class InstantStickerFlow {
     } catch {
       return { status: "failed" };
     } finally {
-      if (this.live(run)) this.trace({ inventoryMs: this.now() - started });
+      if (this.last === run) this.trace({ inventoryMs: this.now() - started });
     }
   }
 
@@ -382,15 +585,15 @@ export class InstantStickerFlow {
     const key = keyFor(identity, vin);
     const k = keyText(key);
 
-    // A copy this page holds is shown at once. A held session without its drawing is redrawn from the session.
+    // A copy this page holds is shown at once (one with a drawing was already shown before the inventory
+    // read came back). A held session without its drawing is redrawn from the session.
     const held = run.confirmRepurchase || run.relookup ? null : this.deps.store.get(key);
     if (held) {
-      const redraw = !!held.token && !held.previewSvg && (held.result.state === "complete" || held.result.state === "partial");
-      if (!redraw) return this.showSticker(run, this.fromRecord(held, k), "held");
+      if (!needsRedraw(held)) return this.showSticker(run, this.fromRecord(held, k), "held");
       return this.redrawFromSession(run, key, held);
     }
 
-    // A lookup for this VIN still on its way (a rescan, or a scan that was cancelled): wait for it.
+    // A lookup for this VIN still on its way (a rescan, a scan that was cancelled, or /scan's own): wait for it.
     const pending = run.confirmRepurchase || run.relookup ? undefined : this.registry.inflight.get(k);
     if (pending) {
       this.step(run, { lookup: "running" }, { phase: "lookup" });
@@ -400,11 +603,19 @@ export class InstantStickerFlow {
     }
 
     if (!this.deps.liveLookups) return this.finish(run, { kind: "live_off" });
-    const g = groupText(key);
-    const mark = this.registry.decoded.has(g) ? { storeId: this.registry.decoded.get(g) ?? null } : this.deps.store.decodedAt?.(key) ?? null;
+    const mark = markFor({ store: this.deps.store, registry: this.registry }, key);
     if (mark && !run.confirmRepurchase && !run.relookup) {
-      const elsewhere = (mark.storeId ?? null) !== (key.storeId ?? null);
-      return this.finish(run, { kind: "session_ended", notice: elsewhere ? clientNotice("decoded_other_store") : describeRefusal("unavailable", "session_expired", null) });
+      // The mark is there from the moment a lookup is sent, so a store switch mid-lookup is seen here too.
+      if ((mark.storeId ?? null) !== (key.storeId ?? null)) {
+        return this.finish(run, { kind: "session_ended", notice: clientNotice(mark.state === "decoded" ? "decoded_other_store" : "sent_other_store") });
+      }
+      if (mark.state === "decoded") return this.finish(run, { kind: "session_ended", notice: describeRefusal("unavailable", "session_expired", null) });
+      if (mark.state === "lost") return this.finish(run, { kind: "session_ended", notice: clientNotice("answer_lost") });
+      // Sent for this store and never answered: the same request again, which the ledger answers for that request.
+      if (mark.requestId && mark.requestId !== run.requestId) {
+        run.requestId = mark.requestId;
+        this.set({ requestId: run.requestId });
+      }
     }
     await this.lookup(run, identity, vin);
   }
@@ -422,50 +633,39 @@ export class InstantStickerFlow {
   }
 
   /** The one request that can buy a decode. It is not tied to the screen: its answer is kept whatever the screen does next. */
-  private startLookup(key: ReuseKey, body: InstantVinRequest): Promise<Settled> {
-    const k = keyText(key);
-    const sentAt = this.clock();
-    const store = this.deps.store;
-    const registry = this.registry;
-    const vin = key.vin;
-    const p: Promise<Settled> = this.deps.instantVin.call(body, {})
-      .then((wire) => parseInstantVinAnswer(wire, { mode: "lookup", vin, now: this.clock(), storeId: key.storeId }))
-      .catch((): "thrown" => "thrown")
-      .then((answer) => {
-        if (answer !== "thrown" && answer.kind === "result") {
-          registry.decoded.set(groupText(key), key.storeId);
-          store.markDecoded?.(key, sentAt);
-          store.put(this.recordOf(key, answer, sentAt, null));
-          if (!answer.reuse?.token && answer.sticker?.pdfBase64) registry.eagerPdf.set(k, answer.sticker.pdfBase64);
-        }
-        return { answer, sentAt };
-      })
-      .finally(() => { if (registry.inflight.get(k) === p) registry.inflight.delete(k); });
-    registry.inflight.set(k, p);
-    return p;
+  private startLookup(key: ReuseKey, body: InstantVinLookupRequest): Promise<Settled> {
+    return sendLookup({
+      call: this.deps.instantVin.call, store: this.deps.store, registry: this.registry, clock: this.clock, timers: this.timers,
+      timeoutMs: this.deps.lookupTimeoutMs,
+    }, key, body);
   }
 
   private async onLookupAnswer(run: Run, identity: ScanIdentity, vin: string, settled: Settled, via: FlowVia): Promise<void> {
     const { answer } = settled;
     const key = keyFor(identity, vin);
-    if (answer === "thrown") {
-      this.step(run, { lookup: "failed" });
-      return this.finish(run, { kind: "notice", notice: clientNotice("network") });
-    }
-    if (via === "lookup") run.answered = true;
-    if (answer.kind === "broken") {
-      this.step(run, { lookup: "failed" });
-      return this.finish(run, { kind: "notice", notice: clientNotice(answer.why === "no_answer" ? "network" : answer.why) });
-    }
-    if (answer.kind === "result") {
+    if (answer !== "thrown" && answer !== "timeout" && answer.kind === "result") {
+      if (via === "lookup") run.answered = true;
       this.step(run, { lookup: "done" });
-      const record = this.deps.store.get(key) ?? this.recordOf(key, answer, settled.sentAt, null);
+      const record = this.deps.store.get(key) ?? recordFrom(key, answer, settled.sentAt, null, this.clock());
       return this.showSticker(run, this.fromRecord(record, keyText(key)), via);
     }
+    // An earlier lookup of the VIN that the screen had stopped waiting for may have landed in the meantime.
+    const landed = run.confirmRepurchase || run.relookup ? null : this.deps.store.get(key);
+    if (landed && !needsRedraw(landed)) return this.showSticker(run, this.fromRecord(landed, keyText(key)), "held");
+
+    if (answer === "thrown" || answer === "timeout") {
+      this.step(run, { lookup: "failed" });
+      return this.finish(run, { kind: "notice", notice: clientNotice(answer === "timeout" ? "lookup_timeout" : "lookup_unanswered") });
+    }
+    if (answer.kind === "broken") {
+      this.step(run, { lookup: "failed" });
+      return this.finish(run, { kind: "notice", notice: clientNotice(answer.why === "no_answer" ? "lookup_unanswered" : answer.why) });
+    }
+    if (via === "lookup") run.answered = true;
 
     const notice = describeRefusal(answer.state, answer.reason, answer.detail);
     if (answer.reason === "decode_in_flight" && !run.autoRetried) {
-      // One automatic retry, with the same request_id, once the ledger's wait is over. The lookup step stays in progress.
+      // One automatic retry once the ledger's wait is over. The lookup step stays in progress.
       run.autoRetried = true;
       const ms = Math.max(250, answer.retryAfterMs ?? (answer.retryAfterSeconds ?? 2) * 1000);
       const until = this.clock() + ms;
@@ -473,6 +673,12 @@ export class InstantStickerFlow {
       run.timer = this.timers.set(() => {
         run.timer = undefined;
         if (!this.live(run)) return;
+        const arrived = run.confirmRepurchase || run.relookup ? null : this.deps.store.get(key);
+        if (arrived && !needsRedraw(arrived)) return this.showSticker(run, this.fromRecord(arrived, keyText(key)), "held");
+        // The ledger replays what it first answered a request_id, so the same id could only come back as duplicate_request.
+        run.requestId = this.newId();
+        run.answered = false;
+        this.set({ requestId: run.requestId });
         void this.lookup(run, identity, vin);
       }, ms);
       return;
@@ -480,6 +686,10 @@ export class InstantStickerFlow {
     this.step(run, { lookup: "failed" });
     if (answer.reason === "decode_in_flight") {
       return this.finish(run, { kind: "notice", notice: { ...notice, body: "It was asked again once and is still running on another scan. Try again in a moment." } });
+    }
+    // Bought, by the ledger's account, after a lookup from this page that never got its answer: there is nowhere to open it.
+    if (answer.reason === "recently_decoded" && settled.prior && settled.prior.state !== "decoded") {
+      return this.finish(run, { kind: "notice", notice: lostAnswerNotice(notice) });
     }
     return this.finish(run, { kind: "notice", notice });
   }
@@ -523,22 +733,8 @@ export class InstantStickerFlow {
 
   // ---- the sticker on screen ----------------------------------------------
 
-  private recordOf(key: ReuseKey, a: Extract<InstantVinAnswer, { kind: "result" }>, sentAt: number, prior: ReuseRecord | null): ReuseRecord {
-    const token = a.reuse?.token ?? null;
-    const sameSession = !!prior?.token && !!token && (prior.token === token || a.sessionReuse === "reused");
-    const expiresAt = sameSession ? prior!.expiresAt : reuseExpiry(token, a.reuse?.expiresAt ?? null, sentAt, a.result.generated_at);
-    return {
-      v: 2, userId: key.userId, tenantId: key.tenantId, storeId: key.storeId, vin: key.vin, token, expiresAt, storedAt: this.clock(),
-      dataRevision: a.dataRevision ?? prior?.dataRevision ?? null, result: a.result,
-      previewSvg: drawable(a) ? a.sticker!.previewSvg : prior?.previewSvg ?? null,
-      pages: a.sticker?.pages ?? prior?.pages ?? null,
-      enrichment: a.enrichment ?? prior?.enrichment ?? null,
-      sessionReuse: a.sessionReuse ?? prior?.sessionReuse ?? null,
-    };
-  }
-
   private mergeSession(key: ReuseKey, prior: ReuseRecord, a: Extract<InstantVinAnswer, { kind: "result" }>): ReuseRecord {
-    const record = this.recordOf(key, a, this.clock(), prior);
+    const record = recordFrom(key, a, this.clock(), prior, this.clock());
     this.deps.store.put(record);
     return record;
   }
@@ -579,7 +775,7 @@ export class InstantStickerFlow {
     const prior = this.deps.store.get(key);
     if (a !== "thrown" && a.kind === "result" && prior) {
       const record = this.mergeSession(key, prior, a);
-      if (this.last !== run) return;
+      if (!this.showing(run)) return;
       const next: FlowSticker = { ...this.fromRecord(record, keyText(key)), revision: sticker.revision + 1 };
       const still = deferred(next.enrichment);
       this.step(run, { enrich: still ? "failed" : "done" }, {
@@ -589,7 +785,7 @@ export class InstantStickerFlow {
       });
       return;
     }
-    if (this.last !== run) return;
+    if (!this.showing(run)) return;
     if (a !== "thrown" && a.kind === "refusal" && a.reason.startsWith("session_")) this.endSession(key);
     const notice = a === "thrown" ? clientNotice("network") : a.kind === "refusal" ? describeRefusal(a.state, a.reason, a.detail) : clientNotice(a.kind === "broken" && a.why !== "no_answer" ? a.why : "network");
     this.step(run, { enrich: "failed" }, { enrich: { status: "failed", notice } });

@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { AlertTriangle, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { confirmableVin, ocrPreselect, type OcrPick, type VinOcrCandidate } from "@/lib/instantSticker/vinOcr";
 import { CHECK_WORDS, CheckMark } from "./VinProposals";
@@ -8,7 +8,9 @@ import { CHECK_WORDS, CheckMark } from "./VinProposals";
 // they pick or type a VIN here and press "Use this VIN"; a VIN whose North
 // American check digit fails cannot be used until it is corrected. A reading
 // is held ready only when it is the one whose check digit passes as printed;
-// otherwise nothing is selected and the screen says why.
+// otherwise nothing is selected and the screen says why. A reading whose
+// check digit passes only because the reader swapped a look-alike character
+// is never called verified: about one wrong VIN in eleven passes by chance.
 
 const REASON: Record<"length" | "characters" | "check_digit", string> = {
   length: "A VIN has exactly 17 characters.",
@@ -18,10 +20,24 @@ const REASON: Record<"length" | "characters" | "check_digit", string> = {
 
 const PICK_TEXT: Record<OcrPick, string> = {
   several_verified: "More than one reading passes the check digit. Pick the one that matches the plate, character by character.",
-  repaired: "The only reading that passes the check digit changes a character the reader saw. Check the highlighted character on the plate before you pick it.",
+  repaired: "No reading passes the check digit as the reader saw it. A reading below passes only after the reader changed a look-alike character, which a wrong VIN can also do by chance. Compare the highlighted character with the car before you pick it.",
   unverified: "These readings cannot be verified: a VIN from outside North America has no check digit. Compare every character with the plate, then pick one.",
   failed: "No reading passes the check digit. Correct the VIN below from the plate, or read it again.",
 };
+
+/** Said in place of "Verified" for a reading the reader changed to make its check digit pass. */
+export const CORRECTED_WORDS = "Corrected by the reader, not verified: compare it with the VIN on the car";
+
+function CorrectedMark() {
+  return (
+    <span className="inline-flex items-center gap-1 font-semibold text-[#B45309]" data-check="corrected">
+      <AlertTriangle className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+      {CORRECTED_WORDS}
+    </span>
+  );
+}
+
+const wasRepaired = (c: VinOcrCandidate): boolean => c.corrections.some((f) => f.kind === "repair");
 
 function Marked({ c }: { c: VinOcrCandidate }) {
   const fixed = new Map(c.corrections.map((f) => [f.position, f]));
@@ -54,6 +70,8 @@ export default function VinOcrConfirm({ candidates, text, onConfirm, onRetry, on
   const [typed, setTyped] = useState(ready);
   const verdict = useMemo(() => confirmableVin(typed), [typed]);
   const pick = (vin: string) => { setPicked(vin); setTyped(vin); };
+  // A VIN the person typed themselves is theirs to verify; one picked from a corrected reading is still the reader's guess.
+  const pickedCorrected = candidates.some((c) => c.vin === picked && wasRepaired(c));
 
   return (
     <div role="dialog" aria-modal="false" aria-labelledby={`${groupId}-title`} className="mx-auto w-full max-w-lg rounded-2xl bg-white p-4 text-[#111827] shadow-2xl">
@@ -76,14 +94,14 @@ export default function VinOcrConfirm({ candidates, text, onConfirm, onRetry, on
           )}
           <div className="space-y-2">
             {candidates.map((c) => {
-              const repaired = c.corrections.some((f) => f.kind === "repair");
+              const repaired = wasRepaired(c);
               return (
                 <label
                   key={c.vin}
-                  data-candidate-check={c.checkDigit}
+                  data-candidate-check={repaired ? "corrected" : c.checkDigit}
                   className={cn(
                     "flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border px-3 py-2",
-                    c.checkDigit === "passed" ? "border-solid" : "border-dashed",
+                    c.checkDigit === "passed" && !repaired ? "border-solid" : "border-dashed",
                     picked === c.vin ? "border-[#1D4ED8] bg-[#EFF6FF]" : "border-[#D1D5DB]",
                   )}
                 >
@@ -99,9 +117,8 @@ export default function VinOcrConfirm({ candidates, text, onConfirm, onRetry, on
                   <span className="min-w-0 flex-1">
                     <Marked c={c} />
                     <span id={`${groupId}-${c.vin}-check`} className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] leading-[16px] text-[#4B5563]">
-                      <CheckMark checkDigit={c.checkDigit} />
+                      {repaired ? <CorrectedMark /> : <CheckMark checkDigit={c.checkDigit} />}
                       {choice.kind === "verified" && choice.vin === c.vin && <span>Most likely</span>}
-                      {repaired && <span className="font-semibold text-[#B45309]">Look-alike change</span>}
                       {c.corrections.length > 0 && (
                         <span>
                           {c.corrections.map((f) => `${f.read} read as ${f.as} at position ${f.position}${f.kind === "repair" ? " (look-alike)" : ""}`).join("; ")}
@@ -130,9 +147,9 @@ export default function VinOcrConfirm({ candidates, text, onConfirm, onRetry, on
         aria-describedby={`${groupId}-why`}
         className="mt-1 h-12 w-full rounded-lg border border-[#9CA3AF] px-3 font-mono text-[17px] tracking-[0.08em] placeholder:font-sans placeholder:text-[14px] placeholder:tracking-normal focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
       />
-      <p id={`${groupId}-why`} className="mt-1 min-h-[18px] text-[12px] leading-[18px]" data-verdict={verdict.ok ? verdict.checkDigit : "invalid"}>
+      <p id={`${groupId}-why`} className="mt-1 min-h-[18px] text-[12px] leading-[18px]" data-verdict={verdict.ok ? (pickedCorrected ? "corrected" : verdict.checkDigit) : "invalid"}>
         {verdict.ok
-          ? <CheckMark checkDigit={verdict.checkDigit} />
+          ? pickedCorrected ? <CorrectedMark /> : <CheckMark checkDigit={verdict.checkDigit} />
           : typed ? <span className="text-[#B45309]">{REASON[verdict.reason]}</span> : null}
       </p>
       {verdict.ok && verdict.checkDigit === "not_applicable" && (

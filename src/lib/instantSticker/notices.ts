@@ -10,7 +10,7 @@ export type NoticeTone = "neutral" | "info" | "warning" | "danger" | "success";
 /** What the person may do next. */
 export type NoticeOffer =
   | "none"
-  /** Ask again; the flow decides whether that is the same request (no answer came) or a new one. */
+  /** Ask again; the flow decides whether that is the same request (no readable answer came) or a new one. */
   | "retry"
   /** The ledger will sell the VIN again only with confirm_repurchase, after an explicit confirmation. */
   | "repurchase"
@@ -77,12 +77,12 @@ const REASON_TEXT: Record<string, Text> = {
   emergency_stop: EMERGENCY,
   gate_unavailable: n("danger", "The lookup could not be checked", `A check that decides whether a lookup may run did not answer, so none was started. ${NOTHING} Try again shortly.`, "retry"),
   deadline_exceeded: n("warning", "instant-vin ran out of time before starting the lookup", `It answers within a few seconds and too little of that time was left to buy a decode. ${NOTHING} Try again.`, "retry"),
-  duplicate_request: n("warning", "That request was already used", `The same scan was sent again after its lookup had finished without a sticker. ${NOTHING} Scan the VIN again to send a new request.`, "retry"),
+  duplicate_request: n("warning", "That request was already used", "The same request was sent again after it had already ended without a sticker, so asking about it again looked nothing up and charged nothing. Try again sends a new request.", "retry"),
   internal_error: n("danger", "instant-vin failed while answering", "Nothing was drawn. Try again; if it keeps failing, report it with the reference below.", "retry", "maybe"),
   role_not_permitted: n("danger", "Your role cannot look VINs up", `Only roles that create documents can use Instant VIN at this dealership. ${NOTHING}`),
   repurchase_not_permitted: n("danger", "Only a manager can buy this VIN again", `A second paid lookup of a recently decoded VIN needs a manager's role. ${NOTHING}`),
   decode_in_flight: n("info", "This VIN is being looked up right now", "Another scan of it has not finished. This screen asks again once on its own.", "retry"),
-  recently_decoded: n("warning", "This VIN was looked up a few minutes ago", "It was bought recently, on this device or another, so it is not bought again on its own. Open it where it was scanned, or look it up again here, which is a paid lookup.", "repurchase", "maybe"),
+  recently_decoded: n("warning", "This VIN was looked up a few minutes ago", "It was bought recently, on this device or another, so it is not bought again on its own. Open it where it was scanned, or look it up again here, which is a second paid lookup.", "repurchase", "maybe"),
   charge_uncertain: n("warning", "The last lookup of this VIN may already have been charged", "The provider did not confirm whether the earlier lookup went through. Looking it up again may be a second paid lookup.", "repurchase", "maybe"),
   provider_unsupported: n("warning", "No build data for this VIN", "The decode provider has no build record for it, so no sticker can be drawn."),
   provider_timeout: n("danger", "The decode provider did not answer in time", "Nothing was drawn. It is not retried on its own, so try again when ready.", "retry", "maybe"),
@@ -114,14 +114,22 @@ const INVALID_VIN: Record<string, string> = {
   check_digit: "The check digit (the 9th character) does not match the rest of the VIN.",
 };
 
+const SAME_REQUEST = "Try again asks about that same request, so it is not sent as a new lookup.";
+
 /** The client's own failures, when no readable answer came. */
 export const CLIENT_TEXT: Record<string, Text> = {
-  network: n("danger", "instant-vin could not be reached", "No answer came back. Trying again repeats the same request id, so the allowance can tell it from a new lookup.", "retry", "maybe"),
+  // A request that presents a decode session (a redraw, the enrichment, the PDF): it buys nothing.
+  network: n("danger", "instant-vin could not be reached", "No answer came back. This request buys nothing, so it is safe to try again.", "retry"),
+  // A lookup that was sent and got no readable answer: it may have been bought.
+  lookup_unanswered: n("danger", "instant-vin could not be reached", `No answer came back, so this screen cannot tell whether the lookup was bought. ${SAME_REQUEST}`, "retry", "maybe"),
+  lookup_timeout: n("danger", "instant-vin did not answer in time", `No answer came back within 15 seconds, so this screen cannot tell whether the lookup was bought. If the answer still arrives it is kept in this tab. ${SAME_REQUEST}`, "retry", "maybe"),
+  answer_lost: n("warning", "An earlier lookup of this VIN brought no sticker back", "It was bought, or may have been, and its answer never reached this screen, so there is no sticker here to open. Looking it up again is a second paid lookup; while the first is still recent, only a manager can confirm it.", "relookup", "maybe"),
   not_deployed: n("danger", "instant-vin is not available", "The lookup service did not answer. Nothing was looked up.", "retry"),
   contract_mismatch: n("danger", "instant-vin answered in a form this screen does not read", "The answer is not shown. Nothing was drawn."),
   malformed: n("danger", "instant-vin sent an answer this screen could not read", "The answer is not shown. Nothing was drawn.", "none", "maybe"),
   vin_mismatch: n("danger", "The answer was for another VIN", "It is not shown, so one car's sticker never appears for another."),
   decoded_other_store: n("warning", "This VIN was looked up in this tab for another store", "Its sticker is kept for that store: switch back to it to open the sticker again with no lookup. Looking it up for this store is a new paid lookup.", "relookup"),
+  sent_other_store: n("warning", "A lookup of this VIN was already sent from this tab for another store", "It has not brought a sticker back, and it may have been bought. Switch back to that store to see how it ended. Looking it up for this store as well is a separate paid lookup.", "relookup", "maybe"),
   store_mismatch: n("danger", "The answer was for another store", "It is not shown, so one store's sticker never appears for another. Scan the VIN again.", "none", "maybe"),
   pdf_malformed: n("danger", "The PDF that came back could not be read", "Nothing was saved, printed or shared, and nothing was bought. Try again; the drawing on screen still prints.", "retry"),
   no_pdf: n("warning", "The server drew no PDF for this sticker", "The drawing on screen still prints."),
@@ -155,3 +163,14 @@ export function describeRefusal(state: string, reason: string, detail: string | 
 }
 
 export const clientNotice = (code: keyof typeof CLIENT_TEXT): Notice => ({ code, reference: null, ...CLIENT_TEXT[code] });
+
+/**
+ * recently_decoded, for a VIN this tab itself sent a lookup for and never got
+ * an answer to: the ledger's refusal, its repurchase offer and its reference,
+ * worded for a decode that has nowhere to be opened.
+ */
+export const lostAnswerNotice = (refusal: Notice): Notice => ({
+  ...refusal,
+  title: "This VIN was already bought, and no sticker reached this screen",
+  body: "An earlier lookup from this tab has not brought an answer back, and the allowance shows this VIN as bought a few minutes ago, so there is no sticker here to open. Looking it up again is a second paid lookup.",
+});

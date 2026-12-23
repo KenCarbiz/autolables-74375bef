@@ -33,6 +33,7 @@ import { fakeVinOcrEngine, lazyVinOcr, loadTesseractEngine } from "@/lib/instant
 //   ?ctx=2                                the app's current store, by its place in the list (1-based)
 //   ?off=2,3                              stores, by place, that are not switched on for Instant VIN
 //   ?echo=wrong                           every result names another store than the one asked for
+//   ?lose=1                               the first decode is bought and its answer is lost; the VIN then answers as recently decoded
 
 const DENIALS: readonly AccessDenial[] = ["feature_off", "rooftop_not_permitted", "no_entitlement", "no_capability"];
 const SAMPLE_VINS = [FIXTURE_VINS.gasoline, FIXTURE_VINS.diesel, FIXTURE_VINS.hybrid, FIXTURE_VINS.phev, FIXTURE_VINS.ev];
@@ -81,12 +82,13 @@ export default function InstantStickerFixture() {
   const reuseOn = params.get("reuse") !== "0";
   const eagerPdf = params.get("eagerpdf") !== "0";
   const ocrMode = params.get("ocr") ?? "fake";
-  const storesKey = `${params.get("stores") ?? "1"}|${params.get("off") ?? ""}|${params.get("echo") ?? ""}`;
+  const storesKey = `${params.get("stores") ?? "1"}|${params.get("off") ?? ""}|${params.get("echo") ?? ""}|${params.get("lose") ?? ""}`;
   const backend = useMemo(
     () => fixtureBackend({
       delays: { inventory: Math.round(delayMs / 6), lookup: delayMs, render: Math.round(delayMs / 4), enrich: delayMs },
       reuse: reuseOn, eagerPdf, stores: storesFrom(params),
       ...(params.get("echo") === "wrong" ? { echoStore: FIXTURE_STORES[5].id } : {}),
+      loseFirstAnswer: params.get("lose") === "1",
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- storesKey stands for the store parameters
     [delayMs, reuseOn, eagerPdf, storesKey],
