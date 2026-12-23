@@ -35,7 +35,6 @@
 -- create (instant_vin_admin_write_marks) and no existing function.
 -- Rollback: 20261223090100_instant_vin_admin_controls.rollback.sql.
 
-BEGIN;
 
 DO $$
 BEGIN
@@ -74,11 +73,6 @@ CREATE TABLE IF NOT EXISTS public.instant_vin_admin_write_marks (
 );
 ALTER TABLE public.instant_vin_admin_write_marks ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.instant_vin_admin_write_marks FROM PUBLIC, anon, authenticated, service_role;
-DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN
-    EXECUTE 'REVOKE ALL ON public.instant_vin_admin_write_marks FROM sandbox_exec';
-  END IF;
-END $$;
 
 CREATE OR REPLACE FUNCTION public.instant_vin_require_platform_admin() RETURNS uuid
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
@@ -1209,16 +1203,6 @@ GRANT EXECUTE ON FUNCTION public.instant_vin_admin_set_store(uuid, uuid, boolean
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_approve_pull(uuid, text, integer, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_revoke_approval(bigint, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_reconcile(boolean) TO authenticated;
-DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.instant_vin_require_platform_admin(), public.instant_vin_spend(timestamptz, timestamptz),
-      public.instant_vin_admin_audit(text, text, text, text, uuid, jsonb), public.instant_vin_admin_overview(),
-      public.instant_vin_admin_update(jsonb), public.instant_vin_admin_set_rooftop(uuid, jsonb),
-      public.instant_vin_admin_set_store(uuid, uuid, boolean, integer, integer, boolean, text),
-      public.instant_vin_admin_approve_pull(uuid, text, integer, text), public.instant_vin_admin_revoke_approval(bigint, text),
-      public.instant_vin_admin_reconcile(boolean) FROM sandbox_exec';
-  END IF;
-END $$;
 
 COMMENT ON FUNCTION public.instant_vin_admin_overview() IS
   'Platform admins only. Instant VIN authorization, every rooftop ledger row beside its dealer_profiles switches, every store of each rooftop group with its activation, caps and spend, spend against every cap in UTC windows, decisions, latency, provider health, approvals and recent claims.';
@@ -1235,4 +1219,3 @@ COMMENT ON FUNCTION public.instant_vin_admin_revoke_approval(bigint, text) IS
 COMMENT ON FUNCTION public.instant_vin_admin_reconcile(boolean) IS
   'Platform admins only. Dry run by default: stale pending claims, claims without a provider event, instant-vin provider events without a claim, month totals per ledger and per rooftop. With true, settles the stale claims as uncertain and writes one audit row.';
 
-COMMIT;

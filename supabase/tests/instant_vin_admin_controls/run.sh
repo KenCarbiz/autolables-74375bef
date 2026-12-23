@@ -66,7 +66,7 @@ if [ "$s3" = "monthly_cap" ] && [ "$n3" = "1" ]; then echo "PASS S3 two concurre
 echo "== apply order: the Super Admin controls refuse to install before the claim ledger"
 createdb "$DB5"
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB5" -f 00_stub.sql >/dev/null 2>&1
-order=$(psql -X -q -v ON_ERROR_STOP=1 -d "$DB5" -f ../../proposed/20261223090100_instant_vin_admin_controls.sql 2>&1 | grep -o "needs instant_vin_decode_claims.sql applied first" | head -1 || true)
+order=$(psql -X -q -1 -v ON_ERROR_STOP=1 -d "$DB5" -f ../../proposed/20261223090100_instant_vin_admin_controls.sql 2>&1 | grep -o "needs instant_vin_decode_claims.sql applied first" | head -1 || true)
 left=$(psql -X -q -t -A -d "$DB5" -c "SELECT count(*) FROM pg_proc WHERE proname LIKE 'instant\\_vin\\_admin\\_%'")
 if [ "$order" = "needs instant_vin_decode_claims.sql applied first" ] && [ "$left" = "0" ]; then
   echo "PASS O1 20261223090100 on 0093 alone stops with 'needs instant_vin_decode_claims.sql applied first' and installs nothing"; total=$((total + 1))

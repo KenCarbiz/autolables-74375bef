@@ -291,8 +291,9 @@ SELECT t.ok(has_table_privilege('service_role', 'public.instant_vin_store_author
             AND NOT has_table_privilege('anon', 'public.instant_vin_store_authorization', 'SELECT')
             AND NOT has_table_privilege('authenticated', 'public.instant_vin_store_authorization', 'SELECT')
             AND has_table_privilege('sandbox_exec', 'public.instant_vin_store_authorization', 'SELECT')
-            AND NOT has_table_privilege('sandbox_exec', 'public.instant_vin_store_authorization', 'INSERT'),
-  'S11 service_role reads and writes store rows but cannot delete them; anon and authenticated reach nothing; sandbox_exec reads');
+            AND NOT has_table_privilege('sandbox_exec', 'public.instant_vin_store_authorization', 'UPDATE')
+            AND NOT has_table_privilege('sandbox_exec', 'public.instant_vin_store_authorization', 'DELETE'),
+  'S11 service_role reads and writes store rows but cannot delete them; anon and authenticated reach nothing; Lovable''s read role keeps its default');
 SET ROLE authenticated;
 SELECT t.admin();
 SELECT t.refused('SELECT count(*) FROM public.instant_vin_store_authorization', 'permission denied', 'S11 an admin session reads store rows only through the overview');

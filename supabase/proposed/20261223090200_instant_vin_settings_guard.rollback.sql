@@ -2,11 +2,9 @@
 -- production merge_dealer_settings read on 2026-12-23 (md5 of
 -- pg_get_functiondef d10f008ed8da583f91d4d2b519e7b708), removes the
 -- dealer_profiles triggers, and puts back the 0093 grants and foreign key as
--- production has them: service_role=arwdDxtm and sandbox_exec=ar on both
--- tables, the pulls sequence rwU for anon, authenticated and service_role,
+-- production has them: service_role=arwdDxtm on both tables, the pulls sequence rwU for anon, authenticated and service_role,
 -- and ON DELETE CASCADE from instant_vin_pulls to tenants.
 -- Audit rows written while the guard was in place are kept.
-BEGIN;
 
 DROP TRIGGER IF EXISTS dealer_profiles_00_instant_vin_guard ON public.dealer_profiles;
 DROP TRIGGER IF EXISTS dealer_profiles_instant_vin_audit ON public.dealer_profiles;
@@ -143,9 +141,6 @@ BEGIN
   IF current_setting('server_version_num')::integer >= 170000 THEN
     EXECUTE 'GRANT MAINTAIN ON public.instant_vin_pulls, public.instant_vin_authorization TO service_role';
   END IF;
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN
-    EXECUTE 'GRANT SELECT, INSERT ON public.instant_vin_pulls, public.instant_vin_authorization TO sandbox_exec';
-  END IF;
 END $$;
 
 DO $$
@@ -159,4 +154,3 @@ BEGIN
     ADD CONSTRAINT instant_vin_pulls_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 END $$;
 
-COMMIT;

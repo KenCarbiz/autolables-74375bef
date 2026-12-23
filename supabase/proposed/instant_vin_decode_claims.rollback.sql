@@ -11,7 +11,6 @@
 -- (v1 keeps counting that spend), instant_vin_claims.store_id, and the added
 -- columns on instant_vin_authorization (nothing reads them once the functions
 -- are gone).
-BEGIN;
 -- An engaged emergency stop must survive the rollback: v1 reads only enabled.
 UPDATE public.instant_vin_authorization SET enabled = false WHERE id = 1 AND emergency_stop AND enabled;
 DROP FUNCTION IF EXISTS public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean, uuid);
@@ -30,4 +29,3 @@ DROP FUNCTION IF EXISTS public.instant_vin_store_bounded_spend(uuid, timestamptz
 DROP FUNCTION IF EXISTS public.instant_vin_store_authorization_bind();
 DROP FUNCTION IF EXISTS public.instant_vin_claim_is_spend(text, text);
 ALTER TABLE public.instant_vin_authorization DROP CONSTRAINT IF EXISTS instant_vin_authorization_tenant_cap_le_global;
-COMMIT;

@@ -20,12 +20,13 @@
 --    table, admin_set_tenant_features, merge_dealer_settings. The Super Admin
 --    RPCs write their own row with the ledger beside the settings, so they are
 --    not counted twice.
--- 4. instant_vin_pulls becomes read-only for service_role and sandbox_exec:
+-- 4. instant_vin_pulls becomes read-only for service_role:
 --    the SECURITY DEFINER pull and claim functions own every write, so a leaked
 --    service key cannot forge or erase spend. instant_vin_authorization keeps
 --    SELECT, INSERT and UPDATE for service_role (audited by the claim ledger's
 --    trigger) and loses DELETE, TRUNCATE, REFERENCES, TRIGGER and, on
---    PostgreSQL 17 and later, MAINTAIN. sandbox_exec keeps SELECT only. anon,
+--    PostgreSQL 17 and later, MAINTAIN. Lovable's reserved read role is left
+--    with its platform defaults, which Lovable manages. anon,
 --    authenticated and service_role lose the pulls sequence.
 -- 5. Deleting a tenant no longer erases its pulls (ON DELETE RESTRICT), so the
 --    month's spend cannot be freed by removing a rooftop.
@@ -35,7 +36,6 @@
 -- 20261223090200_instant_vin_settings_guard.rollback.sql restores production
 -- exactly, including both function fingerprints.
 
-BEGIN;
 
 CREATE OR REPLACE FUNCTION public.merge_dealer_settings(_tenant_id uuid, _patch jsonb)
  RETURNS boolean
@@ -252,16 +252,6 @@ BEGIN
   IF current_setting('server_version_num')::integer >= 170000 THEN
     EXECUTE 'REVOKE MAINTAIN ON public.instant_vin_pulls, public.instant_vin_authorization FROM service_role';
   END IF;
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.instant_vin_settings_sanctioned(), public.dealer_profiles_instant_vin_guard(),
-      public.dealer_profiles_instant_vin_audit() FROM sandbox_exec';
-    -- Lovable reads these through sandbox_exec; it never writes them.
-    EXECUTE 'REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.instant_vin_pulls, public.instant_vin_authorization FROM sandbox_exec';
-    EXECUTE 'GRANT SELECT ON public.instant_vin_pulls, public.instant_vin_authorization TO sandbox_exec';
-    IF current_setting('server_version_num')::integer >= 170000 THEN
-      EXECUTE 'REVOKE MAINTAIN ON public.instant_vin_pulls, public.instant_vin_authorization FROM sandbox_exec';
-    END IF;
-  END IF;
 END $$;
 
 DO $$
@@ -275,4 +265,3 @@ BEGIN
     ADD CONSTRAINT instant_vin_pulls_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE RESTRICT;
 END $$;
 
-COMMIT;

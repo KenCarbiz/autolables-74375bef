@@ -59,7 +59,6 @@
 -- authorized is still subject to admitProviderCall.
 -- Rollback: instant_vin_decode_claims.rollback.sql.
 
-BEGIN;
 
 ALTER TABLE public.instant_vin_authorization
   ADD COLUMN IF NOT EXISTS daily_pull_cap integer NOT NULL DEFAULT 0 CHECK (daily_pull_cap >= 0),
@@ -240,20 +239,6 @@ BEGIN
     pg_get_serial_sequence('public.instant_vin_authorization_audit', 'id')] LOOP
     EXECUTE format('REVOKE ALL ON SEQUENCE %s FROM PUBLIC, anon, authenticated, service_role', v_seq);
   END LOOP;
-  -- The sandbox role reads, never writes, as on the other evidence tables.
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN
-    EXECUTE 'REVOKE ALL ON public.instant_vin_tenant_authorization, public.instant_vin_store_authorization, public.instant_vin_claims,
-      public.instant_vin_pull_approvals, public.instant_vin_request_metrics, public.instant_vin_authorization_audit FROM sandbox_exec';
-    EXECUTE 'GRANT SELECT ON public.instant_vin_tenant_authorization, public.instant_vin_store_authorization, public.instant_vin_claims,
-      public.instant_vin_pull_approvals, public.instant_vin_request_metrics, public.instant_vin_authorization_audit TO sandbox_exec';
-    FOREACH v_seq IN ARRAY ARRAY[
-      pg_get_serial_sequence('public.instant_vin_claims', 'id'),
-      pg_get_serial_sequence('public.instant_vin_pull_approvals', 'id'),
-      pg_get_serial_sequence('public.instant_vin_request_metrics', 'id'),
-      pg_get_serial_sequence('public.instant_vin_authorization_audit', 'id')] LOOP
-      EXECUTE format('REVOKE ALL ON SEQUENCE %s FROM sandbox_exec', v_seq);
-    END LOOP;
-  END IF;
 END $$;
 
 -- The one definition of spend, shared by the decision, the summaries and reconciliation.
@@ -602,15 +587,4 @@ REVOKE ALL ON FUNCTION public.instant_vin_store_authorization_bind() FROM PUBLIC
 GRANT EXECUTE ON FUNCTION public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.instant_vin_settle_claim(bigint, text, integer, integer, bigint) TO service_role;
 GRANT EXECUTE ON FUNCTION public.instant_vin_admin_summary(integer) TO service_role;
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sandbox_exec') THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.instant_vin_claim_decode(uuid, text, text, uuid, uuid, uuid, boolean, uuid),
-      public.instant_vin_settle_claim(bigint, text, integer, integer, bigint), public.instant_vin_admin_summary(integer),
-      public.instant_vin_authorization_audit_row(), public.instant_vin_authorization_stop_guard(),
-      public.instant_vin_claim_is_spend(text, text), public.instant_vin_bounded_spend(uuid, timestamptz, timestamptz, integer),
-      public.instant_vin_store_bounded_spend(uuid, timestamptz, timestamptz, integer), public.instant_vin_store_authorization_bind() FROM sandbox_exec';
-  END IF;
-END $$;
 
-COMMIT;

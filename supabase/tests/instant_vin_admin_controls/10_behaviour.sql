@@ -155,12 +155,13 @@ SELECT t.ok((SELECT bool_and(NOT has_table_privilege('service_role', tbl, p))
   AND has_table_privilege('service_role', 'public.instant_vin_tenant_authorization', 'UPDATE')
   AND has_table_privilege('service_role', 'public.instant_vin_claims', 'SELECT'),
   'A7 service_role reads the claim ledger, cannot write or erase it, and cannot delete a rooftop allowlist row');
-SELECT t.ok((SELECT bool_and(has_table_privilege('sandbox_exec', tbl, 'SELECT') AND NOT has_table_privilege('sandbox_exec', tbl, 'INSERT')
+-- Lovable reserves its read role and refuses migrations that change it, so the files leave it at the
+-- platform default (SELECT, INSERT, as on the 0093 tables); it can never update or delete a ledger row.
+SELECT t.ok((SELECT bool_and(has_table_privilege('sandbox_exec', tbl, 'SELECT') AND has_table_privilege('sandbox_exec', tbl, 'INSERT')
                              AND NOT has_table_privilege('sandbox_exec', tbl, 'UPDATE') AND NOT has_table_privilege('sandbox_exec', tbl, 'DELETE'))
              FROM (VALUES ('public.instant_vin_claims'), ('public.instant_vin_pull_approvals'), ('public.instant_vin_tenant_authorization'),
-                          ('public.instant_vin_request_metrics'), ('public.instant_vin_authorization_audit')) a(tbl))
-  AND NOT has_table_privilege('sandbox_exec', 'public.instant_vin_admin_write_marks', 'SELECT'),
-  'A7 sandbox_exec reads the claim ledger tables and writes none');
+                          ('public.instant_vin_request_metrics'), ('public.instant_vin_authorization_audit'), ('public.instant_vin_admin_write_marks')) a(tbl)),
+  'A7 Lovable''s reserved read role keeps its platform default on the ledger tables and can update or delete none');
 SELECT t.ok((SELECT bool_and(NOT has_table_privilege(r, tbl, 'SELECT'))
              FROM (VALUES ('anon'), ('authenticated')) a(r)
              CROSS JOIN (VALUES ('public.instant_vin_claims'), ('public.instant_vin_tenant_authorization'), ('public.instant_vin_pull_approvals'),

@@ -9,7 +9,6 @@
 -- dealer_profiles.settings.instant_vin (its stores list included), the
 -- approvals and the audit_log rows. After rollback only the service role can
 -- change the authorization rows.
-BEGIN;
 DROP FUNCTION IF EXISTS public.instant_vin_admin_reconcile(boolean);
 DROP FUNCTION IF EXISTS public.instant_vin_admin_revoke_approval(bigint, text);
 DROP FUNCTION IF EXISTS public.instant_vin_admin_approve_pull(uuid, text, integer, text);
@@ -22,4 +21,3 @@ DROP FUNCTION IF EXISTS public.instant_vin_admin_audit(text, text, text, text, u
 DROP FUNCTION IF EXISTS public.instant_vin_spend(timestamptz, timestamptz);
 DROP FUNCTION IF EXISTS public.instant_vin_require_platform_admin();
 DROP TABLE IF EXISTS public.instant_vin_admin_write_marks;
-COMMIT;

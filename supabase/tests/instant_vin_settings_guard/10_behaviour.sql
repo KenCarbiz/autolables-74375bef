@@ -185,10 +185,10 @@ SELECT t.ok(t.iv('11111111-1111-4111-8111-111111111111') -> 'stores' = '["d11111
   'a platform admin writes the stores list, and the change is audited');
 
 -- SEC-10, SQL-09 and SQL-02.
-SELECT t.ok((SELECT bool_and(has_table_privilege('sandbox_exec', tbl, 'SELECT') AND NOT has_table_privilege('sandbox_exec', tbl, 'INSERT')
+SELECT t.ok((SELECT bool_and(has_table_privilege('sandbox_exec', tbl, 'SELECT') AND has_table_privilege('sandbox_exec', tbl, 'INSERT')
                              AND NOT has_table_privilege('sandbox_exec', tbl, 'UPDATE') AND NOT has_table_privilege('sandbox_exec', tbl, 'DELETE'))
              FROM (VALUES ('public.instant_vin_pulls'), ('public.instant_vin_authorization')) a(tbl)),
-  'SEC-10 sandbox_exec keeps SELECT on the 0093 tables and can write neither');
+  'SEC-10 Lovable''s reserved read role is left as production has it on the 0093 tables (it refuses migrations that change it)');
 SELECT t.ok(NOT has_table_privilege('service_role', 'public.instant_vin_pulls', 'INSERT'), 'service_role cannot forge a pull row; only the SECURITY DEFINER functions write');
 SELECT CASE WHEN current_setting('server_version_num')::int >= 170000
             THEN (SELECT CASE WHEN NOT has_table_privilege('service_role', 'public.instant_vin_pulls', 'MAINTAIN') THEN 'PASS SQL-09 MAINTAIN revoked from service_role'
