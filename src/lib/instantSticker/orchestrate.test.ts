@@ -57,9 +57,11 @@ describe("parseEntry", () => {
     expect(parseEntry(NO_BUILD_VIN, "typed")).toEqual({ kind: "vin", vin: NO_BUILD_VIN });
   });
 
-  it("never treats a short barcode read as a stock number, and folds a confirmed OCR read", () => {
+  it("never treats a short barcode read as a stock number, and never folds I, O or Q on its own", () => {
     expect(parseEntry("N90101", "barcode").kind).toBe("invalid");
-    expect(parseEntry("5N1DLIFS7TCOOOO17", "ocr")).toEqual({ kind: "vin", vin: READY_VIN });
+    // The OCR confirm step hands over the VIN the person picked, already read as 1 and 0.
+    expect(parseEntry(READY_VIN, "ocr")).toEqual({ kind: "vin", vin: READY_VIN });
+    expect(parseEntry("5N1DLIFS7TCOOOO17", "ocr").kind).toBe("invalid");
     expect(parseEntry("5N1DLIFS7TCOOOO17", "barcode").kind).toBe("invalid");
   });
 });

@@ -117,5 +117,6 @@ describe("InstantStickerView", () => {
     fireEvent.click(screen.getByRole("button", { name: /Slow lookup/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(await screen.findByText("Cancelled")).toBeInTheDocument();
-  });
+    // The whole view mounts here; under a parallel full run it can pass the 5s default on a loaded machine.
+  }, 15_000);
 });

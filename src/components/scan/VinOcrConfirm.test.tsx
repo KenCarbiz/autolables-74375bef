@@ -53,3 +53,50 @@ describe("VinOcrConfirm", () => {
     expect(onType).toHaveBeenCalled();
   });
 });
+
+describe("VinOcrConfirm verified and unverified readings (UI-03, COR-05)", () => {
+  const cand = (vin: string, checkDigit: "passed" | "failed" | "not_applicable", repair = false) => ({
+    vin, checkDigit, corrections: repair ? [{ position: 7, read: "Z", as: "2", kind: "repair" as const }] : [], confidence: 0.9, score: 50, source: vin, labelled: false,
+  });
+
+  it("says in words which reading is verified and which cannot be, with a different mark", () => {
+    render(<VinOcrConfirm candidates={[cand("5N1DL1FS7TC000017", "passed"), cand("SN1DL1FS7TC000017", "not_applicable")]} text="" onConfirm={vi.fn()} onRetry={vi.fn()} onType={vi.fn()} />);
+    const rows = document.querySelectorAll("[data-candidate-check]");
+    expect(rows[0]).toHaveTextContent("Verified: check digit matches");
+    expect(rows[1]).toHaveTextContent("Not verified: no check digit outside North America");
+    expect(rows[0].querySelector("[data-check] svg")?.getAttribute("class")).toContain("lucide-circle-check");
+    expect(rows[1].querySelector("[data-check] svg")?.getAttribute("class")).toContain("lucide-info");
+    expect(rows[0].className).toContain("border-solid");
+    expect(rows[1].className).toContain("border-dashed");
+  });
+
+  it("holds nothing ready when several readings pass, and asks the person to pick", () => {
+    const onConfirm = vi.fn();
+    render(<VinOcrConfirm candidates={[cand("1HGCM82633A004352", "passed"), cand("5N1DL1FS7TC000017", "passed")]} text="" onConfirm={onConfirm} onRetry={vi.fn()} onType={vi.fn()} />);
+    expect(screen.getAllByRole("radio").every((r) => !(r as HTMLInputElement).checked)).toBe(true);
+    expect(screen.getByRole("button", { name: "Use this VIN" })).toBeDisabled();
+    expect(screen.getByText(/More than one reading passes the check digit/)).toBeInTheDocument();
+    expect(screen.queryByText("Most likely")).toBeNull();
+    fireEvent.click(screen.getAllByRole("radio")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Use this VIN" }));
+    expect(onConfirm).toHaveBeenCalledWith("5N1DL1FS7TC000017");
+  });
+
+  it("holds nothing ready when nothing can be verified, or when the only pass is a look-alike swap", () => {
+    const { unmount } = render(<VinOcrConfirm candidates={[cand("JN1BJ1CW0LW000029", "not_applicable")]} text="" onConfirm={vi.fn()} onRetry={vi.fn()} onType={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Use this VIN" })).toBeDisabled();
+    expect(screen.getByText(/cannot be verified/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio"));
+    expect(screen.getByRole("button", { name: "Use this VIN" })).toBeEnabled();
+    expect(document.querySelector("[data-verdict]")).toHaveAttribute("data-verdict", "not_applicable");
+    unmount();
+    render(<VinOcrConfirm candidates={[cand("1HGCM82633A004352", "passed", true)]} text="" onConfirm={vi.fn()} onRetry={vi.fn()} onType={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Use this VIN" })).toBeDisabled();
+    expect(screen.getByText("Look-alike change")).toBeInTheDocument();
+  });
+
+  it("gives the reader's raw text a 44px disclosure toggle", () => {
+    render(<VinOcrConfirm candidates={[]} text="INFINITI" onConfirm={vi.fn()} onRetry={vi.fn()} onType={vi.fn()} />);
+    expect(screen.getByText("What the reader saw").className).toContain("min-h-[44px]");
+  });
+});
