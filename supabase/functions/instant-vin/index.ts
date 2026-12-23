@@ -237,7 +237,7 @@ async function handle(req: Request): Promise<Response> {
         claimRow: async (requestId) => await admin.from("instant_vin_claims").select("status, at").eq("request_id", requestId).maybeSingle(),
         pull: async (args) => await admin.rpc("instant_vin_authorize_pull", args),
         settle: async (args) => await admin.rpc("instant_vin_settle_claim", args),
-        admit: () => admitProviderCall(admin, { url, caller: "instant-vin", tenantId: tid, vin, purpose: "instant_vin_miss", priority: 2 }),
+        admit: (repeatConfirmed) => admitProviderCall(admin, { url, caller: "instant-vin", tenantId: tid, vin, purpose: "instant_vin_miss", priority: 2, repeatConfirmed }),
         record: (eventId, status, bodyText, note, h) => recordProviderCall(admin, eventId, status, bodyText, note, h),
         request: (signal) => fetch(`${url}?api_key=${encodeURIComponent(MC_KEY)}`, { signal }),
         release: (eventId) => Promise.all(eventId === null ? [] : [

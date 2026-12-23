@@ -203,7 +203,7 @@ describe("the owner's authorization for one pull", () => {
     expect(decode).toMatch(/claim: async \(args\) => await admin\.rpc\("instant_vin_claim_decode", args\)/);
     expect(decode).toMatch(/pull: async \(args\) => await admin\.rpc\("instant_vin_authorize_pull", args\)/);
     expect(decode).toMatch(/settle: async \(args\) => await admin\.rpc\("instant_vin_settle_claim", args\)/);
-    expect(decode).toMatch(/admit: \(\) => admitProviderCall\(admin, /);
+    expect(decode).toMatch(/admit: \(repeatConfirmed\) => admitProviderCall\(admin, /);
     expect(decode).toMatch(/request: \(signal\) => fetch\(`\$\{url\}\?api_key=\$\{encodeURIComponent\(MC_KEY\)\}`, \{ signal \}\)/);
     // An admission whose request is never sent is closed as no call and its account reservation given back.
     expect(decode).toMatch(/release: \(eventId\) => Promise\.all\(eventId === null \? \[\] : \[/);
