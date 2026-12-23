@@ -126,12 +126,15 @@ describe("automatic manufacturer and template selection", () => {
     }
   });
 
-  it("holds rather than falls back to the generic layout when an approved template cannot hold the content", () => {
-    const c = composeSynthetic(CATALOG_SPECS["toyota_2026_4runner_trd_sport"], { standardCount: 400, optionCount: 60 });
+  it("holds rather than falls back to the generic layout when a brand-wide approved template cannot hold the content", () => {
+    const c = composeSynthetic({ make: "Toyota", model: "Certmodel", trim: "Base", year: 2024, body: "SUV", drivetrain: "AWD", fuel: "gasoline" }, { optionCount: 200 });
+    expect(c.result.template).toMatchObject({ status: "selected", approved_route: { kind: "catalog_brand", key: "toyota_2026_4runner_trd_sport" } });
     const m = buildRenderLayout(c.render!.data, c.render!.theme);
-    if (m.fit.ok) expect(m.width).toBe(1224);
-    else expect(m.pages).toEqual([]);
-  }, 60000);
+    expect(m.fit).toMatchObject({ ok: false, reason: "one_page_fit_failed" });
+    expect(m.pages).toEqual([]);
+    // Without the instant flag the brand-wide route falls back to the generic page (production keeps its own gate).
+    expect(buildRenderLayout({ ...c.render!.data, approvedTemplateOnly: undefined }, c.render!.theme).width).toBe(792);
+  }, 120000);
 
   it("keeps the gas heavy-duty variants without an approved layout off the diesel design", () => {
     expect(BLOCKED_VARIANT_REQUESTS.length).toBeGreaterThan(0);
