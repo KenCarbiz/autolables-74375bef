@@ -9,7 +9,7 @@ import {
   configureReference, referenceDiagnostics, referenceEpa, referenceNhtsa, referenceRevision, urlSource,
   type ReferenceEpaRecord, type ReferenceNhtsaRecord, type ShardSource,
 } from "../../functions/instant-vin/reference/index.ts";
-import { matchNhtsa, nhtsaBody, decodedBody, type NhtsaShard } from "../../functions/instant-vin/reference/nhtsa.ts";
+import { matchNhtsa, type NhtsaShard } from "../../functions/instant-vin/reference/nhtsa.ts";
 import { epaDrive, epaFromShard, localEpaClient, optionText, type EpaShard } from "../../functions/instant-vin/reference/epa.ts";
 import type { ActiveReferenceDataset } from "../../functions/instant-vin/reference/store.ts";
 import { ACTIVE_REFERENCE } from "../../functions/instant-vin/reference/active.ts";
@@ -62,27 +62,21 @@ describe("NHTSA from the committed 5-Star index", () => {
     expect(await referenceNhtsa({ year: "2026", make: "MAZDA", model: "CX-70", drive: null })).toMatchObject({ status: "manual_review" });
   });
 
-  it("lets the decoded body style settle a disagreement, and only then", async () => {
+  it("narrows by the decoded body style the way the live matcher does, and only by a stated conflict", async () => {
     const mustang = { year: "2026", make: "FORD", model: "MUSTANG", drive: "RWD" };
     expect(await referenceNhtsa(mustang)).toMatchObject({ status: "manual_review" });
-    const coupe = await referenceNhtsa({ ...mustang, payload: { body_type: "Coupe" } }) as ReferenceNhtsaRecord;
+    const coupe = await referenceNhtsa({ ...mustang, body: "Coupe" }) as ReferenceNhtsaRecord;
     expect(coupe).toMatchObject({ status: "verified", ratings: { overall: 5, frontalDriver: 5, frontalPassenger: 5, sideFront: 5, sideRear: 4, rollover: 5 } });
     expect(coupe.reference.tieBreak).toBe("body");
     expect(coupe.vehicleDescriptions).toEqual(["2026 FORD MUSTANG 2 DR RWD"]);
-    const convertible = await referenceNhtsa({ ...mustang, payload: { body_type: "Convertible" } });
+    const convertible = await referenceNhtsa({ ...mustang, body: "Convertible" });
     expect(convertible).toMatchObject({ status: "verified", ratings: { overall: "not_rated", rollover: 5 }, vehicleDescriptions: ["2026 FORD MUSTANG C RWD"] });
     // Crew, extended and regular cabs are rated apart; "Pickup" names none of them.
-    expect(await referenceNhtsa({ year: "2026", make: "CHEVROLET", model: "SILVERADO 1500", drive: "4WD", payload: { body_type: "Pickup" } })).toMatchObject({ status: "manual_review" });
-    // A body tie-break never overrides an agreeing answer.
-    const qx60 = await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD", payload: { body_type: "Sedan" } }) as ReferenceNhtsaRecord;
+    expect(await referenceNhtsa({ year: "2026", make: "CHEVROLET", model: "SILVERADO 1500", drive: "4WD", body: "Pickup" })).toMatchObject({ status: "manual_review" });
+    // A body that the variant description does not contradict sets nothing aside.
+    const qx60 = await referenceNhtsa({ year: "2024", make: "INFINITI", model: "QX60", drive: "AWD", body: "Sedan" }) as ReferenceNhtsaRecord;
     expect(qx60).toMatchObject({ status: "verified" });
     expect(qx60.reference.tieBreak).toBeNull();
-  });
-
-  it("reads NHTSA's body codes as the file uses them", () => {
-    expect(["SUV", "SUV LATER RELEASE", "PU/CC", "C", "CV", "2 DR", "4 DR", "5 HB", "SW", "PV", "2", "4", "3C"].map(nhtsaBody))
-      .toEqual(["suv", "suv", "pickup", "convertible", "van", "coupe", "sedan", "hatchback", "wagon", "van", null, null, null]);
-    expect(["SUV", "Pickup", "crew cab short bed", "Minivan", "Sedan", "", "Mini Mpv"].map(decodedBody)).toEqual(["suv", "pickup", "pickup", "van", "sedan", null, null]);
   });
 
   it("answers null (ask the live service) for anything the revision does not list", async () => {
@@ -131,7 +125,7 @@ describe("local NHTSA decisions equal lookupNhtsaSafety's on the same rows", () 
     };
   };
 
-  it("agrees on every configuration in MY2011-2026", async () => {
+  it("agrees on every configuration in MY2011-2026, with and without a decoded body", async () => {
     let compared = 0;
     const differ: string[] = [];
     for (let year = 2011; year <= 2026; year++) {
@@ -139,8 +133,9 @@ describe("local NHTSA decisions equal lookupNhtsaSafety's on the same rows", () 
       const api = apiOver(shard);
       for (const [make, models] of Object.entries(shard.makes)) {
         for (const model of Object.keys(models)) {
-          for (const drive of ["AWD", "FWD", "RWD", "4WD", "2WD", null]) {
-            const car = { year: String(year), make, model, drive };
+          for (const [drive, body] of [["AWD", null], ["FWD", null], ["RWD", null], ["4WD", null], ["2WD", null], [null, null],
+            ["RWD", "Coupe"], ["RWD", "Convertible"], ["FWD", "Hatchback"], ["FWD", "Sedan"], ["4WD", "Crew Cab Pickup"], ["4WD", "Regular Cab Pickup"]] as const) {
+            const car = { year: String(year), make, model, drive, body };
             const local = matchNhtsa(shard, car, NHTSA_PINNED)!;
             const live = await lookupNhtsaSafety(car, api, () => "t");
             compared++;
@@ -151,7 +146,7 @@ describe("local NHTSA decisions equal lookupNhtsaSafety's on the same rows", () 
       }
     }
     expect(differ).toEqual([]);
-    expect(compared).toBeGreaterThan(40000);
+    expect(compared).toBeGreaterThan(80000);
   }, 120_000);
 });
 
@@ -235,7 +230,7 @@ describe("EPA from a revision built out of the repository's stored fueleconomy.g
     const r = await referenceEpa(decode({ year: "2026", make: "Hyundai", model: "Tucson", trim: "SE", drivetrain: "AWD", engine: "2.5L I4", transmission: "Automatic", fuel_type: "Regular Unleaded", powertrain_type: "Combustion" })) as ReferenceEpaRecord;
     expect(r).toMatchObject({
       vehicleId: 49500, matchedOption: "2026 Hyundai Tucson AWD — Auto (S8), 4 cyl, 2.5 L", city: 24, highway: 30, combined: 26,
-      annualFuelCost: 2450, co2TailpipeGpm: 337, ghgScore: 5, fuelType: "Regular", source: "fueleconomy.gov", matcherVersion: "epa-match-v7",
+      annualFuelCost: 2450, co2TailpipeGpm: 337, ghgScore: 5, fuelType: "Regular", source: "fueleconomy.gov", matcherVersion: "epa-match-v8", referenceSource: "vehicles_csv",
       checkedAt: "2026-12-22T00:00:00.000Z", smogStatus: "unavailable", smogScore: null,
     });
     expect(r.reference.revision).toBe(pinned.revision);
@@ -303,8 +298,8 @@ describe("EPA from a revision built out of the repository's stored fueleconomy.g
         const mc = { ...decodedFactsFrom(payload, { snapshotId: null, decodedAt: null }), powertrain_type: ptype, trim: null } as unknown as Record<string, unknown>;
         const a = await referenceEpa(facts);
         const b = await lookupEpa({ ymm: facts.ymm, trim: null, mc }, live);
-        const strip = (x: unknown) => { if (!x || typeof x !== "object") return x; const { checkedAt: _c, reference: _r, ...rest } = x as Record<string, unknown>; return rest; };
-        expect(strip(a), `${shard.year} ${make} ${model}`).toEqual(b.error === "no_model_match" ? undefined : strip(b));
+        const strip = (x: unknown) => { if (!x || typeof x !== "object") return x; const { checkedAt: _c, reference: _r, referenceSource: _s, ...rest } = x as Record<string, unknown>; return rest; };
+        expect(strip(a), `${shard.year} ${make} ${model}`).toEqual(b.error === "no_model_match" ? null : strip(b));
         compared++;
       }
     }
@@ -354,9 +349,10 @@ describe("matching logic on placeholder rows (not EPA data)", () => {
     expect(await run({ model: "Wagon", trim: null, drivetrain: "AWD", engine: "2.5L I4", powertrain_type: "Combustion" })).toMatchObject({ vehicleId: 9000006 });
     expect(await run({ model: "Wagon", trim: null, drivetrain: "FWD", engine: "2.5L I4", powertrain_type: "Combustion" })).toMatchObject({ vehicleId: 9000005 });
     expect(await run({ model: "Wagon", trim: null, drivetrain: null, engine: "2.5L I4", powertrain_type: "Combustion" })).toEqual({ error: "ambiguous_option" });
+    // epa-match-v8 reads the record's own drive column too, so the web-service path agrees without the menu filter.
     const noColumn: EpaClient = localEpaClient(shard, null);
     const mc = { ...decodedFactsFrom({ drivetrain: "AWD", engine: "2.5L I4" }, { snapshotId: null, decodedAt: null }), powertrain_type: "Combustion" } as unknown as Record<string, unknown>;
-    expect(await lookupEpa({ ymm: "2025 TESTMAKE Wagon", trim: null, mc }, noColumn)).toEqual({ error: "ambiguous_option" });
+    expect(await lookupEpa({ ymm: "2025 TESTMAKE Wagon", trim: null, mc }, noColumn)).toMatchObject({ vehicleId: 9000006 });
   });
 
   it("smog prints only when every certification agrees", async () => {

@@ -20,7 +20,7 @@ async function infinitiAgreement() {
   for (const ref of INFINITI_QX_REFERENCES) {
     const p = PAYLOADS[ref.vin];
     const [year, make, model] = [String(p.year), String(p.make), String(p.model)];
-    const nhtsa = await referenceNhtsa({ year, make, model, drive: String(p.drivetrain), payload: p });
+    const nhtsa = await referenceNhtsa({ year, make, model, drive: String(p.drivetrain), body: String(p.body_type ?? ""), doors: String(p.doors ?? ""), cab: String(p.cab_type ?? "") });
     const epa = await referenceEpa({ ymm: `${year} ${make} ${model}`, trim: String(p.trim), payload: p });
     const want = Object.fromEntries(Object.entries(ref.nhtsa).map(([k, v]) => [k, printed(v)]));
     const nhtsaVerdict = !nhtsa ? "not_covered"
@@ -59,7 +59,7 @@ describe("reference index on the ten INFINITI QX copies", () => {
   it("feeds composeInstantVin unchanged", async () => {
     const vin = "JN8AZ3CC5T9624253";
     const p = PAYLOADS[vin];
-    const nhtsa = await referenceNhtsa({ year: String(p.year), make: String(p.make), model: String(p.model), drive: String(p.drivetrain), payload: p });
+    const nhtsa = await referenceNhtsa({ year: String(p.year), make: String(p.make), model: String(p.model), drive: String(p.drivetrain), body: String(p.body_type ?? ""), doors: String(p.doors ?? ""), cab: String(p.cab_type ?? "") });
     const epa = await referenceEpa({ ymm: `${p.year} ${p.make} ${p.model}`, trim: String(p.trim), payload: p });
     const out = composeInstantVin({ vin, payload: p, epa, nhtsa, now: "2026-12-22T00:00:00.000Z" });
     expect(out.result.nhtsa).toEqual({ status: "not_rated", reason: "nhtsa_lists_variant_unrated" });

@@ -128,7 +128,7 @@ const printed = (s: Stars) => (s === null ? "not_rated" : s);
 const infiniti = [];
 for (const ref of INFINITI_QX_REFERENCES) {
   const p = PAYLOADS[ref.vin];
-  const n = await referenceNhtsa({ year: String(p.year), make: String(p.make), model: String(p.model), drive: String(p.drivetrain), payload: p });
+  const n = await referenceNhtsa({ year: String(p.year), make: String(p.make), model: String(p.model), drive: String(p.drivetrain), body: String(p.body_type ?? ""), doors: String(p.doors ?? ""), cab: String(p.cab_type ?? "") });
   const e = await referenceEpa({ ymm: `${p.year} ${p.make} ${p.model}`, trim: String(p.trim), payload: p });
   const want = Object.fromEntries(Object.entries(ref.nhtsa).map(([k, v]) => [k, printed(v)]));
   infiniti.push({

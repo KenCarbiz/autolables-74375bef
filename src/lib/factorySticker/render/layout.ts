@@ -1526,7 +1526,8 @@ function paintTotalBand(p: Painter, y: number, ctx: BuildContext): number {
 // FuelEconomy.gov files plug-in hybrids as "Premium and Electricity" or
 // "Regular Gas and Electricity"; those must never read as a pure EV.
 export const isPlugInFuel = (fuelType: string | null | undefined): boolean =>
-  /phev|plug/i.test(fuelType ?? "") || /(gas|gasoline|premium|regular|midgrade|diesel)\s+and\s+electricity/i.test(fuelType ?? "");
+  // fueleconomy.gov writes plug-ins both as "Regular Gas and Electricity" and "Premium Gas or Electricity".
+  /phev|plug/i.test(fuelType ?? "") || /(gas|gasoline|premium|regular|midgrade|diesel)\s+(and|or)\s+electricity/i.test(fuelType ?? "");
 
 export function fuelCategoryLabel(fuelType: string | undefined): string {
   const f = (fuelType || "").toLowerCase();

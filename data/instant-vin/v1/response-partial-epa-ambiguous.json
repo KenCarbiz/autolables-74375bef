@@ -3,6 +3,8 @@
   "body": {
     "contract": "instant-vin/1",
     "state": "partial",
+    "want": "preview",
+    "decoded_vin": "5N1DL1FS7TC000017",
     "result": {
       "contract": "instant-vin/1",
       "vin": "5N1DL1FS7TC000017",
@@ -145,6 +147,19 @@
     "sticker": {
       "preview_svg": "<svg data-fixture=\"placeholder\"/>",
       "pages": 1
-    }
+    },
+    "enrichment": {
+      "epa": "complete",
+      "nhtsa": "complete"
+    },
+    "data_revision": {
+      "decode": "neovin:ad440389b5f3",
+      "epa": "live:fueleconomy.gov",
+      "nhtsa": "live:api.nhtsa.gov",
+      "templates": "1.0.0"
+    },
+    "session": "ivs1.fixture-placeholder.sealed",
+    "session_expires_at": "2026-12-22T00:30:00.000Z",
+    "session_reuse": "issued"
   }
 }

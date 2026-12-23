@@ -1,13 +1,15 @@
 // fueleconomy.gov figures from the bundled vehicles/emissions index. The
-// shard is served to the same lookupEpa + matchEpa that read the live web
-// service, through an EpaClient, so every matching rule (powertrain, drive,
-// liters, cylinders, transmission, trim phrase, MPG disagreement) applies
-// unchanged. EPA's structured drive column additionally removes a candidate
-// whose drive contradicts the decode, the rule matchEpa applies to drive
-// words in a model name.
-import { lookupEpa, type EpaRecord } from "../../_shared/epaLookup.ts";
-import { driveOf, type Drive, type EpaClient, type EpaVehicle, type MenuItem } from "../../_shared/epaMatch.ts";
+// shard is handed to lookupEpa as its local reference index, so the same
+// pure matcher (matchEpaCandidates, epa-match-v8) that decides a live answer
+// decides this one: powertrain, drive, liters, cylinders, transmission,
+// gears and CVT, turbo and supercharger, body and doors, sibling nameplates,
+// trim phrase and MPG disagreement. EPA's structured drive column
+// additionally removes a candidate whose drive contradicts the decode before
+// scoring, as the menu filter does for the web service. No request is made.
+import { lookupEpa, type EpaRecord, type EpaReferenceIndex } from "../../_shared/epaLookup.ts";
+import { driveOf, type Drive, type EpaCandidate, type EpaClient, type EpaVehicle, type MenuItem } from "../../_shared/epaMatch.ts";
 import { decodedFactsFrom } from "../../_shared/neovinRecovery.ts";
+import { parseYmm } from "../../_shared/factorySticker/lib/ymm.ts";
 import type { ActiveReferenceDataset } from "./store.ts";
 
 export interface EpaShard {
@@ -43,7 +45,8 @@ export function optionText(g: (f: string) => string): string {
   if (Number.isInteger(cyl) && cyl > 0) parts.push(`${cyl} cyl`);
   if (g("displ") && Number.isFinite(displ) && displ > 0) parts.push(`${displ.toFixed(1)} L`);
   if (TRUTHY.test(g("tCharger"))) parts.push("Turbo");
-  if (/^(s|sc)$/i.test(g("sCharger")) || TRUTHY.test(g("sCharger"))) parts.push("S/C");
+  // "SC", as the menu and epaIndex.ts write it: the v8 matcher reads a supercharger from that word.
+  if (/^(s|sc)$/i.test(g("sCharger")) || TRUTHY.test(g("sCharger"))) parts.push("SC");
   if (g("eng_dscr")) parts.push(g("eng_dscr"));
   return parts.filter(Boolean).join(", ");
 }
@@ -102,6 +105,40 @@ export function localEpaClient(shard: EpaShard, decodedDrive: Drive | null): Epa
 }
 
 /**
+ * The shard as lookupEpa's local reference index: every (model, option,
+ * record) of one model year and make, less the records whose EPA drive column
+ * contradicts the decoded drive.
+ */
+export function shardIndex(shard: EpaShard, decodedDrive: Drive | null, sourceDate: string): EpaReferenceIndex {
+  const ix = indexOf(shard);
+  const get = (row: string[]) => (f: string) => (ix.at[f] === undefined ? "" : String(row[ix.at[f]] ?? "").trim());
+  const cols = shard.emissions_fields;
+  return {
+    sourceDate,
+    candidates: (year, make): EpaCandidate[] => {
+      const m = String(year).trim() === String(shard.year) ? ix.byMake.get(make.trim().toUpperCase()) : undefined;
+      if (!m) return [];
+      const out: EpaCandidate[] = [];
+      for (const model of Object.keys(m.models).sort()) {
+        for (const row of m.models[model]) {
+          const g = get(row);
+          const d = epaDrive(g("drive"));
+          if (decodedDrive && d && d !== decodedDrive) continue;
+          const vehicle: EpaVehicle = { id: g("id"), year: String(shard.year), make: m.make };
+          for (const f of shard.fields) vehicle[f] = g(f);
+          out.push({ model, option: optionText(g), vehicle });
+        }
+      }
+      return out;
+    },
+    emissions: (id) => (shard.emissions[String(id)] ?? []).map((r) => Object.fromEntries(cols.map((c, i) => [c, r[i] ?? ""]))),
+  };
+}
+
+// The index answers every lookup here: with no model in it, lookupEpa's fallback client finds none either.
+const NO_NETWORK: EpaClient = { models: async () => [], options: async () => [], vehicle: async () => null };
+
+/**
  * null when this revision does not cover the car (no such make or model in
  * the shard, or the local read failed): the caller then asks the live service.
  * A refusal (ambiguous, powertrain unverified) is returned as lookupEpa
@@ -111,14 +148,14 @@ export async function epaFromShard(
   shard: EpaShard,
   facts: { ymm: string; trim: string | null; payload: unknown },
   pinned: ActiveReferenceDataset,
-): Promise<ReferenceEpaRecord | { error: string } | null> {
-  const [year, make] = String(facts.ymm ?? "").trim().split(/\s+/);
+): Promise<ReferenceEpaRecord | { error: string; detail?: string } | null> {
+  const { year, make } = parseYmm(facts.ymm);
   if (!year || String(shard.year) !== year || !make || !shardHasMake(shard, make)) return null;
   const decoded = decodedFactsFrom(facts.payload, { snapshotId: null, decodedAt: null }) as unknown as Record<string, unknown>;
   const p = (facts.payload && typeof facts.payload === "object" ? facts.payload : {}) as Record<string, unknown>;
   const mc: Record<string, unknown> = { ...decoded, powertrain_type: p.powertrain_type, trim: facts.trim };
-  const client = localEpaClient(shard, driveOf(String(mc.drivetrain ?? "")));
-  const r = await lookupEpa({ ymm: facts.ymm, trim: facts.trim, mc }, client);
+  const index = shardIndex(shard, driveOf(String(mc.drivetrain ?? "")), pinned.retrievedAt);
+  const r = await lookupEpa({ ymm: facts.ymm, trim: facts.trim, mc }, NO_NETWORK, index);
   if ("error" in r) return r.error === "no_model_match" || r.error === "timeout_or_network" ? null : r;
   return {
     ...r,

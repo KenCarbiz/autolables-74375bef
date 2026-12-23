@@ -1,9 +1,0 @@
-{
-  "status": 200,
-  "body": {
-    "contract": "instant-vin/1",
-    "state": "disabled",
-    "reason": "budget_refused",
-    "detail": "pull_emergency_stop"
-  }
-}

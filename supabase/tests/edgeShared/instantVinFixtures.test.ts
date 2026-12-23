@@ -1,18 +1,19 @@
 // The versioned fixtures both apps' clients are tested against. They are the
 // real service output on synthetic decodes: UPDATE_INSTANT_VIN_FIXTURES=1
-// rewrites them, and without it any drift from the service fails here. The
-// v1 files predate the optional Phase 2 fields and are never rewritten for
-// them (AutoFilm copies them byte for byte); phase2/ carries those fields.
+// rewrites them, and without it any drift from the service fails here. Every
+// field added after the first release is optional and additive; no v1 field
+// is removed or renamed.
 import { describe, expect, it } from "vitest";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as pdfLib from "pdf-lib";
-import { runInstantVin, type DecodeOutcome, type InstantVinCore, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
-import { stageFactorySticker } from "../../functions/instant-vin/preview.ts";
+import { runInstantVin, type DecodeOutcome, type InstantVinDeps, type InstantVinResponse } from "../../functions/instant-vin/service.ts";
+import { sessionKey } from "../../functions/instant-vin/session.ts";
 import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
 import { decideDecode, vinVerdict, type DecodeAdmissionInput, type InventoryVerdict } from "../../functions/instant-vin/contract.ts";
 import { NHTSA_SAFETY_VERSION } from "../../functions/_shared/nhtsaSafety.ts";
-import { runRenderPipeline } from "../../../src/lib/factorySticker/render/contract";
+import { runRenderPipeline, buildRenderLayout } from "../../../src/lib/factorySticker/render/contract";
+import { layoutToSvg } from "../../../src/lib/factorySticker/render/previewSvg";
 import type { PdfLibModule } from "../../../src/lib/factorySticker/render/toPdf";
 
 const DIR = resolve(__dirname, "../../../data/instant-vin/v1");
@@ -20,6 +21,7 @@ const UPDATE = process.env.UPDATE_INSTANT_VIN_FIXTURES === "1";
 const QX60 = "5N1DL1FS7TC000017";
 const NOW = "2026-12-22T00:00:00.000Z";
 
+const KEY = await sessionKey("fixture-session-key-0123456789abcdef012345");
 const deps = (over: Partial<InstantVinDeps> = {}): InstantVinDeps => ({
   now: () => NOW,
   authorize: async () => ({ tenantId: "t1", via: "member" }),
@@ -38,22 +40,34 @@ const deps = (over: Partial<InstantVinDeps> = {}): InstantVinDeps => ({
     safetyConcerns: [], vehicleIds: [20417], vehicleDescriptions: ["2026 INFINITI QX60 SUV AWD"], matchEvidence: "single_variant",
   }),
   render: (data, theme) => runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule),
-  inflight: new Map<string, Promise<InstantVinCore>>(),
+  renderPreview: async (data, theme) => {
+    const m = buildRenderLayout(data, theme);
+    return { previewSvg: m.fit.ok ? layoutToSvg(m) : "", pages: m.pages.length, fitOk: m.fit.ok };
+  },
+  sessionKey: KEY,
+  sessionTtlMs: 30 * 60 * 1000,
+  enrichBudgetMs: 1000,
+  enrichFullBudgetMs: 2000,
+  inflight: new Map<string, Promise<DecodeOutcome>>(),
   log: () => {},
   ...over,
 });
 
 // The drawing is megabytes of SVG; clients are tested on its presence, not its bytes.
-const PHASE2_FIELDS = ["data_revision", "reuse_token", "reuse_expires_at", "retry_after_seconds"];
 const slim = (r: InstantVinResponse) => {
   const body = JSON.parse(JSON.stringify(r.body));
   if (body.sticker) body.sticker.preview_svg = "<svg data-fixture=\"placeholder\"/>";
+  // A sealed session has a random IV; clients are tested on its shape, not its bytes.
+  if (typeof body.session === "string") body.session = "ivs1.fixture-placeholder.sealed";
+  if (body.sticker?.pdf_base64) body.sticker.pdf_base64 = "JVBERi0=";
   delete body.timings_ms;
-  for (const k of PHASE2_FIELDS) delete body[k];
   return { status: r.status, body };
 };
 
 const inv = (v: InventoryVerdict) => ({ inventory: async () => v });
+const refused = (o: DecodeOutcome) => deps({ decode: async () => o });
+const sessionOf = async () => (await runInstantVin({ vin: QX60 }, deps())).body.session!;
+const later = (ms: number, v: unknown) => new Promise<never>((r) => setTimeout(() => r(v as never), ms));
 const RESPONSES: Record<string, () => Promise<InstantVinResponse>> = {
   "ready": () => runInstantVin({ vin: QX60 }, deps()),
   "partial-epa-ambiguous": () => runInstantVin({ vin: QX60 }, deps({ epa: async () => ({ error: "ambiguous_option" }) })),
@@ -67,6 +81,31 @@ const RESPONSES: Record<string, () => Promise<InstantVinResponse>> = {
   "provider-timeout": () => runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "provider_timeout" }) })),
   "provider-rate-limited": () => runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "provider_rate_limited" }) })),
   "budget-refused": () => runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "budget_refused" }) })),
+  "ready-want-pdf": () => runInstantVin({ vin: QX60, want: "pdf" }, deps()),
+  "budget-refused-live-cap": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "budget_refused", detail: "pull_tenant_monthly_cap" })),
+  "budget-refused-claim-cap": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "budget_refused", detail: "claim_employee_daily_cap" })),
+  "decode-in-flight": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "decode_in_flight", detail: "claim_in_flight", retryAfterMs: 1500 })),
+  "recently-decoded": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "recently_decoded", detail: "claim_recently_decoded" })),
+  "charge-uncertain": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "charge_uncertain", detail: "claim_charge_uncertain" })),
+  "sister-app-not-enabled": () => runInstantVin({ vin: QX60 }, deps({
+    authorize: async () => ({ tenantId: "t1", via: "sister_app" }),
+    switches: async () => ({ master: true, rooftop: true, automaticMiss: true, autofilm: false }),
+  })),
+  "invalid-mode": () => runInstantVin({ vin: QX60, mode: "preview", want: "pdf" }, deps()),
+  "render-without-session": () => runInstantVin({ vin: QX60, mode: "render", want: "pdf" }, deps()),
+  "render-with-session": async () => runInstantVin({ vin: QX60, mode: "render", want: "pdf", session: await sessionOf() }, deps()),
+  "preview-epa-deferred": () => runInstantVin({ vin: QX60 }, deps({ enrichBudgetMs: 5, epa: () => later(200, { error: "no_option_match" }) })),
+  "session-pdf": async () => runInstantVin({ vin: QX60, want: "pdf", session: await sessionOf() }, deps()),
+  "session-preview": async () => runInstantVin({ vin: QX60, session: await sessionOf() }, deps()),
+  "session-enrich": async () => {
+    const first = await runInstantVin({ vin: QX60 }, deps({ enrichBudgetMs: 5, epa: () => later(200, { error: "no_option_match" }) }));
+    return runInstantVin({ vin: QX60, want: "enrich", session: first.body.session }, deps());
+  },
+  "session-invalid": async () => runInstantVin({ vin: QX60, want: "pdf", session: await sessionOf() }, deps({ authorize: async () => ({ tenantId: "t2", via: "member" }) })),
+  "session-expired": async () => runInstantVin({ vin: QX60, want: "pdf", session: await sessionOf() }, deps({ now: () => "2026-12-22T01:00:00.000Z" })),
+  "session-wrong-vin": async () => runInstantVin({ vin: "1HGCM82633A004352", want: "pdf", session: await sessionOf() }, deps()),
+  "session-unconfigured": async () => runInstantVin({ vin: QX60, want: "pdf", session: await sessionOf() }, deps({ sessionKey: null })),
+  "enrich-without-session": () => runInstantVin({ vin: QX60, want: "enrich" }, deps()),
 };
 
 const check = (name: string, value: unknown, lines = false) => {
@@ -114,61 +153,4 @@ describe("instant-vin/1 shared fixtures", () => {
     check("gate-cases", cases.map(({ vin: v, vin_case, verdict, entryKind, inventory, authorized, masterEnabled, rooftopEnabled, automaticMissEnabled, cancelled, expect: e }) =>
       ({ vin_case, vin: v, verdict, entryKind, inventory, authorized, masterEnabled, rooftopEnabled, automaticMissEnabled, cancelled, expect: e })), true);
   });
-});
-
-// Phase 2 additions, all optional and all still contract instant-vin/1: the
-// data revision, the session reuse token, render mode, the pull ledger's
-// retry hints and the sister-app binding. The token and the drawings are
-// placeholders; data_revision and retry_after_seconds are the service's own.
-const PHASE2_DIR = resolve(DIR, "phase2");
-const SECRET = "phase2-fixture-secret-0123456789abcdef";
-const slim2 = (r: InstantVinResponse) => {
-  const body = JSON.parse(JSON.stringify(r.body));
-  if (body.sticker?.preview_svg) body.sticker.preview_svg = "<svg data-fixture=\"placeholder\"/>";
-  if (body.sticker?.pdf_base64) body.sticker.pdf_base64 = "JVBERi0=";
-  if (body.reuse_token) body.reuse_token = "<reuse_token>";
-  delete body.timings_ms;
-  return { status: r.status, body };
-};
-const staged = (): Partial<InstantVinDeps> => ({ renderStaged: async (data, theme) => stageFactorySticker(data, theme, pdfLib as unknown as PdfLibModule) });
-const withReuse = (over: Partial<InstantVinDeps> = {}) => deps({ ...staged(), reuse: { secret: SECRET, ttlSeconds: 1800 }, ...over });
-const refusedDecode = (o: DecodeOutcome) => deps({ decode: async () => o });
-const tokenFor = async () => (await runInstantVin({ vin: QX60 }, withReuse())).body.reuse_token!;
-const render = async (over: Partial<InstantVinDeps>, want: "svg" | "pdf", token?: string) =>
-  runInstantVin({ vin: undefined, mode: "render", want, reuseToken: token ?? await tokenFor() }, withReuse(over));
-const PHASE2: Record<string, () => Promise<InstantVinResponse>> = {
-  "lookup-ready-with-reuse": () => runInstantVin({ vin: QX60 }, withReuse()),
-  "lookup-ready-want-pdf-with-reuse": () => runInstantVin({ vin: QX60, want: "pdf" }, withReuse()),
-  "lookup-in-flight": () => runInstantVin({ vin: QX60 }, refusedDecode({ ok: false, reason: "in_flight", retryAfterSeconds: 87 })),
-  "lookup-duplicate-recent-pull": () => runInstantVin({ vin: QX60 }, refusedDecode({ ok: false, reason: "duplicate_recent_pull", retryAfterSeconds: 2999 })),
-  "lookup-emergency-stop": () => runInstantVin({ vin: QX60 }, refusedDecode({ ok: false, reason: "budget_refused", detail: "pull_emergency_stop" })),
-  "lookup-sister-app-not-enabled": () => runInstantVin({ vin: QX60 }, deps({
-    authorize: async () => ({ tenantId: "t1", via: "sister_app" }),
-    switches: async () => ({ master: true, rooftop: true, automaticMiss: true, autofilm: false }),
-  })),
-  "lookup-invalid-mode": () => runInstantVin({ vin: QX60, mode: "preview" }, deps()),
-  "render-svg": () => render({}, "svg"),
-  "render-pdf": () => render({}, "pdf"),
-  "render-reuse-unavailable": async () => runInstantVin({ vin: undefined, mode: "render", want: "svg", reuseToken: await tokenFor() }, deps(staged())),
-  "render-reuse-invalid": () => render({}, "svg", "e30.c2lnbmF0dXJl"),
-  "render-reuse-expired": () => render({ now: () => "2026-12-22T00:30:00.000Z" }, "svg"),
-  "render-reuse-tenant-mismatch": () => render({ authorize: async () => ({ tenantId: "t2", via: "member" }) }, "svg"),
-};
-
-describe("the deployed preview-first renderer gives the same v1 answers", () => {
-  const same = (name: string, value: unknown) => expect(`${JSON.stringify(value, null, 2)}\n`).toBe(readFileSync(resolve(DIR, `${name}.json`), "utf8"));
-  it("ready, partial and unsupported match their v1 files", async () => {
-    same("response-ready", slim(await runInstantVin({ vin: QX60 }, deps(staged()))));
-    same("response-partial-epa-ambiguous", slim(await runInstantVin({ vin: QX60 }, deps({ ...staged(), epa: async () => ({ error: "ambiguous_option" }) }))));
-    same("response-unsupported-no-build", slim(await runInstantVin({ vin: "JN1BJ1CW0LW000029" }, deps(staged()))));
-    const svg = (await runInstantVin({ vin: QX60 }, deps(staged()))).body.sticker?.preview_svg;
-    expect(svg).toBe(readFileSync(resolve(DIR, "sticker-preview-ready.svg"), "utf8"));
-  });
-});
-
-describe("instant-vin/1 phase 2 fixtures", () => {
-  if (UPDATE) mkdirSync(PHASE2_DIR, { recursive: true });
-  for (const [name, run] of Object.entries(PHASE2)) {
-    it(`phase2/response-${name}.json is the service's own answer`, async () => check(`phase2/response-${name}`, slim2(await run())));
-  }
 });

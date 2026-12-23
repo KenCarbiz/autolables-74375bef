@@ -102,7 +102,7 @@ export const MAKE_WIDE_MASTERS: Record<string, MakeMaster> = {
 export function fuelClassOf(...types: Array<string | null | undefined>): FuelClass | null {
   const t = types.map((x) => String(x ?? "")).join(" ").toLowerCase();
   if (!t.trim()) return null;
-  if (/phev|plug/.test(t)) return "phev";
+  if (/phev|plug/.test(t) || /(gas|gasoline|premium|regular|midgrade|diesel)\s+(and|or)\s+electricity/.test(t)) return "phev";
   if (/electric|\bev\b|\bbev\b/.test(t) && !/gasoline|hybrid/.test(t)) return "ev";
   if (/hybrid/.test(t)) return "hybrid";
   if (/diesel/.test(t)) return "diesel";
