@@ -85,6 +85,18 @@ describe("decideCallPolicy", () => {
     expect(decideCallPolicy(input(), facts({ monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
     expect(decideCallPolicy(input({ vin: null, essential: true }), facts({ monthBillable: 3000 }))).toEqual({ admitted: true });
   });
+  it("a repeat a person confirmed passes the VIN window and no other rule", () => {
+    const bought = { lastBillableAtMs: NOW - 3 * 3600_000 };
+    expect(decideCallPolicy(input({ repeatConfirmed: false }), facts(bought))).toMatchObject({ reason: "vin_repeat_window" });
+    expect(decideCallPolicy(input({ repeatConfirmed: true }), facts(bought))).toEqual({ admitted: true });
+    expect(decideCallPolicy(input({ repeatConfirmed: true }), facts({ ...bought, monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
+    expect(decideCallPolicy(input({ repeatConfirmed: true, config: cfg({ mode: "off" }) }), facts(bought))).toMatchObject({ reason: "kill_switch" });
+    expect(decideCallPolicy(input({ repeatConfirmed: true }), facts({ ...bought, listing: { archived: true, storeId: null } }))).toMatchObject({ reason: "archived" });
+    expect(decideCallPolicy(input({ repeatConfirmed: true }), facts({ ...bought, listing: { archived: false, storeId: "s2" }, storeIsPrimary: false }))).toMatchObject({ reason: "not_primary_store" });
+    expect(decideCallPolicy(input({ repeatConfirmed: true }), facts({ ...bought, listing: null }))).toMatchObject({ reason: "not_tenant_inventory" });
+    expect(decideCallPolicy(input({ repeatConfirmed: true, tenantId: null }), facts(bought))).toMatchObject({ reason: "no_tenant" });
+    expect(decideCallPolicy(input({ repeatConfirmed: true }), null)).toMatchObject({ reason: "policy_unavailable" });
+  });
 });
 
 type Answer = { data?: unknown; error?: unknown; count?: number | null };
@@ -163,6 +175,52 @@ describe("checkCallPolicy against the database", () => {
     const r = await checkCallPolicy({}, { caller: "t", essential: false, tenantId: "t1", vin: VIN, product: "inventory_search" }, cfg(), NOW);
     expect(r).toMatchObject({ reason: "policy_unavailable" });
     warn.mockRestore();
+  });
+});
+
+describe("a confirmed repeat purchase (Instant VIN)", () => {
+  const prev = process.env.MARKETCHECK_MODE;
+  afterEach(() => { process.env.MARKETCHECK_MODE = prev; });
+  // A VIN that is not in inventory, bought three hours ago, 42 billable calls this month.
+  const boughtThreeHoursAgo = () => fakeDb({
+    provider_call_events: (filters: string[]) => filters.some((f) => f.startsWith("select:") && f.includes("head"))
+      ? { count: 42, error: null }
+      : { data: [{ at: new Date(NOW - 3 * 3600_000).toISOString() }], error: null },
+    vehicle_listings: { data: [], error: null },
+  });
+  const ask = (caller: string, repeatConfirmed?: boolean) =>
+    checkCallPolicy(boughtThreeHoursAgo(), { caller, essential: false, tenantId: "t1", vin: VIN, product: "neovin", repeatConfirmed }, cfg(), NOW);
+
+  it("passes the repeat window for instant-vin only, and only when confirmed", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await ask("instant-vin")).toMatchObject({ admitted: false, reason: "vin_repeat_window" });
+    expect(await ask("instant-vin", false)).toMatchObject({ admitted: false, reason: "vin_repeat_window" });
+    expect(await ask("instant-vin", true)).toEqual({ admitted: true });
+    expect(await ask("marketcheck-specs", true)).toMatchObject({ admitted: false, reason: "vin_repeat_window" });
+    expect(await ask("enrich-sweep", true)).toMatchObject({ admitted: false, reason: "vin_repeat_window" });
+    warn.mockRestore();
+  });
+
+  it("admitProviderCall hands the confirmation to the policy: refused before any gate without it, on to the next gate with it", async () => {
+    process.env.MARKETCHECK_MODE = "primary_only";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    try {
+      const url = `https://api.marketcheck.com/v2/decode/car/neovin/${VIN}/specs`;
+      const client = () => { const rpc = vi.fn(async () => ({ data: { admitted: false, reason: "next_gate_reached" }, error: null })); return { rpc, db: { rpc, from: boughtThreeHoursAgo().from } }; };
+      const plain = client();
+      expect(await admitProviderCall(plain.db, { url, caller: "instant-vin", tenantId: "t1", vin: VIN })).toMatchObject({ admitted: false, reason: "call_policy", policyReason: "vin_repeat_window" });
+      expect(plain.rpc).not.toHaveBeenCalled();
+      const confirmed = client();
+      expect(await admitProviderCall(confirmed.db, { url, caller: "instant-vin", tenantId: "t1", vin: VIN, repeatConfirmed: true })).toMatchObject({ admitted: false, reason: "store_policy", policyReason: "next_gate_reached" });
+      expect(confirmed.rpc.mock.calls.map((c) => (c as unknown[])[0])).toEqual(["store_enrichment_admit"]);
+      const other = client();
+      expect(await admitProviderCall(other.db, { url, caller: "marketcheck-specs", tenantId: "t1", vin: VIN, repeatConfirmed: true })).toMatchObject({ admitted: false, reason: "call_policy", policyReason: "vin_repeat_window" });
+      expect(other.rpc).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      warn.mockRestore();
+    }
   });
 });
 

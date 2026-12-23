@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "unavailable",
+    "reason": "already_decoded",
+    "repurchase_requires_confirmation": true
+  }
+}

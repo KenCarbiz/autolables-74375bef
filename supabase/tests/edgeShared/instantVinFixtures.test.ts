@@ -123,6 +123,8 @@ const RESPONSES: Record<string, () => Promise<InstantVinResponse>> = {
   "gate-unavailable": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "gate_unavailable", detail: "claim_gate_unavailable" })),
   "provider-gate-unavailable": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "gate_unavailable", detail: "provider_gate_unavailable" })),
   "duplicate-request": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "duplicate_request", detail: "claim_duplicate_request" })),
+  // The provider policy's repeat window: bought already, and bought again only on confirm_repurchase.
+  "already-decoded": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "already_decoded" })),
   "deadline-exceeded": () => runInstantVin({ vin: QX60 }, deps({ deadlineMs: 3000 })),
   "provider-error": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "provider_error", detail: "network" })),
   "internal-error": () => runInstantVin({ vin: QX60 }, deps({ switches: async () => { throw new Error("x"); } })),

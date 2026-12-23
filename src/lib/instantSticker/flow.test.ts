@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { createPageRegistry, InstantStickerFlow, LOOKUP_TIMEOUT_MS, scanLookup, type FlowDeps, type FlowView, type PageRegistry } from "./flow";
+import { describeRefusal } from "./notices";
 import type { InstantVinPort, InventoryPort, ScanIdentity } from "./contract";
 import { createReuseStore, DECODED_KEY_PREFIX, REUSE_KEY_PREFIX, type ReuseStore } from "./sessionReuse";
 import {
@@ -1281,5 +1282,16 @@ describe("COR2-04: /scan and the Instant Sticker screen share one decode", () =>
     expect(await scanLookup({ userId: "u1", tenantId: null, storeId: null }, READY_VIN, invoke, { store: t.store, registry: t.registry })).toBeNull();
     expect(await scanLookup({ userId: "u1", tenantId: ME.tenantId, storeId: "not-a-store" }, READY_VIN, invoke, { store: t.store, registry: t.registry })).toBeNull();
     expect(invoke).not.toHaveBeenCalled();
+  });
+});
+
+describe("a VIN the provider's repeat window holds (already_decoded)", () => {
+  it("says nothing was charged by this request and offers the confirmed second lookup", () => {
+    const notice = describeRefusal("unavailable", "already_decoded", null);
+    expect(notice).toMatchObject({ code: "already_decoded", offer: "repurchase", charged: "no", title: "This VIN was already bought for this rooftop" });
+    expect(notice.body).toContain("Nothing was looked up and nothing was charged.");
+    expect(notice.body).toContain("Looking it up again here is a second paid lookup.");
+    // The same offer the ledger's own repeat answers make.
+    expect(describeRefusal("unavailable", "recently_decoded", null).offer).toBe("repurchase");
   });
 });

@@ -435,11 +435,40 @@ describe("liveDecode: one purchase, every outcome settled", () => {
     expect((await runInstantVin({ vin: QX60 }, deps({ decode: (t, v, c) => liveDecode(d, t, v, c) }))).body).toMatchObject({ state: "disabled", reason: "budget_refused", detail: "claim_tenant_daily_cap" });
   });
 
-  it("a VIN the provider policy will not sell again yet answers already_decoded (unavailable), never disabled, and buys nothing", async () => {
-    const { d, log } = live({ admit: async () => ({ admitted: false, eventId: null, reason: "call_policy", policyReason: "vin_repeat_window" }) });
+  it("a VIN the provider policy will not sell again yet answers already_decoded (unavailable), never disabled, offers the confirmed repurchase and buys nothing", async () => {
+    const told: unknown[] = [];
+    const { d, log } = live({ admit: async (o) => { told.push(o); return { admitted: false, eventId: null, reason: "call_policy", policyReason: "vin_repeat_window" }; } });
     const out = await runInstantVin({ vin: QX60 }, deps({ decode: (t, v, c) => liveDecode(d, t, v, c) }));
-    expect(out.body).toEqual({ contract: "instant-vin/1", state: "unavailable", reason: "already_decoded" });
+    expect(out.body).toEqual({ contract: "instant-vin/1", state: "unavailable", reason: "already_decoded", repurchase_requires_confirmation: true });
+    expect(told).toEqual([{ repeatConfirmed: false }]);
     expect(log.settled).toEqual(["not_sent"]);
+    expect(log.asked).not.toContain("request");
+  });
+
+  it("a confirmed repurchase tells the provider gate so, and the VIN inside the repeat window is bought once", async () => {
+    // The gate as the call policy decides it: the repeat window refuses unless a person confirmed the purchase.
+    const told: unknown[] = [];
+    const { d, log } = live({
+      admit: async (o) => {
+        told.push(o);
+        return o?.repeatConfirmed ? { admitted: true, eventId: 11 } : { admitted: false, eventId: null, reason: "call_policy", policyReason: "vin_repeat_window" };
+      },
+    });
+    const manager = () => deps({ authorize: async () => ({ tenantId: TENANT, via: "member", mayRepurchase: true }), decode: (t, v, c) => liveDecode(d, t, v, c) });
+    const first = await runInstantVin({ vin: QX60 }, manager());
+    expect(first.body).toMatchObject({ state: "unavailable", reason: "already_decoded", repurchase_requires_confirmation: true });
+    expect(log.asked).not.toContain("request");
+    const bought = await runInstantVin({ vin: QX60, confirmRepurchase: true }, manager());
+    expect(bought.body.state).toBe("complete");
+    expect(told).toEqual([{ repeatConfirmed: false }, { repeatConfirmed: true }]);
+    expect(log.settled).toEqual(["not_sent", "succeeded"]);
+    expect(log.asked.filter((a) => a === "request")).toHaveLength(1);
+  });
+
+  it("a confirmation lifts the repeat window only: a gate that still refuses is still budget_refused, and nothing is bought", async () => {
+    const { d, log } = live({ admit: async () => ({ admitted: false, eventId: null, reason: "call_policy", policyReason: "monthly_limit" }) });
+    const out = await runInstantVin({ vin: QX60, confirmRepurchase: true }, deps({ authorize: async () => ({ tenantId: TENANT, via: "member", mayRepurchase: true }), decode: (t, v, c) => liveDecode(d, t, v, c) }));
+    expect(out.body).toEqual({ contract: "instant-vin/1", state: "disabled", reason: "budget_refused" });
     expect(log.asked).not.toContain("request");
   });
 

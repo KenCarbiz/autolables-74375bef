@@ -11,6 +11,8 @@
 //   MARKETCHECK_VIN_TTL_HOURS    one billable call per VIN per product inside
 //                                this window (default 168). A visit's own
 //                                follow-up requests inside REPEAT_GRACE_MS pass.
+//                                Instant VIN may buy again inside it once a
+//                                person confirms; no other rule is lifted.
 //   MARKETCHECK_SCHEDULED_REFRESH  true lets the self-chaining enrich and specs
 //                                sweeps run; anything else stops them.
 //   AUTOSPY_MARKETCHECK_MONTHLY_LIMIT  AutoSpy competitor calls per UTC month,
@@ -39,6 +41,7 @@ export const REPEAT_GRACE_MS = 10 * 60 * 1000;
 export const DEFAULT_MONTHLY_LIMIT = 3000;
 export const DEFAULT_VIN_TTL_HOURS = 168;
 export const AUTOSPY_COMPETITOR_CALLER = "autospy-collect";
+export const INSTANT_VIN_CALLER = "instant-vin";
 export const INTAKE_DECODE_PRODUCTS: readonly string[] = ["neovin", "basic_vin_decode"];
 export const BILLABLE_OUTCOMES: readonly string[] = ["admitted", "ok", "no_result", "provider_error", "transport_error"];
 
@@ -84,6 +87,7 @@ export interface PolicyInput {
   product: string;
   nowMs: number;
   autospyCompetitor?: boolean;
+  repeatConfirmed?: boolean;
 }
 
 export type PolicyDecision = { admitted: true } | { admitted: false; reason: PolicyRefusal };
@@ -109,7 +113,7 @@ export function decideCallPolicy(input: PolicyInput, facts: ScopeFacts | null): 
       if (facts.listing.archived) return { admitted: false, reason: "archived" };
       if (facts.listing.storeId && facts.storeIsPrimary !== true) return { admitted: false, reason: "not_primary_store" };
     }
-    if (!input.essential && facts.lastBillableAtMs != null) {
+    if (!input.essential && !input.repeatConfirmed && facts.lastBillableAtMs != null) {
       const age = input.nowMs - facts.lastBillableAtMs;
       if (age >= REPEAT_GRACE_MS && age < config.vinTtlHours * 3600_000) return { admitted: false, reason: "vin_repeat_window" };
     }
@@ -181,12 +185,14 @@ export const normalizeVin = (vin: string | null | undefined): string | null => {
 
 export async function checkCallPolicy(
   db: Partial<QueryClient> | null | undefined,
-  a: { caller: string; essential: boolean; tenantId: string | null; vin: string | null; product: string; autospyCompetitor?: boolean },
+  a: { caller: string; essential: boolean; tenantId: string | null; vin: string | null; product: string; autospyCompetitor?: boolean; repeatConfirmed?: boolean },
   config: CallPolicyConfig = readCallPolicy(),
   nowMs: number = Date.now(),
 ): Promise<PolicyDecision> {
   const autospyCompetitor = a.autospyCompetitor === true && a.caller === AUTOSPY_COMPETITOR_CALLER;
-  const input: PolicyInput = { config, essential: autospyCompetitor ? false : a.essential, tenantId: a.tenantId, vin: normalizeVin(a.vin), product: a.product, nowMs, autospyCompetitor };
+  // Only Instant VIN asks a person first.
+  const repeatConfirmed = a.repeatConfirmed === true && a.caller === INSTANT_VIN_CALLER;
+  const input: PolicyInput = { config, essential: autospyCompetitor ? false : a.essential, tenantId: a.tenantId, vin: normalizeVin(a.vin), product: a.product, nowMs, autospyCompetitor, repeatConfirmed };
   let decision: PolicyDecision;
   if (!(autospyCompetitor && config.mode !== "off") && (config.mode !== "primary_only" || !input.tenantId)) {
     decision = decideCallPolicy(input, null);
