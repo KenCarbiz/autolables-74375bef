@@ -209,7 +209,6 @@ describe("the owner's authorization for one pull", () => {
     expect(decode).toMatch(/release: \(eventId\) => Promise\.all\(eventId === null \? \[\] : \[/);
     expect(decode).toMatch(/admin\.rpc\("provider_call_record", \{ p_event_id: eventId, p_http_status: null, p_outcome: "budget_denied", p_note: "instant-vin: deadline, not sent" \}\)/);
     expect(decode).toMatch(/admin\.rpc\("provider_settle_event", \{ p_event_id: eventId, p_outcome: "released" \}\)/);
-    expect(decode).toMatch(/background: waitUntil,/);
     // The order itself (fixtures, key, claim or live gate, provider gate, request) is executed in instantVinHardening.test.ts.
   });
 

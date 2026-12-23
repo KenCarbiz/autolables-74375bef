@@ -42,19 +42,15 @@ import type { FactoryStickerRenderData, FactoryStickerRenderResult, FactoryStick
 export const TEMPLATES_REVISION = templatesRevisionFrom([{ TEMPLATES_REVISION: INSTANT_VIN_TEMPLATES_REVISION }, RenderContract], RenderContract.RENDERER_VERSION);
 
 /**
- * Enrichment and the send of a decode are bounded by this. A decode already sent keeps its timeout, so
- * the slowest paid answer takes this - MIN_PROVIDER_MS + the decode timeout + BOOKKEEPING_MAX_MS: 8.5 s
- * by default. AutoFilm waits 14 s for a preview.
+ * Enrichment and the send of a decode are bounded by this. A decode already sent keeps its whole
+ * timeout, so the slowest paid answer takes this plus the decode timeout: 10.5 s by default.
+ * AutoFilm waits 14 s for a preview.
  */
 export const REQUEST_DEADLINE_MS = 6500;
 /** Held back from the deadline for compose, render and seal: a preview, or a PDF. */
 export const RENDER_RESERVE_MS = { preview: 500, pdf: 1000 } as const;
 /** A purchase is not started with less than this left for the claim, the gate and the provider. */
 export const MIN_DECODE_WINDOW_MS = 3000;
-/** A claimed and admitted decode is sent only with this much of the deadline left. */
-export const MIN_PROVIDER_MS = 2500;
-/** Record and settle writes are awaited this long, then finish after the answer. */
-export const BOOKKEEPING_MAX_MS = 500;
 /** Request bodies are refused past this, before parsing. The largest real session is about 22 KB. */
 export const REQUEST_BODY_MAX_BYTES = 262_144;
 
@@ -157,7 +153,7 @@ export interface InstantVinDeps {
   /** Per isolate: EPA failed, so nothing waits on it again until the probe re-checks. */
   epaBreaker?: ClaimsProbe;
   /** Keeps a promise alive after the answer (EdgeRuntime.waitUntil). */
-  background?(p: Promise<unknown>): void;
+  defer?(work: Promise<unknown>): void;
 }
 
 export interface InstantVinMetric {
@@ -307,7 +303,7 @@ async function enrich(
     : timed(nhtsaLive);
   const [e, n] = await Promise.all([within(epaP, budgetMs), within(nhtsaP, budgetMs)]);
   // A late EPA answer still opens or closes the breaker.
-  if (!e.done) deps.background?.(epaP);
+  if (!e.done) deps.defer?.(epaP);
   const es = epaState(e), ns = nhtsaState(n);
   const timings: Timings = { enrich: clock() - t0 };
   if (e.done && e.value.ms !== null) timings.epa = e.value.ms;
@@ -919,9 +915,15 @@ export interface LiveDecodeDeps {
   request(signal: AbortSignal): Promise<ProviderAnswer>;
   /** Closes an admission whose request was never sent: it counts as no call and holds no quota. */
   release?(eventId: number | null): Promise<unknown>;
-  /** Keeps bookkeeping alive after the answer (EdgeRuntime.waitUntil). */
-  background?(p: Promise<unknown>): void;
   nowMs?(): number;
+  /**
+   * Keeps the function alive until the promise settles (EdgeRuntime.waitUntil). When given, the
+   * bookkeeping that follows the provider's answer (the provider ledger and the claim's
+   * settlement, four database round trips) runs after the decode is returned instead of before
+   * it. The answer never depended on them: each already fails quietly, and a claim nobody
+   * settles is marked a possible charge by the ledger's own timeout. Absent, they are awaited.
+   */
+  defer?(work: Promise<unknown>): void;
 }
 
 const quietly = async (p: () => Promise<unknown>) => { try { await p(); } catch (_e) { /* bookkeeping never fails a decode */ } };
@@ -929,11 +931,11 @@ const quietly = async (p: () => Promise<unknown>) => { try { await p(); } catch 
 /**
  * The one MarketCheck NeoVIN purchase: fixtures, key, claim ledger (or the live per-pull gate
  * while the ledger is not installed), shared provider gate, then one request, sent only while
- * the deadline leaves MIN_PROVIDER_MS and then given its whole timeout. Every outcome is
+ * the request deadline has not passed and then given its whole timeout. Every outcome is
  * recorded on the provider ledger and, with a claim, settled: succeeded, rejected (404/422),
  * rate_limited, error (an HTTP error, or a request that failed before any answer), uncertain
  * (a timeout, or a 2xx whose body could not be read: it may have been charged), not_sent (the
- * gate refused, or too little of the deadline was left to send).
+ * gate refused, or the deadline had passed before the send).
  */
 export async function liveDecode(d: LiveDecodeDeps, tenantId: string, vin: string, ctx: DecodeContext): Promise<DecodeOutcome> {
   if (d.fixtures) {
@@ -984,34 +986,33 @@ export async function liveDecode(d: LiveDecodeDeps, tenantId: string, vin: strin
   const settle = (outcome: string, status: number | null, ms: number | null, eventId: number | null) => claimId === null
     ? Promise.resolve()
     : quietly(() => d.settle({ p_claim_id: claimId as number, p_outcome: outcome, p_http_status: status, p_latency_ms: ms, p_provider_event_id: eventId }));
-  // A write that hangs never holds the answer: it is awaited briefly, then left to finish.
-  const book = async (...writes: Promise<unknown>[]) => {
-    const all = Promise.all(writes);
-    d.background?.(all);
-    await within(all, BOOKKEEPING_MAX_MS);
-  };
 
   let gate: ProviderAdmission;
   try { gate = await d.admit(); } catch (_e) { gate = { admitted: false, eventId: null, reason: "gate_unavailable" }; }
   if (!gate.admitted) {
-    await book(settle("not_sent", null, null, null));
+    await settle("not_sent", null, null, null);
     return gateDown(gate)
       ? { ok: false, reason: "gate_unavailable", detail: "provider_gate_unavailable" }
       : { ok: false, reason: "budget_refused", detail: gate.reason ?? null };
   }
 
-  // The gates used the time a decode needs. Nothing is sent, so nothing is bought.
-  if (ctx.remainingMs && ctx.remainingMs() < MIN_PROVIDER_MS) {
-    await book(quietly(async () => d.release?.(gate.eventId)), settle("not_sent", null, null, gate.eventId));
+  // The gates used up the deadline. Nothing is sent, so nothing is bought.
+  if (ctx.remainingMs && ctx.remainingMs() <= 0) {
+    await Promise.all([quietly(async () => d.release?.(gate.eventId)), settle("not_sent", null, null, gate.eventId)]);
     return { ok: false, reason: "deadline_exceeded" };
   }
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), d.timeoutMs);
   const t = nowMs();
-  const finish = (outcome: string, status: number | null, bodyText: string | null, note: string | null, headers: ProviderAnswer["headers"]) => book(
-    quietly(() => d.record(gate.eventId, status, bodyText, note, headers ?? null)),
-    settle(outcome, status, nowMs() - t, gate.eventId),
-  );
+  const finish = async (outcome: string, status: number | null, bodyText: string | null, note: string | null, headers: ProviderAnswer["headers"]) => {
+    // The latency is the provider's, taken now: the bookkeeping may run after the answer is returned.
+    const ms = nowMs() - t;
+    const work = Promise.all([
+      quietly(() => d.record(gate.eventId, status, bodyText, note, headers ?? null)),
+      settle(outcome, status, ms, gate.eventId),
+    ]);
+    if (d.defer) d.defer(work.catch(() => {})); else await work;
+  };
   let res: ProviderAnswer;
   try {
     res = await d.request(abort.signal);

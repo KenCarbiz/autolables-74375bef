@@ -370,7 +370,7 @@ describe("an EPA source that failed is not waited on again in this isolate", () 
     const calls = fresh();
     const kept: Array<Promise<unknown>> = [];
     const d = (answer: EpaInput) => deps({
-      epaBreaker, enrichBudgetMs: 30, background: (p) => { kept.push(p); },
+      epaBreaker, enrichBudgetMs: 30, defer: (p) => { kept.push(p); },
       epa: async () => { calls.epa++; await sleep(150); return answer; },
     }, calls);
     expect((await runInstantVin({ vin: QX60 }, d(EPA))).body.enrichment).toEqual({ epa: "deferred", nhtsa: "complete" });
@@ -415,7 +415,7 @@ describe("an EPA source that failed is not waited on again in this isolate", () 
   it("the edge function shares one breaker across requests in the isolate and keeps late work alive", () => {
     const index = readFileSync(resolve("supabase/functions/instant-vin/index.ts"), "utf8");
     expect(index).toMatch(/^const epaBreaker = claimsProbe\(120_000\);$/m);
-    expect(index).toMatch(/^    epaBreaker,\n    background: waitUntil,$/m);
+    expect(index).toMatch(/^    epaBreaker,\n    defer: waitUntil,$/m);
     expect(index.indexOf("const epaBreaker")).toBeLessThan(index.indexOf("Deno.serve"));
   });
 });

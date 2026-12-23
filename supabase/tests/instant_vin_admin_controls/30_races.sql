@@ -5,6 +5,7 @@
 \ir ../../proposed/instant_vin_decode_claims.sql
 \ir ../../proposed/20261223090100_instant_vin_admin_controls.sql
 \ir ../../proposed/20261223090200_instant_vin_settings_guard.sql
+\ir ../../proposed/20261223100000_instant_vin_followup.sql
 
 SELECT set_config('t.dsn', :'dsn', false);
 CREATE SCHEMA t;
@@ -242,10 +243,14 @@ INSERT INTO t.answers SELECT 'R7', t.race(
 SELECT format('OBSERVED R7 plant (separate locks): %s authorized against 3 slots, %s live-ledger rows (the shared lock gave exactly 3)',
               t.n(answers, 'claim:authorized') + t.n(answers, 'v1:authorized'), (SELECT count(*) - 7 FROM public.instant_vin_pulls))
   FROM t.answers WHERE scenario = 'R7';
--- Put the real function back.
+-- Put the real function back (the claim ledger file, then the follow-up on top of it again).
 \ir ../../proposed/instant_vin_decode_claims.sql
+\ir ../../proposed/20261223100000_instant_vin_followup.sql
 SELECT t.ok(position($k$hashtext('instant_vin_authorize_pull')$k$ IN pg_get_functiondef('public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean,uuid)'::regprocedure)) > 0,
   'R7 the shared lock is back after the plant');
+SELECT t.ok(NOT has_function_privilege('service_role', 'public.instant_vin_authorize_pull(uuid,text,text)', 'EXECUTE')
+            AND position('unique_violation' IN pg_get_functiondef('public.instant_vin_settle_claim(bigint,text,integer,integer,bigint)'::regprocedure)) > 0,
+  'R7 and the follow-up is back on top of it');
 
 -- ── Stores: a dealer group's rooftops under the same lock ───────────────
 TRUNCATE public.instant_vin_pull_approvals, public.instant_vin_claims, public.instant_vin_pulls;

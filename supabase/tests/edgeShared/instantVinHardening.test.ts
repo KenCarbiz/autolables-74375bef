@@ -17,7 +17,7 @@ import { resolve } from "node:path";
 import * as pdfLib from "pdf-lib";
 import {
   authorizeCaller, canonicalUuid, claimDecision, claimsProbe, duplicateOutcome, gateDown, liveDecode, readJsonObject, roleMayDecode,
-  roleMayRepurchase, runInstantVin, BOOKKEEPING_MAX_MS, INSTANT_VIN_DECODE_ROLES, INSTANT_VIN_REPURCHASE_ROLES, MIN_DECODE_WINDOW_MS, MIN_PROVIDER_MS,
+  roleMayRepurchase, runInstantVin, INSTANT_VIN_DECODE_ROLES, INSTANT_VIN_REPURCHASE_ROLES, MIN_DECODE_WINDOW_MS,
   RENDER_RESERVE_MS, REQUEST_BODY_MAX_BYTES, REQUEST_DEADLINE_MS, TEMPLATES_REVISION,
   type AuthorizeDb, type DecodeContext, type DecodeOutcome, type InstantVinDeps, type LiveDecodeDeps, type ProviderAnswer,
 } from "../../functions/instant-vin/service.ts";
@@ -323,6 +323,55 @@ describe("liveDecode: one purchase, every outcome settled", () => {
     expect(nokey.log.asked).toEqual([]);
   });
 
+  it("with defer, the decode is returned before the ledger is written, and the ledger is still written in full", async () => {
+    let releaseLedger: () => void = () => {};
+    const ledgerOpen = new Promise<void>((r) => { releaseLedger = r; });
+    const deferred: Promise<unknown>[] = [];
+    let clock = 1000;
+    let settledMs: number | null = null;
+    const base = live();
+    const { d, log } = live({
+      nowMs: () => clock,
+      request: async () => { clock += 120; return base.d.request(new AbortController().signal); },
+      record: async (e, status, b, note, h) => { await ledgerOpen; await base.d.record(e, status, b, note, h); },
+      settle: async (a) => { await ledgerOpen; settledMs = a.p_latency_ms; return base.d.settle(a); },
+      defer: (work) => { deferred.push(work); },
+    }, base.log);
+    // Without defer this would hang on the gated ledger; with it the answer is already here.
+    const out = await liveDecode(d, TENANT, QX60, CTX);
+    expect(out).toMatchObject({ ok: true, claimId: 9 });
+    expect(deferred).toHaveLength(1);
+    expect(log.settled).toEqual([]);
+    expect(log.recorded).toEqual([]);
+    // The ledger runs afterwards and records the provider's time, not the time it waited.
+    clock += 5000;
+    releaseLedger();
+    await deferred[0];
+    expect(log.settled).toEqual(["succeeded"]);
+    expect(log.recorded).toEqual(["200"]);
+    expect(settledMs).toBe(120);
+  });
+
+  it("with defer, a failed or slow provider is still settled, and a ledger that throws never surfaces", async () => {
+    const deferred: Promise<unknown>[] = [];
+    const net = live({ defer: (w) => { deferred.push(w); }, request: async () => { throw new TypeError("network"); } });
+    expect(await liveDecode(net.d, TENANT, QX60, CTX)).toEqual({ ok: false, reason: "provider_error", detail: "network" });
+    await Promise.all(deferred);
+    expect(net.log.settled).toEqual(["error"]);
+    const broken = live({ defer: (w) => { deferred.push(w); }, settle: async () => { throw new Error("db down"); }, record: async () => { throw new Error("db down"); } });
+    expect(await liveDecode(broken.d, TENANT, QX60, CTX)).toMatchObject({ ok: true });
+    await expect(Promise.all(deferred)).resolves.toBeDefined();
+  });
+
+  it("a claim the provider gate refuses is settled not_sent before the refusal is returned, deferred or not", async () => {
+    const deferred: Promise<unknown>[] = [];
+    const { d, log } = live({ defer: (w) => { deferred.push(w); }, admit: async () => ({ admitted: false, eventId: null, reason: "budget" }) });
+    const out = await liveDecode(d, TENANT, QX60, CTX);
+    expect(out).toMatchObject({ ok: false, reason: "budget_refused" });
+    expect(log.settled).toEqual(["not_sent"]);
+    expect(deferred).toHaveLength(0);
+  });
+
   it("COR-10 / SEC-14: a request that fails without an answer is provider_error, settled error; a timeout is provider_timeout, settled uncertain", async () => {
     const net = live({ request: async () => { throw new TypeError("error sending request for url (https://api.marketcheck.com/v2/x?api_key=SECRET): connection refused"); } });
     const n = await liveDecode(net.d, TENANT, QX60, CTX);
@@ -531,17 +580,23 @@ describe("PERF-1 / AF-2: one request deadline", () => {
     expect(calls.decode).toBe(0);
   });
 
-  it("PERF2-1: with less than the provider minimum left nothing is sent; the admission is released and the claim settled not_sent", async () => {
-    expect(MIN_PROVIDER_MS).toBe(2500);
+  it("PERF2-1: once the deadline has passed nothing is sent; the admission is released and the claim settled not_sent", async () => {
     const released: Array<number | null> = [];
-    const { d, log } = live({ release: async (id) => { log.asked.push("release"); released.push(id); } });
-    expect(await liveDecode(d, TENANT, QX60, { ...CTX, remainingMs: () => MIN_PROVIDER_MS - 1 })).toEqual({ ok: false, reason: "deadline_exceeded" });
-    expect(log.asked).toEqual(["claim", "admit", "release", "settle"]);
-    expect(released).toEqual([11]);
-    expect(log.settled).toEqual(["not_sent"]);
-    // Exactly the minimum is still sent, and a release that throws or is not bound never fails the answer.
+    const deferred: Array<Promise<unknown>> = [];
+    const { d, log } = live({ release: async (id) => { log.asked.push("release"); released.push(id); }, defer: (w) => { deferred.push(w); } });
+    for (const left of [0, -1500]) {
+      log.asked.length = 0;
+      expect(await liveDecode(d, TENANT, QX60, { ...CTX, remainingMs: () => left })).toEqual({ ok: false, reason: "deadline_exceeded" });
+      // Written before the refusal is returned, deferred or not, so a retry finds the claim settled.
+      expect(log.asked).toEqual(["claim", "admit", "release", "settle"]);
+    }
+    expect(released).toEqual([11, 11]);
+    expect(log.settled).toEqual(["not_sent", "not_sent"]);
+    expect(deferred).toHaveLength(0);
+    // Any time left is enough to send: the provider answers in a fraction of a second.
     const sent = live();
-    expect(await liveDecode(sent.d, TENANT, QX60, { ...CTX, remainingMs: () => MIN_PROVIDER_MS })).toMatchObject({ ok: true });
+    expect(await liveDecode(sent.d, TENANT, QX60, { ...CTX, remainingMs: () => 1 })).toMatchObject({ ok: true });
+    // A release that throws or is not bound never fails the answer.
     for (const release of [undefined, async () => { throw new Error("x"); }]) {
       const quiet = live({ release });
       expect(await liveDecode(quiet.d, TENANT, QX60, { ...CTX, remainingMs: () => 0 })).toEqual({ ok: false, reason: "deadline_exceeded" });
@@ -550,24 +605,31 @@ describe("PERF-1 / AF-2: one request deadline", () => {
     }
   });
 
-  it("PERF2-1: end to end, gates that use up the decode's time answer deadline_exceeded with nothing sent", async () => {
+  it("PERF2-1: end to end, gates that use up the deadline answer deadline_exceeded with nothing sent", async () => {
+    let now = 0;
     const { d, log } = live({
-      admit: async () => { await sleep(1000); log.asked.push("admit"); return { admitted: true, eventId: 11 }; },
+      admit: async () => { now += REQUEST_DEADLINE_MS; log.asked.push("admit"); return { admitted: true, eventId: 11 }; },
       release: async () => { log.asked.push("release"); },
     });
-    const out = await runInstantVin({ vin: QX60 }, deps({ deadlineMs: MIN_DECODE_WINDOW_MS + RENDER_RESERVE_MS.preview + 400, decode: (t, v, c) => liveDecode(d, t, v, c) }));
+    const out = await runInstantVin({ vin: QX60 }, deps({ clock: () => now, decode: (t, v, c) => liveDecode(d, t, v, c) }));
     expect(out.body).toEqual({ contract: "instant-vin/1", state: "unavailable", reason: "deadline_exceeded" });
     expect(log.asked).toEqual(["claim", "admit", "release", "settle"]);
     expect(log.settled).toEqual(["not_sent"]);
+    // Gates that leave any of the deadline still buy: nothing here is sized for a slow provider.
+    now = 0;
+    const late = live({ admit: async () => { now += REQUEST_DEADLINE_MS - RENDER_RESERVE_MS.preview - 50; return { admitted: true, eventId: 11 }; } });
+    const bought = await runInstantVin({ vin: QX60 }, deps({ clock: () => now, decode: (t, v, c) => liveDecode(late.d, t, v, c) }));
+    expect(bought.body).toMatchObject({ state: "complete", session_reuse: "issued" });
+    expect(late.log.settled).toEqual(["succeeded"]);
   });
 
   it("AF2-09: once sent, the provider keeps its whole timeout however little of the deadline is left", async () => {
     const answer: ProviderAnswer = { ok: true, status: 200, json: async () => INSTANT_VIN_FIXTURES[QX60] };
     vi.useFakeTimers();
     try {
-      // 2600 ms of the deadline left and an answer at 3900 ms: the old cut would have aborted a paid decode at 2600 ms.
+      // 100 ms of the deadline left and an answer at 3900 ms: the old cut (2500 ms) would have aborted a paid decode.
       const slow = live({ request: (signal) => new Promise((res, rej) => { setTimeout(() => res(answer), 3900); signal.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))); }) });
-      const paid = liveDecode(slow.d, TENANT, QX60, { ...CTX, remainingMs: () => 2600 });
+      const paid = liveDecode(slow.d, TENANT, QX60, { ...CTX, remainingMs: () => 100 });
       await vi.advanceTimersByTimeAsync(3899);
       expect(slow.log.settled).toEqual([]);
       await vi.advanceTimersByTimeAsync(1);
@@ -577,7 +639,7 @@ describe("PERF-1 / AF-2: one request deadline", () => {
       let abortedAt = -1;
       const t0 = Date.now();
       const hung = live({ request: (signal) => new Promise((_res, rej) => signal.addEventListener("abort", () => { abortedAt = Date.now() - t0; rej(new DOMException("aborted", "AbortError")); })) });
-      const lost = liveDecode(hung.d, TENANT, QX60, { ...CTX, remainingMs: () => MIN_PROVIDER_MS });
+      const lost = liveDecode(hung.d, TENANT, QX60, { ...CTX, remainingMs: () => 100 });
       await vi.advanceTimersByTimeAsync(4000);
       expect(await lost).toEqual({ ok: false, reason: "provider_timeout" });
       expect(abortedAt).toBe(4000);
@@ -585,40 +647,12 @@ describe("PERF-1 / AF-2: one request deadline", () => {
     } finally { vi.useRealTimers(); }
   });
 
-  it("COR2-05: record and settle writes that never answer do not hold the paid answer or pin the in-flight entry", async () => {
-    const kept: Array<Promise<unknown>> = [];
-    const { d, log } = live({ record: () => never(), settle: () => never(), background: (p) => { kept.push(p); } });
-    const dd = deps({ decode: (t, v, c) => liveDecode(d, t, v, c) });
-    const t0 = performance.now();
-    const out = await runInstantVin({ vin: QX60 }, dd);
-    const took = performance.now() - t0;
-    expect(out.body).toMatchObject({ state: "complete", session_reuse: "issued" });
-    expect(log.asked).toEqual(["claim", "admit", "request"]);
-    expect(took).toBeGreaterThanOrEqual(BOOKKEEPING_MAX_MS - 20);
-    expect(took).toBeLessThan(BOOKKEEPING_MAX_MS + 1500);
-    // The writes are handed to the runtime to finish after the answer, and the next request is not held by them.
-    expect(kept).toHaveLength(1);
-    expect(dd.inflight.size).toBe(0);
-    const refusedAdmit = live({ settle: () => never(), admit: async () => ({ admitted: false, eventId: null, reason: "budget_exhausted" }) });
-    expect(await liveDecode(refusedAdmit.d, TENANT, QX60, CTX)).toMatchObject({ ok: false, reason: "budget_refused" });
-  });
-
-  it("writes that answer in time are finished before the answer, as before", async () => {
-    const done: string[] = [];
-    const { d } = live({
-      record: async () => { await sleep(40); done.push("record"); },
-      settle: async () => { await sleep(60); done.push("settle"); return { data: true, error: null }; },
-    });
-    expect(await liveDecode(d, TENANT, QX60, CTX)).toMatchObject({ ok: true });
-    expect(done).toEqual(["record", "settle"]);
-  });
-
   // One lookup through the real runInstantVin and liveDecode, with every database call and the provider on a timer.
+  // The ledger writes after the provider's answer are deferred, as the edge function defers them.
   interface Model {
     name: string; sessionKey: CryptoKey | null;
     /** Milliseconds each step takes; null never answers. */
-    authorize: number; switches: number; inventory: number; claim: number; admit: number;
-    provider: number | null; record: number | null; settle: number | null;
+    authorize: number; switches: number; inventory: number; claim: number; admit: number; provider: number | null; ledger: number | null;
     /** EPA's answer; absent, it never answers. */
     epa?: EpaInput; nhtsaHangs?: boolean; breaker?: boolean;
   }
@@ -626,12 +660,12 @@ describe("PERF-1 / AF-2: one request deadline", () => {
   const measure = async (m: Model) => {
     const slow = async <T,>(ms: number | null, v: T) => { if (ms === null) return never<T>(); await sleep(ms); return v; };
     const provider: ReturnType<typeof live> = live({
-      timeoutMs: TIMEOUT,
+      timeoutMs: TIMEOUT, defer: () => {},
       claim: () => slow(m.claim, { data: [{ decision: "authorized", claim_id: 9, reason: "authorized", retry_after_ms: null }], error: null }),
       admit: () => slow(m.admit, { admitted: true, eventId: 11 }),
-      record: () => slow(m.record, null),
-      settle: (a) => { provider.log.settled.push(a.p_outcome); return slow(m.settle, { data: true, error: null }); },
-      release: () => slow(m.record, null),
+      record: () => slow(m.ledger === null ? null : 2 * m.ledger, null),
+      settle: (a) => { provider.log.settled.push(a.p_outcome); return slow(m.ledger, { data: true, error: null }); },
+      release: () => slow(m.ledger, null),
     });
     const epaBreaker = claimsProbe(120_000);
     if (m.breaker) epaBreaker.missing();
@@ -643,7 +677,7 @@ describe("PERF-1 / AF-2: one request deadline", () => {
       signal.addEventListener("abort", () => { clearTimeout(t); rej(new DOMException("aborted", "AbortError")); });
     });
     const out = await runInstantVin({ vin: QX60 }, deps({
-      sessionKey: m.sessionKey, epaBreaker,
+      sessionKey: m.sessionKey, epaBreaker, enrichBudgetMs: 300,
       authorize: () => slow(m.authorize, { tenantId: TENANT, via: "member" as const }),
       switches: () => slow(m.switches, { master: true, rooftop: true, automaticMiss: true }),
       inventory: () => slow(m.inventory, "confirmed_miss" as const),
@@ -657,19 +691,18 @@ describe("PERF-1 / AF-2: one request deadline", () => {
     ...r, state: out.body.state, reason: out.body.reason ?? null, enrichment: out.body.enrichment ?? null, timings_ms: out.body.timings_ms ?? null,
   })), null, 2)}\n`);
 
-  // The slowest answers the deadline rules allow: the gates leave little more than MIN_PROVIDER_MS at the send,
-  // the provider uses its whole timeout, record and settle never answer, EPA and NHTSA hang. The three run
-  // together here, so one's drawing can hold another's timers: the gates leave 250 ms to spare and the bounds
-  // carry 500 ms. INSTANT_VIN_DEADLINE_OUT=/path/file.json runs them one at a time with 100 ms to spare, holds
-  // them to the exact bounds and writes the totals.
+  // The slowest answers the deadline rules allow: the gates use up nearly all of the deadline before the
+  // send, the provider then uses its whole timeout, the ledger never answers, EPA and NHTSA hang. The three
+  // run together here, so one's drawing can hold another's timers: the bounds carry 500 ms for that.
+  // INSTANT_VIN_DEADLINE_OUT=/path/file.json runs them one at a time, holds them to the exact bounds and writes the totals.
   it("worst cases stay bounded: a paid answer is delivered past the deadline, never lost and never unbounded", async () => {
-    const spare = process.env.INSTANT_VIN_DEADLINE_OUT ? 100 : 250;
+    const spare = 150;
     const worst = (name: string, sessionKey: CryptoKey | null, provider: number | null): Model => {
       const reserve = sessionKey ? RENDER_RESERVE_MS.preview : RENDER_RESERVE_MS.pdf;
-      // The purchase starts with `spare` left over the decode window and is sent with about as much over the provider minimum.
+      // The purchase starts with `spare` over the decode window, and the gates inside it leave about twice that at the send.
       const third = Math.floor((REQUEST_DEADLINE_MS - reserve - MIN_DECODE_WINDOW_MS - spare) / 3);
-      const half = Math.floor((MIN_DECODE_WINDOW_MS - MIN_PROVIDER_MS - spare) / 2) + (spare > 100 ? 100 : 25);
-      return { name, sessionKey, authorize: third, switches: third, inventory: third, claim: half, admit: half, provider, record: null, settle: null, nhtsaHangs: true };
+      const half = Math.floor((MIN_DECODE_WINDOW_MS - spare) / 2);
+      return { name, sessionKey, authorize: third, switches: third, inventory: third, claim: half, admit: half, provider, ledger: null, nhtsaHangs: true };
     };
     const cases = [
       worst("preview, session issued, provider answers at 3950 ms", KEY, 3950),
@@ -683,19 +716,18 @@ describe("PERF-1 / AF-2: one request deadline", () => {
     if (file) report(file, results);
     const [preview, inline, lost] = results;
     const slack = file ? 0 : 500;
-    const lastSend = (reserve: number) => REQUEST_DEADLINE_MS - reserve - MIN_PROVIDER_MS;
-    expect(preview.sent_at_ms).toBeLessThanOrEqual(lastSend(RENDER_RESERVE_MS.preview));
-    expect(inline.sent_at_ms).toBeLessThanOrEqual(lastSend(RENDER_RESERVE_MS.pdf));
+    expect(preview.sent_at_ms).toBeLessThanOrEqual(REQUEST_DEADLINE_MS - RENDER_RESERVE_MS.preview);
+    expect(inline.sent_at_ms).toBeLessThanOrEqual(REQUEST_DEADLINE_MS - RENDER_RESERVE_MS.pdf);
     // Sent, so answered in full: the sticker and the session (or the PDF) of a decode that was paid for.
     expect(preview.out.body).toMatchObject({ state: "partial", session_reuse: "issued", enrichment: { epa: "deferred", nhtsa: "deferred" } });
     expect(preview.out.body.sticker?.preview_svg).toContain(QX60);
     expect(inline.out.body).toMatchObject({ state: "partial", session: null, session_reuse: "unconfigured" });
     expect(Buffer.from(inline.out.body.sticker!.pdf_base64!, "base64").subarray(0, 5).toString()).toBe("%PDF-");
     expect(lost.out.body).toEqual({ contract: "instant-vin/1", state: "unavailable", reason: "provider_timeout" });
-    // Past the deadline, and inside the last send + the provider timeout + the bookkeeping wait + the render reserve.
+    // Past the deadline, and inside the deadline plus the provider timeout: the last send, the timeout, the render reserve.
     for (const r of [preview, inline]) expect(r.total_ms, r.name).toBeGreaterThan(REQUEST_DEADLINE_MS);
-    const bound = REQUEST_DEADLINE_MS - MIN_PROVIDER_MS + TIMEOUT + BOOKKEEPING_MAX_MS;
-    expect(bound).toBe(8500);
+    const bound = REQUEST_DEADLINE_MS + TIMEOUT;
+    expect(bound).toBe(10500);
     expect(preview.total_ms).toBeLessThan(bound + slack);
     expect(inline.total_ms).toBeLessThan(bound + slack);
     // A refusal draws nothing, so the render reserve is not used.
@@ -703,24 +735,26 @@ describe("PERF-1 / AF-2: one request deadline", () => {
   }, 60_000);
 
   // Modelled database latency, one lookup at a time. Skipped unless INSTANT_VIN_LATENCY_OUT=/path/file.json.
-  it.skipIf(!process.env.INSTANT_VIN_LATENCY_OUT)("measured: a database at 86, 300 and 500 ms per call, with EPA hanging, failing and skipped", async () => {
+  it.skipIf(!process.env.INSTANT_VIN_LATENCY_OUT)("measured: a database at 350, 700, 900 and 1000 ms per call around a provider that answers in 100 ms", async () => {
     // Sequential round trips of a sister-app lookup: entitlement; switches and stores; inventory; claim; four in the
-    // provider gate; then record (two) beside settle (one). NHTSA answers at once, as the bundled index does.
-    const db = (name: string, ms: number, provider: number, over: Partial<Model> = {}): Model => ({
-      name, sessionKey: KEY, authorize: ms, switches: ms, inventory: ms, claim: ms, admit: 4 * ms, provider, record: 2 * ms, settle: ms, ...over,
+    // provider gate (its policy reads are asked together). NHTSA answers at once, as the bundled index does.
+    const db = (name: string, ms: number, provider: number | null, over: Partial<Model> = {}): Model => ({
+      name, sessionKey: KEY, authorize: ms, switches: ms, inventory: ms, claim: ms, admit: 4 * ms, provider, ledger: ms, ...over,
     });
     const failing: EpaInput = { error: "timeout_or_network", detail: "fueleconomy_503" };
     const rows = [];
     for (const m of [
-      db("86 ms per call, NeoVIN 3376 ms, EPA hangs", 86, 3376),
-      db("86 ms per call, NeoVIN 3376 ms, EPA failed earlier in this isolate (breaker open)", 86, 3376, { epa: failing, breaker: true }),
-      db("86 ms per call, NeoVIN 3950 ms, EPA hangs", 86, 3950),
-      db("300 ms per call, NeoVIN 3950 ms, EPA hangs", 300, 3950),
-      db("500 ms per call, NeoVIN 3950 ms, EPA hangs", 500, 3950),
+      db("350 ms per call, provider 100 ms, EPA hangs", 350, 100),
+      db("350 ms per call, provider 100 ms, EPA failed earlier in this isolate (breaker open)", 350, 100, { epa: failing, breaker: true }),
+      db("350 ms per call, provider never answers", 350, null),
+      db("700 ms per call, provider 100 ms, EPA hangs", 700, 100),
+      db("900 ms per call, provider 100 ms, EPA hangs", 900, 100),
+      db("1000 ms per call, provider 100 ms, EPA hangs", 1000, 100),
     ]) rows.push(await measure(m));
     report(process.env.INSTANT_VIN_LATENCY_OUT!, rows);
-    expect(rows.map((r) => r.out.body.reason ?? r.out.body.state)).toEqual(["partial", "partial", "partial", "partial", "deadline_exceeded"]);
+    expect(rows.map((r) => r.out.body.reason ?? r.out.body.state)).toEqual(["partial", "partial", "provider_timeout", "partial", "deadline_exceeded", "deadline_exceeded"]);
     expect(rows[4]).toMatchObject({ sent_at_ms: null, settled: ["not_sent"] });
+    expect(rows[5]).toMatchObject({ sent_at_ms: null, settled: [] });
   }, 120_000);
 });
 
@@ -810,5 +844,17 @@ describe("the edge reads the body through the cap before anything else", () => {
     expect(handle.indexOf("readJsonObject(req")).toBeLessThan(handle.indexOf('body.admin === "summary"'));
     expect(handle).toMatch(/return reply\(413, \{ error: "payload_too_large" \}\)/);
     expect(index).not.toMatch(/req\.json\(\)/);
+  });
+});
+
+describe("the first answer does not wait on bookkeeping or on a slow live source", () => {
+  const index = readFileSync(resolve("supabase/functions/instant-vin/index.ts"), "utf8");
+  it("the edge binding hands the post-provider ledger writes to the runtime's waitUntil", () => {
+    const decode = index.slice(index.indexOf("return liveDecode({"), index.indexOf("}, tid, vin, ctx);"));
+    expect(decode).toMatch(/defer: waitUntil,/);
+    expect(index).toMatch(/if \(rt\?\.waitUntil\) rt\.waitUntil\(p\); else p\.catch\(\(\) => \{\}\);/);
+  });
+  it("the preview's enrichment budget defaults to 300 ms and stays configurable", () => {
+    expect(index).toMatch(/const ENRICH_BUDGET_MS = num\("INSTANT_VIN_ENRICH_BUDGET_MS", 300, 0, 5000\);/);
   });
 });

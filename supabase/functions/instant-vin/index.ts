@@ -68,7 +68,11 @@ const num = (name: string, fallback: number, min: number, max: number) => {
   return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
 };
 const DECODE_TIMEOUT_MS = num("INSTANT_VIN_DECODE_TIMEOUT_MS", 4000, 1000, 8000);
-const ENRICH_BUDGET_MS = num("INSTANT_VIN_ENRICH_BUDGET_MS", 1500, 0, 5000);
+// How long the first answer waits for EPA and NHTSA. Long enough for the bundled reference index,
+// which answers without a network; a live source that needs longer is reported deferred and the
+// client fetches it with want="enrich" while the sticker is already on screen. It was 1,500 ms,
+// all of which was spent on every scan while fueleconomy.gov was down.
+const ENRICH_BUDGET_MS = num("INSTANT_VIN_ENRICH_BUDGET_MS", 300, 0, 5000);
 const ENRICH_FULL_BUDGET_MS = num("INSTANT_VIN_ENRICH_FULL_BUDGET_MS", 8000, 1000, 12000);
 // The whole answer, except a decode already sent, which keeps its timeout (service.ts REQUEST_DEADLINE_MS).
 // Below 5 s too little would be left to start a purchase (MIN_DECODE_WINDOW_MS plus the render reserve).
@@ -162,7 +166,7 @@ async function handle(req: Request): Promise<Response> {
     enrichFullBudgetMs: ENRICH_FULL_BUDGET_MS,
     deadlineMs: REQUEST_DEADLINE,
     epaBreaker,
-    background: waitUntil,
+    defer: waitUntil,
     templatesRevision: TEMPLATES_REVISION,
     log: (event, fields) => console.log(JSON.stringify({ event, ...fields })),
     referenceLocal: REFERENCE_LOCAL,
@@ -240,7 +244,7 @@ async function handle(req: Request): Promise<Response> {
           admin.rpc("provider_call_record", { p_event_id: eventId, p_http_status: null, p_outcome: "budget_denied", p_note: "instant-vin: deadline, not sent" }),
           admin.rpc("provider_settle_event", { p_event_id: eventId, p_outcome: "released" }),
         ]),
-        background: waitUntil,
+        defer: waitUntil,
       }, tid, vin, ctx);
     },
 
