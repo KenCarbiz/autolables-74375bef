@@ -17,18 +17,21 @@ class MemoryStorage implements Storage {
 }
 
 const T0 = Date.parse("2026-12-22T15:00:00Z");
-const key = { userId: "u1", tenantId: "t1", vin: "5N1DL1FS7TC000017" };
+const STORE = "00000000-0000-4000-8000-0000000005a1";
+const key = { userId: "u1", tenantId: "t1", storeId: STORE, vin: "5N1DL1FS7TC000017" };
+const SCOPE = `u1:t1:${STORE}:5N1DL1FS7TC000017`;
 const record = (over: Partial<ReuseRecord> = {}): ReuseRecord => ({
-  v: 1, ...key, token: "p.s", expiresAt: T0 + 600_000, storedAt: T0, dataRevision: null,
+  v: 2, ...key, token: "p.s", expiresAt: T0 + 600_000, storedAt: T0, dataRevision: null,
   result: { vin: key.vin, state: "complete" } as unknown as InstantVinResult, previewSvg: "<svg/>", pages: 1, ...over,
 });
 
 describe("reuseExpiry", () => {
-  it("follows the token's own expiry, never past an hour, and the default without one", () => {
-    expect(reuseExpiry("p.s", "2026-12-22T15:30:00Z", T0)).toBe(Date.parse("2026-12-22T15:30:00Z"));
-    expect(reuseExpiry("p.s", "2026-12-23T15:00:00Z", T0)).toBe(T0 + 3_600_000);
-    expect(reuseExpiry("p.s", null, T0)).toBe(T0 + DEFAULT_REUSE_TTL_S * 1000);
-    expect(reuseExpiry(null, "2026-12-22T15:59:00Z", T0)).toBe(T0 + DEFAULT_REUSE_TTL_S * 1000);
+  it("follows the session's own lifetime, never past an hour, and the default without one", () => {
+    const issued = "2026-12-22T15:00:00Z";
+    expect(reuseExpiry("p.s", "2026-12-22T15:30:00Z", T0, issued)).toBe(T0 + 1_800_000);
+    expect(reuseExpiry("p.s", "2026-12-23T15:00:00Z", T0, issued)).toBe(T0 + 3_600_000);
+    expect(reuseExpiry("p.s", null, T0, issued)).toBe(T0 + DEFAULT_REUSE_TTL_S * 1000);
+    expect(reuseExpiry(null, "2026-12-22T15:59:00Z", T0, issued)).toBe(T0 + DEFAULT_REUSE_TTL_S * 1000);
   });
 });
 
@@ -58,20 +61,39 @@ describe("reuseExpiry relative to the device (COR-09)", () => {
 });
 
 describe("createReuseStore", () => {
-  it("never hands one rooftop's copy to another on a shared device", () => {
+  it("never hands one dealer group's, store's or person's copy to another on a shared device", () => {
     const storage = new MemoryStorage();
     const store = createReuseStore({ storage, now: () => T0 });
     store.put(record());
     expect(store.get({ ...key, tenantId: "t2" })).toBeNull();
     expect(createReuseStore({ storage, now: () => T0 }).get({ ...key, tenantId: "t2" })).toBeNull();
     expect(store.get({ ...key, userId: "u2" })).toBeNull();
+    expect(store.get({ ...key, storeId: "00000000-0000-4000-8000-0000000005a2" })).toBeNull();
+    expect(createReuseStore({ storage, now: () => T0 }).get({ ...key, storeId: null })).toBeNull();
     expect(store.get(key)?.token).toBe("p.s");
+  });
+
+  it("refuses a stored copy whose own store differs from its key", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(`${REUSE_KEY_PREFIX}${SCOPE}`, JSON.stringify({ ...record(), storeId: "00000000-0000-4000-8000-0000000005a2" }));
+    expect(createReuseStore({ storage, now: () => T0 }).get(key)).toBeNull();
+    expect(storage.length).toBe(0);
+  });
+
+  it("keys a tenant with no store on record apart from every store", () => {
+    const storage = new MemoryStorage();
+    const store = createReuseStore({ storage, now: () => T0 });
+    store.put(record({ storeId: null }));
+    expect([...storage.map.keys()]).toEqual([`${REUSE_KEY_PREFIX}u1:t1:-:5N1DL1FS7TC000017`]);
+    expect(createReuseStore({ storage, now: () => T0 }).get({ ...key, storeId: null })?.token).toBe("p.s");
+    expect(store.get(key)).toBeNull();
   });
 
   it("writes a token-carrying copy to sessionStorage and reads it back in a new store", () => {
     const storage = new MemoryStorage();
     createReuseStore({ storage, now: () => T0 }).put(record());
-    expect([...storage.map.keys()]).toEqual([`${REUSE_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`]);
+    expect([...storage.map.keys()]).toEqual([`${REUSE_KEY_PREFIX}${SCOPE}`]);
+    expect(REUSE_KEY_PREFIX).toBe("instant-vin.reuse.v2:");
     expect(createReuseStore({ storage, now: () => T0 }).get(key)?.token).toBe("p.s");
   });
 
@@ -95,11 +117,11 @@ describe("createReuseStore", () => {
 
   it("ignores and removes a damaged or foreign entry", () => {
     const storage = new MemoryStorage();
-    storage.setItem(`${REUSE_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`, "{not json");
+    storage.setItem(`${REUSE_KEY_PREFIX}${SCOPE}`, "{not json");
     storage.setItem("someone-else", "keep");
     const store = createReuseStore({ storage, now: () => T0 });
     expect(store.get(key)).toBeNull();
-    storage.setItem(`${REUSE_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`, JSON.stringify({ ...record(), tenantId: "t2" }));
+    storage.setItem(`${REUSE_KEY_PREFIX}${SCOPE}`, JSON.stringify({ ...record(), tenantId: "t2" }));
     expect(store.get(key)).toBeNull();
     expect(storage.getItem("someone-else")).toBe("keep");
   });
@@ -114,7 +136,7 @@ describe("createReuseStore", () => {
     const store = createReuseStore({ storage: full, now: () => T0 });
     store.put(record({ previewSvg: `<svg>${"y".repeat(1000)}</svg>` }));
     expect(store.get(key)?.previewSvg).toContain("yyy");
-    expect(JSON.parse(full.getItem(`${REUSE_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`)!).previewSvg).toBeNull();
+    expect(JSON.parse(full.getItem(`${REUSE_KEY_PREFIX}${SCOPE}`)!).previewSvg).toBeNull();
   });
 
   it("forgets a refused token but keeps the drawing, and clears only its own keys", () => {
@@ -124,13 +146,13 @@ describe("createReuseStore", () => {
     store.put(record());
     store.forgetToken(key);
     expect(store.get(key)).toMatchObject({ token: null, previewSvg: "<svg/>" });
-    expect(storage.getItem(`${REUSE_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`)).toBeNull();
+    expect(storage.getItem(`${REUSE_KEY_PREFIX}${SCOPE}`)).toBeNull();
     store.put(record({ vin: "JN1BJ1CW0LW000029" }));
     store.clear();
     expect([...storage.map.keys()]).toEqual(["other"]);
   });
 
-  it("remembers for the tab that a VIN was decoded, apart from the copy, per rooftop, for a day", () => {
+  it("remembers for the tab that a VIN was decoded, and for which store, apart from the copy, across the dealer group's stores, for a day", () => {
     let now = T0;
     const storage = new MemoryStorage();
     const store = createReuseStore({ storage, now: () => now });
@@ -138,12 +160,26 @@ describe("createReuseStore", () => {
     store.put(record());
     store.drop(key);
     expect(store.get(key)).toBeNull();
-    expect(createReuseStore({ storage, now: () => now }).decodedAt!(key)).toBe(T0);
+    expect(createReuseStore({ storage, now: () => now }).decodedAt!(key)).toEqual({ at: T0, storeId: STORE });
+    // Another store of the same dealer group sees the mark, with the store it was for.
+    expect(createReuseStore({ storage, now: () => now }).decodedAt!({ ...key, storeId: "00000000-0000-4000-8000-0000000005a2" })).toEqual({ at: T0, storeId: STORE });
     expect(store.decodedAt!({ ...key, tenantId: "t2" })).toBeNull();
-    expect(storage.getItem(`${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`)).toBe(String(T0));
+    expect(store.decodedAt!({ ...key, userId: "u2" })).toBeNull();
+    expect(storage.getItem(`${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`)).toBe(`${T0}|${STORE}`);
     now = T0 + 24 * 3600 * 1000;
     expect(store.decodedAt!(key)).toBeNull();
     expect(storage.length).toBe(0);
+  });
+
+  it("reads a mark for a tenant with no store, and one written before stores", () => {
+    const storage = new MemoryStorage();
+    createReuseStore({ storage, now: () => T0 }).markDecoded!({ ...key, storeId: null }, T0);
+    expect(storage.getItem(`${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`)).toBe(`${T0}|-`);
+    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toEqual({ at: T0, storeId: null });
+    storage.setItem(`${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`, String(T0));
+    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toEqual({ at: T0, storeId: null });
+    storage.setItem(`${DECODED_KEY_PREFIX}u1:t1:5N1DL1FS7TC000017`, "garbage");
+    expect(createReuseStore({ storage, now: () => T0 }).decodedAt!(key)).toBeNull();
   });
 
   it("works with no storage at all", () => {

@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Check, FileText, Loader2, Minus, ScanLine, X } from "lucide-react";
-import { toast } from "sonner";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Check, Loader2, Minus, X } from "lucide-react";
 import VinBarcodeScanner, { VIN_BARCODE_FORMATS, type VinDetectedVia } from "@/components/scan/VinBarcodeScanner";
 import {
   AdminButton, AdminCard, AdminLinkButton, EmptyState, ICON, InlineNote, KeyValueList, SkeletonBlock, StatusChip,
@@ -10,16 +9,21 @@ import { centsToDollars, epaLine, priceRows, pricingNote, safetyLine, vehicleTit
 import type {
   AccessDenial, InstantStickerAccess, InstantVinPort, InventoryPort, InventoryVehicleRef, ScanIdentity,
 } from "@/lib/instantSticker/contract";
-import type { FlowOutcome, FlowSticker, FlowStep, FlowTrace, FlowVia, FlowView, PageRegistry, StepState } from "@/lib/instantSticker/flow";
-import type { EntrySource } from "@/lib/instantSticker/orchestrate";
+import type { FlowOutcome, FlowSticker, FlowStep, FlowTrace, FlowVia, FlowView, InstantStickerFlow as FlowController, PageRegistry, StepState } from "@/lib/instantSticker/flow";
+import { parseEntry, type EntrySource } from "@/lib/instantSticker/orchestrate";
 import type { ReuseStore } from "@/lib/instantSticker/sessionReuse";
+import { storeReady } from "@/lib/instantSticker/store";
 import type { VinOcrReader } from "@/lib/instantSticker/vinOcr";
 import type { FixtureScenario } from "@/lib/instantSticker/fixtures/backend";
-import { svgPageSize } from "../stickerFiles";
+import { pdfBlob, svgPageSize } from "../stickerFiles";
+import { useStickerActions, type PdfLoad, type StickerOutput } from "../StickerActions";
+import VinEntryForm from "../VinEntryForm";
+import { TOUCH_TARGET } from "../touch";
 import { FlowNotice, PaidLookupConfirm, useCountdown } from "./FlowNotice";
-import { pdfBlob, stickerOutput, type StickerOutputFns } from "./output";
-import { StickerActions, StickerFrame, type StickerAction } from "./StickerFrame";
+import { StickerFrame } from "./StickerFrame";
+import { StorePicker } from "./StorePicker";
 import { useInstantStickerFlow } from "./useInstantStickerFlow";
+import type { ScanStoreSelection } from "./useScanStore";
 
 /** One paint of the server's drawing, measured in this browser from the moment the VIN was accepted. */
 export interface FlowTiming {
@@ -52,8 +56,10 @@ export interface InstantStickerFlowProps {
   canRepurchase: boolean;
   /** False keeps a confirmed miss on this side (INSTANT_STICKER_FLAGS.liveProvider). */
   liveLookups: boolean;
-  /** src/lib/instantSticker/output.ts's printPdf and sharePdf; a stand-in is used for any not given. */
-  output?: Partial<StickerOutputFns>;
+  /** Which store the scan is for. Until it is known nothing can be scanned. */
+  storeSelection?: ScanStoreSelection;
+  /** How files leave the browser; src/lib/instantSticker/output.ts unless a test stands in. */
+  output?: Partial<StickerOutput>;
   /** Sample vehicles to offer; present only on the sample-data screen. */
   scenarios?: readonly FixtureScenario[];
   inStockHref?: (vehicle: InventoryVehicleRef) => string;
@@ -62,7 +68,7 @@ export interface InstantStickerFlowProps {
 }
 
 const DENIAL_TEXT: Record<AccessDenial | "inventory" | "no_tenant", string> = {
-  feature_off: "Instant Sticker is switched off for this dealership.",
+  feature_off: "This screen is not available in AutoLabels yet.",
   rooftop_not_permitted: "Instant Sticker is not enabled for this rooftop.",
   no_entitlement: "This dealership's AutoLabels subscription is not active.",
   no_capability: "Your role cannot create documents, so it cannot build a sticker.",
@@ -150,7 +156,7 @@ function OutcomeNote({ outcome, view, inStockHref, onRetry, onRepurchase, onRelo
       );
     case "in_stock":
       return (
-        <InlineNote tone="success" title="This vehicle is already in inventory" action={<AdminLinkButton variant="primary" to={inStockHref(outcome.vehicle)}>Open its window sticker</AdminLinkButton>}>
+        <InlineNote tone="success" title="This vehicle is already in inventory" action={<AdminLinkButton variant="primary" to={inStockHref(outcome.vehicle)} className={TOUCH_TARGET}>Open its window sticker</AdminLinkButton>}>
           {outcome.vehicle.label ?? outcome.vehicle.vin}. Its sticker is built from the saved vehicle record, as before. No lookup was made.
         </InlineNote>
       );
@@ -158,7 +164,7 @@ function OutcomeNote({ outcome, view, inStockHref, onRetry, onRepurchase, onRelo
       return <InlineNote tone="warning" title={`${outcome.count} inventory records match this VIN`}>Resolve the duplicate in Inventory first. No lookup was made.</InlineNote>;
     case "inventory_failed":
       return (
-        <InlineNote tone="danger" title="Inventory could not be checked" action={<AdminButton onClick={onRetry}>Try again</AdminButton>}>
+        <InlineNote tone="danger" title="Inventory could not be checked" action={<AdminButton onClick={onRetry} className={TOUCH_TARGET}>Try again</AdminButton>}>
           Without that check the VIN is not looked up, so nothing was requested.
         </InlineNote>
       );
@@ -268,31 +274,195 @@ function Details({ view, sticker }: { view: FlowView; sticker: FlowSticker }) {
   );
 }
 
+interface ResultProps {
+  flow: FlowController;
+  view: FlowView;
+  authorized: boolean;
+  canPrint: boolean;
+  sampleData: boolean;
+  storeName: string | null;
+  output?: Partial<StickerOutput>;
+  href: (v: InventoryVehicleRef) => string;
+  onTiming?: (t: FlowTiming) => void;
+  onAskRelookup: () => void;
+}
+
+/** One scan's result: the VIN's facts, the sticker's frame and actions, and the details. Remounted for every scan. */
+function ScanResult({ flow, view, authorized, canPrint, sampleData, storeName, output, href, onTiming, onAskRelookup }: ResultProps) {
+  const [paintMs, setPaintMs] = useState<number | null>(null);
+  const countdown = useCountdown(view.wait?.until ?? null);
+  const s = view.sticker;
+  const vin = view.vin ?? "";
+  const title = s ? vehicleTitle(s.result) : null;
+  const page = (s?.previewSvg && svgPageSize(s.previewSvg)) || view.facts?.page || { width: 1224, height: 792 };
+
+  const onShown = useCallback(() => {
+    const v = flow.getState();
+    if (!v.vin || !v.marks) return;
+    const t = performance.now() - v.marks.start;
+    const event = v.sticker && v.sticker.revision > 0 ? "enriched_paint" : "preview_paint";
+    if (event === "preview_paint") setPaintMs(t);
+    onTiming?.({
+      vin: v.vin, via: v.via, source: v.source, event, startedAt: v.marks.start, paintMs: t,
+      inventoryMs: since(v, v.marks.inventory), previewMs: since(v, v.marks.preview), enrichedMs: since(v, v.marks.enriched), trace: v.trace,
+    });
+  }, [flow, onTiming]);
+
+  // Every action asks the flow for the same PDF: the session's, made once per drawing, or the one that came with the answer.
+  const loadPdf = useCallback(async (): Promise<PdfLoad> => {
+    const got = await flow.pdf();
+    if (got.ok) return { ok: true, blob: pdfBlob(got.bytes) };
+    return { ok: false, note: `${got.notice.title}. ${got.notice.body}`, offer: got.notice.offer === "relookup" ? "relookup" : undefined };
+  }, [flow]);
+  const onWarm = useCallback(() => {
+    const st = flow.getState();
+    if (st.sticker?.token && st.pdf.status === "idle") void flow.pdf();
+  }, [flow]);
+  const { actions, notes } = useStickerActions({
+    authorized,
+    ready: !!s?.previewSvg,
+    // The answer's own label and disclosure name the file, the print header and the share text.
+    meta: { vin, title, documentLabel: s?.result.document_label ?? null, disclosure: s?.result.disclosure ?? null, sampleData },
+    loadPdf,
+    onWarm,
+    fallbackSvg: s?.previewSvg ? { svg: s.previewSvg, width: page.width, height: page.height } : null,
+    onRelookup: onAskRelookup,
+    output,
+  });
+
+  const busy = busyPhase(view);
+  const terminal = view.phase === "outcome" && view.outcome && view.outcome.kind !== "cancelled" ? view.outcome : null;
+  const cancelled = view.phase === "outcome" && view.outcome?.kind === "cancelled" ? view.outcome : null;
+  const state = s ? COMPLETENESS[s.result.state] ?? COMPLETENESS.unavailable : null;
+  // Until the decode names the vehicle, the heading says only what the VIN proves (a WMI names the maker, not the brand).
+  const heading = title ?? (view.facts?.modelYear ? `Model year ${view.facts.modelYear}` : vin);
+  const note = (o: FlowOutcome) => (
+    <OutcomeNote outcome={o} view={view} inStockHref={href} onRetry={() => flow.retry()} onRepurchase={() => flow.confirmRepurchase()} onRelookup={() => flow.relookup()} />
+  );
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="min-w-0 space-y-4">
+        <VinFactsCard view={view} />
+        {terminal && !s ? note(terminal) : (
+          <AdminCard
+            // A phone keeps a narrow inset so the drawing fits wider.
+            headerClassName="max-sm:px-4"
+            bodyClassName="max-sm:px-2"
+            title={<span id="instant-sticker-result-title" tabIndex={-1} className="block truncate focus:outline-none">{heading}</span>}
+            description={<span className="font-mono">{vin}</span>}
+            action={
+              busy ? (
+                <AdminButton onClick={() => flow.cancel()} className={TOUCH_TARGET}><X className={`${ICON.button} flex-shrink-0`} aria-hidden="true" /> Cancel</AdminButton>
+              ) : (
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {state && <StatusChip tone={state.tone}>{state.label}</StatusChip>}
+                  {view.via && VIA_LABEL[view.via] && <StatusChip tone="info">{VIA_LABEL[view.via]}</StatusChip>}
+                  {sampleData && <StatusChip tone="warning">Sample data</StatusChip>}
+                </div>
+              )
+            }
+          >
+            {s && !s.previewSvg ? (
+              <InlineNote tone="warning" title="No sticker was drawn for this vehicle">
+                {s.result.template.status === "selected"
+                  ? "The approved template could not hold this vehicle's content, so nothing was drawn."
+                  : `A sticker is drawn only on an owner-approved template for the vehicle's own make and powertrain${s.result.template.reason ? ` (${s.result.template.reason.replace(/_/g, " ")})` : ""}. The decoded details are on the right.`}
+              </InlineNote>
+            ) : (
+              <StickerFrame
+                svg={s?.previewSvg ?? null}
+                page={page}
+                title={title ?? heading}
+                vin={vin}
+                documentLabel={s?.result.document_label ?? null}
+                actions={actions ?? undefined}
+                onShown={onShown}
+                standInLabel={`The window sticker for VIN ${vin} is on its way`}
+              />
+            )}
+            {view.phase === "waiting" && view.outcome?.kind === "notice" && (
+              <p role="status" className="mt-2 text-[13px] leading-[18px] text-adm-ink" data-testid="instant-sticker-waiting">
+                <span className="font-semibold">{view.outcome.notice.title}.</span> {view.outcome.notice.body} Asking again in {countdown ?? view.wait?.seconds ?? 0} s.
+              </p>
+            )}
+            {cancelled && <div className="mt-2">{note(cancelled)}</div>}
+            {s?.previewSvg && !canPrint && <p className="mt-2 text-[13px] leading-[18px] text-adm-muted">Your role can view this sticker but cannot print, download or share it.</p>}
+            {s?.previewSvg && notes}
+            {s && (
+              <>
+                <p className="mt-3 text-[13px] leading-[18px] text-adm-muted" data-testid="instant-sticker-disclosure">
+                  <span className="font-semibold text-adm-ink">{s.result.document_label || "Reconstructed factory build report"}.</span> {s.result.disclosure}
+                </p>
+                <dl className="mt-3 space-y-1 text-[13px] leading-[18px] text-adm-muted">
+                  {storeName && (
+                    <div className="flex flex-wrap gap-x-2"><dt>Store</dt><dd className="min-w-0 text-adm-ink" data-testid="instant-sticker-result-store">{storeName}</dd></div>
+                  )}
+                  {s.result.template.status === "selected" && (
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt>Template</dt>
+                      <dd className="min-w-0 break-all font-mono text-[12px] text-adm-ink">{s.result.template.template_key ?? s.result.template.layout_family}</dd>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-x-2">
+                    <dt>Data revision</dt>
+                    <dd className="flex min-w-0 flex-wrap gap-x-3 font-mono text-[12px] text-adm-ink">
+                      {s.dataRevision
+                        ? [s.dataRevision.decode, s.dataRevision.epa && `EPA ${s.dataRevision.epa}`, s.dataRevision.nhtsa && `NHTSA ${s.dataRevision.nhtsa}`, s.dataRevision.templates && `templates ${s.dataRevision.templates}`]
+                          .filter((x): x is string => !!x).map((x) => <span key={x} className="break-all">{x}</span>)
+                        : <span>Not stated by the server</span>}
+                    </dd>
+                  </div>
+                  <div className="flex flex-wrap gap-x-2"><dt>Decoded</dt><dd className="text-adm-ink">{new Date(s.result.generated_at).toLocaleString("en-US")}</dd></div>
+                  <div className="flex flex-wrap gap-x-2">
+                    <dt>Session</dt>
+                    <dd className="text-adm-ink" data-testid="instant-sticker-session">
+                      {s.token && s.expiresAt ? `Held in this tab until ${new Date(s.expiresAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : s.eagerPdf ? "None issued; the PDF came with the answer" : "None; a PDF would need a new lookup"}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-2 text-[12px] leading-[18px] text-adm-muted" data-testid="instant-sticker-timing">
+                  {/* Its line is held before the paint, so the time landing moves nothing below it. */}
+                  <span className="block min-h-[18px]">{paintMs !== null ? <>Sticker on screen {ms(paintMs)} after the VIN was accepted.</> : null}</span>
+                  Inventory check {ms(view.trace.inventoryMs)}.{" "}
+                  {view.via === "lookup" ? <>VIN lookup {ms(view.trace.lookupMs)}.</> : view.via === "session" ? <>Redrawn from the session in {ms(view.trace.sessionMs)}; no lookup.</> : view.via === "joined" ? <>Joined a lookup already running; no second lookup.</> : <>No lookup: shown from this session.</>}
+                  {view.trace.enrichMs !== null && <> Enrichment {ms(view.trace.enrichMs)}.</>}
+                  {sampleData && <> Sample-data timings do not measure the live service.</>}
+                </p>
+              </>
+            )}
+          </AdminCard>
+        )}
+      </div>
+      <div className="min-w-0">{s ? <Details view={view} sticker={s} /> : terminal ? null : <DetailSkeleton />}</div>
+    </div>
+  );
+}
+
 export default function InstantStickerFlow({
-  access, identity, inventory, instantVin, store, ocr, canPrint, canRepurchase, liveLookups, output, scenarios, inStockHref, onTiming, registry,
+  access, identity, inventory, instantVin, store, ocr, canPrint, canRepurchase, liveLookups, storeSelection, output, scenarios, inStockHref, onTiming, registry,
 }: InstantStickerFlowProps) {
   const { flow, view } = useInstantStickerFlow({ access, identity, inventory, instantVin, store, liveLookups, canRepurchase, registry });
-  const out = useMemo(() => stickerOutput(output, { authorized: canPrint }), [output, canPrint]);
   const sampleData = instantVin.origin === "fixture" || inventory.origin === "fixture";
   const [entry, setEntry] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
   const [announce, setAnnounce] = useState("");
-  const [shareRetry, setShareRetry] = useState(false);
-  const [paintMs, setPaintMs] = useState<number | null>(null);
   const [askRelookup, setAskRelookup] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
-  const countdown = useCountdown(view.wait?.until ?? null);
+  const choice = storeSelection?.choice ?? null;
+  // Nothing is scanned until the store is known (STORE-CONTRACT.md). Without a tenant there is no choice to wait for.
+  const storeBlocked = !!choice && !storeReady(choice);
+  const storeName = choice && (choice.status === "single" || choice.status === "chosen") ? choice.store.name : null;
 
   const start = useCallback((raw: string, source: EntrySource) => {
-    setShareRetry(false);
+    if (storeBlocked) return;
     flow.submit(raw, source);
-  }, [flow]);
+  }, [flow, storeBlocked]);
 
   // A new scan: on a phone the sticker's frame sits below the entry card, so it is brought up the
   // moment the VIN is accepted. The frame is already its final size, so the sticker lands in view (PERF-4).
   useLayoutEffect(() => {
     if (!view.scan) return;
-    setPaintMs(null);
     const el = resultRef.current;
     if (!el || typeof el.scrollIntoView !== "function") return;
     const camera = view.source === "barcode" || view.source === "ocr";
@@ -315,89 +485,11 @@ export default function InstantStickerFlow({
     if (view.enrich.status === "done") setAnnounce("Fuel economy and safety data added to the sticker.");
   }, [view.enrich.status]);
 
-  const onShown = useCallback(() => {
-    const v = flow.getState();
-    if (!v.vin || !v.marks) return;
-    const t = performance.now() - v.marks.start;
-    const event = v.sticker && v.sticker.revision > 0 ? "enriched_paint" : "preview_paint";
-    if (event === "preview_paint") setPaintMs(t);
-    onTiming?.({
-      vin: v.vin, via: v.via, source: v.source, event, startedAt: v.marks.start, paintMs: t,
-      inventoryMs: since(v, v.marks.inventory), previewMs: since(v, v.marks.preview), enrichedMs: since(v, v.marks.enriched), trace: v.trace,
-    });
-  }, [flow, onTiming]);
-
-  const vin = view.vin ?? "";
-  // The answer's own label and disclosure name the file, the print header and the share text.
-  const outputMeta = () => {
-    const r = flow.getState().sticker?.result;
-    return { vin, title: title ?? null, documentLabel: r?.document_label ?? null, disclosure: r?.disclosure ?? null, sampleData };
-  };
-  const [pending, setPending] = useState<StickerAction | null>(null);
-  // Every action waits on the same PDF request; a tap while it is on its way joins it.
-  const withPdf = async (action: StickerAction, use: (blob: Blob | null) => Promise<void> | void) => {
-    if (pending) return;
-    setPending(action);
-    try {
-      const got = await flow.pdf();
-      await use(got.ok ? pdfBlob(got.bytes) : null);
-    } finally {
-      setPending(null);
-    }
-  };
-  const warm = () => { if (view.sticker?.token && view.pdf.status === "idle") void flow.pdf(); };
-  const download = () => withPdf("download", async (blob) => { if (blob) await out.download(blob, outputMeta()); });
-  const print = () => withPdf("print", async (blob) => {
-    if (blob) { await out.printPdf(blob, outputMeta()); return; }
-    // No PDF without a new lookup: the drawing on screen prints instead (the PDF is drawn from the same layout).
-    const s = flow.getState().sticker;
-    const page = s?.previewSvg ? svgPageSize(s.previewSvg) : null;
-    if (s?.previewSvg && page) out.printDrawing(s.previewSvg, page, outputMeta());
-  });
-  const share = () => withPdf("share", async (blob) => {
-    if (!blob) return;
-    try {
-      const r = await out.share(blob, outputMeta());
-      setShareRetry(r === "needs_gesture");
-      if (r === "downloaded") toast.message("This browser cannot share files, so the PDF was downloaded.");
-    } catch {
-      toast.error("The sticker could not be shared.");
-    }
-  });
-
-  const onChange = (value: string) => {
-    const text = value.toUpperCase();
-    setEntry(text);
-    // A complete VIN needs no further tap; the flow ignores the same VIN while it is still running.
-    if (text.replace(/[^A-Z0-9]/g, "").length === 17) start(text, "typed");
-  };
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (entry.trim()) start(entry, "typed");
-  };
-
-  const busy = busyPhase(view);
   const href = inStockHref ?? ((v: InventoryVehicleRef) => `/factory-sticker/${v.id}`);
-  const s = view.sticker;
-  const page = (s?.previewSvg && svgPageSize(s.previewSvg)) || view.facts?.page || { width: 1224, height: 792 };
-  const terminal = view.phase === "outcome" && view.outcome && view.outcome.kind !== "cancelled" ? view.outcome : null;
-  const cancelled = view.phase === "outcome" && view.outcome?.kind === "cancelled" ? view.outcome : null;
-  const actions = canPrint ? (
-    <StickerActions
-      ready={!!s?.previewSvg}
-      pending={pending}
-      shareLabel={shareRetry ? "Share now" : "Share"}
-      shareTitle={out.canShareFiles() ? "Share the PDF" : "This browser cannot share files; the PDF is downloaded instead"}
-      onDownload={() => void download()}
-      onPrint={() => void print()}
-      onShare={() => void share()}
-      onWarm={warm}
-    />
-  ) : undefined;
-  const state = s ? COMPLETENESS[s.result.state] ?? COMPLETENESS.unavailable : null;
-  // Until the decode names the vehicle, the heading says only what the VIN proves (a WMI names the maker, not the brand).
-  const heading = title ?? (view.facts?.modelYear ? `Model year ${view.facts.modelYear}` : vin);
-  const pdfNotice = view.pdf.status === "failed" ? view.pdf.notice : null;
+  const isStock = useCallback((text: string) => parseEntry(text, "typed").kind === "stock", []);
+  const entryHint = storeBlocked
+    ? choice?.status === "failed" ? "No scan starts until the dealership's stores can be read." : choice?.status === "loading" ? "Reading this dealership's stores." : "Choose the store above before the first scan."
+    : null;
 
   return (
     <div className="space-y-5">
@@ -417,42 +509,24 @@ export default function InstantStickerFlow({
 
       {sampleData && (
         <InlineNote tone="warning" title="Sample data">
-          Every vehicle on this screen is made up. Answers come from the shared instant-vin/1 fixtures, not from a live lookup or this dealership's inventory.
+          Every vehicle and store on this screen is made up. Answers come from the shared instant-vin/1 fixtures, not from a live lookup or this dealership's inventory.
         </InlineNote>
       )}
 
       <AdminCard title="Scan or enter a vehicle" description="Scan the door-jamb barcode, read the printed VIN with the camera, or type it. A stock number is checked against inventory only.">
-        <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1">
-            <label htmlFor="instant-sticker-entry" className="block text-[13px] font-semibold leading-[18px] text-adm-ink">VIN or stock number</label>
-            <input
-              id="instant-sticker-entry"
-              value={entry}
-              onChange={(e) => onChange(e.target.value)}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={40}
-              aria-describedby="instant-sticker-entry-help"
-              className="mt-1 h-11 w-full rounded-md border border-adm-border bg-adm-surface px-3 font-mono text-[16px] tracking-[0.04em] text-adm-ink placeholder:text-adm-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-adm-primary"
-              placeholder="17-character VIN"
-            />
-            <p id="instant-sticker-entry-help" className="mt-1 text-[12px] leading-[18px] text-adm-muted">
-              The VIN is on the driver's door jamb and the dashboard plate. A VIN looked up in this browser tab opens again without a new lookup.
-            </p>
-          </div>
-          <div className="flex gap-2 sm:pb-[22px]">
-            <AdminButton type="submit" variant="primary" disabled={!entry.trim()} className="min-h-[44px] flex-1 sm:flex-none">
-              <FileText className={ICON.button} aria-hidden="true" /> Build sticker
-            </AdminButton>
-            <AdminButton onClick={() => setScannerOpen(true)} className="min-h-[44px] flex-1 sm:flex-none">
-              <ScanLine className={ICON.button} aria-hidden="true" /> Scan
-            </AdminButton>
-          </div>
-        </form>
+        {storeSelection && <StorePicker selection={storeSelection} />}
+        <VinEntryForm
+          value={entry}
+          onValueChange={setEntry}
+          onStart={(raw) => start(raw, "typed")}
+          onScan={() => setScannerOpen(true)}
+          disabled={storeBlocked}
+          hint={entryHint}
+          isStock={isStock}
+        />
 
         {scenarios && scenarios.length > 0 && (
-          <fieldset className="mt-5 border-t border-adm-border pt-4">
+          <fieldset className="mt-5 border-t border-adm-border pt-4" disabled={storeBlocked}>
             <legend className="float-left mb-2 w-full text-[13px] font-semibold leading-[18px] text-adm-ink">Sample vehicles and cases</legend>
             <div className="clear-both grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {scenarios.map((sc) => (
@@ -484,104 +558,19 @@ export default function InstantStickerFlow({
         )}
 
         {view.facts && (
-          <div key={view.scan} className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-            <div className="min-w-0 space-y-4">
-              <VinFactsCard view={view} />
-              {terminal && !s ? (
-                <OutcomeNote outcome={terminal} view={view} inStockHref={href} onRetry={() => flow.retry()} onRepurchase={() => flow.confirmRepurchase()} onRelookup={() => flow.relookup()} />
-              ) : (
-                <AdminCard
-                  title={<span id="instant-sticker-result-title" tabIndex={-1} className="block truncate focus:outline-none">{heading}</span>}
-                  description={<span className="font-mono">{vin}</span>}
-                  action={
-                    busy ? (
-                      <AdminButton onClick={() => flow.cancel()}><X className={ICON.button} aria-hidden="true" /> Cancel</AdminButton>
-                    ) : (
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        {state && <StatusChip tone={state.tone}>{state.label}</StatusChip>}
-                        {view.via && VIA_LABEL[view.via] && <StatusChip tone="info">{VIA_LABEL[view.via]}</StatusChip>}
-                        {sampleData && <StatusChip tone="warning">Sample data</StatusChip>}
-                      </div>
-                    )
-                  }
-                >
-                  {s && !s.previewSvg ? (
-                    <InlineNote tone="warning" title="No sticker was drawn for this vehicle">
-                      {s.result.template.status === "selected"
-                        ? "The approved template could not hold this vehicle's content, so nothing was drawn."
-                        : `A sticker is drawn only on an owner-approved template for the vehicle's own make and powertrain${s.result.template.reason ? ` (${s.result.template.reason.replace(/_/g, " ")})` : ""}. The decoded details are on the right.`}
-                    </InlineNote>
-                  ) : (
-                    <StickerFrame
-                      svg={s?.previewSvg ?? null}
-                      page={page}
-                      title={title ?? heading}
-                      vin={vin}
-                      actions={actions}
-                      onShown={onShown}
-                      standInLabel={`The window sticker for VIN ${vin} is on its way`}
-                      redraw={(s?.revision ?? 0) > 0}
-                    />
-                  )}
-                  {view.phase === "waiting" && view.outcome?.kind === "notice" && (
-                    <p role="status" className="mt-2 text-[13px] leading-[18px] text-adm-ink" data-testid="instant-sticker-waiting">
-                      <span className="font-semibold">{view.outcome.notice.title}.</span> {view.outcome.notice.body} Asking again in {countdown ?? view.wait?.seconds ?? 0} s.
-                    </p>
-                  )}
-                  {cancelled && <div className="mt-2"><OutcomeNote outcome={cancelled} view={view} inStockHref={href} onRetry={() => flow.retry()} onRepurchase={() => flow.confirmRepurchase()} onRelookup={() => flow.relookup()} /></div>}
-                  {s?.previewSvg && !canPrint && <p className="mt-2 text-[13px] leading-[18px] text-adm-muted">Your role can view this sticker but cannot print, download or share it.</p>}
-                  {pdfNotice && (
-                    <div role="alert" className="mt-2 text-[13px] leading-[18px] text-adm-danger" data-testid="instant-sticker-pdf-note">
-                      {pdfNotice.title}. {pdfNotice.body}
-                      {pdfNotice.offer === "relookup" && (
-                        <AdminButton variant="outline" size="sm" className="ml-2 align-middle" onClick={() => setAskRelookup(true)}>Look it up again</AdminButton>
-                      )}
-                    </div>
-                  )}
-                  {shareRetry && <p role="status" className="mt-2 text-[13px] leading-[18px] text-adm-muted">The PDF is ready. Tap Share now to open the share sheet.</p>}
-                  {s && (
-                    <>
-                      <p className="mt-3 text-[13px] leading-[18px] text-adm-muted" data-testid="instant-sticker-disclosure">
-                        <span className="font-semibold text-adm-ink">{s.result.document_label || "Reconstructed factory build report"}.</span> {s.result.disclosure}
-                      </p>
-                      <dl className="mt-3 space-y-1 text-[13px] leading-[18px] text-adm-muted">
-                        {s.result.template.status === "selected" && (
-                          <div className="flex flex-wrap gap-x-2">
-                            <dt>Template</dt>
-                            <dd className="min-w-0 break-all font-mono text-[12px] text-adm-ink">{s.result.template.template_key ?? s.result.template.layout_family}</dd>
-                          </div>
-                        )}
-                        <div className="flex flex-wrap gap-x-2">
-                          <dt>Data revision</dt>
-                          <dd className="flex min-w-0 flex-wrap gap-x-3 font-mono text-[12px] text-adm-ink">
-                            {s.dataRevision
-                              ? [s.dataRevision.decode, s.dataRevision.epa && `EPA ${s.dataRevision.epa}`, s.dataRevision.nhtsa && `NHTSA ${s.dataRevision.nhtsa}`, s.dataRevision.templates && `templates ${s.dataRevision.templates}`]
-                                .filter((x): x is string => !!x).map((x) => <span key={x} className="break-all">{x}</span>)
-                              : <span>Not stated by the server</span>}
-                          </dd>
-                        </div>
-                        <div className="flex flex-wrap gap-x-2"><dt>Decoded</dt><dd className="text-adm-ink">{new Date(s.result.generated_at).toLocaleString("en-US")}</dd></div>
-                        <div className="flex flex-wrap gap-x-2">
-                          <dt>Session</dt>
-                          <dd className="text-adm-ink" data-testid="instant-sticker-session">
-                            {s.token && s.expiresAt ? `Held in this tab until ${new Date(s.expiresAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : s.eagerPdf ? "None issued; the PDF came with the answer" : "None; a PDF would need a new lookup"}
-                          </dd>
-                        </div>
-                      </dl>
-                      <p className="mt-2 text-[12px] leading-[18px] text-adm-muted" data-testid="instant-sticker-timing">
-                        {paintMs !== null ? <>Sticker on screen {ms(paintMs)} after the VIN was accepted. </> : null}
-                        Inventory check {ms(view.trace.inventoryMs)}.{" "}
-                        {view.via === "lookup" ? <>VIN lookup {ms(view.trace.lookupMs)}.</> : view.via === "session" ? <>Redrawn from the session in {ms(view.trace.sessionMs)}; no lookup.</> : view.via === "joined" ? <>Joined a lookup already running; no second lookup.</> : <>No lookup: shown from this session.</>}
-                        {view.trace.enrichMs !== null && <> Enrichment {ms(view.trace.enrichMs)}.</>}
-                        {sampleData && <> Sample-data timings do not measure the live service.</>}
-                      </p>
-                    </>
-                  )}
-                </AdminCard>
-              )}
-            </div>
-            <div className="min-w-0">{s ? <Details view={view} sticker={s} /> : terminal ? null : <DetailSkeleton />}</div>
-          </div>
+          <ScanResult
+            key={view.scan}
+            flow={flow}
+            view={view}
+            authorized={canPrint && !!identity}
+            canPrint={canPrint}
+            sampleData={sampleData}
+            storeName={storeName}
+            output={output}
+            href={href}
+            onTiming={onTiming}
+            onAskRelookup={() => setAskRelookup(true)}
+          />
         )}
       </div>
       <PaidLookupConfirm

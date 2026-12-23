@@ -4,12 +4,13 @@ import { createPageRegistry, InstantStickerFlow, type FlowDeps, type FlowView, t
 import type { InstantVinPort, InventoryPort, ScanIdentity } from "./contract";
 import { createReuseStore, DECODED_KEY_PREFIX, REUSE_KEY_PREFIX, type ReuseStore } from "./sessionReuse";
 import {
-  DEFERRED_VIN, fixtureBackend, LEDGER_VIN, NO_BUILD_VIN, PARTIAL_VIN, READY_VIN, SCENARIO_VINS, type FixtureBackendOptions,
+  DEFERRED_VIN, FIXTURE_STORES, fixtureBackend, LEDGER_VIN, NO_BUILD_VIN, PARTIAL_VIN, READY_VIN, SCENARIO_VINS, type FixtureBackendOptions,
 } from "./fixtures/backend";
 import { INSTANT_VIN_CONTRACT, type InstantVinRequest } from "@/lib/instantVin";
 
-const ME: ScanIdentity = { userId: "u1", tenantId: "00000000-0000-4000-8000-000000000001" };
-const OTHER_ROOFTOP: ScanIdentity = { userId: "u1", tenantId: "00000000-0000-4000-8000-000000000002" };
+const [STORE_A, STORE_B] = FIXTURE_STORES;
+const ME: ScanIdentity = { userId: "u1", tenantId: "00000000-0000-4000-8000-000000000001", storeId: STORE_A.id };
+const OTHER_ROOFTOP: ScanIdentity = { userId: "u1", tenantId: "00000000-0000-4000-8000-000000000002", storeId: "00000000-0000-4000-8000-0000000006b1" };
 const READY_SVG = readFileSync("data/instant-vin/v1/sticker-preview-ready.svg", "utf8");
 const DEFERRED_SVG = readFileSync("src/lib/instantSticker/fixtures/phase2/sticker-preview-deferred.svg", "utf8");
 const ENRICHED_SVG = readFileSync("src/lib/instantSticker/fixtures/phase2/sticker-preview-deferred-enriched.svg", "utf8");
@@ -119,7 +120,7 @@ describe("one decode per VIN per page", () => {
     t.flow.submit(READY_VIN, "typed");
     const v = await done(t.flow);
     expect(v).toMatchObject({ phase: "sticker", via: "lookup", sticker: { previewSvg: READY_SVG, sessionReuse: "issued" } });
-    expect(t.calls.bodies).toEqual([{ vin: READY_VIN, tenant_id: ME.tenantId, want: "preview", request_id: v.requestId }]);
+    expect(t.calls.bodies).toEqual([{ vin: READY_VIN, tenant_id: ME.tenantId, want: "preview", request_id: v.requestId, store_id: STORE_A.id }]);
     expect(t.calls.decodes).toBe(1);
   });
 
@@ -147,7 +148,7 @@ describe("one decode per VIN per page", () => {
     expect(b).toBe(a);
     expect(c).toBe(a);
     expect(kinds(t.calls.bodies)).toEqual(["lookup:preview", "session:pdf"]);
-    expect(t.calls.bodies[1]).toEqual({ vin: READY_VIN, tenant_id: ME.tenantId, session: t.flow.getState().sticker!.token, want: "pdf" });
+    expect(t.calls.bodies[1]).toEqual({ vin: READY_VIN, tenant_id: ME.tenantId, session: t.flow.getState().sticker!.token, want: "pdf", store_id: STORE_A.id });
     expect(t.flow.getState().pdf.status).toBe("ready");
     expect(t.calls.decodes).toBe(1);
   });
@@ -376,7 +377,7 @@ describe("no session issued (session_reuse unconfigured)", () => {
     // Nothing of the decode is written to the tab's storage without a session; only the mark that it was bought.
     const storage = t.storage as MemoryStorage;
     expect(storage.keys(REUSE_KEY_PREFIX)).toEqual([]);
-    expect(storage.keys(DECODED_KEY_PREFIX).map((k) => storage.getItem(k))).toEqual([String(T0)]);
+    expect(storage.keys(DECODED_KEY_PREFIX).map((k) => storage.getItem(k))).toEqual([`${T0}|${STORE_A.id}`]);
   });
 
   it("says a PDF would need the decode again when the first answer had none, and asks nothing", async () => {
@@ -526,6 +527,20 @@ describe("every refusal in the contract is its own state", () => {
     ...["provider_timeout", "provider_rate_limited", "provider_error", "decoded_vin_mismatch", "compose_failed"]
       .map((r): [number, Record<string, unknown>, string] => [200, refusalBody("unavailable", r), r]),
     [200, refusalBody("disabled", "budget_refused", { detail: "claim_something_new" }), "claim_something_new"],
+    // Phase 2b reasons.
+    [403, refusalBody("unauthorized", "role_not_permitted"), "role_not_permitted"],
+    [403, refusalBody("unauthorized", "repurchase_not_permitted"), "repurchase_not_permitted"],
+    [200, refusalBody("unavailable", "gate_unavailable"), "gate_unavailable"],
+    [200, refusalBody("unavailable", "gate_unavailable", { detail: "provider_gate_unavailable" }), "provider_gate_unavailable"],
+    [200, refusalBody("unavailable", "deadline_exceeded"), "deadline_exceeded"],
+    [200, refusalBody("unavailable", "duplicate_request", { detail: "claim_duplicate_request" }), "duplicate_request"],
+    [500, refusalBody("unavailable", "internal_error"), "internal_error"],
+    // Store-level activation (STORE-CONTRACT.md).
+    [400, refusalBody("unavailable", "store_required"), "store_required"],
+    [403, refusalBody("unauthorized", "store_not_in_tenant"), "store_not_in_tenant"],
+    [403, refusalBody("disabled", "store_not_enabled"), "store_not_enabled"],
+    [403, refusalBody("unauthorized", "session_wrong_store", { want: "preview" }), "session_wrong_store"],
+    [200, refusalBody("unavailable", "gate_unavailable", { detail: "store_gate_unavailable" }), "store_gate_unavailable"],
   ];
 
   it.each(CASES)("HTTP %i %j reads as %s, with nothing drawn and nothing bought again", async (status, body, code) => {
@@ -600,5 +615,177 @@ describe("what never reaches instant-vin", () => {
     const v = await done(t.flow);
     expect(v.sticker).toMatchObject({ previewSvg: null, result: { state: "unavailable" } });
     expect(v.facts).toMatchObject({ manufacturer: "Nissan", modelYear: 2020, checkDigit: "not_applicable" });
+  });
+});
+
+describe("reloads and the first release's answers", () => {
+  it("opens a VIN again after a reload from sessionStorage alone, and writes nothing to localStorage", async () => {
+    const local = vi.spyOn(window.localStorage, "setItem");
+    const storage = new MemoryStorage();
+    const first = setup({ storage });
+    first.flow.submit(READY_VIN, "typed");
+    await done(first.flow);
+    // A reload: a new page registry and a new store over the same tab storage.
+    const reloaded = setup({ storage, time: first.time });
+    reloaded.flow.submit(READY_VIN, "barcode");
+    const v = await done(reloaded.flow);
+    expect(v.via).toBe("held");
+    expect(reloaded.calls.bodies).toEqual([]);
+    expect(local).not.toHaveBeenCalled();
+    local.mockRestore();
+  });
+
+  it("reads the first release's duplicate-pull refusal as recently decoded, with no repurchase offered", async () => {
+    const t = setup();
+    t.flow.submit(SCENARIO_VINS.duplicate, "typed");
+    const v = await done(t.flow);
+    expect(v.outcome).toMatchObject({ kind: "notice", notice: { code: "pull_duplicate_recent_pull", title: "This VIN was looked up a few minutes ago", offer: "none" } });
+    expect(t.calls.decodes).toBe(0);
+  });
+});
+
+describe("store-level activation (STORE-CONTRACT.md)", () => {
+  const SIX = { stores: { list: FIXTURE_STORES } };
+  const AT_B: ScanIdentity = { ...ME, storeId: STORE_B.id };
+
+  it("names the store on the lookup and on every session request, and buys one decode for preview, enrich, PDF, print and share", async () => {
+    const t = setup({ backend: { ...SIX } });
+    t.flow.submit(DEFERRED_VIN, "typed");
+    await enriched(t.flow);
+    const download = await t.flow.pdf();
+    const print = await t.flow.pdf();
+    const share = await t.flow.pdf();
+    expect([download.ok, print.ok, share.ok]).toEqual([true, true, true]);
+    expect(kinds(t.calls.bodies)).toEqual(["lookup:preview", "session:enrich", "session:pdf"]);
+    for (const b of t.calls.bodies) expect(b.store_id).toBe(STORE_A.id);
+    expect(t.calls.decodes).toBe(1);
+  });
+
+  it("sends no store_id for a tenant with no store on record", async () => {
+    const t = setup({ identity: { ...ME, storeId: null }, backend: { stores: { list: [] } } });
+    t.flow.submit(READY_VIN, "typed");
+    expect((await done(t.flow)).phase).toBe("sticker");
+    await t.flow.pdf();
+    for (const b of t.calls.bodies) expect(b).not.toHaveProperty("store_id");
+  });
+
+  it.each([
+    ["store_required", { ...ME, storeId: null }, SIX, "Choose the store first"],
+    ["store_not_in_tenant", { ...ME, storeId: "00000000-0000-4000-8000-0000000009ff" }, SIX, "That store is not one of this dealership's open stores"],
+    ["store_not_enabled", AT_B, { stores: { list: FIXTURE_STORES, enabled: [STORE_A.id] } }, "Instant VIN is not switched on for this store"],
+  ] as Array<[string, ScanIdentity, FixtureBackendOptions, string]>)("explains %s plainly, and nothing is bought", async (code, identity, backend, title) => {
+    const t = setup({ identity, backend });
+    t.flow.submit(READY_VIN, "typed");
+    const v = await done(t.flow);
+    expect(v.outcome).toMatchObject({ kind: "notice", notice: { code, title, charged: "no" } });
+    expect(v.sticker).toBeNull();
+    expect(t.calls.decodes).toBe(0);
+    expect(t.store.get({ userId: identity.userId, tenantId: identity.tenantId, storeId: identity.storeId, vin: READY_VIN })).toBeNull();
+  });
+
+  it("keeps each store's copy apart, and asks before buying a VIN this tab decoded for another store", async () => {
+    const t = setup({ backend: { ...SIX } });
+    t.flow.submit(READY_VIN, "typed");
+    const atA = await done(t.flow);
+    const b = t.make(AT_B);
+    b.submit(READY_VIN, "typed");
+    const asked = await done(b);
+    // Not shown from store A's copy, and not bought again without the person's say-so.
+    expect(asked.sticker).toBeNull();
+    expect(asked.outcome).toMatchObject({ kind: "session_ended", notice: { code: "decoded_other_store", offer: "relookup" } });
+    expect(t.calls.lookup).toBe(1);
+    b.relookup();
+    const atB = await done(b);
+    expect(atB.via).toBe("lookup");
+    expect(t.calls.bodies.at(-1)).toMatchObject({ store_id: STORE_B.id });
+    expect(atB.sticker!.token).not.toBe(atA.sticker!.token);
+    // Back at the first store its own copy opens with no request.
+    const again = t.make(ME);
+    again.submit(READY_VIN, "typed");
+    expect((await done(again)).via).toBe("held");
+    expect(t.calls.lookup).toBe(2);
+  });
+
+  it("asks across stores after a reload too, from the tab's mark alone", async () => {
+    const storage = new MemoryStorage();
+    const first = setup({ storage, backend: { ...SIX } });
+    first.flow.submit(READY_VIN, "typed");
+    await done(first.flow);
+    const reloaded = setup({ storage, time: first.time, backend: { ...SIX }, identity: AT_B });
+    reloaded.flow.submit(READY_VIN, "typed");
+    expect((await done(reloaded.flow)).outcome).toMatchObject({ kind: "session_ended", notice: { code: "decoded_other_store" } });
+    expect(reloaded.calls.lookup).toBe(0);
+  });
+
+  it("refuses a session presented for another store (session_wrong_store): the drawing stays, the token goes, nothing is bought", async () => {
+    const t = setup({ backend: { ...SIX } });
+    t.flow.submit(READY_VIN, "typed");
+    const atA = await done(t.flow);
+    // A copy held under store B that carries store A's session, as a damaged tab could.
+    const b = t.make(AT_B);
+    t.store.put({ ...t.store.get({ ...ME, vin: READY_VIN })!, storeId: STORE_B.id });
+    b.submit(READY_VIN, "typed");
+    expect((await done(b)).sticker!.token).toBe(atA.sticker!.token);
+    const pdf = await b.pdf();
+    expect(pdf).toMatchObject({ ok: false, notice: { code: "session_wrong_store", offer: "relookup" } });
+    expect(b.getState().sticker!.token).toBeNull();
+    expect(b.getState().sticker!.previewSvg).toBe(READY_SVG);
+    expect(t.calls.decodes).toBe(1);
+    expect(t.calls.bodies.at(-1)).toMatchObject({ store_id: STORE_B.id, want: "pdf", session: atA.sticker!.token });
+  });
+
+  it("drops a redraw refused as session_wrong_store and asks before any new lookup", async () => {
+    const t = setup({ backend: { ...SIX } });
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    const held = t.store.get({ ...ME, vin: READY_VIN })!;
+    t.store.put({ ...held, storeId: STORE_B.id, previewSvg: null });
+    const b = t.make(AT_B);
+    b.submit(READY_VIN, "typed");
+    const v = await done(b);
+    expect(v.outcome).toMatchObject({ kind: "session_ended", notice: { code: "session_wrong_store" } });
+    expect(t.store.get({ ...AT_B, vin: READY_VIN })).toBeNull();
+    expect(t.calls.decodes).toBe(1);
+  });
+
+  it("does not show an answer that names another store than the one asked for", async () => {
+    const t = setup({ backend: { ...SIX, echoStore: STORE_B.id } });
+    t.flow.submit(READY_VIN, "typed");
+    const v = await done(t.flow);
+    expect(v.outcome).toMatchObject({ kind: "notice", notice: { code: "store_mismatch" } });
+    expect(v.sticker).toBeNull();
+    expect(t.store.get({ ...ME, vin: READY_VIN })).toBeNull();
+  });
+});
+
+describe("a damaged PDF (COR-11)", () => {
+  it("answers a PDF that will not decode with a notice, keeps nothing and lets the next tap ask again", async () => {
+    const bodies: InstantVinRequest[] = [];
+    const ready = JSON.parse(readFileSync("data/instant-vin/v1/response-ready.json", "utf8")).body;
+    let pdfAnswers = 0;
+    const t = setup({
+      deps: {
+        instantVin: port((body) => {
+          if (!body.session) return { status: 200, data: { ...ready, session: "ivs1.a.b", session_expires_at: new Date(T0 + 1_800_000).toISOString(), session_reuse: "issued", result: { ...ready.result, generated_at: new Date(T0).toISOString() } } };
+          pdfAnswers += 1;
+          return { status: 200, data: { ...ready, session: body.session, sticker: { ...ready.sticker, pdf_base64: pdfAnswers === 1 ? "%%%broken" : btoa("%PDF-1.7 fixture") } } };
+        }, bodies),
+      },
+    });
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    await expect(t.flow.pdf()).resolves.toMatchObject({ ok: false, notice: { code: "pdf_malformed" } });
+    expect(t.flow.getState().pdf.status).toBe("failed");
+    await expect(t.flow.pdf()).resolves.toMatchObject({ ok: true });
+    expect(kinds(bodies)).toEqual(["lookup:preview", "session:pdf", "session:pdf"]);
+  });
+
+  it("answers a damaged PDF that came with a session-less answer with a notice, never a throw", async () => {
+    const ready = JSON.parse(readFileSync("data/instant-vin/v1/response-ready.json", "utf8")).body;
+    const t = setup({ deps: { instantVin: port(() => ({ status: 200, data: { ...ready, session: null, session_reuse: "unconfigured", sticker: { ...ready.sticker, pdf_base64: "not-base64!" } } })) } });
+    t.flow.submit(READY_VIN, "typed");
+    await done(t.flow);
+    expect(() => t.flow.pdf()).not.toThrow();
+    await expect(t.flow.pdf()).resolves.toMatchObject({ ok: false, notice: { code: "pdf_malformed" } });
   });
 });

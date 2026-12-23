@@ -77,39 +77,47 @@ export type InstantVinSessionReuse = "issued" | "reused" | "unconfigured";
  * A fresh lookup: inventory, the claim ledger, then the provider. request_id is
  * the claim's idempotency key (one per person's action, reused on its retries);
  * confirm_repurchase is sent only after a person explicitly agreed to buy again.
+ * store_id names the store (dealer_stores.id) the scan is for; a tenant with
+ * more than one active store must send it (STORE-CONTRACT.md).
  */
 export type InstantVinLookupRequest = {
-  mode?: "lookup"; vin: string; tenant_id: string; entry_kind?: "vin"; want?: "data" | "preview" | "pdf"; session?: undefined;
-  request_id?: string; confirm_repurchase?: true;
+  mode?: "lookup"; vin: string; tenant_id: string; entry_kind?: "vin"; want?: "preview" | "pdf"; session?: undefined;
+  request_id?: string; confirm_repurchase?: true; store_id?: string;
 };
-/** A lookup that presents the decode session of an earlier answer: no inventory read, no decode. */
-export type InstantVinRenderRequest = { mode: "render"; vin: string; tenant_id: string; session: string; want: "preview" | "pdf" };
-/** The converged form of the same thing: the session alone, no mode. */
-export type InstantVinSessionRequest = { mode?: undefined; vin: string; tenant_id: string; session: string; want: InstantVinWant };
-export type InstantVinRequest = InstantVinLookupRequest | InstantVinRenderRequest | InstantVinSessionRequest;
+/** Everything after the first answer: the decode session alone, which buys nothing. It names the same store. */
+export type InstantVinSessionRequest = { mode?: undefined; vin: string; tenant_id: string; session: string; want: InstantVinWant; store_id?: string };
+export type InstantVinRequest = InstantVinLookupRequest | InstantVinSessionRequest;
 
 export interface InstantVinWireAnswer { status: number | null; data: unknown }
 export type InstantVinTransport = (body: InstantVinRequest, options?: { signal?: AbortSignal }) => Promise<InstantVinWireAnswer>;
 
-export const lookupRequest = (vin: string, tenantId: string, want: "data" | "pdf" = "data"): InstantVinLookupRequest =>
-  // mode is left out: "lookup" is the default, and the first release ignores the key either way.
-  ({ vin, tenant_id: tenantId, want });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export const renderRequest = (tenantId: string, vin: string, session: string, want: "svg" | "pdf"): InstantVinRenderRequest =>
-  ({ mode: "render", vin, tenant_id: tenantId, session, want: want === "pdf" ? "pdf" : "preview" });
+/** A dealer_stores.id as the server reads it: strict 8-4-4-4-12 hex, lower-cased; anything else is null. */
+export const normalizeStoreId = (v: unknown): string | null => {
+  if (typeof v !== "string") return null;
+  const s = v.trim().toLowerCase();
+  return UUID.test(s) ? s : null;
+};
+
+const storeField = (storeId: string | null | undefined): { store_id?: string } => {
+  const id = normalizeStoreId(storeId);
+  return id ? { store_id: id } : {};
+};
 
 /** The first lookup of a VIN: the preview only, so the drawing arrives as early as the server can make it. */
-export const previewLookup = (vin: string, tenantId: string, opts: { requestId?: string | null; confirmRepurchase?: boolean } = {}): InstantVinLookupRequest => ({
+export const previewLookup = (
+  vin: string, tenantId: string, opts: { requestId?: string | null; confirmRepurchase?: boolean; storeId?: string | null } = {},
+): InstantVinLookupRequest => ({
   vin, tenant_id: tenantId, want: "preview",
   ...(opts.requestId ? { request_id: opts.requestId } : {}),
   ...(opts.confirmRepurchase === true ? { confirm_repurchase: true as const } : {}),
+  ...storeField(opts.storeId),
 });
 
 /** Everything after the first answer: the held session is the only input, so nothing is bought. */
-export const sessionRequest = (vin: string, tenantId: string, session: string, want: InstantVinWant): InstantVinSessionRequest =>
-  ({ vin, tenant_id: tenantId, session, want });
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const sessionRequest = (vin: string, tenantId: string, session: string, want: InstantVinWant, storeId?: string | null): InstantVinSessionRequest =>
+  ({ vin, tenant_id: tenantId, session, want, ...storeField(storeId) });
 
 /** A v4 uuid for the claim ledger's request_id. */
 export function newRequestId(): string {
@@ -137,7 +145,8 @@ export type InstantVinRefusal =
   | "invalid_vin" | "stock_entry" | "unauthorized" | "disabled" | "not_configured" | "emergency_stop"
   | "budget" | "duplicate_recent_pull" | "in_flight" | "inventory_match" | "inventory_ambiguous"
   | "inventory_unconfirmed" | "unsupported" | "provider_unavailable" | "cancelled"
-  | "reuse_unavailable" | "reuse_invalid" | "reuse_expired" | "reuse_tenant_mismatch" | "unknown";
+  | "reuse_unavailable" | "reuse_invalid" | "reuse_expired" | "reuse_tenant_mismatch"
+  | "store_required" | "store_not_in_tenant" | "store_not_enabled" | "unknown";
 
 export type InstantVinAnswer =
   | {
@@ -155,6 +164,8 @@ export type InstantVinAnswer =
     enrichment: InstantVinEnrichment | null;
     sessionReuse: InstantVinSessionReuse | null;
     want: InstantVinWant | null;
+    /** The store the server says it answered for, when it says. */
+    storeId: string | null;
   }
   | {
     kind: "refusal";
@@ -174,19 +185,25 @@ export type InstantVinAnswer =
     kind: "broken";
     mode: "lookup" | "render";
     httpStatus: number | null;
-    why: "contract_mismatch" | "malformed" | "vin_mismatch" | "no_answer" | "not_deployed";
+    why: "contract_mismatch" | "malformed" | "vin_mismatch" | "store_mismatch" | "no_answer" | "not_deployed";
   };
 
 // The decode session's refusals, read as the screen's reuse refusals.
 const SESSION_REFUSALS: Record<string, InstantVinRefusal> = {
   session_invalid: "reuse_invalid", session_malformed: "reuse_invalid", session_wrong_vin: "reuse_invalid",
   session_expired: "reuse_expired", session_unconfigured: "reuse_unavailable", session_missing: "reuse_unavailable",
+  session_wrong_store: "reuse_invalid",
+};
+
+const STORE_REFUSALS: Record<string, InstantVinRefusal> = {
+  store_required: "store_required", store_not_in_tenant: "store_not_in_tenant", store_not_enabled: "store_not_enabled",
 };
 
 export function classifyRefusal(state: string, reason: string, detail: string | null, mode: "lookup" | "render"): InstantVinRefusal {
   const words = `${reason} ${detail ?? ""}`.toLowerCase();
   const has = (token: string) => new RegExp(`(^|[^a-z_])(pull_|claim_)?${token}($|[^a-z_])`).test(words);
   if (SESSION_REFUSALS[reason]) return SESSION_REFUSALS[reason];
+  if (STORE_REFUSALS[reason]) return STORE_REFUSALS[reason];
   for (const r of ["reuse_unavailable", "reuse_invalid", "reuse_expired", "reuse_tenant_mismatch"] as const) if (has(r)) return r;
   // A server that predates render mode reads the request as a lookup with no VIN.
   if (mode === "render" && state === "candidate") return "reuse_unavailable";
@@ -282,8 +299,10 @@ function readTimings(v: unknown): Record<string, number> | null {
  * One answer from instant-vin, read without trusting it. expect.vin is the
  * VIN that was asked about: a result for any other VIN is refused, so a
  * mixed-up answer can never put one car's sticker on another's screen.
+ * expect.storeId is the store the request named: a result that says it was
+ * answered for another store is refused the same way.
  */
-export function parseInstantVinAnswer(answer: InstantVinWireAnswer, expect: { mode: "lookup" | "render"; vin?: string; now?: number }): InstantVinAnswer {
+export function parseInstantVinAnswer(answer: InstantVinWireAnswer, expect: { mode: "lookup" | "render"; vin?: string; now?: number; storeId?: string | null }): InstantVinAnswer {
   const { mode } = expect;
   const httpStatus = answer.status;
   const body = answer.data;
@@ -296,6 +315,9 @@ export function parseInstantVinAnswer(answer: InstantVinWireAnswer, expect: { mo
     const result = readResult(body.result);
     if (!result || !(RESULT_STATE_SET.has(state) || state === "ready")) return { kind: "broken", mode, httpStatus, why: "malformed" };
     if (expect.vin && result.vin.toUpperCase() !== expect.vin.toUpperCase()) return { kind: "broken", mode, httpStatus, why: "vin_mismatch" };
+    const echoed = body.store_id === undefined || body.store_id === null ? null : normalizeStoreId(body.store_id) ?? "unreadable";
+    const asked = normalizeStoreId(expect.storeId);
+    if (asked && echoed !== null && echoed !== asked) return { kind: "broken", mode, httpStatus, why: "store_mismatch" };
     const s = isObj(body.sticker) ? body.sticker : null;
     const token = str(body.session) ?? str(body.reuse_token);
     return {
@@ -309,6 +331,7 @@ export function parseInstantVinAnswer(answer: InstantVinWireAnswer, expect: { mo
       enrichment: readEnrichment(body.enrichment),
       sessionReuse: readReuse(body.session_reuse),
       want: readWant(body.want),
+      storeId: echoed === "unreadable" ? null : echoed,
     };
   }
   if (!state) return { kind: "broken", mode, httpStatus, why: "malformed" };
@@ -468,7 +491,7 @@ export function readInstantVin(body: unknown, vin: string): InstantVinView | nul
   };
 }
 
-// /scan asks once per VIN and tenant in a page load: a later decode of the same
+// /scan asks once per VIN, tenant and store in a page load: a later decode of the same
 // VIN shows the answer already held, or joins the one still on its way, so the
 // page never buys the same decode twice. Nothing is kept past the page.
 const offFor = new Set<string>();
@@ -478,26 +501,35 @@ export const resetInstantVinSwitch = () => {
   asked.clear();
 };
 
-export type InstantVinInvoke = (body: { vin: string; tenant_id: string; want: "preview"; request_id: string }) => Promise<{ data: unknown; status: number | null }>;
+export type InstantVinInvoke = (body: { vin: string; tenant_id: string; want: "preview"; request_id: string; store_id?: string }) => Promise<{ data: unknown; status: number | null }>;
 
-/** The /scan read-out for a VIN, for the signed-in member's own tenant. No tenant, no request. */
-export async function askInstantVin(vin: string, tenantId: string | null | undefined, invoke: InstantVinInvoke): Promise<InstantVinView | null> {
-  if (!tenantId || offFor.has(tenantId)) return null;
+/**
+ * The /scan read-out for a VIN, for the signed-in member's own tenant and the
+ * store the scan is for. No tenant, no request; a store id that is given but
+ * unreadable sends nothing either. storeId null: the tenant has no store on record.
+ */
+export async function askInstantVin(vin: string, tenantId: string | null | undefined, invoke: InstantVinInvoke, scope: { storeId: string | null }): Promise<InstantVinView | null> {
+  if (!tenantId) return null;
+  const storeId = scope.storeId === null ? null : normalizeStoreId(scope.storeId);
+  if (scope.storeId !== null && !storeId) return null;
+  const scopeKey = `${tenantId}:${storeId ?? "-"}`;
+  if (offFor.has(scopeKey)) return null;
   const v = vin.toUpperCase();
-  const key = `${tenantId}:${v}`;
+  const key = `${scopeKey}:${v}`;
   const held = asked.get(key);
   if (held) return held;
   const pending = (async (): Promise<InstantVinView | null> => {
     let answer: { data: unknown; status: number | null };
     try {
-      answer = await invoke({ vin: v, tenant_id: tenantId, want: "preview", request_id: newRequestId() });
+      answer = await invoke({ vin: v, tenant_id: tenantId, want: "preview", request_id: newRequestId(), ...storeField(storeId) });
     } catch {
       return null;
     }
     if (answer.status === 404 || (isObj(answer.data) && answer.data.state === "disabled")) {
-      offFor.add(tenantId);
+      offFor.add(scopeKey);
       return null;
     }
+    if (storeId && isObj(answer.data) && answer.data.store_id !== undefined && answer.data.store_id !== null && normalizeStoreId(answer.data.store_id) !== storeId) return null;
     return readInstantVin(answer.data, v);
   })();
   asked.set(key, pending);

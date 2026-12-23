@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { instantStickerAccess } from "./access";
-import { INSTANT_STICKER_FLAGS } from "./flags";
+import { INSTANT_STICKER_FLAGS, instantVinLookupsOn } from "./flags";
 
 const allowed = { featureEnabled: true, rooftopPermitted: true, autolabelsStatus: "active", canCreateDocuments: true } as const;
 
@@ -31,5 +31,17 @@ describe("instantStickerAccess", () => {
 
   it("ships with both production switches off", () => {
     expect(INSTANT_STICKER_FLAGS).toEqual({ enabled: false, liveProvider: false });
+  });
+});
+
+describe("instantVinLookupsOn", () => {
+  it("is off in this build, so publishing the frontend starts no lookup from /scan or /instant-sticker", () => {
+    expect(instantVinLookupsOn()).toBe(false);
+  });
+
+  it("needs both the screen and live lookups on", () => {
+    expect(instantVinLookupsOn({ enabled: true, liveProvider: true })).toBe(true);
+    expect(instantVinLookupsOn({ enabled: true, liveProvider: false })).toBe(false);
+    expect(instantVinLookupsOn({ enabled: false, liveProvider: true })).toBe(false);
   });
 });

@@ -5,11 +5,13 @@ import { V3Header } from "@/components/admin/v3/AdminV3";
 import { StatusChip } from "@/components/admin/v2/primitives";
 import InstantStickerAdminPanel, { type AdminSample } from "@/components/instantSticker/InstantStickerAdminPanel";
 import InstantStickerFlow, { type FlowTiming } from "@/components/instantSticker/flow/InstantStickerFlow";
+import { useScanStore } from "@/components/instantSticker/flow/useScanStore";
 import type { AccessDenial, VinIntelligenceReport } from "@/lib/instantSticker/contract";
-import { FIXTURE_OCR_TEXT, FLOW_SCENARIOS, fixtureBackend } from "@/lib/instantSticker/fixtures/backend";
+import { FIXTURE_OCR_TEXT, FIXTURE_STORES, FLOW_SCENARIOS, fixtureBackend, type FixtureStores } from "@/lib/instantSticker/fixtures/backend";
 import { createPageRegistry } from "@/lib/instantSticker/flow";
 import { FIXTURE_DATASET_REVISION, FIXTURE_VINS, fixtureReport } from "@/lib/instantSticker/fixtures/v1";
 import { sessionReuseStore } from "@/lib/instantSticker/sessionReuse";
+import { localStorePreference, storeIdOf } from "@/lib/instantSticker/store";
 import type { Verdict } from "@/lib/instantVinAdmin";
 import { fakeVinOcrEngine, lazyVinOcr, loadTesseractEngine } from "@/lib/instantSticker/vinOcr";
 
@@ -27,13 +29,30 @@ import { fakeVinOcrEngine, lazyVinOcr, loadTesseractEngine } from "@/lib/instant
 //   ?eagerpdf=0                           with reuse=0, a server that does not put the PDF in its first answer
 //   ?ocr=fake|real|off                    the canned text reader (default), tesseract.js, or none
 //   ?svgcap=100                           keep drawings over this many characters out of sessionStorage, so a reload redraws from the session
+//   ?stores=1|6|0|fail|denied             the dealer group's active stores (default 1); fail and denied cannot be read
+//   ?ctx=2                                the app's current store, by its place in the list (1-based)
+//   ?off=2,3                              stores, by place, that are not switched on for Instant VIN
+//   ?echo=wrong                           every result names another store than the one asked for
 
 const DENIALS: readonly AccessDenial[] = ["feature_off", "rooftop_not_permitted", "no_entitlement", "no_capability"];
 const SAMPLE_VINS = [FIXTURE_VINS.gasoline, FIXTURE_VINS.diesel, FIXTURE_VINS.hybrid, FIXTURE_VINS.phev, FIXTURE_VINS.ev];
-const IDENTITY = { userId: "fixture-user", tenantId: "00000000-0000-4000-8000-0000000000f1" };
+const USER_ID = "fixture-user";
+const TENANT_ID = "00000000-0000-4000-8000-0000000000f1";
+
+function storesFrom(params: URLSearchParams): FixtureStores {
+  const kind = params.get("stores") ?? "1";
+  const count = kind === "6" ? 6 : kind === "0" ? 0 : 1;
+  const list = FIXTURE_STORES.slice(0, kind === "fail" || kind === "denied" ? 6 : count);
+  const off = new Set((params.get("off") ?? "").split(",").map((x) => Number(x) - 1).filter((i) => i >= 0));
+  return {
+    list,
+    ...(off.size ? { enabled: list.filter((_, i) => !off.has(i)).map((x) => x.id) } : {}),
+    ...(kind === "fail" ? { read: "failed" as const } : kind === "denied" ? { read: "unauthorized" as const } : {}),
+  };
+}
 
 declare global {
-  interface Window { __instantStickerTimings?: FlowTiming[] }
+  interface Window { __instantStickerTimings?: FlowTiming[]; __instantStickerCalls?: ReturnType<typeof fixtureBackend>["calls"] }
 }
 
 function AdminFixture() {
@@ -62,13 +81,24 @@ export default function InstantStickerFixture() {
   const reuseOn = params.get("reuse") !== "0";
   const eagerPdf = params.get("eagerpdf") !== "0";
   const ocrMode = params.get("ocr") ?? "fake";
+  const storesKey = `${params.get("stores") ?? "1"}|${params.get("off") ?? ""}|${params.get("echo") ?? ""}`;
   const backend = useMemo(
     () => fixtureBackend({
       delays: { inventory: Math.round(delayMs / 6), lookup: delayMs, render: Math.round(delayMs / 4), enrich: delayMs },
-      reuse: reuseOn, eagerPdf,
+      reuse: reuseOn, eagerPdf, stores: storesFrom(params),
+      ...(params.get("echo") === "wrong" ? { echoStore: FIXTURE_STORES[5].id } : {}),
     }),
-    [delayMs, reuseOn, eagerPdf],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- storesKey stands for the store parameters
+    [delayMs, reuseOn, eagerPdf, storesKey],
   );
+  const ctxIndex = Number(params.get("ctx")) - 1;
+  const preference = useMemo(() => localStorePreference(), []);
+  const storeSelection = useScanStore({
+    port: backend.stores, userId: USER_ID, tenantId: TENANT_ID,
+    contextStoreId: ctxIndex >= 0 ? FIXTURE_STORES[ctxIndex]?.id ?? null : null, preference,
+  });
+  const storeId = storeIdOf(storeSelection.choice);
+  const identity = useMemo(() => (storeId === undefined ? null : { userId: USER_ID, tenantId: TENANT_ID, storeId }), [storeId]);
   // The fixture backend answers for this page alone, so its lookups are tracked apart from any live ones.
   const registry = useMemo(() => createPageRegistry(), [backend]);
   const access = useMemo(() => ({ denial }), [denial]);
@@ -81,6 +111,8 @@ export default function InstantStickerFixture() {
   ), [ocrMode]);
   useEffect(() => () => { void ocr?.dispose(); }, [ocr]);
   const onTiming = useMemo(() => (t: FlowTiming) => { (window.__instantStickerTimings ??= []).push(t); }, []);
+  // What the stand-in server was asked, for the browser checks (decodes bought, requests sent).
+  useEffect(() => { window.__instantStickerCalls = backend.calls; }, [backend]);
 
   if (screen === "admin") return <AdminFixture />;
 
@@ -92,14 +124,15 @@ export default function InstantStickerFixture() {
             <h1 className="text-[28px] font-bold leading-[34px] tracking-[-0.01em] text-adm-ink">Instant Sticker</h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-adm-muted">Scan, read or type a VIN and see its window sticker on the approved factory template.</p>
           </div>
-          <Link to="/instant-sticker-fixture/admin" className="text-[14px] font-semibold text-adm-primary hover:underline">Administration screen</Link>
+          <Link to="/instant-sticker-fixture/admin" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-adm-primary hover:underline">Administration screen</Link>
         </header>
         <InstantStickerFlow
           access={access}
-          identity={IDENTITY}
+          identity={identity}
           inventory={backend.inventory}
           instantVin={backend.instantVin}
           store={reuse}
+          storeSelection={storeSelection}
           registry={registry}
           ocr={ocr}
           canPrint={params.get("print") !== "0"}

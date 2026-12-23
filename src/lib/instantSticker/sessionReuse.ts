@@ -6,27 +6,34 @@ import type { InstantVinDataRevision, InstantVinEnrichment, InstantVinResult, In
 // Only sessionStorage is used, never localStorage: the copy dies with the
 // tab. An answer that came with a decode session is kept there until the
 // session's own expiry; an answer without one is kept in memory only, for the
-// default token lifetime. The key carries the user and the tenant, so a
-// person never sees a copy made under another account or rooftop.
+// default token lifetime. The key carries the user, the tenant and the store,
+// so a person never sees a copy made under another account, dealer group or
+// store (a decode session is sealed for the store it was bought for).
 //
 // Expiry is measured on this device's own clock: the server's lifetime
 // (session_expires_at minus the decode time it stamped on the result) is
 // added to the moment this device sent the request. A device clock that is
 // minutes off therefore neither keeps a session too long nor drops it at once.
 
-export const REUSE_KEY_PREFIX = "instant-vin.reuse.v1:";
-/** That this tab has had a decode for a VIN, and when; no provider data. */
-export const DECODED_KEY_PREFIX = "instant-vin.decoded.v1:";
+export const REUSE_KEY_PREFIX = "instant-vin.reuse.v2:";
+/**
+ * That this tab has had a decode for a VIN, when, and for which store; no
+ * provider data. It is kept per user, tenant and VIN across stores, as the
+ * server's own duplicate check is, so a second paid lookup of the VIN for
+ * another store of the dealer group is never sent without the person's say-so.
+ */
+export const DECODED_KEY_PREFIX = "instant-vin.decoded.v2:";
 const DECODED_MARK_MS = 24 * 3600 * 1000;
 export const DEFAULT_REUSE_TTL_S = 1800;
 const MAX_REUSE_TTL_S = 3600;
 /** Previews larger than this stay in memory only; a reload then presents the session for the drawing again. */
 export const MAX_STORED_SVG_CHARS = 1_500_000;
 
-export interface ReuseKey { userId: string; tenantId: string; vin: string }
+/** storeId null: the tenant has no store on record, and requests name none. */
+export interface ReuseKey { userId: string; tenantId: string; storeId: string | null; vin: string }
 
 export interface ReuseRecord extends ReuseKey {
-  v: 1;
+  v: 2;
   token: string | null;
   /** Epoch milliseconds. */
   expiresAt: number;
@@ -40,6 +47,12 @@ export interface ReuseRecord extends ReuseKey {
   sessionReuse?: InstantVinSessionReuse | null;
 }
 
+export interface DecodedMark {
+  at: number;
+  /** The store the decode was for; null for a tenant with no store on record. */
+  storeId: string | null;
+}
+
 export interface ReuseStore {
   get(key: ReuseKey): ReuseRecord | null;
   put(record: ReuseRecord): void;
@@ -49,14 +62,23 @@ export interface ReuseStore {
   clear(): void;
   /** Remembers, for this tab, that a decode of the VIN was bought, so a later lookup is never sent without the person's say-so. */
   markDecoded?(key: ReuseKey, at: number): void;
-  /** Epoch ms of this tab's last decode of the VIN, or null. */
-  decodedAt?(key: ReuseKey): number | null;
+  /** This tab's last decode of the VIN for any store of the tenant, or null. */
+  decodedAt?(key: ReuseKey): DecodedMark | null;
 }
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
-const keyOf = (k: ReuseKey): string => `${REUSE_KEY_PREFIX}${k.userId}:${k.tenantId}:${k.vin.toUpperCase()}`;
+const scopeOf = (k: ReuseKey): string => `${k.userId}:${k.tenantId}:${k.storeId ?? "-"}:${k.vin.toUpperCase()}`;
+const keyOf = (k: ReuseKey): string => `${REUSE_KEY_PREFIX}${scopeOf(k)}`;
 const markOf = (k: ReuseKey): string => `${DECODED_KEY_PREFIX}${k.userId}:${k.tenantId}:${k.vin.toUpperCase()}`;
+const STORE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const readMark = (raw: string | null): DecodedMark | null => {
+  if (raw === null) return null;
+  const [at, store] = raw.split("|");
+  const n = Number(at);
+  if (!Number.isFinite(n)) return null;
+  return { at: n, storeId: store && STORE_ID.test(store) ? store : null };
+};
 
 /**
  * The session's lifetime as the server stated it: its expiry minus the decode
@@ -74,25 +96,20 @@ export function sessionLifetimeMs(expiresAtIso: string | null, issuedAtIso: stri
  * When a copy must be dropped, on this device's clock: the server's lifetime
  * from `receivedAt` (pass the time the request was sent, so the copy never
  * outlives the server's session), never more than an hour; the default
- * lifetime without a token or a readable lifetime. Without issuedAtIso the
- * stated expiry is read as an absolute time, as the first release did.
+ * lifetime without a token or a readable lifetime.
  */
-export function reuseExpiry(token: string | null, expiresAtIso: string | null, receivedAt: number, issuedAtIso?: string | null): number {
+export function reuseExpiry(token: string | null, expiresAtIso: string | null, receivedAt: number, issuedAtIso: string | null): number {
   const ceiling = receivedAt + MAX_REUSE_TTL_S * 1000;
   const fallback = receivedAt + DEFAULT_REUSE_TTL_S * 1000;
   if (!token) return fallback;
-  if (issuedAtIso !== undefined) {
-    const ttl = sessionLifetimeMs(expiresAtIso, issuedAtIso);
-    return ttl === null ? fallback : Math.min(receivedAt + ttl, ceiling);
-  }
-  const stated = expiresAtIso ? Date.parse(expiresAtIso) : NaN;
-  return Number.isFinite(stated) ? Math.min(stated, ceiling) : fallback;
+  const ttl = sessionLifetimeMs(expiresAtIso, issuedAtIso);
+  return ttl === null ? fallback : Math.min(receivedAt + ttl, ceiling);
 }
 
 const valid = (r: unknown, key: ReuseKey): r is ReuseRecord => {
   if (typeof r !== "object" || r === null) return false;
   const x = r as Partial<ReuseRecord>;
-  return x.v === 1 && x.userId === key.userId && x.tenantId === key.tenantId && x.vin === key.vin.toUpperCase()
+  return x.v === 2 && x.userId === key.userId && x.tenantId === key.tenantId && (x.storeId ?? null) === key.storeId && x.vin === key.vin.toUpperCase()
     && typeof x.expiresAt === "number" && typeof x.result === "object" && x.result !== null;
 };
 
@@ -139,30 +156,27 @@ export function createReuseStore(options: { storage: StorageLike | null; now?: (
     }
   };
 
-  const marks = new Map<string, number>();
+  const marks = new Map<string, DecodedMark>();
 
   return {
     markDecoded(key, at) {
       const k = markOf(key);
-      marks.set(k, at);
-      try { storage?.setItem(k, String(at)); } catch { /* memory mark stands */ }
+      const mark = { at, storeId: key.storeId };
+      marks.set(k, mark);
+      try { storage?.setItem(k, `${at}|${key.storeId ?? "-"}`); } catch { /* memory mark stands */ }
     },
     decodedAt(key) {
       const k = markOf(key);
-      let at = marks.get(k) ?? null;
-      if (at === null && storage) {
-        try {
-          const raw = storage.getItem(k);
-          const n = raw === null ? NaN : Number(raw);
-          at = Number.isFinite(n) ? n : null;
-        } catch { at = null; }
+      let mark = marks.get(k) ?? null;
+      if (mark === null && storage) {
+        try { mark = readMark(storage.getItem(k)); } catch { mark = null; }
       }
-      if (at !== null && at + DECODED_MARK_MS <= now()) {
+      if (mark !== null && mark.at + DECODED_MARK_MS <= now()) {
         marks.delete(k);
         try { storage?.removeItem(k); } catch { /* ignore */ }
         return null;
       }
-      return at;
+      return mark;
     },
     get(key) {
       sweep();
