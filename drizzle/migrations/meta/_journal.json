@@ -680,6 +680,13 @@
       "when": 1798009393628,
       "tag": "0096_instant_vin_settings_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1798019696630,
+      "tag": "0097_instant_vin_followup",
+      "breakpoints": true
     }
   ]
 }
