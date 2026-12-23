@@ -299,6 +299,10 @@ export function composeInstantVin(input: {
     id: `instant-${vin}`, vin, slug: vin.toLowerCase(), ymm, trim: text(body.trim), condition: "new",
     mc_attributes: {
       specs_source: "neovin", make,
+      // The sticker normalizer reads hybrid evidence from here, as on a synced
+      // listing. Without it a hybrid with an EPA gasoline fuel name prints on a
+      // gasoline design.
+      powertrain_type: text(body.powertrain_type) ?? undefined,
       decoded_facts: decodedFactsFrom(input.payload, { snapshotId: null, decodedAt: input.now }),
       build_sheet: sheet,
     },
