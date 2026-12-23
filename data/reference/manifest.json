@@ -1,0 +1,196 @@
+{
+  "schema": 1,
+  "datasets": {
+    "epa_vehicles": {
+      "active": null,
+      "previous": null,
+      "revisions": {
+        "epa-20261222-pending": {
+          "source_url": "https://www.fueleconomy.gov/feg/epadata/vehicles.csv.zip",
+          "retrieved_at": null,
+          "sha256": null,
+          "rows": null,
+          "model_years": null,
+          "validation": {
+            "ok": false,
+            "checks": [
+              {
+                "name": "download",
+                "ok": false,
+                "detail": "fueleconomy.gov answered HTTP 503 with the page \"Site Down for Maintenance - fueleconomy.gov\" for vehicles.csv.zip and emissions.csv.zip at 2026-12-22T23:44:48Z, 2026-12-22T23:57:41Z and 2026-12-23T00:20:17Z; no EPA file was downloaded, so nothing is indexed and nothing can be activated"
+              }
+            ]
+          },
+          "status": "pending_download"
+        }
+      }
+    },
+    "nhtsa_ncap": {
+      "active": "ncap-20261222-db62cffd",
+      "previous": null,
+      "revisions": {
+        "ncap-20261222-db62cffd": {
+          "source_url": "https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv",
+          "retrieved_at": "2026-12-22T23:39:28.054Z",
+          "sha256": "db62cffdad8cf8007c51448700802132ec4ecab7724f6f16e0bc54cf8238a89d",
+          "source_bytes": 9627535,
+          "rows": 17313,
+          "indexed_rows": 12439,
+          "model_years": [
+            2011,
+            2026
+          ],
+          "validation": {
+            "ok": true,
+            "checks": [
+              {
+                "name": "required_columns",
+                "ok": true,
+                "detail": "32 required columns present"
+              },
+              {
+                "name": "row_shape",
+                "ok": true,
+                "detail": "17313 records, 0 with a cell count other than 128"
+              },
+              {
+                "name": "model_year",
+                "ok": true,
+                "detail": "every MODEL_YR readable"
+              },
+              {
+                "name": "identity",
+                "ok": true,
+                "detail": "every record names a make and model"
+              },
+              {
+                "name": "star_values",
+                "ok": true,
+                "detail": "every star cell is 1-5, blank or Not Rated across 12 columns"
+              },
+              {
+                "name": "duplicate_keys",
+                "ok": true,
+                "detail": "no conflicting duplicates; 2 identical duplicate record(s) collapsed"
+              },
+              {
+                "name": "span_coverage",
+                "ok": true,
+                "detail": "records for every model year 2011-2026"
+              },
+              {
+                "name": "rollover_risk",
+                "ok": true,
+                "detail": "3 published risk value(s) of 1 or more left out: 2024 VOLKSWAGEN JETTA GLI 1.33; 2023 VOLKSWAGEN JETTA GLI 1.33; 2022 VOLKSWAGEN JETTA GLI 1.33"
+              },
+              {
+                "name": "row_count_vs_previous",
+                "ok": true,
+                "detail": "no active revision to compare against"
+              }
+            ]
+          },
+          "status": "active",
+          "shards": {
+            "2011": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2011.json.gz",
+              "sha256": "a2a7061be0dc546d0dd6eacf12028e7ae52232ffaa15dbfa87c0f8bd4d1e6092",
+              "bytes": 6380,
+              "rows": 702
+            },
+            "2012": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2012.json.gz",
+              "sha256": "77528f761b432eb0cddb144eed5088c06e0794121752ad646da2b7ee05edaecb",
+              "bytes": 7164,
+              "rows": 720
+            },
+            "2013": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2013.json.gz",
+              "sha256": "27178ffa38e8d0110a9915e83a2c94463b805775a40480a8be7fe648f568d738",
+              "bytes": 7400,
+              "rows": 734
+            },
+            "2014": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2014.json.gz",
+              "sha256": "055997a8b6dc0d55924eb96237e043b6122cbfd4c291d56e38273ff8d7839ba3",
+              "bytes": 7444,
+              "rows": 694
+            },
+            "2015": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2015.json.gz",
+              "sha256": "73e135fcf20531f7558443a46708e11ce2c53af74565ea75f11f6cfe63d5114c",
+              "bytes": 7828,
+              "rows": 790
+            },
+            "2016": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2016.json.gz",
+              "sha256": "bd50c858c07d118046acdb6edbde052dd5bf4db906ea97ceee9e7536ee57f866",
+              "bytes": 7804,
+              "rows": 747
+            },
+            "2017": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2017.json.gz",
+              "sha256": "803d3f0b07c52c145ab61bcef9d0a5b310c56926d58c4c79208dc4c8eb42913e",
+              "bytes": 7778,
+              "rows": 787
+            },
+            "2018": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2018.json.gz",
+              "sha256": "2883b7aa9cf60b493a336d5046f5faf8e5c309333817a1e4ae903b831f7bb736",
+              "bytes": 8099,
+              "rows": 797
+            },
+            "2019": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2019.json.gz",
+              "sha256": "8f3e7f0f895a0469c4dbbd9e1116facd4c2df1feead8cf652331db8d83fc4186",
+              "bytes": 8353,
+              "rows": 850
+            },
+            "2020": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2020.json.gz",
+              "sha256": "2350c3f7e1470afc05a1864af32cf2d26c7800432aebb9e82f9a36552aef972b",
+              "bytes": 8452,
+              "rows": 812
+            },
+            "2021": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2021.json.gz",
+              "sha256": "bbea2b7a609ff89d9b65182d3570ae9b164374ac4bd72186cfc54d3dc7fe16eb",
+              "bytes": 8385,
+              "rows": 822
+            },
+            "2022": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2022.json.gz",
+              "sha256": "cede3fe25b4048743553cfc8c3682ca1799c50d43e252a046f4c6cfd05f270d1",
+              "bytes": 8761,
+              "rows": 879
+            },
+            "2023": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2023.json.gz",
+              "sha256": "7e87ebc9586eec00f4769021e9914542cf5fae280e84e811a0017d3925a123f1",
+              "bytes": 8905,
+              "rows": 871
+            },
+            "2024": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2024.json.gz",
+              "sha256": "905138f0a21f0c6da8eb6f7e1cda3a732d93366b125136557b8e5bfcb2dc5f85",
+              "bytes": 8656,
+              "rows": 848
+            },
+            "2025": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2025.json.gz",
+              "sha256": "0e26b54cd4ec0a8e50452be64d2e516b334c28354a15d0ce0b60fed8b58f68a0",
+              "bytes": 8031,
+              "rows": 727
+            },
+            "2026": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/2026.json.gz",
+              "sha256": "3ef0a46ff3101af4aa77635ce814107511716896edc64002bec2f7b224352941",
+              "bytes": 7114,
+              "rows": 659
+            }
+          }
+        }
+      }
+    }
+  }
+}
