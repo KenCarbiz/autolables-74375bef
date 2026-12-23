@@ -232,7 +232,8 @@ describe("EPA unavailable", () => {
       decode: async (_t, vin) => ({ ok: true, payload: INSTANT_VIN_FIXTURES[vin], fixture: true }),
       epa: ({ ymm, trim }) => lookupEpa({ ymm, trim, mc: {} }, fuelEconomyGov),
       nhtsa: async () => null,
-      render: (data, theme) => runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule),
+      // Without a session key the PDF rides in the one paid answer, so the full render path draws it too.
+      render: (data, theme) => { printed = data.epa; return runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule); },
       renderPreview: async (data, theme) => {
         printed = data.epa;
         const r = await runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule);

@@ -272,7 +272,7 @@ export default function InstantStickerFlow({
   access, identity, inventory, instantVin, store, ocr, canPrint, canRepurchase, liveLookups, output, scenarios, inStockHref, onTiming, registry,
 }: InstantStickerFlowProps) {
   const { flow, view } = useInstantStickerFlow({ access, identity, inventory, instantVin, store, liveLookups, canRepurchase, registry });
-  const out = useMemo(() => stickerOutput(output), [output]);
+  const out = useMemo(() => stickerOutput(output, { authorized: canPrint }), [output, canPrint]);
   const sampleData = instantVin.origin === "fixture" || inventory.origin === "fixture";
   const [entry, setEntry] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -328,7 +328,11 @@ export default function InstantStickerFlow({
   }, [flow, onTiming]);
 
   const vin = view.vin ?? "";
-  const filename = `${sampleData ? "SAMPLE-" : ""}window-sticker-${vin}.pdf`;
+  // The answer's own label and disclosure name the file, the print header and the share text.
+  const outputMeta = () => {
+    const r = flow.getState().sticker?.result;
+    return { vin, title: title ?? null, documentLabel: r?.document_label ?? null, disclosure: r?.disclosure ?? null, sampleData };
+  };
   const [pending, setPending] = useState<StickerAction | null>(null);
   // Every action waits on the same PDF request; a tap while it is on its way joins it.
   const withPdf = async (action: StickerAction, use: (blob: Blob | null) => Promise<void> | void) => {
@@ -342,18 +346,18 @@ export default function InstantStickerFlow({
     }
   };
   const warm = () => { if (view.sticker?.token && view.pdf.status === "idle") void flow.pdf(); };
-  const download = () => withPdf("download", (blob) => { if (blob) out.download(blob, filename); });
+  const download = () => withPdf("download", async (blob) => { if (blob) await out.download(blob, outputMeta()); });
   const print = () => withPdf("print", async (blob) => {
-    if (blob) { await out.printPdf(blob); return; }
+    if (blob) { await out.printPdf(blob, outputMeta()); return; }
     // No PDF without a new lookup: the drawing on screen prints instead (the PDF is drawn from the same layout).
     const s = flow.getState().sticker;
     const page = s?.previewSvg ? svgPageSize(s.previewSvg) : null;
-    if (s?.previewSvg && page) out.printDrawing(s.previewSvg, page, `Window sticker ${vin}`);
+    if (s?.previewSvg && page) out.printDrawing(s.previewSvg, page, outputMeta());
   });
   const share = () => withPdf("share", async (blob) => {
     if (!blob) return;
     try {
-      const r = await out.share(blob, { filename, title: `Window sticker ${title ?? vin}`, vin });
+      const r = await out.share(blob, outputMeta());
       setShareRetry(r === "needs_gesture");
       if (r === "downloaded") toast.message("This browser cannot share files, so the PDF was downloaded.");
     } catch {

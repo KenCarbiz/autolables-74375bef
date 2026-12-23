@@ -9,6 +9,7 @@
 // sessions are off, settled duplicate request ids, the renderer's own templates
 // revision (AF-6) and the reference health in System Controls. Real compose,
 // real renderer, real liveDecode; fakes only for the database and the network.
+import { INSTANT_VIN_TEMPLATES_REVISION } from "../../functions/instant-vin/contract.ts";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -531,13 +532,14 @@ describe("no second purchase when sessions are not configured", () => {
 
 describe("AF-6: data_revision.templates is the renderer's, and one data revision draws one sticker", () => {
   it("is the renderer's own revision export when it has one, else its version", () => {
-    expect(TEMPLATES_REVISION).toBe(templatesRevisionFrom([{ RENDERER_VERSION }], RENDERER_VERSION));
+    expect(TEMPLATES_REVISION).toBe(INSTANT_VIN_TEMPLATES_REVISION);
+    expect(TEMPLATES_REVISION).toMatch(/^\d+\.\d+\.\d+\+[0-9a-f]{12}$/);
     expect(TEMPLATES_REVISION.startsWith(RENDERER_VERSION)).toBe(true);
     expect(templatesRevisionFrom([{}, { FACTORY_STICKER_TEMPLATES_REVISION: "1.7.1+catalog.0123abcd" }], "1.7.1")).toBe("1.7.1+catalog.0123abcd");
     expect(templatesRevisionFrom([{ TEMPLATES_REVISION: "1.8.0+9f" }], "1.7.1")).toBe("1.8.0+9f");
     expect(templatesRevisionFrom([{ TEMPLATES_REVISION: "<script>" }, { TEMPLATES_REVISION: 7 }, null], "1.7.1")).toBe("1.7.1");
     const index = readFileSync(resolve("supabase/functions/instant-vin/index.ts"), "utf8");
-    expect(index).toMatch(/templatesRevisionFrom\(\[RenderBinding, RenderContract\], FACTORY_STICKER_RENDERER_VERSION\)/);
+    expect(index).toMatch(/templatesRevisionFrom\(\[\{ TEMPLATES_REVISION: INSTANT_VIN_TEMPLATES_REVISION \}, RenderBinding, RenderContract\], FACTORY_STICKER_RENDERER_VERSION\)/);
     expect(index).toMatch(/templatesRevision: TEMPLATES_REVISION/);
   });
 

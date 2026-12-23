@@ -339,8 +339,20 @@ BEGIN
       IF v_prior.tenant_id <> p_tenant_id OR v_prior.vin <> v_vin THEN
         RETURN QUERY SELECT 'invalid_request'::text, NULL::bigint, 'request_id_reused'::text, NULL::integer; RETURN;
       END IF;
-      RETURN QUERY SELECT CASE WHEN v_prior.decision = 'authorized' THEN 'in_flight' ELSE v_prior.decision END,
-        NULL::bigint, 'duplicate_request'::text, CASE WHEN v_prior.decision = 'authorized' THEN 1500 END; RETURN;
+      -- A settled purchase answers what it settled as, so a retry never loops on in_flight.
+      SELECT * INTO a FROM public.instant_vin_authorization WHERE id = 1;
+      RETURN QUERY SELECT
+        CASE
+          WHEN v_prior.decision <> 'authorized' THEN v_prior.decision
+          WHEN v_prior.status = 'pending' AND v_prior.at >= v_now - make_interval(secs => COALESCE(a.pending_timeout_seconds, 30)) THEN 'in_flight'
+          WHEN v_prior.status = 'succeeded' THEN 'recently_decoded'
+          WHEN v_prior.status IN ('uncertain', 'pending') THEN 'charge_uncertain'
+          ELSE 'duplicate_request'
+        END,
+        NULL::bigint, 'duplicate_request'::text,
+        CASE WHEN v_prior.decision = 'authorized' AND v_prior.status = 'pending'
+              AND v_prior.at >= v_now - make_interval(secs => COALESCE(a.pending_timeout_seconds, 30)) THEN 1500 END;
+      RETURN;
     END IF;
   END IF;
 

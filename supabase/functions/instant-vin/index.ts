@@ -48,7 +48,7 @@ import { FACTORY_STICKER_RENDERER_VERSION, listTemplateDefinitions, renderFactor
 import { INSTANT_VIN_FIXTURES } from "./fixtures.ts";
 import * as Reference from "./reference/index.ts";
 import { referenceDiagnostics, referenceEpa, referenceNhtsa, referenceRevision } from "./reference/index.ts";
-import type { InventoryVerdict } from "./contract.ts";
+import { INSTANT_VIN_TEMPLATES_REVISION, type InventoryVerdict } from "./contract.ts";
 
 const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
 const MC_BASE = "https://api.marketcheck.com/v2";
@@ -69,7 +69,7 @@ const ENRICH_FULL_BUDGET_MS = num("INSTANT_VIN_ENRICH_FULL_BUDGET_MS", 8000, 100
 const REQUEST_DEADLINE = num("INSTANT_VIN_REQUEST_DEADLINE_MS", REQUEST_DEADLINE_MS, 5000, 8000);
 const SESSION_TTL_MS = num("INSTANT_VIN_SESSION_TTL_S", 1800, 60, 7200) * 1000;
 const SESSION_KEY = await sessionKey(Deno.env.get("INSTANT_VIN_SESSION_KEY") || "");
-const TEMPLATES_REVISION = templatesRevisionFrom([RenderBinding, RenderContract], FACTORY_STICKER_RENDERER_VERSION);
+const TEMPLATES_REVISION = templatesRevisionFrom([{ TEMPLATES_REVISION: INSTANT_VIN_TEMPLATES_REVISION }, RenderBinding, RenderContract], FACTORY_STICKER_RENDERER_VERSION);
 
 const inflight = new Map<string, Promise<DecodeOutcome>>();
 // Per isolate: once the claims function is found missing, the live gate answers for a minute before it is asked again.

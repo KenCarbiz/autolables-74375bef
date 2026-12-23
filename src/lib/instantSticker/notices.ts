@@ -52,11 +52,14 @@ export const LEDGER_DETAIL_TEXT: Record<string, Text> = {
   claim_employee_daily_cap: n("warning", "Your VIN lookups for today are used up", `Each person has a daily limit and yours is reached. Someone else can scan it, or try again tomorrow. ${NOTHING}`),
   claim_invalid_request: n("danger", "The allowance could not read this request", `${NOTHING} If it happens again, report it to support with the reference below.`),
   claim_gate_unavailable: n("danger", "The lookup allowance did not answer", `The allowance ledger could not be reached, so no lookup was started. ${NOTHING} Try again shortly.`, "retry"),
+  claim_product_disabled: n("neutral", "Instant VIN lookups are switched off for this app", `A platform administrator has paused paid lookups from this app. ${NOTHING}`),
+  claim_sister_app_not_enabled: n("neutral", "This rooftop has not enabled lookups from the scanning app", `An administrator turns that on for the rooftop. ${NOTHING}`),
 };
 
 const EMERGENCY = n("danger", "Instant VIN lookups are stopped", `The owner has paused every lookup. ${NOTHING}`);
 
 const REASON_TEXT: Record<string, Text> = {
+  approval_required: n("neutral", "This VIN needs an administrator's approval first", `Each paid lookup at this rooftop is approved one VIN at a time. Ask a platform administrator to approve this VIN, then scan it again. ${NOTHING}`),
   unauthorized: n("danger", "instant-vin refused this account for this dealership", `Your sign-in is not accepted for this rooftop, or its AutoLabels subscription is not active. ${NOTHING}`),
   sister_app_not_enabled: n("neutral", "Sister-app lookups are not enabled for this rooftop", `The rooftop has not allowed AutoFilm to use Instant VIN. ${NOTHING}`),
   disabled: n("neutral", "Instant VIN is not switched on for this rooftop", `An administrator turns it on for the rooftop. ${NOTHING}`),

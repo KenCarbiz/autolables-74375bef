@@ -22,7 +22,7 @@
 // and the enrichment wait together, so a lookup answers inside it even when
 // NeoVIN takes its whole timeout and EPA or NHTSA stall.
 import {
-  composeInstantVin, decideDecode, vinVerdict, INSTANT_VIN_CONTRACT,
+  composeInstantVin, decideDecode, vinVerdict, INSTANT_VIN_CONTRACT, INSTANT_VIN_TEMPLATES_REVISION,
   type EpaInput, type InstantVinComposition, type InstantVinState, type InventoryVerdict, type NhtsaInput,
 } from "./contract.ts";
 import { neovinBody } from "../_shared/neovinExtract.ts";
@@ -34,8 +34,8 @@ import { decodeRevision, templatesRevisionFrom, EPA_LIVE, NHTSA_LIVE, type DataR
 import * as RenderContract from "../_shared/factorySticker/lib/render/contract.ts";
 import type { FactoryStickerRenderData, FactoryStickerRenderResult, FactoryStickerTheme } from "../_shared/factorySticker/lib/render/contract.ts";
 
-/** data_revision.templates when the binding names none: the renderer's own revision export, else its version. */
-export const TEMPLATES_REVISION = templatesRevisionFrom([RenderContract], RenderContract.RENDERER_VERSION);
+/** data_revision.templates when the binding names none: the renderer version plus the approved catalog hash. */
+export const TEMPLATES_REVISION = templatesRevisionFrom([{ TEMPLATES_REVISION: INSTANT_VIN_TEMPLATES_REVISION }, RenderContract], RenderContract.RENDERER_VERSION);
 
 /** The whole request, provider and enrichment included, answers inside this. AutoFilm's own upstream deadline is 9 s. */
 export const REQUEST_DEADLINE_MS = 6500;
@@ -66,7 +66,9 @@ export type DecodeRefusalReason =
   /** Too little of the request deadline was left to start a purchase: try again, nothing was bought. */
   | "deadline_exceeded"
   /** A request_id already used by a claim that has settled without a decode to show: send a new request_id. */
-  | "duplicate_request";
+  | "duplicate_request"
+  /** The rooftop is in approval mode and no platform admin has approved this VIN: nothing was bought. */
+  | "approval_required";
 export type DecodeOutcome =
   | { ok: true; payload: unknown; fixture: boolean; claimId?: number | null }
   | { ok: false; reason: DecodeRefusalReason; detail?: string | null; retryAfterMs?: number | null };
@@ -280,6 +282,7 @@ async function enrich(
 const LEDGER_DETAIL = /^((pull|claim)_[a-z_]+|provider_gate_unavailable)$/;
 const DETAILED: ReadonlySet<DecodeRefusalReason> = new Set([
   "budget_refused", "decode_in_flight", "recently_decoded", "charge_uncertain", "gate_unavailable", "duplicate_request",
+  "approval_required",
 ]);
 
 function decodeRefusal(outcome: DecodeOutcome & { ok: false }): InstantVinResponse {
@@ -297,6 +300,7 @@ function decodeRefusal(outcome: DecodeOutcome & { ok: false }): InstantVinRespon
       return refusal(200, "unsupported", outcome.reason);
     case "budget_refused":
     case "not_configured":
+    case "approval_required":
       return refusal(200, "disabled", outcome.reason, extra);
     case "gate_unavailable":
     case "duplicate_request":
@@ -584,6 +588,8 @@ export function claimDecision(answer: { data: unknown; error: unknown }): ClaimA
       return { kind: "refused", outcome: { ok: false, reason: "charge_uncertain", detail } };
     case "duplicate_request":
       return { kind: "refused", outcome: { ok: false, reason: "duplicate_request", detail } };
+    case "approval_required":
+      return { kind: "refused", outcome: { ok: false, reason: "approval_required", detail } };
     default:
       return { kind: "refused", outcome: { ok: false, reason: "budget_refused", detail } };
   }

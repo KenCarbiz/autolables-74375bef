@@ -103,9 +103,9 @@ describe("InstantStickerFlow outputs", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Download PDF" })); });
     await waitFor(() => expect(click).toHaveBeenCalled());
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Print" })); });
-    await waitFor(() => expect(t.output.printPdf).toHaveBeenCalledWith(expect.any(Blob)));
+    await waitFor(() => expect(t.output.printPdf).toHaveBeenCalledWith(expect.any(Blob), expect.objectContaining({ vin: READY_VIN, sampleData: true })));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Share" })); });
-    await waitFor(() => expect(t.output.sharePdf).toHaveBeenCalledWith(expect.any(Blob), { filename: `SAMPLE-window-sticker-${READY_VIN}.pdf`, title: "Window sticker 2026 INFINITI QX60 Luxe", vin: READY_VIN }));
+    await waitFor(() => expect(t.output.sharePdf).toHaveBeenCalledWith(expect.any(Blob), expect.objectContaining({ vin: READY_VIN, title: "2026 INFINITI QX60 Luxe", documentLabel: "Reconstructed factory build report", sampleData: true })));
     expect(t.calls.pdf).toBe(1);
     expect(t.calls.bodies.at(-1)).toMatchObject({ session: expect.any(String), want: "pdf" });
     expect(t.calls.bodies.at(-1)).not.toHaveProperty("mode");

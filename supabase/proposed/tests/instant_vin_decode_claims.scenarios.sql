@@ -76,3 +76,23 @@ select jsonb_pretty(public.instant_vin_admin_summary(30) - 'authorization' - 'te
 -- 15. grants: anon/authenticated cannot execute or read
 select pg_temp.expect(has_function_privilege('authenticated', 'public.instant_vin_claim_decode(uuid,text,text,uuid,uuid,uuid,boolean)', 'execute')::text, 'false', 'authenticated cannot claim');
 select pg_temp.expect(has_table_privilege('anon', 'public.instant_vin_claims', 'select')::text, 'false', 'anon cannot read claims');
+-- 16. a repeated request_id answers what its first claim settled as, never an endless in_flight
+update instant_vin_authorization set daily_pull_cap = 1000, monthly_pull_cap = 1000, per_tenant_monthly_cap = 1000;
+update instant_vin_tenant_authorization set monthly_cap = 1000, daily_cap = 1000, per_employee_daily_cap = 0 where tenant_id = :T1;
+\set Q1 '''cccccccc-0000-4000-8000-000000000001'''
+\set Q2 '''cccccccc-0000-4000-8000-000000000002'''
+\set Q3 '''cccccccc-0000-4000-8000-000000000003'''
+\set Q4 '''cccccccc-0000-4000-8000-000000000004'''
+select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A000011', 'sister_app', :Q1, null, :R1),':',1), 'authorized', 'request id: first claim authorized');
+select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A000011', 'sister_app', :Q1, null, :R1),':',1), 'in_flight', 'request id: repeat while pending is in_flight');
+select public.instant_vin_settle_claim((select id from instant_vin_claims where request_id = :Q1), 'succeeded', 200, 700, null);
+select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A000011', 'sister_app', :Q1, null, :R1),':',1), 'recently_decoded', 'request id: repeat after success is recently_decoded');
+select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A000012', 'sister_app', :Q2, null, :R1),':',1), 'authorized', 'request id 2 authorized');
+select public.instant_vin_settle_claim((select id from instant_vin_claims where request_id = :Q2), 'error', 500, 300, null);
+select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A000012', 'sister_app', :Q2, null, :R1),':',1), 'duplicate_request', 'request id: repeat after an error is duplicate_request');
+select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A000013', 'sister_app', :Q3, null, :R1),':',1), 'authorized', 'request id 3 authorized');
+update instant_vin_claims set at = now() - interval '10 minutes' where request_id = :Q3;
+select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A000013', 'sister_app', :Q3, null, :R1),':',1), 'charge_uncertain', 'request id: repeat after a stale pending is charge_uncertain');
+select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A000014', 'sister_app', :Q4, null, :R1),':',1), 'authorized', 'request id 4 authorized');
+select public.instant_vin_settle_claim((select id from instant_vin_claims where request_id = :Q4), 'uncertain', null, null, null);
+select pg_temp.expect(split_part(pg_temp.claim(:T1, '1HGCM82633A000014', 'sister_app', :Q4, null, :R1),':',1), 'charge_uncertain', 'request id: repeat after uncertain is charge_uncertain');

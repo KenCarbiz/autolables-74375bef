@@ -15,7 +15,7 @@ import * as pdfLib from "pdf-lib";
 import { runInstantVin, type DecodeOutcome, type InstantVinDeps } from "../../functions/instant-vin/service.ts";
 import { sessionKey } from "../../functions/instant-vin/session.ts";
 import { INSTANT_VIN_FIXTURES } from "../../functions/instant-vin/fixtures.ts";
-import { composeInstantVin, type EpaInput, type NhtsaInput } from "../../functions/instant-vin/contract.ts";
+import { composeInstantVin, INSTANT_VIN_TEMPLATES_REVISION, type EpaInput, type NhtsaInput } from "../../functions/instant-vin/contract.ts";
 import { canonicalJson, decodeRevision } from "../../functions/instant-vin/revision.ts";
 import { configureReference, referenceEpa, referenceNhtsa, referenceRevision } from "../../functions/instant-vin/reference/index.ts";
 import { buildRenderLayout, runRenderPipeline } from "../../functions/_shared/factorySticker/lib/render/contract.ts";
@@ -254,7 +254,7 @@ describe("data_revision", () => {
     expect(await decodeRevision(payload)).toBe(`neovin:${expected}`);
     const out = await runInstantVin({ vin: QX60 }, deps());
     // templates is the renderer's own revision, not a constant written beside it.
-    expect(out.body.data_revision).toEqual({ decode: `neovin:${expected}`, epa: "live:fueleconomy.gov", nhtsa: "live:api.nhtsa.gov", templates: RENDERER_VERSION });
+    expect(out.body.data_revision).toEqual({ decode: `neovin:${expected}`, epa: "live:fueleconomy.gov", nhtsa: "live:api.nhtsa.gov", templates: INSTANT_VIN_TEMPLATES_REVISION });
   });
 
   it("is the same on a fresh answer and on every answer drawn from its session", async () => {
@@ -371,7 +371,8 @@ describe("INSTANT_VIN_REFERENCE=local", () => {
       }, calls));
       expect(calls).toMatchObject({ nhtsa: 0, epa: 1 });
       expect(out.body.enrichment).toEqual({ epa: "complete", nhtsa: "complete" });
-      expect(out.body.data_revision).toMatchObject({ epa: "live:fueleconomy.gov", nhtsa: "local:ncap-20261222-db62cffd" });
+      expect(out.body.data_revision).toMatchObject({ epa: "live:fueleconomy.gov", nhtsa: `local:${referenceRevision().nhtsa}` });
+      expect(referenceRevision().nhtsa).toMatch(/^ncap-\d{8}-[0-9a-f]{8}$/);
       expect(out.body.result?.nhtsa).toMatchObject({ status: "rated", ratings: { overall: 5, frontalDriver: 4, frontalPassenger: 4, sideFront: 5, sideRear: 5, rollover: 4 } });
       expect(out.body.timings_ms!.nhtsa).toBeLessThan(500);
     } finally {

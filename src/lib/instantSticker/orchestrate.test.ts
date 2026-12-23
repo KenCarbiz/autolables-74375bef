@@ -135,7 +135,7 @@ describe("runInstantSticker answers", () => {
     expect(outcome.answer.previewSvg).toBe(READY_SVG);
     expect(outcome.answer.result.state).toBe("complete");
     expect(outcome.answer.reusable).toBe(true);
-    expect(outcome.answer.dataRevision).toEqual({ decode: expect.stringMatching(/^neovin:[0-9a-f]{12}$/), epa: "live:fueleconomy.gov", nhtsa: "live:api.nhtsa.gov", templates: "1.0.0" });
+    expect(outcome.answer.dataRevision).toEqual({ decode: expect.stringMatching(/^neovin:[0-9a-f]{12}$/), epa: "live:fueleconomy.gov", nhtsa: "live:api.nhtsa.gov", templates: expect.stringMatching(/^\d+\.\d+\.\d+\+[0-9a-f]{12}$/) });
   });
 
   it("reads a partial answer and a decode with no drawing", async () => {

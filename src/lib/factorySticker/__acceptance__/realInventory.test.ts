@@ -171,7 +171,8 @@ describe.each(renderable.map((v) => [v.v, `${v.y} ${v.t}`.trim()]))(
       const o = filedOf(vin);
       expect(printedEquipment(o).length).toBeGreaterThan(0);
       expect(untraceable(o)).toEqual([]);
-      const options = new Set(sourceOptionNames(o.listing).map(norm));
+      // The normalizer drops the decoder's port-installed "(PIO)" marker, which no printed label carries.
+      const options = new Set(sourceOptionNames(o.listing).map((name) => norm(name.replace(/\s*\(\s*PIO\s*\)\s*/gi, " "))));
       for (const opt of o.normalized.data.options) expect(options.has(norm(opt.name)), opt.name).toBe(true);
       expect(o.normalized.data.options).toHaveLength(options.size === 0 ? 0 : dropComboComponents(sourceOptionNames(o.listing).map((name, i) => ({ name, msrp: sourceOptionMsrps(o.listing)[i] ?? null }))).length);
       expect(o.normalized.data.generic).toBe(false);

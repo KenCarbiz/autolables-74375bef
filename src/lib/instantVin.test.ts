@@ -110,7 +110,7 @@ describe("parseInstantVinAnswer", () => {
     expect(ready).toMatchObject({
       kind: "result", state: "complete", sticker: { pages: 1 },
       reuse: { token: "ivs1.fixture-placeholder.sealed", expiresAt: "2026-12-22T00:30:00.000Z" },
-      dataRevision: { decode: "neovin:ad440389b5f3", epa: "live:fueleconomy.gov", nhtsa: "live:api.nhtsa.gov", templates: "1.0.0" },
+      dataRevision: { decode: "neovin:ad440389b5f3", epa: "live:fueleconomy.gov", nhtsa: "live:api.nhtsa.gov", templates: expect.stringMatching(/^\d+\.\d+\.\d+\+[0-9a-f]{12}$/) },
     });
     expect(ready.kind === "result" && ready.result.pricing.stated_total_cents).toBe(6164000);
     expect(lookup("partial-epa-ambiguous")).toMatchObject({ kind: "result", state: "partial" });

@@ -163,7 +163,11 @@
         "template_key": "infiniti_2026_qx60_sport",
         "layout_family": "luxury-factory-technical",
         "theme_version": "infiniti-us-2026-v2",
-        "approved_master": true
+        "approved_master": true,
+        "approved_route": {
+          "key": "infiniti-2026-qx60-sport-awd",
+          "kind": "make_master"
+        }
       },
       "provenance": {
         "decode": {
@@ -191,7 +195,7 @@
       "decode": "neovin:ad440389b5f3",
       "epa": "live:fueleconomy.gov",
       "nhtsa": "live:api.nhtsa.gov",
-      "templates": "1.7.1"
+      "templates": "1.8.0+ad819ce0dc5e"
     },
     "session": "ivs1.fixture-placeholder.sealed",
     "session_expires_at": "2026-12-22T00:30:00.000Z",
