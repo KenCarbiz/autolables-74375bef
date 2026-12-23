@@ -1,0 +1,8 @@
+{
+  "status": 403,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "unauthorized",
+    "reason": "sister_app_not_enabled"
+  }
+}

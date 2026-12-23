@@ -1,6 +1,8 @@
 // The versioned fixtures both apps' clients are tested against. They are the
 // real service output on synthetic decodes: UPDATE_INSTANT_VIN_FIXTURES=1
-// rewrites them, and without it any drift from the service fails here.
+// rewrites them, and without it any drift from the service fails here. Every
+// field added after the first release is optional and additive; no v1 field
+// is removed or renamed.
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -57,11 +59,23 @@ const slim = (r: InstantVinResponse) => {
   if (body.sticker) body.sticker.preview_svg = "<svg data-fixture=\"placeholder\"/>";
   // A sealed session has a random IV; clients are tested on its shape, not its bytes.
   if (typeof body.session === "string") body.session = "ivs1.fixture-placeholder.sealed";
+  if (body.sticker?.pdf_base64) body.sticker.pdf_base64 = "JVBERi0=";
   delete body.timings_ms;
   return { status: r.status, body };
 };
 
 const inv = (v: InventoryVerdict) => ({ inventory: async () => v });
+const STORE_A = "5a000000-0000-4000-8000-0000000000a1";
+const STORE_B = "5a000000-0000-4000-8000-0000000000b2";
+const OTHER_STORE = "5a000000-0000-4000-8000-0000000000c3";
+// Two active stores; list: settings.instant_vin.stores (absent when not given).
+const group = (list?: string[]): Partial<InstantVinDeps> => ({
+  stores: async () => [STORE_A, STORE_B],
+  switches: async () => ({ master: true, rooftop: true, automaticMiss: true, ...(list ? { stores: list } : {}) }),
+});
+const refused = (o: DecodeOutcome) => deps({ decode: async () => o });
+const sessionOf = async () => (await runInstantVin({ vin: QX60 }, deps())).body.session!;
+const later = (ms: number, v: unknown) => new Promise<never>((r) => setTimeout(() => r(v as never), ms));
 const RESPONSES: Record<string, () => Promise<InstantVinResponse>> = {
   "ready": () => runInstantVin({ vin: QX60 }, deps()),
   "partial-epa-ambiguous": () => runInstantVin({ vin: QX60 }, deps({ epa: async () => ({ error: "ambiguous_option" }) })),
@@ -75,6 +89,55 @@ const RESPONSES: Record<string, () => Promise<InstantVinResponse>> = {
   "provider-timeout": () => runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "provider_timeout" }) })),
   "provider-rate-limited": () => runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "provider_rate_limited" }) })),
   "budget-refused": () => runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "budget_refused" }) })),
+  "ready-want-pdf": () => runInstantVin({ vin: QX60, want: "pdf" }, deps()),
+  "budget-refused-live-cap": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "budget_refused", detail: "pull_tenant_monthly_cap" })),
+  "budget-refused-claim-cap": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "budget_refused", detail: "claim_employee_daily_cap" })),
+  "decode-in-flight": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "decode_in_flight", detail: "claim_in_flight", retryAfterMs: 1500 })),
+  "recently-decoded": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "recently_decoded", detail: "claim_recently_decoded" })),
+  "charge-uncertain": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "charge_uncertain", detail: "claim_charge_uncertain" })),
+  "sister-app-not-enabled": () => runInstantVin({ vin: QX60 }, deps({
+    authorize: async () => ({ tenantId: "t1", via: "sister_app" }),
+    switches: async () => ({ master: true, rooftop: true, automaticMiss: true, autofilm: false }),
+  })),
+  "invalid-mode": () => runInstantVin({ vin: QX60, mode: "preview", want: "pdf" }, deps()),
+  "render-without-session": () => runInstantVin({ vin: QX60, mode: "render", want: "pdf" }, deps()),
+  "render-with-session": async () => runInstantVin({ vin: QX60, mode: "render", want: "pdf", session: await sessionOf() }, deps()),
+  "preview-epa-deferred": () => runInstantVin({ vin: QX60 }, deps({ enrichBudgetMs: 5, epa: () => later(200, { error: "no_option_match" }) })),
+  "session-pdf": async () => runInstantVin({ vin: QX60, want: "pdf", session: await sessionOf() }, deps()),
+  "session-preview": async () => runInstantVin({ vin: QX60, session: await sessionOf() }, deps()),
+  "session-enrich": async () => {
+    const first = await runInstantVin({ vin: QX60 }, deps({ enrichBudgetMs: 5, epa: () => later(200, { error: "no_option_match" }) }));
+    return runInstantVin({ vin: QX60, want: "enrich", session: first.body.session }, deps());
+  },
+  "session-invalid": async () => runInstantVin({ vin: QX60, want: "pdf", session: await sessionOf() }, deps({ authorize: async () => ({ tenantId: "t2", via: "member" }) })),
+  "session-expired": async () => runInstantVin({ vin: QX60, want: "pdf", session: await sessionOf() }, deps({ now: () => "2026-12-22T01:00:00.000Z" })),
+  "session-wrong-vin": async () => runInstantVin({ vin: "1HGCM82633A004352", want: "pdf", session: await sessionOf() }, deps()),
+  "session-unconfigured": async () => runInstantVin({ vin: QX60, want: "pdf", session: await sessionOf() }, deps({ sessionKey: null })),
+  "enrich-without-session": () => runInstantVin({ vin: QX60, want: "enrich" }, deps()),
+  // Phase 2b: every one additive.
+  "role-not-permitted": () => runInstantVin({ vin: QX60 }, deps({ authorize: async () => ({ refused: "role_not_permitted" }) })),
+  "repurchase-not-permitted": () => runInstantVin({ vin: QX60, confirmRepurchase: true }, deps({ authorize: async () => ({ tenantId: "t1", via: "member", mayRepurchase: false }) })),
+  "gate-unavailable": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "gate_unavailable", detail: "claim_gate_unavailable" })),
+  "provider-gate-unavailable": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "gate_unavailable", detail: "provider_gate_unavailable" })),
+  "duplicate-request": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "duplicate_request", detail: "claim_duplicate_request" })),
+  "deadline-exceeded": () => runInstantVin({ vin: QX60 }, deps({ deadlineMs: 3000 })),
+  "provider-error": () => runInstantVin({ vin: QX60 }, refused({ ok: false, reason: "provider_error", detail: "network" })),
+  "internal-error": () => runInstantVin({ vin: QX60 }, deps({ switches: async () => { throw new Error("x"); } })),
+  "ready-sessions-unconfigured": () => runInstantVin({ vin: QX60 }, deps({ sessionKey: null })),
+  // Store-level activation: every one additive. A synthetic two-store group; store A is on.
+  "store-required": () => runInstantVin({ vin: QX60 }, deps(group())),
+  "store-not-in-tenant": () => runInstantVin({ vin: QX60, storeId: OTHER_STORE }, deps(group())),
+  "store-not-enabled": () => runInstantVin({ vin: QX60, storeId: STORE_B }, deps(group([STORE_A]))),
+  "store-gate-unavailable": () => runInstantVin({ vin: QX60, storeId: STORE_A }, deps({ stores: async () => null })),
+  "ready-store": () => runInstantVin({ vin: QX60, storeId: STORE_A }, deps(group([STORE_A]))),
+  "session-wrong-store": async () => {
+    const first = await runInstantVin({ vin: QX60, storeId: STORE_A }, deps(group()));
+    return runInstantVin({ vin: QX60, want: "pdf", session: first.body.session, storeId: STORE_B }, deps(group()));
+  },
+  "budget-refused-store-cap": () => runInstantVin({ vin: QX60, storeId: STORE_A },
+    deps({ ...group([STORE_A]), decode: async () => ({ ok: false, reason: "budget_refused", detail: "claim_store_monthly_cap" }) })),
+  "store-not-enabled-claim": () => runInstantVin({ vin: QX60, storeId: STORE_A },
+    deps({ ...group([STORE_A]), decode: async () => ({ ok: false, reason: "store_not_enabled", detail: "claim_store_not_enabled" }) })),
 };
 
 const check = (name: string, value: unknown, lines = false) => {

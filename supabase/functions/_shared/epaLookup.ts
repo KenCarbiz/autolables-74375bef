@@ -47,7 +47,7 @@ export interface EpaRecord {
   referenceSource?: "vehicles_csv";
 }
 
-/** A local copy of EPA's records (see epaIndex.ts). Reading it makes no request. */
+/** A local copy of EPA's records (instant-vin/reference/epa.ts). Reading it makes no request. */
 export interface EpaReferenceIndex {
   /** ISO date of the bulk file the index was built from. */
   sourceDate: string;

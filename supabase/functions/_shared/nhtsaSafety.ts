@@ -188,6 +188,11 @@ function fitVariants(car: NhtsaFacts, listed: { id: number; desc: string }[]) {
   return { carDrive, byDrive, fit };
 }
 
+/** The VehicleIds a lookup reads ratings for: the variants that could be this car, no more than a handful. */
+export function nhtsaVariantsToRead(car: NhtsaFacts, list: readonly { VehicleId?: unknown; VehicleDescription?: unknown }[]): number[] {
+  return fitVariants(car, variantsOf(list)).fit.slice(0, MAX_VARIANTS).map((v) => v.id);
+}
+
 /**
  * Pure matcher over one year/make/model's tested variants. A rating is given
  * only when every variant that could be this car carries the same one.
@@ -248,10 +253,10 @@ export async function lookupNhtsaSafety(
     const listed = await api.variants(car.year, car.make, car.model);
     const candidates: NhtsaCandidate[] = listed.map((v) => ({ ...v, row: null }));
     // Only variants that could be this car are read, and no more than a handful.
-    for (const v of fitVariants(car, variantsOf(listed)).fit.slice(0, MAX_VARIANTS)) {
-      const row = await api.vehicle(v.id);
+    for (const id of nhtsaVariantsToRead(car, listed)) {
+      const row = await api.vehicle(id);
       if (!row) throw new Error("nhtsa_empty_vehicle");
-      for (const c of candidates) if (Number(c.VehicleId) === v.id) c.row = row;
+      for (const c of candidates) if (Number(c.VehicleId) === id) c.row = row;
     }
     return matchNhtsaCandidates(car, candidates, checkedAt).record;
   } catch (_e) {

@@ -1,0 +1,1264 @@
+{
+  "schema": 1,
+  "datasets": {
+    "epa_vehicles": {
+      "active": null,
+      "previous": null,
+      "revisions": {
+        "epa-20261222-pending": {
+          "source_url": "https://www.fueleconomy.gov/feg/epadata/vehicles.csv.zip",
+          "retrieved_at": null,
+          "sha256": null,
+          "rows": null,
+          "model_years": null,
+          "validation": {
+            "ok": false,
+            "checks": [
+              {
+                "name": "download",
+                "ok": false,
+                "detail": "fueleconomy.gov answered HTTP 503 with the page \"Site Down for Maintenance - fueleconomy.gov\" for vehicles.csv.zip and emissions.csv.zip at 2026-12-22T23:44:48Z, 2026-12-22T23:57:41Z and 2026-12-23T00:20:17Z; no EPA file was downloaded, so nothing is indexed and nothing can be activated"
+              }
+            ]
+          },
+          "status": "pending_download"
+        },
+        "epa-20261223-pending": {
+          "source_url": "https://www.fueleconomy.gov/feg/epadata/vehicles.csv.zip",
+          "retrieved_at": null,
+          "sha256": null,
+          "rows": null,
+          "model_years": null,
+          "validation": {
+            "ok": false,
+            "checks": [
+              {
+                "name": "download",
+                "ok": false,
+                "detail": "fueleconomy.gov answered HTTP 503 (text/html maintenance page, 1431 bytes) for vehicles.csv.zip and emissions.csv.zip at 2026-12-23T02:33:38Z and again at 2026-12-23T03:18:24Z; nothing downloaded or indexed. When the site is back: node scripts/reference/build.mjs epa-download --activate, then upload the printed shard folder for INSTANT_VIN_REFERENCE_EPA_URL"
+              }
+            ]
+          },
+          "status": "pending_download"
+        }
+      }
+    },
+    "nhtsa_ncap": {
+      "active": "ncap-20261223-a520ff64",
+      "previous": "ncap-20261222-db62cffd",
+      "revisions": {
+        "ncap-20261222-db62cffd": {
+          "source_url": "https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv",
+          "retrieved_at": "2026-12-22T23:39:28.054Z",
+          "sha256": "db62cffdad8cf8007c51448700802132ec4ecab7724f6f16e0bc54cf8238a89d",
+          "source_bytes": 9627535,
+          "rows": 17313,
+          "indexed_rows": 12439,
+          "model_years": [
+            2011,
+            2026
+          ],
+          "schema": 2,
+          "shard_key": "make",
+          "validation": {
+            "ok": true,
+            "checks": [
+              {
+                "name": "required_columns",
+                "ok": true,
+                "detail": "32 required columns present"
+              },
+              {
+                "name": "row_shape",
+                "ok": true,
+                "detail": "17313 records, 0 with a cell count other than 128"
+              },
+              {
+                "name": "model_year",
+                "ok": true,
+                "detail": "every MODEL_YR readable"
+              },
+              {
+                "name": "identity",
+                "ok": true,
+                "detail": "every record names a make and model"
+              },
+              {
+                "name": "star_values",
+                "ok": true,
+                "detail": "every star cell is 1-5, blank or Not Rated across 12 columns"
+              },
+              {
+                "name": "duplicate_keys",
+                "ok": true,
+                "detail": "no conflicting duplicates; 2 identical duplicate record(s) collapsed"
+              },
+              {
+                "name": "span_coverage",
+                "ok": true,
+                "detail": "records for every model year 2011-2026"
+              },
+              {
+                "name": "rollover_risk",
+                "ok": true,
+                "detail": "3 published risk value(s) of 1 or more left out: 2024 VOLKSWAGEN JETTA GLI 1.33; 2023 VOLKSWAGEN JETTA GLI 1.33; 2022 VOLKSWAGEN JETTA GLI 1.33"
+              },
+              {
+                "name": "row_count_vs_previous",
+                "ok": true,
+                "detail": "no active revision to compare against"
+              }
+            ]
+          },
+          "status": "retired",
+          "shards": {
+            "ACURA": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/ACURA.json.gz",
+              "sha256": "774ce64fe676e937768c27840332a0c044a179f1fb3a1a2a4bfc77f36bd6ffac",
+              "bytes": 1109,
+              "raw_sha256": "a662e00883e6c9c20fd45b6041b2630f8afcc14f867178b8122c81e549924dca",
+              "raw_bytes": 14877,
+              "rows": 156
+            },
+            "ALFA": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/ALFA.json.gz",
+              "sha256": "41bb690fcad00e4abd21924d8b5b90d7874fa83644a1e9d682b2ddc800022b54",
+              "bytes": 444,
+              "raw_sha256": "f8300d25134329cd2aec16482846461f42ada4a6dda476e840c3f0890cc0263d",
+              "raw_bytes": 4198,
+              "rows": 40
+            },
+            "ALFA ROMEO": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/ALFA_ROMEO.json.gz",
+              "sha256": "ceecb989b4523b59e2888b40ac0ce9aabdc5378b697fab72f95c19dbb9e76420",
+              "bytes": 406,
+              "raw_sha256": "1cb48f146110200534decc203a2ffd05906814197f1aad81f6b6a019395d7dbb",
+              "raw_bytes": 2265,
+              "rows": 20
+            },
+            "AUDI": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/AUDI.json.gz",
+              "sha256": "fac3ba63cbaa1435a7e4309045be7aae763ef6efd95ee1c3c3932e9be11c4438",
+              "bytes": 2272,
+              "raw_sha256": "36e9a1441bbfaafb90c4b0d8062111c4dd4c754d8e27f1d53eec296fb886c5a3",
+              "raw_bytes": 56696,
+              "rows": 602
+            },
+            "BENTLEY": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/BENTLEY.json.gz",
+              "sha256": "54da6d033e78f4247aa7191ddc33f23502a14f623e9098bbc8ee051f57bee724",
+              "bytes": 759,
+              "raw_sha256": "65bc76571debf00caa38c8c0a660707b87d68d2dd5b9c41380687eb0fa9fde51",
+              "raw_bytes": 16153,
+              "rows": 155
+            },
+            "BMW": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/BMW.json.gz",
+              "sha256": "50b3acd79b51d9e832fe8ce96817b0b98d9c95f108b3d87b9cc55e3498d96f7e",
+              "bytes": 2507,
+              "raw_sha256": "b8c8196c5259f34ae138f1d4e9b022bcd7e4776f566a6f3f69745d99b205325f",
+              "raw_bytes": 81045,
+              "rows": 881
+            },
+            "BRIGHTDROP": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/BRIGHTDROP.json.gz",
+              "sha256": "4bb9aa7cd7f473cbe70fbbc0479a9bfb01296f46097b7110971f2085b81431ea",
+              "bytes": 326,
+              "raw_sha256": "704170fa1caa87839ab878975a8ce7bac1e9f0e96ac613f077ddae6a5880110a",
+              "raw_bytes": 1190,
+              "rows": 9
+            },
+            "BUICK": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/BUICK.json.gz",
+              "sha256": "81d09dd309881b451c58ff087de284a75911981e0b285a02a9e55b4e0e35b0c6",
+              "bytes": 1119,
+              "raw_sha256": "ef8991ed548aaa613359efff49c79f798be02941919a18bd93cc8ba0bfd9cdcf",
+              "raw_bytes": 14758,
+              "rows": 155
+            },
+            "CADILLAC": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/CADILLAC.json.gz",
+              "sha256": "be3e587ed2fa830718ef1caba6d6db44cc08ca2f538555d1ad2b25c3184acd6a",
+              "bytes": 1628,
+              "raw_sha256": "a9972b093e8d2157c44a35db29c949d969f56a8807798dbf236bf7a12513962e",
+              "raw_bytes": 28856,
+              "rows": 315
+            },
+            "CHEVROLET": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/CHEVROLET.json.gz",
+              "sha256": "ede072936ad0431a058052e00e329c695a17d275dd392393158c6c471b03b1a8",
+              "bytes": 3974,
+              "raw_sha256": "f2e72e217550cbfd0ddd706503e5aa1a754675f666a16a2a2e02a7ea81547319",
+              "raw_bytes": 83973,
+              "rows": 891
+            },
+            "CHRYSLER": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/CHRYSLER.json.gz",
+              "sha256": "2433f1ea21ccde803aa2961017d54594a37489ec6ba2b4e0764662042351dd1c",
+              "bytes": 736,
+              "raw_sha256": "dc883246f1a254cc50297a9f845fe8c5e42bf59eb09e11ea2a06f04fc2a8b511",
+              "raw_bytes": 7943,
+              "rows": 80
+            },
+            "CODA": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/CODA.json.gz",
+              "sha256": "21c2c7ca74a8bdc4b185e07954968d814db91a2475777645d3e22e4a36e0d99e",
+              "bytes": 326,
+              "raw_sha256": "d033b5221e528f306d00eb751944d3400decfcac50c2badcca3de8d738df0481",
+              "raw_bytes": 648,
+              "rows": 3
+            },
+            "DODGE": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/DODGE.json.gz",
+              "sha256": "c815ee38c38464d782d9dfcf73982e14acd838ce01a30a57e37b6a365f41f5c9",
+              "bytes": 1410,
+              "raw_sha256": "ec96d010cae0991e79b75f92493a3194927d41a3a62ab4e251f78a2fb3f325eb",
+              "raw_bytes": 19623,
+              "rows": 198
+            },
+            "FIAT": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/FIAT.json.gz",
+              "sha256": "a1784d16d227ab66f9d5051d3cd23ee4fc98661f67d6404221c0024999c3866d",
+              "bytes": 590,
+              "raw_sha256": "c0ce3b5709abccc3ca6218e5db439b8a50c7d953b2568d439174dfea98a0de77",
+              "raw_bytes": 6556,
+              "rows": 65
+            },
+            "FORD": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/FORD.json.gz",
+              "sha256": "68b694c82f4e4280a5d9a1384a6308d1dc5d137bad769db9a8303b5231505801",
+              "bytes": 5057,
+              "raw_sha256": "311f4e30139c733dc35b867c19f7eeb3f80e516ff44ce0ba7d2a02f1f616ae1d",
+              "raw_bytes": 97403,
+              "rows": 953
+            },
+            "FREIGHTLINER": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/FREIGHTLINER.json.gz",
+              "sha256": "f6ae830bf622a13a4e3378d35c7d13efd6457ddbc6cfcf4e70f239b5cce5343c",
+              "bytes": 629,
+              "raw_sha256": "6221e935fad472fa3963f85c43a59875b8728d939cf940317e6996ee9673ea54",
+              "raw_bytes": 9069,
+              "rows": 84
+            },
+            "GENESIS": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/GENESIS.json.gz",
+              "sha256": "b5672bbbec8ee1112795dd4967a60de8cde9e360cbfdb4eb4b90c067a62195cd",
+              "bytes": 668,
+              "raw_sha256": "b19817421a5f201476b6241038eaf8006a463377e2f4b6563a4196e1c07ed0d4",
+              "raw_bytes": 9222,
+              "rows": 97
+            },
+            "GMC": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/GMC.json.gz",
+              "sha256": "79b8cf54ab51469a1028beb947cec10dc979f72a9bdad58b308d2a483a7c9277",
+              "bytes": 2595,
+              "raw_sha256": "84c95b5a2b752cecd30a3100d844b2e40de880ad5c2ecc40b285b31acefb3874",
+              "raw_bytes": 56780,
+              "rows": 600
+            },
+            "HONDA": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/HONDA.json.gz",
+              "sha256": "609eb6f89b4f21d2d4a612424b26b52d051be86aff27e4363e22281b3c55fbb7",
+              "bytes": 1762,
+              "raw_sha256": "5d43afcdce50934a278b4159f538e14c0a9b0d56b406590147635ef3262fd395",
+              "raw_bytes": 31180,
+              "rows": 325
+            },
+            "HYUNDAI": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/HYUNDAI.json.gz",
+              "sha256": "f84a8c23b96d1c33132cc33d3b147f4d530adb5cd1169663ec8698e3578f09f0",
+              "bytes": 2511,
+              "raw_sha256": "d26f9c320c1324f46177c801fd46c8991134c54160004d7643c7a9157854e1d0",
+              "raw_bytes": 42703,
+              "rows": 371
+            },
+            "INFINITI": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/INFINITI.json.gz",
+              "sha256": "cb11ce4d321e6273a0307fe9b46e50b876c40b3a02f3b99c2dd735d39b5f5fb9",
+              "bytes": 1150,
+              "raw_sha256": "cc97262e73f676e991783741cb8fa7b023e60d18ee6b67d59eb73bcb744b3f7c",
+              "raw_bytes": 20503,
+              "rows": 227
+            },
+            "JAGUAR": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/JAGUAR.json.gz",
+              "sha256": "69c9857b6f43d3fac944d6a118b6f5befb34515b4082ffb184d03ab40c603a92",
+              "bytes": 641,
+              "raw_sha256": "9bc8fe829eb0a515c1f2cc96b1227e205d66132f22abb67a507d3f0bc86fea5b",
+              "raw_bytes": 12750,
+              "rows": 137
+            },
+            "JEEP": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/JEEP.json.gz",
+              "sha256": "47b124ce6193a61dc7502c2275d30c1a540e7aec20dc13aa53b00a7c2725f95c",
+              "bytes": 1795,
+              "raw_sha256": "901bf6fd9481fb16a08c4d45e54ed36140cfe84ffd66921a9c18f061abafb895",
+              "raw_bytes": 24837,
+              "rows": 247
+            },
+            "KIA": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/KIA.json.gz",
+              "sha256": "27f787076ce7601d41f4627afd29522ced420a6c4770176c18b62e5a2a168abb",
+              "bytes": 2265,
+              "raw_sha256": "3041ee6565ca44119cc3cf7c5aaf112a806f957ff7771e0e93b4bcb583dbd8bb",
+              "raw_bytes": 39869,
+              "rows": 328
+            },
+            "LAND ROVER": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/LAND_ROVER.json.gz",
+              "sha256": "a92cdca82e810c64b87a3da263d467441f76271d08e57186997ea0cd2e6fcef0",
+              "bytes": 732,
+              "raw_sha256": "276fa8e94a31fb3017b12e42116f81a9474b4f415f52200ab004a40b58b06a64",
+              "raw_bytes": 15488,
+              "rows": 143
+            },
+            "LEXUS": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/LEXUS.json.gz",
+              "sha256": "48ccd4163539e996fa2ba4682b0aa0f7d40fdc554860bceda0cef669f647c219",
+              "bytes": 1851,
+              "raw_sha256": "f4d8b7d22d02c2d79ee1bf556eccf9a01ae6fb64af54c40537b0dd237de8f7d1",
+              "raw_bytes": 46990,
+              "rows": 507
+            },
+            "LINCOLN": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/LINCOLN.json.gz",
+              "sha256": "a088ed10b8c1df56acdee4cf3b1cc9820986aefbe05b22a694dbae5d42e4e720",
+              "bytes": 1367,
+              "raw_sha256": "1965ec795f46b8dc8649d5ef216129146ef681d237fc0165945a7bfbc7a61287",
+              "raw_bytes": 20056,
+              "rows": 209
+            },
+            "LUCID": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/LUCID.json.gz",
+              "sha256": "2d845a3442f21c83a0ba708af84d585a040d290112360a4f0dcf885bc9db6bfb",
+              "bytes": 355,
+              "raw_sha256": "a421d816a54a64202283c2f1808f483aed9fa379315d8cfc5c302244e452230b",
+              "raw_bytes": 1135,
+              "rows": 8
+            },
+            "MASERATI": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/MASERATI.json.gz",
+              "sha256": "aebce0b2baa3c29a57fd6822628b5a1d158be677ab3a6d0c47c4273d8891b382",
+              "bytes": 398,
+              "raw_sha256": "c67500da5c14891bfc69ae8d422f7cb39497db7ed2770a9d13d9bf718b46245a",
+              "raw_bytes": 3310,
+              "rows": 32
+            },
+            "MAYBACH": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/MAYBACH.json.gz",
+              "sha256": "5f566eacf3e7cb27347e49383e343e8c9088b3799d30fa4def3142e4dad16848",
+              "bytes": 290,
+              "raw_sha256": "39a4966b907a03f316ffa31623b06cfc66c93c818e4388eda33142d8ce45ce5f",
+              "raw_bytes": 574,
+              "rows": 2
+            },
+            "MAZDA": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/MAZDA.json.gz",
+              "sha256": "e26ea0ebebd5106db25c61fc64ca1a7aeca89b5926058ac9f4243b3863e9847f",
+              "bytes": 1560,
+              "raw_sha256": "1081641d18bc7a6d2fab268b81c58a7c5dc2ca146908f5da96f14ed59f1e37b7",
+              "raw_bytes": 21968,
+              "rows": 188
+            },
+            "MERCEDES-BENZ": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/MERCEDES-BENZ.json.gz",
+              "sha256": "b85cba8c79fd8de9f5870380d60d120a99bf68e3d0a30e152806f2994ecba979",
+              "bytes": 2544,
+              "raw_sha256": "a7213f38db0c52bdcc8abe82f984639f651dac391d0a12436ca2b743ebb00d78",
+              "raw_bytes": 67181,
+              "rows": 715
+            },
+            "MERCEDES-MAYBACH": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/MERCEDES-MAYBACH.json.gz",
+              "sha256": "459d93ff1b9a655fcba5d113aa76eded6fb7e7d3fec41ed480eec0df76112957",
+              "bytes": 364,
+              "raw_sha256": "c746ee423fc38df1386d7a46dc5d6fde21bf11003c49d7d278997b9f60db85d3",
+              "raw_bytes": 1599,
+              "rows": 13
+            },
+            "MERCURY": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/MERCURY.json.gz",
+              "sha256": "a140611ec0000d92b1352b04867055cefd92405998da18e1f6fbc59247cad203",
+              "bytes": 434,
+              "raw_sha256": "332c068b5e7a09712e76efdaa0d02372d0be3f0a145ff9cf9d3fcd151c943633",
+              "raw_bytes": 1128,
+              "rows": 8
+            },
+            "MINI": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/MINI.json.gz",
+              "sha256": "4aa94f3bf3ae7d7b359ef6d569c7da323d37ded8c4d0fbd2da94b38901ec008b",
+              "bytes": 1059,
+              "raw_sha256": "3c83fb85ca80b3cc2c9b1cd49ca9978608af1a983542303d46e0550db9dd12b8",
+              "raw_bytes": 18822,
+              "rows": 177
+            },
+            "MITSUBISHI": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/MITSUBISHI.json.gz",
+              "sha256": "f84b24c1bc8149d2eb33de4401c5c0eea39b4415ddc49a364ce8070c48261861",
+              "bytes": 1167,
+              "raw_sha256": "0efd14511df9041b032a8511aedf406c48045d5eb6470e9b7d737e2b4274fb4e",
+              "raw_bytes": 15155,
+              "rows": 140
+            },
+            "NISSAN": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/NISSAN.json.gz",
+              "sha256": "27d0a3bb80773defba2861926a8c6371f7348038c754a89a53e636d47cd725b6",
+              "bytes": 3382,
+              "raw_sha256": "02382f8f09f8d5a54259673b7c8b9f7a94f161b64e493cdde38f9ba363c9d7d7",
+              "raw_bytes": 52088,
+              "rows": 550
+            },
+            "POLESTAR": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/POLESTAR.json.gz",
+              "sha256": "509c6a87d9362d4b6e9c8f195b058216dae52bcd633618d39d33f28e09ae93e3",
+              "bytes": 354,
+              "raw_sha256": "f9dad14b64e49bdb6a55b46cc5a23ba73e453fd11e9f3181ce0bdde854a5f2cb",
+              "raw_bytes": 1256,
+              "rows": 9
+            },
+            "PORSCHE": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/PORSCHE.json.gz",
+              "sha256": "f5e384fdbf213a8be41a4667edab3c79ab3d817283beec7a2dee5303370a0b30",
+              "bytes": 2388,
+              "raw_sha256": "6884e51f24fd5cf28cd22354cf8538a6e18dcb765dc88ea883bb2ba2c7c6a991",
+              "raw_bytes": 80613,
+              "rows": 776
+            },
+            "RAM": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/RAM.json.gz",
+              "sha256": "472e9eb1ccddc3dc9ead27a37bf6cb3b41bdc63ab69063a7474b1ea52f425e12",
+              "bytes": 1639,
+              "raw_sha256": "7f3b801eb5689d32f3dd87c1c232229c4101f4b3dfa3b0d0c74d4a31888ebf0e",
+              "raw_bytes": 26022,
+              "rows": 231
+            },
+            "RIVIAN": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/RIVIAN.json.gz",
+              "sha256": "382f6996c66c0e129cc16e4e6bb9548d4234afc970b035d256e2c0351d598b47",
+              "bytes": 386,
+              "raw_sha256": "a214e578948860f0740484b054017612fdd0d9fe733c2f0acd1db28b141f0010",
+              "raw_bytes": 2386,
+              "rows": 21
+            },
+            "ROLLS-ROYCE": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/ROLLS-ROYCE.json.gz",
+              "sha256": "3dc9fcf719d84c92d5bb2a4442fc48444aefc3cab4a210b509d48ae89bd3726f",
+              "bytes": 532,
+              "raw_sha256": "6b18732813313a16a300e0639a63215fea8f77c8fff116b74e9432e4f599bf53",
+              "raw_bytes": 8925,
+              "rows": 90
+            },
+            "SAAB": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/SAAB.json.gz",
+              "sha256": "dfd15b24741a7485c21d2232360633fe91182380762e5b2a17d1ab5e026fa8ab",
+              "bytes": 433,
+              "raw_sha256": "19df08b336526c55e0ead2898b456ac9b5a73896b87877a9e8a16410bf1d0925",
+              "raw_bytes": 2001,
+              "rows": 19
+            },
+            "SMART": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/SMART.json.gz",
+              "sha256": "58b63d92a9c84e6063c1a57078051a697fad6ed3c694169dea25cbc8218b2ade",
+              "bytes": 492,
+              "raw_sha256": "1f5c17ec4c2367ec16ee8d1effa3686eb9296d38bed32aaba90f52f8c92f7e93",
+              "raw_bytes": 3213,
+              "rows": 29
+            },
+            "SRT": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/SRT.json.gz",
+              "sha256": "56c60166f94e206dc51557e0ff75038c0c29e6d6eefdb0a5644fc9ae6768d4ec",
+              "bytes": 364,
+              "raw_sha256": "1d602b882bf8c74bce332d0ef992561c9d6da6e4ac318b3af3a85dcbce85c23f",
+              "raw_bytes": 1427,
+              "rows": 11
+            },
+            "STI": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/STI.json.gz",
+              "sha256": "1eb9bf0efa2e8882fed04e010e6512e122a04bdd1eebd91999c081689ccac25e",
+              "bytes": 282,
+              "raw_sha256": "095baf3fcaf4dcc90e3472f8550f9a053a6d15076c707c9d545fb78d2bb41e1c",
+              "raw_bytes": 463,
+              "rows": 1
+            },
+            "SUBARU": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/SUBARU.json.gz",
+              "sha256": "333fe626fd0fd7d21bafe474afd84ef7fca14369f4aa0d5074a7719a30bce4a3",
+              "bytes": 1276,
+              "raw_sha256": "8f662b7ed2babc03987ef27918abbb80aa635b48ce1e677f6c740e98f260ccb0",
+              "raw_bytes": 16363,
+              "rows": 165
+            },
+            "SUZUKI": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/SUZUKI.json.gz",
+              "sha256": "4020de3026269bbbcdac0d89c033b6db88a52beda64c1343d70a16b0c436a48e",
+              "bytes": 485,
+              "raw_sha256": "d838867866e19400a95b699f1341c7839a415d215ba03997e3ead007ed375021",
+              "raw_bytes": 3946,
+              "rows": 40
+            },
+            "TESLA": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/TESLA.json.gz",
+              "sha256": "c818e47635277521fa2de2bd3c6de8916109d7dd69fe855ffe1ea06e2c3818b5",
+              "bytes": 1041,
+              "raw_sha256": "4df6ce734c7b8da0a4a0c23bc42a34a66130ba4e7a721511f74361ac004cc19a",
+              "raw_bytes": 14636,
+              "rows": 143
+            },
+            "TOYOTA": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/TOYOTA.json.gz",
+              "sha256": "77a00578f6737e7098c5413bf646b31e20d4a8a554974864b0a0f25736edec20",
+              "bytes": 3887,
+              "raw_sha256": "e26b6b9b082b7d51b11003850e57c350cb5bde109844d78ef0ec3375190ff4f9",
+              "raw_bytes": 67056,
+              "rows": 699
+            },
+            "VINFAST": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/VINFAST.json.gz",
+              "sha256": "5e8f832c46ee6d6a5ce34fd2852e75725f35a33aa39be63c4ae85a9e9c0c273b",
+              "bytes": 333,
+              "raw_sha256": "4bb265c43f27f522b3787e02eb42a3082ac33335fd1a854c80ee0a79b38a0052",
+              "raw_bytes": 658,
+              "rows": 3
+            },
+            "VOLKSWAGEN": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/VOLKSWAGEN.json.gz",
+              "sha256": "6d8156d71c38b6dbaee73cc1421a9a30d62491865bfc2e8387a66943ad7a241c",
+              "bytes": 1758,
+              "raw_sha256": "1a394da3eaf4c3c80232fa6925412d4170379235a65cc2a2c4964ae399af50bc",
+              "raw_bytes": 29611,
+              "rows": 272
+            },
+            "VOLVO": {
+              "file": "nhtsa_ncap/ncap-20261222-db62cffd/VOLVO.json.gz",
+              "sha256": "6d3dcdc21f5ad1c8cfa92b16a4c40e5aa1f3725478f2ffe46b7f5395c203c662",
+              "bytes": 1417,
+              "raw_sha256": "b4f5f6175723f028d607e8ada182f7ff798165a7de755be6a9d71bcfbf7fbc9c",
+              "raw_bytes": 28514,
+              "rows": 299
+            }
+          }
+        },
+        "ncap-20261223-a520ff64": {
+          "source_url": "https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv",
+          "retrieved_at": "2026-12-22T23:39:28.054Z",
+          "sha256": "db62cffdad8cf8007c51448700802132ec4ecab7724f6f16e0bc54cf8238a89d",
+          "source_bytes": 9627535,
+          "rows": 17699,
+          "indexed_rows": 12825,
+          "model_years": [
+            2011,
+            2027
+          ],
+          "schema": 2,
+          "shard_key": "make",
+          "supplements": [
+            {
+              "source_url": "https://api.nhtsa.gov/SafetyRatings",
+              "retrieved_at": "2026-12-23T02:42:43.325Z",
+              "content_sha256": "348e12591fe09d1426bd977ea1174b99fa451336f54a3b9b7353a4df8beaea8d",
+              "model_years": [
+                2027
+              ],
+              "variants": 386,
+              "models": 260,
+              "requests": {
+                "attempts": 801,
+                "outcomes": {
+                  "ok": 800,
+                  "http_400": 1,
+                  "budget_exhausted": 172
+                },
+                "stalled": 0,
+                "failed_paths": [
+                  "/modelyear/2027/make/TOYOTA/model/TUNDRA%20HYBRID%20W%2F%20ISODYNAMIC%20PERFORMANCE%20SEAT",
+                  "/VehicleId/22629",
+                  "/VehicleId/22630",
+                  "/VehicleId/22841",
+                  "/VehicleId/22632",
+                  "/VehicleId/22631",
+                  "/VehicleId/22634",
+                  "/VehicleId/22633",
+                  "/VehicleId/23323",
+                  "/VehicleId/23324",
+                  "/VehicleId/23325",
+                  "/VehicleId/23329",
+                  "/VehicleId/23330",
+                  "/VehicleId/22847",
+                  "/VehicleId/22846",
+                  "/VehicleId/23114",
+                  "/VehicleId/22600",
+                  "/VehicleId/22599",
+                  "/VehicleId/22601",
+                  "/VehicleId/22852",
+                  "/VehicleId/22851",
+                  "/VehicleId/22854",
+                  "/VehicleId/22853",
+                  "/VehicleId/22608",
+                  "/VehicleId/22607",
+                  "/VehicleId/22610",
+                  "/VehicleId/22609",
+                  "/VehicleId/22612",
+                  "/VehicleId/22611",
+                  "/VehicleId/23122",
+                  "/VehicleId/23121",
+                  "/VehicleId/22614",
+                  "/VehicleId/22613",
+                  "/VehicleId/22615",
+                  "/VehicleId/22617",
+                  "/VehicleId/22616",
+                  "/VehicleId/22619",
+                  "/VehicleId/22618",
+                  "/VehicleId/22622",
+                  "/VehicleId/22621",
+                  "/VehicleId/22620",
+                  "/VehicleId/22623",
+                  "/VehicleId/22624",
+                  "/VehicleId/23062",
+                  "/VehicleId/23063",
+                  "/VehicleId/23064",
+                  "/VehicleId/23065",
+                  "/VehicleId/23066",
+                  "/VehicleId/23095",
+                  "/VehicleId/23094",
+                  "/VehicleId/23098",
+                  "/VehicleId/23099",
+                  "/VehicleId/23097",
+                  "/VehicleId/23096",
+                  "/VehicleId/23101",
+                  "/VehicleId/23100",
+                  "/VehicleId/23102",
+                  "/VehicleId/23104",
+                  "/VehicleId/23103",
+                  "/VehicleId/23412",
+                  "/VehicleId/23414",
+                  "/VehicleId/23413",
+                  "/VehicleId/23417",
+                  "/VehicleId/23418",
+                  "/VehicleId/23419",
+                  "/VehicleId/23415",
+                  "/VehicleId/23416",
+                  "/VehicleId/23326",
+                  "/VehicleId/23327",
+                  "/VehicleId/23328",
+                  "/VehicleId/23345",
+                  "/VehicleId/23346",
+                  "/VehicleId/23347",
+                  "/VehicleId/22585",
+                  "/VehicleId/22586",
+                  "/VehicleId/22588",
+                  "/VehicleId/22587",
+                  "/VehicleId/22589",
+                  "/VehicleId/22591",
+                  "/VehicleId/22590",
+                  "/VehicleId/22593",
+                  "/VehicleId/22592",
+                  "/VehicleId/22594",
+                  "/VehicleId/22595",
+                  "/VehicleId/22596",
+                  "/VehicleId/22712",
+                  "/VehicleId/22713",
+                  "/VehicleId/22715",
+                  "/VehicleId/22714",
+                  "/VehicleId/22597",
+                  "/VehicleId/23105",
+                  "/VehicleId/22764",
+                  "/VehicleId/22763",
+                  "/VehicleId/23108",
+                  "/VehicleId/23106",
+                  "/VehicleId/23107",
+                  "/VehicleId/22762",
+                  "/VehicleId/22761",
+                  "/VehicleId/22760",
+                  "/VehicleId/22759",
+                  "/VehicleId/22758",
+                  "/VehicleId/22717",
+                  "/VehicleId/22716",
+                  "/VehicleId/22718",
+                  "/VehicleId/22720",
+                  "/VehicleId/22719",
+                  "/VehicleId/22725",
+                  "/VehicleId/22722",
+                  "/VehicleId/22721",
+                  "/VehicleId/22727",
+                  "/VehicleId/22729",
+                  "/VehicleId/22728",
+                  "/VehicleId/22726",
+                  "/VehicleId/22724",
+                  "/VehicleId/22723",
+                  "/VehicleId/23035",
+                  "/VehicleId/23036",
+                  "/VehicleId/22917",
+                  "/VehicleId/22598",
+                  "/VehicleId/22733",
+                  "/VehicleId/22732",
+                  "/VehicleId/22731",
+                  "/VehicleId/22730",
+                  "/VehicleId/23037",
+                  "/VehicleId/22734",
+                  "/VehicleId/22736",
+                  "/VehicleId/22735",
+                  "/VehicleId/22737",
+                  "/VehicleId/22739",
+                  "/VehicleId/22738",
+                  "/VehicleId/22740",
+                  "/VehicleId/22742",
+                  "/VehicleId/22741",
+                  "/VehicleId/22744",
+                  "/VehicleId/22743",
+                  "/VehicleId/22749",
+                  "/VehicleId/22748",
+                  "/VehicleId/22747",
+                  "/VehicleId/22746",
+                  "/VehicleId/22745",
+                  "/VehicleId/22755",
+                  "/VehicleId/22754",
+                  "/VehicleId/22753",
+                  "/VehicleId/22752",
+                  "/VehicleId/22751",
+                  "/VehicleId/22750",
+                  "/VehicleId/22757",
+                  "/VehicleId/23454",
+                  "/VehicleId/23455",
+                  "/VehicleId/22576",
+                  "/VehicleId/22575",
+                  "/VehicleId/22578",
+                  "/VehicleId/22577",
+                  "/VehicleId/22579",
+                  "/VehicleId/22580",
+                  "/VehicleId/23202",
+                  "/VehicleId/23201",
+                  "/VehicleId/22581",
+                  "/VehicleId/22582",
+                  "/VehicleId/23204",
+                  "/VehicleId/23203",
+                  "/VehicleId/22584",
+                  "/VehicleId/22583",
+                  "/VehicleId/23039",
+                  "/VehicleId/23038",
+                  "/VehicleId/23041",
+                  "/VehicleId/23040",
+                  "/VehicleId/23042",
+                  "/VehicleId/23043",
+                  "/VehicleId/23044",
+                  "/VehicleId/23045",
+                  "/modelyear/2026/make/INFINITI",
+                  "/modelyear/2026/make/MAZDA"
+                ],
+                "ms_p50": 199,
+                "ms_p95": 446,
+                "ms_max": 818
+              }
+            }
+          ],
+          "validation": {
+            "ok": true,
+            "checks": [
+              {
+                "name": "required_columns",
+                "ok": true,
+                "detail": "32 required columns present"
+              },
+              {
+                "name": "row_shape",
+                "ok": true,
+                "detail": "17313 records, 0 with a cell count other than 128"
+              },
+              {
+                "name": "model_year",
+                "ok": true,
+                "detail": "every MODEL_YR readable"
+              },
+              {
+                "name": "identity",
+                "ok": true,
+                "detail": "every record names a make and model"
+              },
+              {
+                "name": "star_values",
+                "ok": true,
+                "detail": "every star cell is 1-5, blank or Not Rated across 12 columns"
+              },
+              {
+                "name": "duplicate_keys",
+                "ok": true,
+                "detail": "no conflicting duplicates; 2 identical duplicate record(s) collapsed"
+              },
+              {
+                "name": "span_coverage",
+                "ok": true,
+                "detail": "records for every model year 2011-2026"
+              },
+              {
+                "name": "rollover_risk",
+                "ok": true,
+                "detail": "3 published risk value(s) of 1 or more left out: 2024 VOLKSWAGEN JETTA GLI 1.33; 2023 VOLKSWAGEN JETTA GLI 1.33; 2022 VOLKSWAGEN JETTA GLI 1.33"
+              },
+              {
+                "name": "api_content_sha256",
+                "ok": true,
+                "detail": "capture responses hash to 348e12591fe0, recorded 348e12591fe0"
+              },
+              {
+                "name": "api_requests",
+                "ok": true,
+                "detail": "801 request(s) sent against a limit of 800 (1 over); outcomes {\"ok\":800,\"http_400\":1,\"budget_exhausted\":172}; 0 timed out; 173 path(s) unread; 0 answer(s) without a content hash"
+              },
+              {
+                "name": "api_star_values",
+                "ok": true,
+                "detail": "every captured star is 1-5 or Not Rated"
+              },
+              {
+                "name": "api_completeness",
+                "ok": true,
+                "detail": "122 model(s) left to the live lookup: 2027 FORD TRANSIT WAGON - LOW ROOF 12 PASS: no tested variant listed; 2027 MAZDA MAZDA CX-90: VehicleId 22629 not read; 2027 MAZDA MAZDA CX-90 PLUG-IN HYBRID: VehicleId 22630 not read; 2027 MAZDA MAZDA MX-5: VehicleId 22841 not read; 2027 MAZDA MAZDA3 HATCHBACK: VehicleId 22632 not read; 2027 MAZDA MAZDA3 SEDAN: VehicleId 22634 not read; 2027 MINI CONVERTIBLE: VehicleId 23323 not read; 2027 MINI COUNTRYMAN ALL4: VehicleId 23324 not read"
+              },
+              {
+                "name": "api_field_mapping",
+                "ok": true,
+                "detail": "cross-check of 2026 INFINITI, 2026 MAZDA not reached (request budget spent on model year 2027)"
+              },
+              {
+                "name": "api_overlap",
+                "ok": true,
+                "detail": "no model the flat file lists"
+              },
+              {
+                "name": "row_count_vs_previous",
+                "ok": true,
+                "detail": "17699 rows against 17313 in ncap-20261222-db62cffd (2.2%, limit 20%)"
+              }
+            ]
+          },
+          "status": "active",
+          "shards": {
+            "ACURA": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/ACURA.json.gz",
+              "sha256": "8686550b6a5c8fc728b624b23cb1e074efd2aa957d929290e0f87909b72cc174",
+              "bytes": 1219,
+              "raw_sha256": "147348b0d93953542054b6bb7844d76fa07e789b8215eee4057744e7e5149b5a",
+              "raw_bytes": 15555,
+              "rows": 162
+            },
+            "ALFA": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/ALFA.json.gz",
+              "sha256": "aa0e43de27fe49d6f7f048560e3699c69c1d32e9146cff9f78adf52ed7eca9e4",
+              "bytes": 504,
+              "raw_sha256": "15819d2b31f1c27bd29ad019ce4f416955de46f2c33651d1045ab0be39d549fa",
+              "raw_bytes": 4539,
+              "rows": 43
+            },
+            "ALFA ROMEO": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/ALFA_ROMEO.json.gz",
+              "sha256": "caca6f2b159e91d7264d27f4059854ad85a8ef32470ba9255b90df58ec252529",
+              "bytes": 408,
+              "raw_sha256": "27e72aa55895d6c52dec2e0a879b9d513f47c0bad5a060ac61f55638ef7e1372",
+              "raw_bytes": 2265,
+              "rows": 20
+            },
+            "AUDI": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/AUDI.json.gz",
+              "sha256": "81c19057813537046a39d0988bbf472caa2e0b64bd2f596eba89f5f760293176",
+              "bytes": 2591,
+              "raw_sha256": "a1f3b1adcced5ba502de26e4eb5cf9e4ffeceffee078662e55c1d1821d3c261d",
+              "raw_bytes": 59077,
+              "rows": 622
+            },
+            "BENTLEY": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/BENTLEY.json.gz",
+              "sha256": "e46c9f1a73766cc90e73becf20c47213a1c7beeb69af24f6dc3672006a4f1761",
+              "bytes": 759,
+              "raw_sha256": "05ea40dd071876b8b865c1dc09dc59dce53c511acec1d7a298eedd7784f03915",
+              "raw_bytes": 16153,
+              "rows": 155
+            },
+            "BMW": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/BMW.json.gz",
+              "sha256": "baa58255de241caa80a9cab245c7736619d5d46e299c9a1324a0a55b7e8b0b91",
+              "bytes": 3100,
+              "raw_sha256": "9246bda0137095c759f2dec0ae0115f65d8f91643e12ecd50e78329f0e4d9b34",
+              "raw_bytes": 86940,
+              "rows": 926
+            },
+            "BRIGHTDROP": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/BRIGHTDROP.json.gz",
+              "sha256": "25b09e59b09cbfe3d4b63b0a80eac8c3ed098e1ca5863314777c048cd7282aed",
+              "bytes": 327,
+              "raw_sha256": "54521428a46f096c21d2df7539f3845977053725b2b610621f49c87e82fe20c0",
+              "raw_bytes": 1190,
+              "rows": 9
+            },
+            "BUICK": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/BUICK.json.gz",
+              "sha256": "dbee044bbff3712653cada23008836cafc9ebb2135484cd35f1803506e7aede2",
+              "bytes": 1254,
+              "raw_sha256": "b637de8dfb6e7b2c81a56ae01b27f1288086e45f3a1482187f35d32f7e7bf64f",
+              "raw_bytes": 15705,
+              "rows": 163
+            },
+            "CADILLAC": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/CADILLAC.json.gz",
+              "sha256": "0e13e11023a6f71e0dd1044906f4e21014659fd86f34aa15cc1f17d626da6c09",
+              "bytes": 1808,
+              "raw_sha256": "aa3f940ab1f60030674356fefafde3b0e525549d38c1004b03fced745957d3ea",
+              "raw_bytes": 30258,
+              "rows": 327
+            },
+            "CHEVROLET": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/CHEVROLET.json.gz",
+              "sha256": "057e2c874022f2f32aa9ee34dbc79398ff3e0817b3e962825f4e30e9175cabdb",
+              "bytes": 4571,
+              "raw_sha256": "fd2402b00e4ba512e4fb0abf106960836dd1f280ae6f29b125d09749750ba034",
+              "raw_bytes": 89650,
+              "rows": 937
+            },
+            "CHRYSLER": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/CHRYSLER.json.gz",
+              "sha256": "a8eb5265202bf8fd7d4eae21b3a738591ecc931dd5d525affd839f76dc02e8f7",
+              "bytes": 803,
+              "raw_sha256": "613ebddf4f2c0eb78e42d90adb364a2397a61d927ee0c8d5fd93124f19d91fdf",
+              "raw_bytes": 8329,
+              "rows": 83
+            },
+            "CODA": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/CODA.json.gz",
+              "sha256": "eaea8f2f72b1717141ac7538077dd84b1d1bc04d27758b4d82ea82129ec17f39",
+              "bytes": 327,
+              "raw_sha256": "d6b38a15d0d405dbdd7e91282f86264feafecf918f4e7feaf753b8c4e5a4f830",
+              "raw_bytes": 648,
+              "rows": 3
+            },
+            "DODGE": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/DODGE.json.gz",
+              "sha256": "3449ad683e71b62b27e3f595942d7cc020634146a19ba92ca2b42e04734b3291",
+              "bytes": 1531,
+              "raw_sha256": "2d6cc411a57cb36feab0dff9ad4a2cc855b36046651e5a9d3ec88a4bdc52d946",
+              "raw_bytes": 20578,
+              "rows": 206
+            },
+            "FIAT": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/FIAT.json.gz",
+              "sha256": "161bd01b6296405d424db62af6642600a984bffc3e4eb73fe29f88755060ebd3",
+              "bytes": 589,
+              "raw_sha256": "a0b560046334ca42c7c41e90b5d3749af17a98af7ef102981927b22de86ac216",
+              "raw_bytes": 6556,
+              "rows": 65
+            },
+            "FORD": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/FORD.json.gz",
+              "sha256": "bf4bb668e89727cdb3121690de3b9e61dadf89c7c4143e683296634dd18bc896",
+              "bytes": 5769,
+              "raw_sha256": "111df7f42e4aa4a4edff4631f0b9cc85e42a5c5d87b17226ba91583ea27008f5",
+              "raw_bytes": 103869,
+              "rows": 1004
+            },
+            "FREIGHTLINER": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/FREIGHTLINER.json.gz",
+              "sha256": "ea69f50e6cb373c26f99159ff6a83ee3f3cf899d632663270cac1f337373dcf2",
+              "bytes": 628,
+              "raw_sha256": "d5ce54b6b53327d657b5ce75e5a83d116dcf334582db8015e3bb6a7731fd7e72",
+              "raw_bytes": 9069,
+              "rows": 84
+            },
+            "GENESIS": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/GENESIS.json.gz",
+              "sha256": "432e4ccae96a2125b726b3dd07f0e2751fa27822661932e5401a97dc34927cb3",
+              "bytes": 854,
+              "raw_sha256": "898452db47751a60c1a767be915b469847ec140f4b860a3fcbf86fd2fa38398a",
+              "raw_bytes": 10600,
+              "rows": 109
+            },
+            "GMC": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/GMC.json.gz",
+              "sha256": "a190e82d66b8c20aaf701d28a3f70c065175606a01b629ee61b228d036193eb1",
+              "bytes": 2953,
+              "raw_sha256": "e0a3652ff8c02c9fedb1d3356c6192d5046055460b39c7e715034cac076dbad6",
+              "raw_bytes": 60016,
+              "rows": 628
+            },
+            "HONDA": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/HONDA.json.gz",
+              "sha256": "8945b42c486e9e082e2ed1fbbf4268d38065bb1d8d08fc52df3b695d3176028a",
+              "bytes": 2080,
+              "raw_sha256": "6414ced1fe1be18692a8a9cf276d3d7fe64fc2ec2bd8128a9cc2687efc5002cd",
+              "raw_bytes": 33518,
+              "rows": 344
+            },
+            "HYUNDAI": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/HYUNDAI.json.gz",
+              "sha256": "015cafa41dd04963d830b5d9559f969cac21d30e64f91f0d53d9bb1cfd23a59f",
+              "bytes": 2915,
+              "raw_sha256": "c531def86b2729f17aa643753c21fe3c85279331ea7ef1ca3091c5dd58ea5d06",
+              "raw_bytes": 46124,
+              "rows": 400
+            },
+            "INFINITI": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/INFINITI.json.gz",
+              "sha256": "e31337fec8e7aba9b53eea671656aa7bd16cc9f8c381711f1e9098ebc60252f0",
+              "bytes": 1243,
+              "raw_sha256": "e499fcbd48fcb159e03afa086176427e18d47890a1c9537449dee3556f3d1cd3",
+              "raw_bytes": 21062,
+              "rows": 232
+            },
+            "JAGUAR": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/JAGUAR.json.gz",
+              "sha256": "73642623ba7f05bbca2a9df0b83f6d6691beb0e9a3147de034f7179446c80327",
+              "bytes": 642,
+              "raw_sha256": "7adfc652df06a3be98662a70b42b201ca7fdef4b4c0469b3047b950f28b8b57b",
+              "raw_bytes": 12750,
+              "rows": 137
+            },
+            "JEEP": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/JEEP.json.gz",
+              "sha256": "00dd30c62f91a96bc23852fde18b7a816fca6e8773b8ec651d416af38a13c387",
+              "bytes": 2131,
+              "raw_sha256": "5386e684a3ea5befa8119a3e8e715cdb7abf0a6574473276a0bf8000bc8c7a61",
+              "raw_bytes": 27750,
+              "rows": 270
+            },
+            "KIA": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/KIA.json.gz",
+              "sha256": "731e0ef4974fb84a987798f393dae89e652cca73ab5d4b0e9266bfc8fd676d9e",
+              "bytes": 2686,
+              "raw_sha256": "b7b5056830a3ae1e689906ce70b4c87581eb72aa74da0a938278a5a0c9b9c732",
+              "raw_bytes": 43368,
+              "rows": 359
+            },
+            "LAND ROVER": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/LAND_ROVER.json.gz",
+              "sha256": "da9bd12c1e3a33291758a4d53c64402e45c15a7bfe048bf14ecf6a7d0586dc47",
+              "bytes": 732,
+              "raw_sha256": "5ecefd5527ef8881ea6fbc421bd52a35ae4d7ab27d63669cf740c8a0fe854abc",
+              "raw_bytes": 15488,
+              "rows": 143
+            },
+            "LEXUS": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/LEXUS.json.gz",
+              "sha256": "c48de19ad49e0e094994a692f5c09d92dbdbe1ca157e26651525417f599a32d4",
+              "bytes": 2207,
+              "raw_sha256": "db1ca56a84d0973f5343564116275e181cdb1f550a8e7d3ca586841cd661d4ed",
+              "raw_bytes": 49734,
+              "rows": 531
+            },
+            "LINCOLN": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/LINCOLN.json.gz",
+              "sha256": "b3e738ef2a2483371e4bda21e88bda0e91604cec93c93c7b268b852bce9a5a4c",
+              "bytes": 1515,
+              "raw_sha256": "2d27315b92bde59c1ca20205689d72b6b46b5fc4c546cff7dc04eecb3b2a0fa7",
+              "raw_bytes": 21110,
+              "rows": 218
+            },
+            "LUCID": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/LUCID.json.gz",
+              "sha256": "4cd6b67fe86af96cd77f41d1fd8b416092be37f3f82f429ff50805a4f0a78c8b",
+              "bytes": 355,
+              "raw_sha256": "014a4c32e6f268b160076dea3153392c67abe15eb2517c0a02d25a8e46d039d0",
+              "raw_bytes": 1135,
+              "rows": 8
+            },
+            "MASERATI": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/MASERATI.json.gz",
+              "sha256": "dd2ad405e35f8d19536260dba7f174f09b87ca9d85fe30746e0940640fd8d81b",
+              "bytes": 397,
+              "raw_sha256": "33db024cef5f6863e1a8663ac1bb60fc3dba8022195236c69522ee0811e2be96",
+              "raw_bytes": 3310,
+              "rows": 32
+            },
+            "MAYBACH": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/MAYBACH.json.gz",
+              "sha256": "98d110f7d52d7bfd19e4a121330392363800316ecbbd0026dda1adfee16f37d2",
+              "bytes": 292,
+              "raw_sha256": "de20368b95b2864b5f73480ee2ab8f2d1f67f2e220a32ad66ca4ba8f4f26080b",
+              "raw_bytes": 574,
+              "rows": 2
+            },
+            "MAZDA": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/MAZDA.json.gz",
+              "sha256": "d35c34c1fea63086da971cf69263d0ca7b7afd0477be52ed23174687212b121d",
+              "bytes": 1644,
+              "raw_sha256": "b67507f8f7befe5f9c20257a77d089bec77154bcffa7c50f83d43df8d0fcde88",
+              "raw_bytes": 22486,
+              "rows": 192
+            },
+            "MERCEDES-BENZ": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/MERCEDES-BENZ.json.gz",
+              "sha256": "87c0cf7b3377288a161070b957fef4199215db392d03db0a0b3d91e8da648ae8",
+              "bytes": 2543,
+              "raw_sha256": "9f75fd28c0b3516906b2b75e9914bec86d74a83fb1672e7b07f71b6147cdd913",
+              "raw_bytes": 67181,
+              "rows": 715
+            },
+            "MERCEDES-MAYBACH": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/MERCEDES-MAYBACH.json.gz",
+              "sha256": "5ed61904ed027a8b0ecf45d8cceed470dcfda8ac210eb2d3cf7a0fe8376a3dc6",
+              "bytes": 365,
+              "raw_sha256": "dd8821a357c4c417bf92316119aa6e1ddc954778fc68fdd38c834ec4123b1599",
+              "raw_bytes": 1599,
+              "rows": 13
+            },
+            "MERCURY": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/MERCURY.json.gz",
+              "sha256": "bd40dd501d55af4bfd72a63bf1bb4f0718e4fbc562d0cdfeec012470e846611e",
+              "bytes": 434,
+              "raw_sha256": "2409cfc067ad4264b920c232985630b3fb6e3aa0bab4f54f275de2356c1b6ac7",
+              "raw_bytes": 1128,
+              "rows": 8
+            },
+            "MINI": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/MINI.json.gz",
+              "sha256": "c4927e9f85ecdf3a7b6c53c5d19fec1422a0930de8952686bf3cd9c2fdd57046",
+              "bytes": 1058,
+              "raw_sha256": "0cc879ba65ce2f3058631bc6f21c16fd9865b73bc86293c12936708078c0092e",
+              "raw_bytes": 18822,
+              "rows": 177
+            },
+            "MITSUBISHI": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/MITSUBISHI.json.gz",
+              "sha256": "8105e11418981f12c535566c533d55620f9b8977266174b555d908fbe2dad247",
+              "bytes": 1167,
+              "raw_sha256": "9091f442aac2f9fc84d55053284bfb9f499d62ec06512318f930c56948c6a1ea",
+              "raw_bytes": 15155,
+              "rows": 140
+            },
+            "NISSAN": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/NISSAN.json.gz",
+              "sha256": "2055321c9a47529f2c6e22a869556dfc5193bb8a22aa10c986012bbb493aa24c",
+              "bytes": 3382,
+              "raw_sha256": "ecda838cccf8b91830f15cc75ae7056d7ab5142b15f54a5591777a75de076b36",
+              "raw_bytes": 52088,
+              "rows": 550
+            },
+            "POLESTAR": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/POLESTAR.json.gz",
+              "sha256": "2404c09f74d9d2bfbdb52ca1b157b4a59d57ddd2ec0d49ee1a1c495231556a2d",
+              "bytes": 354,
+              "raw_sha256": "2285078840713274922cdf7c027b072b72a3881ffa4765ea4b6cfd255f7b21da",
+              "raw_bytes": 1256,
+              "rows": 9
+            },
+            "PORSCHE": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/PORSCHE.json.gz",
+              "sha256": "e89366b951dec40f24e7b1ac98e7ce393022f210b8b9e2d8e1bc8f9a14b7268d",
+              "bytes": 2388,
+              "raw_sha256": "90fa63ebf1e93db81f79dee586060800ddd257538d14ddfbd46062537b349f4d",
+              "raw_bytes": 80613,
+              "rows": 776
+            },
+            "RAM": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/RAM.json.gz",
+              "sha256": "6a8b4c2ed318e34b6157635eac1c48c1f2c2350aa76e239a4f408dae279079db",
+              "bytes": 1638,
+              "raw_sha256": "84c081951de98c95cf6869e00077078bc3f897a194a19eed7dc205137dce2894",
+              "raw_bytes": 26022,
+              "rows": 231
+            },
+            "RIVIAN": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/RIVIAN.json.gz",
+              "sha256": "998e6f40be5df51e3c4558c771bff31a22afea617af9a96dcd0cc683683cee22",
+              "bytes": 386,
+              "raw_sha256": "f94973d93e979e30acb28e81d19ab9c28d8acd1e059a10ddd0e236eafb948758",
+              "raw_bytes": 2386,
+              "rows": 21
+            },
+            "ROLLS-ROYCE": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/ROLLS-ROYCE.json.gz",
+              "sha256": "7996d67f792376637ebac961bd9b64145e54b5c2e5cbc1334b984252c74bc953",
+              "bytes": 532,
+              "raw_sha256": "7cd80f3b16c08fa4bfd0bcaaeb4dddca5d28438681e694710a58d171e844382e",
+              "raw_bytes": 8925,
+              "rows": 90
+            },
+            "SAAB": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/SAAB.json.gz",
+              "sha256": "739c3b225e7c1ae3d69f70ede979d5d43346e7ac9c1471295c32ea9660a71410",
+              "bytes": 433,
+              "raw_sha256": "b4d7518714e603e112a3d62b84642ab8f75f6810813bf03df04ad798d3029441",
+              "raw_bytes": 2001,
+              "rows": 19
+            },
+            "SMART": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/SMART.json.gz",
+              "sha256": "1c2bf534f243a1d41aceee12e0941bae3e9aa9eb299d20638dce75dccbeafbe8",
+              "bytes": 492,
+              "raw_sha256": "d7ce36318c76b1bf95a4b44368aba9459a233343a28d60a554abcd7b2233309b",
+              "raw_bytes": 3213,
+              "rows": 29
+            },
+            "SRT": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/SRT.json.gz",
+              "sha256": "f08af42d6bb0660270ac514ec90b3889eb99c5edfbdc6aa7c5f7efe4b26d7d88",
+              "bytes": 364,
+              "raw_sha256": "838295d5eb53dad3e2320588abb43a921584a1f68a30e380085c17c3813123c2",
+              "raw_bytes": 1427,
+              "rows": 11
+            },
+            "STI": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/STI.json.gz",
+              "sha256": "634d8a147bbddb1fe81cf9dfad013616e30d19cb2345d0c21085502d459b03de",
+              "bytes": 284,
+              "raw_sha256": "6081b12617ab6d036e23257eeef4db93a6f627de516cf39eb5957190fa86187d",
+              "raw_bytes": 463,
+              "rows": 1
+            },
+            "SUBARU": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/SUBARU.json.gz",
+              "sha256": "283f8f61b9a140b213570db19a3ea61e3c976420b61520ef65dbf7c43feeca1c",
+              "bytes": 1275,
+              "raw_sha256": "dcffb75d0509f4c720aea06a04e4eea3bdb6ad93eb43f05877975b056d652364",
+              "raw_bytes": 16363,
+              "rows": 165
+            },
+            "SUZUKI": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/SUZUKI.json.gz",
+              "sha256": "cf4bc4d233ed0275c39b96e43abc07e9273b00da62ac078826318f7433ca5729",
+              "bytes": 484,
+              "raw_sha256": "9c98b4f0caf22436b55d574d72b5fdf04fb78d933e47018922445af3295845b5",
+              "raw_bytes": 3946,
+              "rows": 40
+            },
+            "TESLA": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/TESLA.json.gz",
+              "sha256": "444c2c7786eb35d3a43f9e75f9e3937b4328ac43bf2d14b4570fac29326c4e00",
+              "bytes": 1040,
+              "raw_sha256": "8b4eada422f3a536dd7616f32e9057d4bf9250b25f04e58a78d7ed6eb749f821",
+              "raw_bytes": 14636,
+              "rows": 143
+            },
+            "TOYOTA": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/TOYOTA.json.gz",
+              "sha256": "f05bac8380bc587b54fbc98a722f5c4c861ef441fb2ba86b4f2bdc07c6850468",
+              "bytes": 3886,
+              "raw_sha256": "c476d1ea4d771a9bfbf0300c7fb9e6c27c23dcf427012e53f64e48256c51a187",
+              "raw_bytes": 67056,
+              "rows": 699
+            },
+            "VINFAST": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/VINFAST.json.gz",
+              "sha256": "9ba56fc67c443f3a5bfffa9704baa98d5d16f3d3af43d76ff98abdf7c5609a4d",
+              "bytes": 333,
+              "raw_sha256": "d618f9f6a7adf51ff1f8345857a68b43db24f336426656727de49a0c30796b16",
+              "raw_bytes": 658,
+              "rows": 3
+            },
+            "VOLKSWAGEN": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/VOLKSWAGEN.json.gz",
+              "sha256": "fb52ddbfdee009f0a1f0cc255e003b6b4bab23e4e798134b59dbc8dd6d1f33b2",
+              "bytes": 1757,
+              "raw_sha256": "13746589e60877bb91297eacbd5874f1e4827c9b13aab493583bbbb07db2c6f0",
+              "raw_bytes": 29611,
+              "rows": 272
+            },
+            "VOLVO": {
+              "file": "nhtsa_ncap/ncap-20261223-a520ff64/VOLVO.json.gz",
+              "sha256": "aeefe4a8a2eb8b8e61efc30971850078609e8704da292f760a77dc9f3fffc7a4",
+              "bytes": 1416,
+              "raw_sha256": "42821eb028654168db9eea573578204213b80f0ef577e5ed22bf1134cb2950a7",
+              "raw_bytes": 28514,
+              "rows": 299
+            }
+          }
+        }
+      }
+    }
+  }
+}

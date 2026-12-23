@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "provider_pending",
+    "reason": "decode_in_flight",
+    "detail": "claim_in_flight",
+    "retry_after_ms": 1500,
+    "retry_after_seconds": 2
+  }
+}

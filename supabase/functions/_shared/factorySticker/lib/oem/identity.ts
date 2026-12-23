@@ -2,7 +2,8 @@
 // Mirror of src/lib/factorySticker/oem/identity.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
-export type OemId = "INFINITI" | "NISSAN" | "HYUNDAI" | "GENESIS" | "TOYOTA" | "LEXUS" | "HONDA" | "ACURA" | "FORD" | "LINCOLN" | "CHEVROLET" | "GMC" | "BUICK" | "CADILLAC" | "JEEP" | "DODGE" | "RAM" | "CHRYSLER" | "VOLKSWAGEN" | "AUDI" | "BMW" | "MERCEDES_BENZ" | "SUBARU" | "MAZDA" | "KIA" | "VOLVO" | "LAND_ROVER" | "PORSCHE" | "TESLA" | "AUTOLABELS_FALLBACK";
+export type OemId = "INFINITI" | "NISSAN" | "HYUNDAI" | "GENESIS" | "TOYOTA" | "LEXUS" | "HONDA" | "ACURA" | "FORD" | "LINCOLN" | "CHEVROLET" | "GMC" | "BUICK" | "CADILLAC" | "JEEP" | "DODGE" | "RAM" | "CHRYSLER" | "VOLKSWAGEN" | "AUDI" | "BMW" | "MERCEDES_BENZ" | "SUBARU" | "MAZDA" | "KIA" | "VOLVO" | "LAND_ROVER" | "PORSCHE" | "TESLA" | typeof CATALOG_TEMPLATE_MAKES[number] | "AUTOLABELS_FALLBACK";
+export const CATALOG_TEMPLATE_MAKES = ["ALFA_ROMEO", "ASTON_MARTIN", "BENTLEY", "FIAT", "LAMBORGHINI", "MASERATI", "MITSUBISHI", "ROLLS_ROYCE"] as const;
 export interface OemIdentity {
     id: OemId;
     displayName: string;
@@ -39,6 +40,14 @@ export const OEM_REGISTRY: Record<OemId, OemIdentity> = {
     LAND_ROVER: { id: "LAND_ROVER", displayName: "Land Rover", country: "GB", group: "JLR" },
     PORSCHE: { id: "PORSCHE", displayName: "Porsche", country: "DE", group: "Volkswagen Group" },
     TESLA: { id: "TESLA", displayName: "Tesla", country: "US", group: "Tesla, Inc." },
+    ALFA_ROMEO: { id: "ALFA_ROMEO", displayName: "Alfa Romeo", country: "IT", group: "Stellantis" },
+    ASTON_MARTIN: { id: "ASTON_MARTIN", displayName: "Aston Martin", country: "GB", group: "Aston Martin Lagonda" },
+    BENTLEY: { id: "BENTLEY", displayName: "Bentley", country: "GB", group: "Volkswagen Group" },
+    FIAT: { id: "FIAT", displayName: "FIAT", country: "IT", group: "Stellantis" },
+    LAMBORGHINI: { id: "LAMBORGHINI", displayName: "Lamborghini", country: "IT", group: "Volkswagen Group" },
+    MASERATI: { id: "MASERATI", displayName: "Maserati", country: "IT", group: "Stellantis" },
+    MITSUBISHI: { id: "MITSUBISHI", displayName: "Mitsubishi", country: "JP", group: "Mitsubishi Motors" },
+    ROLLS_ROYCE: { id: "ROLLS_ROYCE", displayName: "Rolls-Royce", country: "GB", group: "BMW Group" },
     AUTOLABELS_FALLBACK: { id: "AUTOLABELS_FALLBACK", displayName: "AutoLabels", country: "US" },
 };
 export type OemResolutionConfidence = "EXACT" | "ALIAS" | "FUZZY" | "UNRESOLVED";
@@ -187,6 +196,9 @@ const NON_PASSENGER_MAKES = new Set([
     "abvolvo",
     "macktrucks",
     "mack",
+    "mitsubishifuso",
+    "mitsubishifusotruck",
+    "mitsubishifusotruckofamerica",
 ]);
 export function resolveOem(rawMake: string, modelYear?: number): OemResolution {
     const raw = String(rawMake ?? "").trim();

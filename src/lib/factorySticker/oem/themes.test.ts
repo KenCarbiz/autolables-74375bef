@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OEM_REGISTRY, type OemId } from "./identity";
+import { CATALOG_TEMPLATE_MAKES, OEM_REGISTRY, type OemId } from "./identity";
 import { getTheme, TEMPLATE_FAMILY_IDS, THEME_REGISTRY, type OemStickerTheme } from "./themes";
 
 const ALL_IDS = Object.keys(OEM_REGISTRY) as OemId[];
@@ -67,7 +67,10 @@ describe("theme registry coverage", () => {
   });
 
   it("themes are visually distinct (headerBackground + accent pairs are unique)", () => {
-    const combos = ALL_IDS.map((id) => {
+    // Makes registered only for their approved catalog templates share the neutral AutoLabels treatment.
+    const neutral = new Set<OemId>([...CATALOG_TEMPLATE_MAKES, "AUTOLABELS_FALLBACK"]);
+    for (const id of neutral) expect(THEME_REGISTRY[id].colors, id).toEqual(THEME_REGISTRY.AUTOLABELS_FALLBACK.colors);
+    const combos = ALL_IDS.filter((id) => !neutral.has(id) || id === "AUTOLABELS_FALLBACK").map((id) => {
       const c = THEME_REGISTRY[id].colors;
       return `${c.headerBackground}|${c.accent}`;
     });

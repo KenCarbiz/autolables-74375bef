@@ -1,6 +1,6 @@
 // Executes the real request flow and the real renderer on synthetic fixtures.
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as pdfLib from "pdf-lib";
 import { claimDecision, pullAuthorized, runInstantVin, type DecodeOutcome, type InstantVinDeps } from "../../functions/instant-vin/service.ts";
@@ -134,6 +134,17 @@ describe("runInstantVin on a confirmed miss", () => {
     });
   }
 
+  it("names the ledger's refusal in detail and keeps every other detail out of the body", async () => {
+    const live = await runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "budget_refused", detail: "pull_monthly_cap" }) }).d);
+    expect(live.body).toMatchObject({ state: "disabled", reason: "budget_refused", detail: "pull_monthly_cap" });
+    const claim = await runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "budget_refused", detail: "claim_rooftop_mismatch" }) }).d);
+    expect(claim.body).toMatchObject({ state: "disabled", reason: "budget_refused", detail: "claim_rooftop_mismatch" });
+    const gate = await runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "budget_refused", detail: "call_policy" }) }).d);
+    expect(gate.body.detail).toBeUndefined();
+    const other = await runInstantVin({ vin: QX60 }, deps({ decode: async () => ({ ok: false, reason: "provider_unsupported", detail: "pull_daily_cap" }) }).d);
+    expect(other.body.detail).toBeUndefined();
+  });
+
   it("answers a decode with no build data without a sticker or a price", async () => {
     const { d } = deps();
     const out = await runInstantVin({ vin: NO_BUILD }, d);
@@ -162,7 +173,9 @@ describe("instant-vin normalizer copy", () => {
     });
   }
   it("imports nothing from another function's folder", () => {
-    for (const file of ["index.ts", "contract.ts", "service.ts", "session.ts", "admin.ts", "epaIndex.ts", "fixtures.ts", "normalize.ts", "oemLabelCopy.ts"]) {
+    const files = readdirSync(resolve(__dirname, "../../functions/instant-vin")).filter((f) => f.endsWith(".ts"));
+    expect(files.sort()).toEqual(["admin.ts", "contract.ts", "epaIndex.ts", "fixtures.ts", "index.ts", "normalize.ts", "oemLabelCopy.ts", "revision.ts", "service.ts", "session.ts"]);
+    for (const file of files) {
       const imports = [...fn("instant-vin", file).matchAll(/from "(\.\.?\/[^"]+)"/g)].map((m) => m[1]);
       for (const i of imports) expect(i.startsWith("./") || i.startsWith("../_shared/"), `${file}: ${i}`).toBe(true);
     }
@@ -183,14 +196,16 @@ describe("the owner's authorization for one pull", () => {
     expect(pullAuthorized({ data: [{ authorized: true }], error: { code: "PGRST202" } })).toEqual({ ok: false, reason: "pull_gate_unavailable" });
   });
 
-  it("the function asks for authorization before the budget gate and before the provider", () => {
-    const claim = index.indexOf('admin.rpc("instant_vin_claim_decode"');
-    const auth = index.indexOf('admin.rpc("instant_vin_authorize_pull"');
-    expect(claim).toBeGreaterThan(-1);
-    expect(auth).toBeGreaterThan(claim);
-    expect(auth).toBeLessThan(index.indexOf("admitProviderCall(admin"));
-    expect(index.indexOf("admitProviderCall(admin")).toBeLessThan(index.indexOf("fetch(`${url}?api_key="));
-    expect(index.indexOf("if (FIXTURES_ON)")).toBeLessThan(auth);
+  it("the function binds the one decode to the claim ledger, the live gate, the provider gate and one provider request", () => {
+    const decode = index.slice(index.indexOf("decode(tid, vin, ctx"), index.indexOf("epa: ({ ymm"));
+    expect(decode).toMatch(/return liveDecode\(\{/);
+    expect(decode).toMatch(/fixtures: FIXTURES_ON/);
+    expect(decode).toMatch(/claim: async \(args\) => await admin\.rpc\("instant_vin_claim_decode", args\)/);
+    expect(decode).toMatch(/pull: async \(args\) => await admin\.rpc\("instant_vin_authorize_pull", args\)/);
+    expect(decode).toMatch(/settle: async \(args\) => await admin\.rpc\("instant_vin_settle_claim", args\)/);
+    expect(decode).toMatch(/admit: \(\) => admitProviderCall\(admin, /);
+    expect(decode).toMatch(/request: \(signal\) => fetch\(`\$\{url\}\?api_key=\$\{encodeURIComponent\(MC_KEY\)\}`, \{ signal \}\)/);
+    // The order itself (fixtures, key, claim or live gate, provider gate, request) is executed in instantVinHardening.test.ts.
   });
 
   it("the proposal ships off, capped at zero, and touches nothing that exists", () => {
@@ -314,10 +329,11 @@ describe("decode sessions: preview, enrichment, PDF, print and share share one d
     let seen: unknown = null;
     const { d } = deps({ decode: async (_t, vin, ctx) => { seen = ctx; return { ok: true, payload: INSTANT_VIN_FIXTURES[vin], fixture: true }; } });
     const rep = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", roof = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", rid = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+    const plain = () => { const { remainingMs, ...rest } = seen as Record<string, unknown>; expect(typeof remainingMs).toBe("function"); return rest; };
     await runInstantVin({ vin: QX60, actor: { rep_id: rep, rooftop_id: roof }, requestId: rid, confirmRepurchase: true }, d);
-    expect(seen).toEqual({ via: "member", confirmRepurchase: true, requestId: rid, actor: { repId: rep, rooftopId: roof } });
+    expect(plain()).toEqual({ via: "member", confirmRepurchase: true, requestId: rid, actor: { repId: rep, rooftopId: roof }, storeId: null });
     await runInstantVin({ vin: QX60, actor: { rep_id: "x' or 1=1" }, requestId: "nope", confirmRepurchase: "true" }, d);
-    expect(seen).toEqual({ via: "member", confirmRepurchase: false, requestId: null, actor: { repId: null, rooftopId: null } });
+    expect(plain()).toEqual({ via: "member", confirmRepurchase: false, requestId: null, actor: { repId: null, rooftopId: null }, storeId: null });
   });
 
   const gate: Array<[DecodeOutcome & { ok: false }, Record<string, unknown>]> = [
@@ -333,6 +349,30 @@ describe("decode sessions: preview, enrichment, PDF, print and share share one d
       expect(calls.render + calls.preview).toBe(0);
     });
   }
+
+  it("an in-flight claim says when to ask again, in milliseconds and in seconds, and names the decision", async () => {
+    const { d } = deps({ decode: async () => ({ ok: false, reason: "decode_in_flight", detail: "claim_in_flight", retryAfterMs: 1500 }) });
+    const out = await runInstantVin({ vin: QX60 }, d);
+    expect(out).toEqual({ status: 200, body: { contract: "instant-vin/1", state: "provider_pending", reason: "decode_in_flight", detail: "claim_in_flight", retry_after_ms: 1500, retry_after_seconds: 2 } });
+  });
+
+  it("refuses an unknown mode, and render mode without a session, before anything is read", async () => {
+    const { d, calls } = deps();
+    for (const mode of ["preview", "data", 1]) {
+      const out = await runInstantVin({ vin: QX60, mode, want: "pdf" }, d);
+      expect(out).toEqual({ status: 400, body: { contract: "instant-vin/1", state: "unavailable", reason: "invalid_mode", want: "pdf" } });
+    }
+    for (const session of [undefined, null, ""]) {
+      const out = await runInstantVin({ vin: QX60, mode: "render", want: "pdf", session }, d);
+      expect(out).toEqual({ status: 400, body: { contract: "instant-vin/1", state: "unavailable", reason: "session_missing", want: "pdf" } });
+    }
+    expect(calls).toMatchObject({ inventory: 0, decode: 0, render: 0, preview: 0 });
+    const first = await runInstantVin({ vin: QX60, mode: "lookup" }, d);
+    expect(first.body.state).toBe("partial");
+    const pdf = await runInstantVin({ vin: QX60, mode: "render", want: "pdf", session: first.body.session }, d);
+    expect(pdf.body).toMatchObject({ session_reuse: "reused", want: "pdf" });
+    expect(calls).toMatchObject({ decode: 1, inventory: 1, render: 1 });
+  });
 
   it("reports one latency metric per request", async () => {
     const seen: unknown[] = [];
@@ -364,6 +404,15 @@ describe("the claim ledger's answer", () => {
     expect(r("monthly_cap")).toMatchObject({ reason: "budget_refused", detail: "claim_monthly_cap" });
     expect(r("rooftop_mismatch")).toMatchObject({ reason: "budget_refused", detail: "claim_rooftop_mismatch" });
   });
+  it("names the ledger's decision, not a duplicate request's reason, and reads 42883 as missing", () => {
+    expect(claimDecision({ data: [{ decision: "monthly_cap", claim_id: null, reason: "duplicate_request", retry_after_ms: null }], error: null }))
+      .toEqual({ kind: "refused", outcome: { ok: false, reason: "budget_refused", detail: "claim_monthly_cap" } });
+    expect(claimDecision({ data: [{ decision: "in_flight", claim_id: null, reason: "in_flight", retry_after_ms: 1500 }], error: null }))
+      .toEqual({ kind: "refused", outcome: { ok: false, reason: "decode_in_flight", detail: "claim_in_flight", retryAfterMs: 1500 } });
+    expect(claimDecision({ data: [{ decision: "recently_decoded", claim_id: null, reason: "recently_decoded", retry_after_ms: null }], error: null }))
+      .toEqual({ kind: "refused", outcome: { ok: false, reason: "recently_decoded", detail: "claim_recently_decoded" } });
+    expect(claimDecision({ data: null, error: { code: "42883" } })).toEqual({ kind: "missing" });
+  });
 });
 
 describe("the edge function's wiring", () => {
@@ -372,13 +421,14 @@ describe("the edge function's wiring", () => {
   it("keeps the sister secret out of the browser CORS allow-list", () => {
     expect(index).not.toMatch(/Allow-Headers[^\n]*x-lookup-secret/);
   });
-  it("checks the AutoLabels entitlement on the sister path too", () => {
-    const sister = index.slice(index.indexOf("if (presented)"), index.indexOf("const token ="));
-    expect(sister).toMatch(/await entitled\(tenantId\)/);
+  it("authorizes through authorizeCaller, which checks the AutoLabels entitlement on the sister path too", () => {
+    expect(index).toMatch(/authorize: \(\) => authorizeCaller\(\{/);
+    expect(index).toMatch(/entitled,\n/);
+    expect(index).toMatch(/select\("tenant_id, role"\)/);
   });
-  it("settles every provider outcome and never logs the provider exception", () => {
-    for (const o of ["not_sent", "rate_limited", "rejected", "error", "succeeded", "uncertain"]) expect(index).toContain(`settle("${o}"`);
+  it("never logs or returns a provider exception", () => {
     expect(index).not.toMatch(/catch \((e|err)\)[^}]*console/);
+    expect(index).not.toMatch(/\.message/);
   });
   it("the preview path never realizes a PDF", () => {
     const preview = index.slice(index.indexOf("renderPreview:"), index.indexOf("render: (data"));
@@ -386,12 +436,14 @@ describe("the edge function's wiring", () => {
   });
   it("the claims proposal adds and never alters the live gate or provider ledgers", () => {
     const code = claims.replace(/^--.*$/gm, "");
-    expect(code).not.toMatch(/provider_call_|marketcheck_|DROP TABLE|DELETE FROM|UPDATE public\.(?!instant_vin_claims SET status)/);
+    expect(code).not.toMatch(/provider_call_|marketcheck_|DROP TABLE|DELETE FROM|UPDATE public\.(?!instant_vin_claims\b|instant_vin_pull_approvals\b)/);
     expect(code).not.toMatch(/FUNCTION public\.instant_vin_authorize_pull/);
     expect(code).toMatch(/ON DELETE RESTRICT/);
     expect(code).not.toMatch(/ON DELETE CASCADE/);
-    expect(code).toMatch(/date_trunc\('month', now\(\), 'UTC'\)/);
-    expect(code).toMatch(/pg_advisory_xact_lock\(hashtext\('instant_vin'\), hashtext\('claim_decode'\)\)/);
+    expect(code).toMatch(/date_trunc\('month', now\(\) AT TIME ZONE 'UTC'\) AT TIME ZONE 'UTC'/);
+    // One lock shared with the live v1 gate, so v1 and claim callers stay atomic together during rollout.
+    expect(code).toMatch(/pg_advisory_xact_lock\(hashtext\('instant_vin_authorize_pull'\)\)/);
+    expect(code).not.toMatch(/hashtext\('claim_decode'\)/);
     expect(code).toMatch(/p_via IS NULL OR p_via NOT IN/);
   });
 });
@@ -433,7 +485,7 @@ describe("the read-only System Controls summary", async () => {
     const index = readFileSync(resolve("supabase/functions/instant-vin/index.ts"), "utf8");
     const block = index.slice(index.indexOf('body.admin === "summary"'), index.indexOf("const deps: InstantVinDeps"));
     expect(block).toMatch(/constantTimeEquals\(presented, SISTER_SECRET\)/);
-    expect(block).toMatch(/return json\(401/);
+    expect(block).toMatch(/return reply\(401/);
     expect(block).not.toMatch(/\.(insert|update|upsert|delete)\(/);
     expect(index.indexOf('body.admin === "summary"')).toBeLessThan(index.indexOf("const deps: InstantVinDeps"));
   });

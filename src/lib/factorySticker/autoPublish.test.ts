@@ -232,7 +232,7 @@ describe("policy against the real selection engine", () => {
   });
 
   it("still refuses a make with no registered template", () => {
-    const selection = selectOemTemplate({ canonicalMake: "Mitsubishi", modelYear: 2024 });
+    const selection = selectOemTemplate({ canonicalMake: "Lucid", modelYear: 2024 });
     expect(selection.selectionStatus).toBe("unsupported");
     expect(selectionAllowsAutoPublish({
       selectionStatus: selection.selectionStatus,

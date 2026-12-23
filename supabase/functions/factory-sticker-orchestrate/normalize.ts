@@ -73,6 +73,13 @@ const obj = (v: unknown): AnyRow | null => (v && typeof v === "object" && !Array
 const verifiedOf = (v: unknown): boolean | null =>
   v === true || v === "true" ? true : v === false || v === "false" ? false : null;
 
+/** The decoder's port-installed marker: "Cargo Package (PIO)" is printed "Cargo Package", as the label prints it. */
+const withoutPioMarker = (name: string): string => name.replace(/\s*\(\s*PIO\s*\)\s*/gi, " ").replace(/\s+/g, " ").trim();
+
+/** A plug-in hybrid by EPA's own record: its combined MPG (comb08) is the gasoline-only figure. */
+const isPlugInRecord = (v: { atvType: string | null; fuelType: string | null }): boolean =>
+  /plug-?in/i.test(v.atvType ?? "") || /(gas|gasoline|premium|regular|midgrade|diesel)\s+(and|or)\s+electricity/i.test(v.fuelType ?? "");
+
 // Item fields whose disagreement across provider collections leaves the price table unproven.
 const PRICE_CONFLICT_FIELDS = new Set(["msrp", "sale_price", "name", "verified", "provider_type"]);
 
@@ -148,7 +155,7 @@ export function normalizeForSticker(
   const dealerInstalledItems: string[] = [];
   const auditItems: MsrpAuditItem[] = [];
   const readItem = (x: AnyRow, isPackage: boolean) => {
-    const name = String(x?.name ?? "").trim();
+    const name = withoutPioMarker(String(x?.name ?? ""));
     const code = str(x?.code);
     const msrp = amount(x?.msrp ?? x?.price);
     const verified = verifiedOf(x?.verified);
@@ -305,6 +312,12 @@ export function normalizeForSticker(
   const epaRow = (listing.epa_economy || null) as AnyRow | null;
   const epaView = readEpa(epaRow, { vin: str(listing.vin), year: identity.year });
   const catalogMake = hasBuiltCatalogTemplates(identity.make);
+  // Every figure keeps the basis EPA gives it: a plug-in hybrid's city,
+  // highway, combined and annual cost are its gasoline-only figures and its
+  // electricity+gasoline rating is combinedMpge, each in its own field so a
+  // template never has to guess which it holds. An EV has no gallons.
+  const plugIn = !!epaView && isPlugInRecord(epaView);
+  const electric = !!epaView && !plugIn && (/^ev$/i.test(epaView.atvType ?? "") || /^electricity$/i.test(epaView.fuelType ?? ""));
   const epa = epaView ? {
     city: epaView.city,
     highway: epaView.highway,
@@ -313,15 +326,18 @@ export function normalizeForSticker(
     ghgScore: epaView.ghgScore,
     rangeMiles: epaView.rangeMiles,
     fuelType: epaView.fuelType,
-    gallonsPer100Miles: epaView.combined ? Math.round((100 / epaView.combined) * 10) / 10 : null,
+    gallonsPer100Miles: !electric && epaView.combined ? Math.round((100 / epaView.combined) * 10) / 10 : null,
     co2TailpipeGpm: epaView.co2TailpipeGpm,
-    // Plug-in and electric figures only when the snapshot carries them; read for catalog makes only.
-    ...(catalogMake
-      ? Object.fromEntries(
-        (["combinedMpge", "gasCombinedMpg", "kwhPer100Miles", "chargeTimeHours", "electricRangeMiles", "totalRangeMiles"] as const)
-          .flatMap((k) => (epaView[k] !== null ? [[k, epaView[k]]] : [])),
-      ) as { combinedMpge?: number; gasCombinedMpg?: number; kwhPer100Miles?: number; chargeTimeHours?: number; electricRangeMiles?: number; totalRangeMiles?: number }
-      : {}),
+    // Plug-in and electric figures whenever the snapshot carries them, for every
+    // make. A plug-in's combined MPG is EPA's gasoline-only figure, so a row
+    // saved before gasCombinedMpg was kept still names it as that.
+    ...Object.fromEntries(
+      (["combinedMpge", "gasCombinedMpg", "kwhPer100Miles", "chargeTimeHours", "electricRangeMiles", "totalRangeMiles"] as const)
+        .flatMap((k) => {
+          const v = k === "gasCombinedMpg" && plugIn ? epaView.gasCombinedMpg ?? epaView.combined : epaView[k];
+          return v !== null ? [[k, v]] : [];
+        }),
+    ) as { combinedMpge?: number; gasCombinedMpg?: number; kwhPer100Miles?: number; chargeTimeHours?: number; electricRangeMiles?: number; totalRangeMiles?: number },
     // Smog prints for every make, but only when every EPA certification
     // record for the id agreed; an unresolved or unread list prints no score.
     ...(epaView.smogScore !== null ? { smogScore: epaView.smogScore } : {}),

@@ -53,11 +53,11 @@ describe("Section 8: a template applies only to the configuration it was built f
     const sf = routing({ make: "Hyundai", year: 2026, model: "Santa Fe Hybrid", trim: "SE", body: "SUV", fuelType: "Hybrid", drivetrain: "AWD", neovin: hev });
     expect(sf.layout).toBe("hyundai-2026-santa-fe-hybrid-se-awd");
     expect(sf.facts.template?.id).not.toBe("hyundai_2026_tucson_se_awd");
-    // FuelEconomy.gov files most hybrids under fuelType "Regular": the approved
-    // master is then not reached, and the vehicle stays generic, never Tucson.
+    // FuelEconomy.gov files most hybrids under fuelType "Regular": the decode's
+    // hybrid evidence still reaches the approved hybrid master, never Tucson.
     const sfRegular = routing({ make: "Hyundai", year: 2026, model: "Santa Fe Hybrid", trim: "SE", body: "SUV", fuelType: "Regular", drivetrain: "AWD", neovin: hev });
-    expect(sfRegular.layout).toBeNull();
-    expect(sfRegular.facts.status).toBe("configuration_unsupported");
+    expect(sfRegular.layout).toBe("hyundai-2026-santa-fe-hybrid-se-awd");
+    expect(sfRegular.facts.servedByApprovedMaster).toBe(true);
     const tucsonHybrid = routing({ make: "Hyundai", year: 2026, model: "Tucson", trim: "Blue Hybrid", body: "SUV", fuelType: "Regular", drivetrain: "AWD", neovin: { ratingMetadata: [], madeIn: null, hybridDecode: true } });
     expect(tucsonHybrid.facts.template?.id).not.toBe("hyundai_2026_tucson_se_awd");
     expect(tucsonHybrid.layout).not.toBe("hyundai_2026_tucson_se_awd");

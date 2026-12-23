@@ -242,7 +242,7 @@ export function normalizePowertrain(raw: string | null | undefined): Powertrain 
     const t = normalizeToken(raw);
     if (!t)
         return null;
-    if (/PLUGIN|PHEV/.test(t) || /(GAS|GASOLINE|PREMIUM|REGULAR|MIDGRADE)ANDELECTRICITY$/.test(t))
+    if (/PLUGIN|PHEV/.test(t) || /(GAS|GASOLINE|PREMIUM|REGULAR|MIDGRADE)(AND|OR)ELECTRICITY$/.test(t))
         return "PLUG_IN_HYBRID";
     if (/E85|FLEXFUEL|FFV/.test(t))
         return "FLEX_FUEL_E85";

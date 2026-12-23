@@ -6,7 +6,9 @@ import {
   matchEpa, matchEpaCandidates, type EpaCandidate, type EpaClient, type ListingFacts,
 } from "../../functions/_shared/epaMatch.ts";
 import { epaFactsFrom, fuelEconomyGov, lookupEpa } from "../../functions/_shared/epaLookup.ts";
-import { buildEpaIndex, epaReferenceIndex, menuOptionText } from "../../functions/instant-vin/epaIndex.ts";
+import { epaReferenceIndex, menuOptionText, type EpaShard } from "../../functions/instant-vin/epaIndex.ts";
+import { buildEpa, EMISSIONS_FIELDS, EPA_FIELDS } from "../../../scripts/reference/lib/epa.mjs";
+import { VEHICLE_COLUMNS } from "../../../scripts/reference/fixtures/epa-fixture.mjs";
 import {
   lookupNhtsaSafety, matchNhtsaCandidates, nhtsaBodyGuard, nhtsaLookupDue, variantBodyConflict, type NhtsaClient,
 } from "../../functions/_shared/nhtsaSafety.ts";
@@ -18,7 +20,8 @@ import type { PdfLibModule } from "../../../src/lib/factorySticker/render/toPdf"
 
 const NOW = "2026-12-22T00:00:00.000Z";
 
-const HEADER = "id,year,make,model,trany,drive,cylinders,displ,tCharger,sCharger,fuelType,fuelType1,fuelType2,atvType,city08,highway08,comb08,co2TailpipeGpm,co2TailpipeAGpm,ghgScore,feScore,fuelCost08,youSaveSpend,range,rangeA,combA08,combE,charge240";
+// Every documented vehicles.csv column, in the documentation's order (the builder reads by name).
+const HEADER = (VEHICLE_COLUMNS as string[]).join(",");
 type Row = Partial<Record<string, string>> & { id: string; model: string };
 const csv = (rows: Row[]) => [HEADER, ...rows.map((r) => HEADER.split(",").map((h) => {
   const v = ({ year: "2025", make: "Testcar", trany: "Automatic (S8)", drive: "Front-Wheel Drive", cylinders: "4", displ: "2.0", fuelType: "Regular", fuelType1: "Regular Gasoline", city08: "28", highway08: "36", comb08: "31", co2TailpipeGpm: "287", ghgScore: "6", feScore: "6", fuelCost08: "1600", youSaveSpend: "500", ...r } as Record<string, string>)[h] ?? "";
@@ -48,8 +51,16 @@ const ROWS: Row[] = [
   { id: "192", model: "Jolt 5Dr", city08: "27", comb08: "30" },
 ];
 const EMISSIONS = "id,efid,salesArea,score\n101,A,3,5\n161,B,3,10\n151,C,3,7\n151,D,7,5";
-const DATA = buildEpaIndex(csv(ROWS), { sourceDate: "2026-12-01", emissionsCsv: EMISSIONS });
-const INDEX = epaReferenceIndex(DATA);
+const failedChecks = (b: { checks: { name: string; ok: boolean }[] }) => b.checks.filter((c) => !c.ok).map((c) => c.name);
+/** The one EPA builder (scripts/reference) to the model-year shard reference/epa.ts reads. */
+function shardFrom(vehicles: string, emissions = "id,efid,salesArea,score\n"): EpaShard {
+  const b = buildEpa(vehicles, emissions, { minYear: 2025, requireEveryYear: false });
+  if (!b.ok) throw new Error(`epa_build_rejected:${failedChecks(b).join(",")}`);
+  const y = b.years[2025];
+  const rows = Object.values(y.makes as Record<string, Record<string, unknown[]>>).reduce((n, m) => n + Object.values(m).reduce((k, r) => k + r.length, 0), 0);
+  return { schema: 1, dataset: "epa_vehicles", revision: "test", year: 2025, fields: EPA_FIELDS, emissions_fields: EMISSIONS_FIELDS, rows, makes: y.makes, emissions: y.emissions };
+}
+const INDEX = epaReferenceIndex(shardFrom(csv(ROWS), EMISSIONS), "2026-12-01");
 const list = INDEX.candidates("2025", "Testcar");
 const facts = (o: Partial<ListingFacts> & { model: string }): ListingFacts =>
   ({ year: "2025", make: "Testcar", trim: null, liters: null, drive: null, powertrain: "gas", ...o });
@@ -71,14 +82,15 @@ describe("local EPA index", () => {
     expect(menuOptionText({ trany: "Manual 6-spd", cylinders: "6", displ: "3", sCharger: "S" })).toBe("Man 6-spd, 6 cyl, 3.0 L, SC");
   });
   it("refuses a file that is not vehicles.csv or is cut short", () => {
-    expect(() => buildEpaIndex("id,year\n1,2025", { sourceDate: "2026-12-01" })).toThrow("epa_index_missing_columns");
-    expect(() => buildEpaIndex(`${HEADER}\n1,2025,Testcar`, { sourceDate: "2026-12-01" })).toThrow("epa_index_malformed_row");
-    expect(() => buildEpaIndex(HEADER, { sourceDate: "2026-12-01" })).toThrow("epa_index_empty");
-    expect(() => buildEpaIndex(csv(ROWS), { sourceDate: "yesterday" })).toThrow("epa_index_source_date");
+    const opts = { minYear: 2025, requireEveryYear: false };
+    expect(failedChecks(buildEpa("id,year\n1,2025", "id,efid,salesArea,score\n", opts))).toEqual(["required_columns"]);
+    expect(failedChecks(buildEpa(`${HEADER}\n1,2025,Testcar`, "id,efid,salesArea,score\n", opts))).toContain("row_shape");
+    expect(failedChecks(buildEpa(HEADER, "id,efid,salesArea,score\n", opts))).toEqual(["span_coverage"]);
   });
   it("reads quoted fields", () => {
-    const d = buildEpaIndex(csv([{ id: "1", model: 'Sport, "S"' }]), { sourceDate: "2026-12-01" });
-    expect(d.vehicles["2025|testcar"][0].model).toBe('Sport, "S"');
+    const shard = shardFrom(csv([{ id: "1", model: 'Sport, "S"' }]));
+    expect(Object.keys(shard.makes.Testcar)).toEqual(['Sport, "S"']);
+    expect(epaReferenceIndex(shard, "2026-12-01").candidates("2025", "Testcar")[0].model).toBe('Sport, "S"');
   });
   it("answers without a request and dates the figures by the file", async () => {
     const r = await look("Aria", { engine: "2.0L I4", drivetrain: "FWD", powertrain_type: "Combustion" });
@@ -161,8 +173,8 @@ describe("ambiguity is returned, not resolved by guessing", () => {
   it("identical records pick the lowest id whatever the order, and pool their smog", async () => {
     const twins = [{ id: "902", model: "Kite" }, { id: "901", model: "Kite" }];
     for (const rows of [twins, [...twins].reverse()]) {
-      const d = buildEpaIndex(csv(rows), { sourceDate: "2026-12-01", emissionsCsv: "id,efid,salesArea,score\n901,A,3,5\n902,B,3,7" });
-      const r = await lookupEpa({ ymm: "2025 Testcar Kite", trim: null, mc: { powertrain_type: "Combustion" } }, noNetwork, epaReferenceIndex(d));
+      const d = shardFrom(csv(rows), "id,efid,salesArea,score\n901,A,3,5\n902,B,3,7");
+      const r = await lookupEpa({ ymm: "2025 Testcar Kite", trim: null, mc: { powertrain_type: "Combustion" } }, noNetwork, epaReferenceIndex(d, "2026-12-01"));
       expect(r).toMatchObject({ vehicleId: 901, smogStatus: "unresolved", matchBasis: { equivalent_ids: ["902"] } });
     }
   });
@@ -220,7 +232,8 @@ describe("EPA unavailable", () => {
       decode: async (_t, vin) => ({ ok: true, payload: INSTANT_VIN_FIXTURES[vin], fixture: true }),
       epa: ({ ymm, trim }) => lookupEpa({ ymm, trim, mc: {} }, fuelEconomyGov),
       nhtsa: async () => null,
-      render: (data, theme) => runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule),
+      // Without a session key the PDF rides in the one paid answer, so the full render path draws it too.
+      render: (data, theme) => { printed = data.epa; return runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule); },
       renderPreview: async (data, theme) => {
         printed = data.epa;
         const r = await runRenderPipeline(data, theme, pdfLib as unknown as PdfLibModule);

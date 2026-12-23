@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "disabled",
+    "reason": "budget_refused",
+    "detail": "claim_employee_daily_cap"
+  }
+}

@@ -623,17 +623,11 @@ function epaBoxes(p: Painter, d: FactoryStickerData): void {
   T(p, "Electricity + Gasoline", 1130.7, 271.45, 15.614, "bold", { spacing: -0.14 });
   plugIcon(p, 1127, 308);
   pumpIcon(p, 1127, 326, 26);
-  if (r.combinedMpg !== undefined) {
-    T(p, String(Math.round(r.combinedMpg)), 1148, 298, 86, "bold", { spacing: -0.5 });
+  // Only EPA's plug-in MPGe: the record's MPG and city/highway are gasoline-only figures, never MPGe.
+  const mpge = r.combinedMpge;
+  if (mpge !== undefined) {
+    T(p, String(Math.round(mpge)), 1148, 298, 86, "bold", { spacing: -0.5 });
     T(p, "MPGe", 1272.27, 296.07, 24.288, "bold", { spacing: 0.26 });
-    if (r.cityMpg !== undefined) {
-      T(p, String(Math.round(r.cityMpg)), 1272.56, 322, 26, "bold", { spacing: -0.85 });
-      T(p, "city", 1324.19, 330, 11.277, "body");
-    }
-    if (r.highwayMpg !== undefined) {
-      T(p, String(Math.round(r.highwayMpg)), 1272.56, 349, 26, "bold", { spacing: -0.85 });
-      T(p, "hwy", 1324.24, 357, 11.277, "body");
-    }
     T(p, "combined city/highway", 1155.81, 375.42, 13.879, "body", { spacing: 0.6 });
   } else {
     T(p, "Not Available", 1242, 330, 24, "bold", { align: "center" });

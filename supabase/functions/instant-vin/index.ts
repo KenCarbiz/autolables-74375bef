@@ -5,71 +5,128 @@
 //         want?: "preview" | "enrich" | "pdf"  ("data" is read as "preview"),
 //         session?: <decode session from an earlier answer>,
 //         confirm_repurchase?: true, request_id?: uuid,
+//         store_id?: uuid,                   (the dealer_stores row; required when the tenant has more than one active store)
 //         actor?: { rep_id, rooftop_id } }   (the sister app's own employee and rooftop)
-// Auth: a signed-in member of tenant_id with an active AutoLabels plan, or a
-//       sister app presenting x-lookup-secret (AutoFilm). On the sister path the
-//       tenant must also hold an active AutoLabels entitlement.
+// Bodies over 256 KiB are refused 413 before they are parsed.
+// Auth: a signed-in member of tenant_id with an active AutoLabels plan and a
+//       role that may create documents (only manager roles may confirm a
+//       repurchase), or a sister app presenting x-lookup-secret (AutoFilm). On
+//       the sister path the tenant must also hold an active AutoLabels
+//       entitlement and its dealer_profiles.settings.instant_vin.sister_apps
+//       .autofilm must be true. tenant_id is read in one spelling (lower case).
+// Store: one active dealer_stores row of the tenant (named, or implied when it
+//       has one); dealer_profiles.settings.instant_vin.stores, when present,
+//       lists the stores activated for Instant VIN. Checked for lookups and
+//       sessions before inventory, the ledger or the provider; the decode
+//       session is sealed with the store and opens for no other.
+// mode: absent or "lookup". "render" is another name for presenting a session
+//       and is refused 400 session_missing without one; anything else is
+//       refused 400 invalid_mode. A session with want "pdf" replaced render mode.
 //
 // Ships dark. INSTANT_VIN_MASTER must be "on", the tenant must have
 // dealer_profiles.settings.instant_vin.enabled and .automatic_miss, and a live
 // decode additionally needs the owner's pull authorization and the provider
 // gate. INSTANT_VIN_FIXTURES=on answers from synthetic fixtures and never calls
-// the provider. Nothing is written to inventory and no decode is stored: the
-// answer is sealed into a decode session the caller holds (session.ts).
-import { cors, json, preflight } from "../_shared/http.ts";
+// the provider. INSTANT_VIN_REFERENCE=local asks the bundled EPA and NHTSA
+// index first, per dataset, and the live source when it does not cover the
+// car. Nothing is written to inventory and no decode is stored: the answer is
+// sealed into a decode session the caller holds (session.ts). Without a
+// session key the one paid answer carries the PDF itself.
+import { cors, preflight } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
 import { constantTimeEquals } from "../_shared/functionAuth.ts";
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
 import { lookupEpa } from "../_shared/epaLookup.ts";
 import { lookupNhtsaSafety } from "../_shared/nhtsaSafety.ts";
 import { decodedFactsFrom } from "../_shared/neovinRecovery.ts";
-import { buildRenderLayout } from "../_shared/factorySticker/lib/render/contract.ts";
+import * as RenderContract from "../_shared/factorySticker/lib/render/contract.ts";
 import { layoutToSvg } from "../_shared/factorySticker/lib/render/previewSvg.ts";
 import {
-  claimDecision, pullAuthorized, runInstantVin,
+  authorizeCaller, canonicalUuid, claimsProbe, liveDecode, readJsonObject, runInstantVin, storeIds,
+  REQUEST_BODY_MAX_BYTES, REQUEST_DEADLINE_MS,
   type DecodeContext, type DecodeOutcome, type InstantVinDeps, type InstantVinMetric,
 } from "./service.ts";
 import { sessionKey } from "./session.ts";
 import { adminSummary } from "./admin.ts";
+import { templatesRevisionFrom } from "./revision.ts";
+import * as RenderBinding from "../_shared/factorySticker/render.ts";
 import { FACTORY_STICKER_RENDERER_VERSION, listTemplateDefinitions, renderFactorySticker } from "../_shared/factorySticker/render.ts";
 import { INSTANT_VIN_FIXTURES } from "./fixtures.ts";
-import type { InventoryVerdict } from "./contract.ts";
+import * as Reference from "./reference/index.ts";
+import { referenceDiagnostics, referenceEpa, referenceNhtsa, referenceRevision } from "./reference/index.ts";
+import { INSTANT_VIN_TEMPLATES_REVISION, type InventoryVerdict } from "./contract.ts";
 
 const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
 const MC_BASE = "https://api.marketcheck.com/v2";
 const MASTER_ON = Deno.env.get("INSTANT_VIN_MASTER") === "on";
 const FIXTURES_ON = Deno.env.get("INSTANT_VIN_FIXTURES") === "on";
+const REFERENCE_LOCAL = Deno.env.get("INSTANT_VIN_REFERENCE") === "local";
 // A dedicated Instant VIN secret, when set, is the ONLY sister credential this function accepts.
 const SISTER_SECRET = Deno.env.get("INSTANT_VIN_SISTER_SECRET") || Deno.env.get("AUTOLABELS_LOOKUP_SECRET") || "";
 const num = (name: string, fallback: number, min: number, max: number) => {
   const n = Number(Deno.env.get(name));
   return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
 };
-const DECODE_TIMEOUT_MS = num("INSTANT_VIN_DECODE_TIMEOUT_MS", 4500, 1000, 8000);
+const DECODE_TIMEOUT_MS = num("INSTANT_VIN_DECODE_TIMEOUT_MS", 4000, 1000, 8000);
 const ENRICH_BUDGET_MS = num("INSTANT_VIN_ENRICH_BUDGET_MS", 1500, 0, 5000);
 const ENRICH_FULL_BUDGET_MS = num("INSTANT_VIN_ENRICH_FULL_BUDGET_MS", 8000, 1000, 12000);
+// The whole answer, provider and enrichment included, inside AutoFilm's own 9 s upstream deadline.
+// Below 5 s too little would be left to start a purchase (MIN_DECODE_WINDOW_MS plus the render reserve).
+const REQUEST_DEADLINE = num("INSTANT_VIN_REQUEST_DEADLINE_MS", REQUEST_DEADLINE_MS, 5000, 8000);
 const SESSION_TTL_MS = num("INSTANT_VIN_SESSION_TTL_S", 1800, 60, 7200) * 1000;
 const SESSION_KEY = await sessionKey(Deno.env.get("INSTANT_VIN_SESSION_KEY") || "");
+const TEMPLATES_REVISION = templatesRevisionFrom([{ TEMPLATES_REVISION: INSTANT_VIN_TEMPLATES_REVISION }, RenderBinding, RenderContract], FACTORY_STICKER_RENDERER_VERSION);
 
 const inflight = new Map<string, Promise<DecodeOutcome>>();
+// Per isolate: once the claims function is found missing, the live gate answers for a minute before it is asked again.
+const claims = claimsProbe(60_000);
 // Server-to-server only: the sister secret is deliberately NOT in the CORS allow-list.
 const headers = { ...cors };
+const reply = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 const waitUntil = (p: Promise<unknown>) => {
   const rt = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
   if (rt?.waitUntil) rt.waitUntil(p); else p.catch(() => {});
 };
 
+// The bundled reference index's own health when it exports one, else what its active revisions say.
+const referenceHealth = (Reference as unknown as Record<string, unknown>).referenceHealth;
+const readReference = async () => {
+  let health: unknown = null;
+  if (typeof referenceHealth === "function") {
+    try { health = await Promise.resolve((referenceHealth as () => unknown)()); } catch (_e) { health = null; }
+  }
+  const rev = referenceRevision();
+  const diag = referenceDiagnostics();
+  return {
+    health,
+    fallback: { mode: REFERENCE_LOCAL ? "local" as const : "off" as const, epa: rev.epa, nhtsa: rev.nhtsa, loaded: diag.loaded.length, failed: Object.keys(diag.failed).length },
+  };
+};
+
 Deno.serve(async (req) => {
+  try {
+    return await handle(req);
+  } catch (_e) {
+    // Never the exception text: it can carry a request URL.
+    console.log(JSON.stringify({ event: "instant_vin_internal_error" }));
+    return reply(500, { contract: "instant-vin/1", state: "unavailable", reason: "internal_error" });
+  }
+});
+
+async function handle(req: Request): Promise<Response> {
   const pf = preflight(req); if (pf) return new Response(null, { headers });
-  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+  if (req.method !== "POST") return reply(405, { error: "method_not_allowed" });
+  const read = await readJsonObject(req, REQUEST_BODY_MAX_BYTES);
+  if (!read.ok) return reply(413, { error: "payload_too_large" });
+  const body = read.body;
   const admin = adminClient();
-  const body = await req.json().catch(() => ({}));
 
   // System Controls (read only), for a sister app holding the secret. No tenant is named or needed.
-  if (body && body.admin === "summary") {
+  if (body.admin === "summary") {
     const presented = req.headers.get("x-lookup-secret") || "";
-    if (!presented || !SISTER_SECRET || !await constantTimeEquals(presented, SISTER_SECRET)) return json(401, { error: "unauthorized" });
+    if (!presented || !SISTER_SECRET || !await constantTimeEquals(presented, SISTER_SECRET)) return reply(401, { error: "unauthorized" });
     const out = await adminSummary(body.days, {
       now: () => new Date().toISOString(),
       summary: async (days) => await admin.rpc("instant_vin_admin_summary", { p_days: days }),
@@ -80,12 +137,13 @@ Deno.serve(async (req) => {
       },
       templates: () => {
         const makes = [...new Set(listTemplateDefinitions().map((d) => String(d.canonicalMake)))].sort();
-        return { renderer_version: FACTORY_STICKER_RENDERER_VERSION, registry_makes: makes.length, makes };
+        return { renderer_version: FACTORY_STICKER_RENDERER_VERSION, templates_revision: TEMPLATES_REVISION, registry_makes: makes.length, makes };
       },
+      reference: readReference,
     });
-    return new Response(JSON.stringify(out), { status: 200, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    return reply(200, out);
   }
-  const tenantId = typeof body.tenant_id === "string" ? body.tenant_id : "";
+  const tenantId = canonicalUuid(body.tenant_id);
 
   const entitled = async (tid: string) => {
     const { data, error } = await admin.from("app_entitlements")
@@ -100,33 +158,47 @@ Deno.serve(async (req) => {
     sessionTtlMs: SESSION_TTL_MS,
     enrichBudgetMs: ENRICH_BUDGET_MS,
     enrichFullBudgetMs: ENRICH_FULL_BUDGET_MS,
+    deadlineMs: REQUEST_DEADLINE,
+    templatesRevision: TEMPLATES_REVISION,
     log: (event, fields) => console.log(JSON.stringify({ event, ...fields })),
+    referenceLocal: REFERENCE_LOCAL,
+    referenceEpa,
+    referenceNhtsa,
+    referenceRevision,
 
-    async authorize() {
-      if (!/^[0-9a-f-]{36}$/i.test(tenantId)) return null;
-      const presented = req.headers.get("x-lookup-secret") || "";
-      if (presented) {
-        if (!SISTER_SECRET || !await constantTimeEquals(presented, SISTER_SECRET)) return null;
-        // A sister app is trusted to say which tenant it means, not that the tenant is entitled.
-        return await entitled(tenantId) ? { tenantId, via: "sister_app" } : null;
-      }
-      const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-      const { data: ures, error: uerr } = await admin.auth.getUser(token);
-      const userId = ures?.user?.id;
-      if (uerr || !userId) return null;
-      const [membership, ent] = await Promise.all([
-        admin.from("tenant_members").select("tenant_id").eq("user_id", userId).eq("tenant_id", tenantId).not("accepted_at", "is", null).maybeSingle(),
-        entitled(tenantId),
-      ]);
-      return !membership.error && membership.data && ent ? { tenantId, via: "member" } : null;
-    },
+    authorize: () => authorizeCaller({
+      tenantId: body.tenant_id,
+      secret: req.headers.get("x-lookup-secret") || "",
+      bearer: (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""),
+    }, {
+      sisterSecret: SISTER_SECRET,
+      equals: constantTimeEquals,
+      entitled,
+      userId: async (token) => {
+        const { data, error } = await admin.auth.getUser(token);
+        return error ? null : data?.user?.id ?? null;
+      },
+      membership: async (userId, tid) => {
+        const r = await admin.from("tenant_members").select("tenant_id, role").eq("user_id", userId).eq("tenant_id", tid).not("accepted_at", "is", null).maybeSingle();
+        return r.error || !r.data ? null : { role: (r.data as { role?: unknown }).role ?? null };
+      },
+    }),
 
     async switches(tid) {
-      const off = { master: MASTER_ON, rooftop: false, automaticMiss: false };
+      const off = { master: MASTER_ON, rooftop: false, automaticMiss: false, autofilm: false };
       const { data, error } = await admin.from("dealer_profiles").select("settings").eq("tenant_id", tid).maybeSingle();
       if (error || !data) return off;
       const s = ((data.settings as Record<string, unknown> | null)?.instant_vin ?? {}) as Record<string, unknown>;
-      return { master: MASTER_ON, rooftop: s.enabled === true, automaticMiss: s.automatic_miss === true };
+      const sister = (s.sister_apps && typeof s.sister_apps === "object" ? s.sister_apps : {}) as Record<string, unknown>;
+      // Absent: every active store of the tenant. Present: only the store ids listed (a non-array lists none).
+      const stores = s.stores === undefined ? undefined : Array.isArray(s.stores) ? storeIds(s.stores) : [];
+      return { master: MASTER_ON, rooftop: s.enabled === true, automaticMiss: s.automatic_miss === true, autofilm: sister.autofilm === true, stores };
+    },
+
+    async stores(tid) {
+      const { data, error } = await admin.from("dealer_stores").select("id").eq("tenant_id", tid).eq("status", "active").limit(1000);
+      if (error || !Array.isArray(data)) return null;
+      return data.map((r) => (r as { id?: unknown }).id);
     },
 
     async inventory(tid, vin): Promise<InventoryVerdict> {
@@ -142,54 +214,25 @@ Deno.serve(async (req) => {
       return (feed.data || []).length ? "match" : "confirmed_miss";
     },
 
-    async decode(tid, vin, ctx: DecodeContext): Promise<DecodeOutcome> {
-      if (FIXTURES_ON) {
-        const payload = INSTANT_VIN_FIXTURES[vin];
-        return payload ? { ok: true, payload, fixture: true, claimId: null } : { ok: false, reason: "provider_unsupported", detail: "no_fixture" };
-      }
-      if (!MC_KEY) return { ok: false, reason: "not_configured" };
+    // The one MarketCheck NeoVIN integration. The claim ledger (PROPOSED) coordinates across
+    // isolates and settles every outcome; until it exists, the live per-pull authorization is
+    // the gate and coordination is per isolate (service.ts liveDecode).
+    decode(tid, vin, ctx: DecodeContext): Promise<DecodeOutcome> {
       const url = `${MC_BASE}/decode/car/neovin/${encodeURIComponent(vin)}/specs`;
-
-      // The claim ledger (PROPOSED) coordinates across isolates and settles every outcome. Until it
-      // exists, the live per-pull authorization is the gate and coordination is per isolate.
-      const claim = claimDecision(await admin.rpc("instant_vin_claim_decode", {
-        p_tenant_id: tid, p_vin: vin, p_via: ctx.via, p_request_id: ctx.requestId,
-        p_actor_rep_id: ctx.actor.repId, p_actor_rooftop_id: ctx.actor.rooftopId, p_confirm_repurchase: ctx.confirmRepurchase,
-      }));
-      let claimId: number | null = null;
-      if (claim.kind === "refused") return claim.outcome;
-      if (claim.kind === "authorized") claimId = claim.claimId;
-      else {
-        const pull = pullAuthorized(await admin.rpc("instant_vin_authorize_pull", { p_tenant_id: tid, p_vin: vin, p_via: ctx.via }));
-        if (!pull.ok) return { ok: false, reason: "budget_refused", detail: pull.reason };
-      }
-      const settle = (outcome: string, status: number | null, ms: number | null, eventId: number | null) => claimId === null ? Promise.resolve()
-        : Promise.resolve(admin.rpc("instant_vin_settle_claim", { p_claim_id: claimId, p_outcome: outcome, p_http_status: status, p_latency_ms: ms, p_provider_event_id: eventId }))
-          .then(() => {}, () => {});
-
-      const gate = await admitProviderCall(admin, { url, caller: "instant-vin", tenantId: tid, vin, purpose: "instant_vin_miss", priority: 2 });
-      if (!gate.admitted) {
-        await settle("not_sent", null, null, null);
-        return { ok: false, reason: "budget_refused", detail: gate.reason ?? null };
-      }
-      const t = Date.now();
-      try {
-        const res = await fetch(`${url}?api_key=${encodeURIComponent(MC_KEY)}`, { signal: AbortSignal.timeout(DECODE_TIMEOUT_MS) });
-        const payload = res.ok ? await res.json().catch(() => null) : null;
-        const ms = Date.now() - t;
-        await recordProviderCall(admin, gate.eventId, res.status, res.status === 429 ? "rate limited" : null, null, res.headers);
-        if (res.status === 429) { await settle("rate_limited", 429, ms, gate.eventId); return { ok: false, reason: "provider_rate_limited" }; }
-        if (res.status === 404 || res.status === 422) { await settle("rejected", res.status, ms, gate.eventId); return { ok: false, reason: "provider_unsupported" }; }
-        if (!res.ok || !payload) { await settle("error", res.status, ms, gate.eventId); return { ok: false, reason: "provider_error", detail: String(res.status) }; }
-        await settle("succeeded", res.status, ms, gate.eventId);
-        return { ok: true, payload, fixture: false, claimId };
-      } catch (_e) {
-        // The exception text can carry the request URL, and with it the key: it is never logged or returned.
-        // A timeout may still have been billed, so it is settled as uncertain and never retried here.
-        await recordProviderCall(admin, gate.eventId, null);
-        await settle("uncertain", null, Date.now() - t, gate.eventId);
-        return { ok: false, reason: "provider_timeout" };
-      }
+      return liveDecode({
+        fixtures: FIXTURES_ON,
+        fixture: (v) => INSTANT_VIN_FIXTURES[v],
+        configured: !!MC_KEY,
+        timeoutMs: DECODE_TIMEOUT_MS,
+        claims,
+        claim: async (args) => await admin.rpc("instant_vin_claim_decode", args),
+        claimRow: async (requestId) => await admin.from("instant_vin_claims").select("status, at").eq("request_id", requestId).maybeSingle(),
+        pull: async (args) => await admin.rpc("instant_vin_authorize_pull", args),
+        settle: async (args) => await admin.rpc("instant_vin_settle_claim", args),
+        admit: () => admitProviderCall(admin, { url, caller: "instant-vin", tenantId: tid, vin, purpose: "instant_vin_miss", priority: 2 }),
+        record: (eventId, status, bodyText, note, h) => recordProviderCall(admin, eventId, status, bodyText, note, h),
+        request: (signal) => fetch(`${url}?api_key=${encodeURIComponent(MC_KEY)}`, { signal }),
+      }, tid, vin, ctx);
     },
 
     epa: ({ ymm, trim, payload }) => {
@@ -199,19 +242,19 @@ Deno.serve(async (req) => {
     },
     nhtsa: (car) => lookupNhtsaSafety(car),
     renderPreview: async (data, theme) => {
-      const model = buildRenderLayout(data, theme);
+      const model = RenderContract.buildRenderLayout(data, theme);
       return { previewSvg: model.fit.ok ? layoutToSvg(model) : "", pages: model.pages.length, fitOk: model.fit.ok };
     },
     render: (data, theme) => renderFactorySticker(data, theme),
     metric: (m: InstantVinMetric) => {
       // Latency for System Controls (PROPOSED table). Never fails or delays the answer.
-      waitUntil(Promise.resolve(admin.from("instant_vin_request_metrics").insert({ tenant_id: /^[0-9a-f-]{36}$/i.test(tenantId) ? tenantId : null, ...m })).then(() => {}, () => {}));
+      waitUntil(Promise.resolve(admin.from("instant_vin_request_metrics").insert({ tenant_id: tenantId, ...m })).then(() => {}, () => {}));
     },
   };
 
   const out = await runInstantVin({
-    vin: body.vin, entryKind: body.entry_kind, want: body.want, session: body.session,
-    confirmRepurchase: body.confirm_repurchase, requestId: body.request_id, actor: body.actor,
+    vin: body.vin, entryKind: body.entry_kind, want: body.want, session: body.session, mode: body.mode,
+    confirmRepurchase: body.confirm_repurchase, requestId: body.request_id, actor: body.actor, storeId: body.store_id,
   }, deps);
-  return new Response(JSON.stringify(out.body), { status: out.status, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" } });
-});
+  return reply(out.status, out.body);
+}

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { fuelClassFor, prepareSticker, stickerFacts } from "./prepare";
-import { FIXTURE_VINS, fixtureIntelligence } from "./fixtures/v1";
+import { FIXTURE_VINS, fixtureReport } from "./fixtures/v1";
 import type { VinIntelligenceReport } from "./contract";
 import { layoutToSvg } from "@/lib/factorySticker/render/previewSvg.ts";
 
 const reportFor = async (vin: string): Promise<VinIntelligenceReport> => {
-  const result = await fixtureIntelligence().lookup(vin, { signal: new AbortController().signal });
-  if (result.status !== "ok") throw new Error(`fixture ${vin} returned ${result.status}`);
-  return result.report;
+  const report = fixtureReport(vin);
+  if (!report) throw new Error(`no fixture report for ${vin}`);
+  return report;
 };
 
 const value = (rows: Array<{ label: string; value: string | null }>, label: string) => rows.find((r) => r.label === label)?.value;

@@ -1,0 +1,9 @@
+{
+  "status": 400,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "unavailable",
+    "reason": "invalid_mode",
+    "want": "pdf"
+  }
+}

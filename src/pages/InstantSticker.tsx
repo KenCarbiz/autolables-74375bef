@@ -1,28 +1,57 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import Seo from "@/components/Seo";
-import InstantStickerView from "@/components/instantSticker/InstantStickerView";
+import InstantStickerFlow from "@/components/instantSticker/flow/InstantStickerFlow";
+import { useScanStore } from "@/components/instantSticker/flow/useScanStore";
 import { InlineNote } from "@/components/admin/v2/primitives";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTenant } from "@/contexts/TenantContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { instantStickerAccess } from "@/lib/instantSticker/access";
 import { INSTANT_STICKER_FLAGS } from "@/lib/instantSticker/flags";
-import { liveIntelligence, liveInventory } from "@/lib/instantSticker/liveAdapters";
+import { liveInstantVin, liveInventory, liveStores } from "@/lib/instantSticker/liveAdapters";
+import { sessionReuseStore } from "@/lib/instantSticker/sessionReuse";
+import { localStorePreference, storeIdOf } from "@/lib/instantSticker/store";
+import { lazyVinOcr } from "@/lib/instantSticker/vinOcr";
 import { hasDealerCapability } from "@/lib/permissions/dealerRoleCapabilities";
 
-// /instant-sticker — scan or type a VIN and get its window sticker. Off in
-// production: the screen explains that and offers nothing to act on. Rooftop
-// permission has no source until the shared VIN service is connected, so it
-// is passed as unknown and refused.
+// /instant-sticker — scan, read or type a VIN and get its window sticker from
+// instant-vin. Off in production: the screen explains that and offers nothing
+// to act on. When it is on, instant-vin decides per store whether a lookup
+// may run, so the store's permission is left to it here; this screen only
+// says which store the scan is for.
 export default function InstantSticker() {
-  const { isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { member, entitlements, loading } = useEntitlements();
+  const { currentStore } = useTenant();
+  const tenantId = member?.tenant_id ?? null;
+  // A lookup is a purchase: the roles that create documents are the ones allowed to make one,
+  // and so the only ones offered a second, confirmed purchase of a recently decoded VIN.
+  const canBuy = hasDealerCapability(member?.role, "can_create_documents", isAdmin);
   const access = useMemo(() => instantStickerAccess({
     featureEnabled: INSTANT_STICKER_FLAGS.enabled,
     rooftopPermitted: null,
     autolabelsStatus: entitlements.find((e) => e.app_slug === "autolabels")?.status ?? null,
-    canCreateDocuments: hasDealerCapability(member?.role, "can_create_documents", isAdmin),
-  }), [entitlements, member?.role, isAdmin]);
+    canCreateDocuments: canBuy,
+  }), [entitlements, canBuy]);
   const canPrint = hasDealerCapability(member?.role, "can_print", isAdmin);
+  const preference = useMemo(() => localStorePreference(), []);
+  const storeSelection = useScanStore({
+    // Switched off, the screen reads nothing, the store list included.
+    port: INSTANT_STICKER_FLAGS.enabled ? liveStores : null,
+    userId: user?.id ?? null,
+    tenantId,
+    contextStoreId: currentStore?.id ?? null,
+    preference,
+  });
+  const storeId = storeIdOf(storeSelection.choice);
+  const identity = useMemo(
+    () => (user && tenantId && storeId !== undefined ? { userId: user.id, tenantId, storeId } : null),
+    [user, tenantId, storeId],
+  );
+  const inventory = useMemo(() => liveInventory(tenantId ?? ""), [tenantId]);
+  const store = useMemo(() => sessionReuseStore(), []);
+  const ocr = useMemo(() => lazyVinOcr(), []);
+  useEffect(() => () => { void ocr.dispose(); }, [ocr]);
 
   return (
     <div className="min-h-full bg-adm-workspace">
@@ -30,14 +59,26 @@ export default function InstantSticker() {
       <div className="mx-auto w-full max-w-[1600px] space-y-5 px-4 py-5 text-adm-ink sm:px-6 lg:px-8 lg:py-7">
         <header>
           <h1 className="text-[28px] font-bold leading-[34px] tracking-[-0.01em] text-adm-ink">Instant Sticker</h1>
-          <p className="mt-1.5 text-[15px] leading-[22px] text-adm-muted">Scan or type a VIN and see its window sticker on the approved factory template.</p>
+          <p className="mt-1.5 text-[15px] leading-[22px] text-adm-muted">Scan, read or type a VIN and see its window sticker on the approved factory template.</p>
         </header>
         {loading ? null : access.denial === "feature_off" ? (
           <InlineNote tone="neutral" title="Instant Sticker is switched off">
-            It has not been turned on for any dealership. Window stickers for vehicles in inventory work as before.
+            This screen is not available in AutoLabels yet. Window stickers for vehicles in inventory work as before.
           </InlineNote>
         ) : (
-          <InstantStickerView inventory={liveInventory} intelligence={liveIntelligence} access={access} canPrint={canPrint} />
+          <InstantStickerFlow
+            key={user && tenantId ? `${user.id}:${tenantId}` : "none"}
+            access={access}
+            identity={identity}
+            inventory={inventory}
+            instantVin={liveInstantVin}
+            store={store}
+            storeSelection={storeSelection}
+            ocr={ocr}
+            canPrint={canPrint}
+            canRepurchase={canBuy}
+            liveLookups={INSTANT_STICKER_FLAGS.liveProvider}
+          />
         )}
       </div>
     </div>

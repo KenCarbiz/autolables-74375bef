@@ -1,0 +1,8 @@
+{
+  "note": "Synthetic. decode revisions are sha256 of the sorted-key JSON of the synthetic NeoVIN payload; the server's canonical form may differ.",
+  "generated_from": "supabase/functions/instant-vin/service.ts with synthetic decodes",
+  "revisions": {
+    "5N1DL1FS7TC000017": "neovin:ad440389b5f3",
+    "5N1DL1FS6TC000025": "neovin:2ff1ecb3ee1b"
+  }
+}

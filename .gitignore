@@ -46,3 +46,6 @@ scripts/admin-parity/out/
 scripts/platform-console/evidence/
 __pycache__/
 *.pyc
+
+# Generated Instant VIN sticker evidence (scripts/instant-vin/oem-evidence.ts); kept out of git
+docs/instant-vin/evidence/
