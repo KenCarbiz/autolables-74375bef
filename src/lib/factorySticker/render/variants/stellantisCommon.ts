@@ -623,8 +623,9 @@ function epaBoxes(p: Painter, d: FactoryStickerData): void {
   T(p, "Electricity + Gasoline", 1130.7, 271.45, 15.614, "bold", { spacing: -0.14 });
   plugIcon(p, 1127, 308);
   pumpIcon(p, 1127, 326, 26);
-  if (r.combinedMpg !== undefined) {
-    T(p, String(Math.round(r.combinedMpg)), 1148, 298, 86, "bold", { spacing: -0.5 });
+  const mpge = r.combinedMpge ?? r.combinedMpg;
+  if (mpge !== undefined) {
+    T(p, String(Math.round(mpge)), 1148, 298, 86, "bold", { spacing: -0.5 });
     T(p, "MPGe", 1272.27, 296.07, 24.288, "bold", { spacing: 0.26 });
     if (r.cityMpg !== undefined) {
       T(p, String(Math.round(r.cityMpg)), 1272.56, 322, 26, "bold", { spacing: -0.85 });
