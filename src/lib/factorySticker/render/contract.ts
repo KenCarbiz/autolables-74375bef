@@ -52,7 +52,9 @@ import type { MarketpassBrandingOutcome } from "./marketpassBranding/paint.ts";
 // review-required fit failure with no PDF. Reproduction banner + disclosure
 // (reproduction.ts DISCLOSURE_VERSION) are unchanged. Part of the generation
 // fingerprint, so existing documents regenerate as new versions.
-export const RENDERER_VERSION = "1.7.1";
+// 1.8.0: routing reads hybrid and decode fuel evidence; the PHEV MPGe box prints only
+// combinedMpge; no CO2 is derived from MPG; an unreconciled total prints Not Available.
+export const RENDERER_VERSION = "1.8.0";
 
 /**
  * Make-wide master routing. Every vehicle of a make with verified data
@@ -110,13 +112,25 @@ export function fuelClassOf(...types: Array<string | null | undefined>): FuelCla
   return null;
 }
 
-export function masterFor(data: {
-  identity: { make: string };
-  epa?: { fuelType?: string | null } | null;
-}): MakeMaster | null {
+type FuelEvidence = Pick<FactoryStickerRenderData, "decodeFuelType"> & {
+  epa?: { fuelType?: string | null; atvType?: string | null } | null;
+  neovin?: { hybridDecode?: true } | null;
+};
+
+/** EPA writes a full hybrid "Regular Gasoline"; atvType, the decode or decodeFuelType says hybrid. */
+const hybridEvidence = (d: FuelEvidence): boolean =>
+  !!d.neovin?.hybridDecode || /^\s*hybrid\s*$/i.test(d.epa?.atvType ?? "") || fuelClassOf(d.decodeFuelType) === "hybrid";
+
+/** The fuel statement template routing reads: EPA's fuel name, else the decode's; a full hybrid is never plain gasoline. */
+export function routingFuelType(d: FuelEvidence): string | null {
+  const stated = d.epa?.fuelType?.trim() || (d.epa?.fuelType ? null : d.decodeFuelType?.trim()) || null;
+  return stated && fuelClassOf(stated) === "gasoline" && hybridEvidence(d) ? `${stated} Hybrid` : stated;
+}
+
+export function masterFor(data: FuelEvidence & { identity: { make: string } }): MakeMaster | null {
   const master = MAKE_WIDE_MASTERS[data.identity.make.trim().toUpperCase()];
   if (!master || !master.makeWide || MASTER_APPROVAL[master.variantKey] !== "approved") return null;
-  const cls = fuelClassOf(data.epa?.fuelType);
+  const cls = fuelClassOf(routingFuelType(data));
   return cls && master.fuel.includes(cls) ? master : null;
 }
 
@@ -148,6 +162,8 @@ export interface FactoryStickerRenderData {
     gasGuzzlerTax?: number | null;
     /** Manufacturer-labeled import costs; only when on the source price record. */
     importCharge?: number | null;
+    /** The stated total and the itemized lines disagree: no total prints (each template's Not Available treatment). */
+    totalUnreconciled?: true;
   };
   packages: Array<{
     name: string;
@@ -288,6 +304,10 @@ export interface FactoryStickerRenderData {
   barcodePayload: string;
   /** Generic (typical-for-trim) decode: the sticker must label, never assert. */
   generic: boolean;
+  /** Instant VIN: the decode's own fuel statement, read only for template routing when EPA states none; never printed. */
+  decodeFuelType?: string | null;
+  /** Instant VIN: print only on an owner-approved template; anything else is held, never drawn on the generic layout. */
+  approvedTemplateOnly?: true;
   disclaimers: string[];
   /** Authenticated original factory-build evidence. Absent or unverified
    *  prints "Original factory build specifications have not been verified." */
@@ -439,6 +459,7 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
       ...opt("drivetrain", d.mechanical?.drivetrain ?? null),
       ...opt("stockNumber", d.stockNumber ?? null),
       ...opt("titleYear", d.labelCopy?.titleYear ?? null),
+      ...(hybridEvidence(d) ? { hybrid: true } : {}),
       ...(d.labelCopy?.midYearChange ? { midYearChange: true } : {}),
     },
     equipment: {
@@ -455,8 +476,7 @@ export function adaptRenderData(d: FactoryStickerRenderData): StickerLayoutInput
       ...opt("gasGuzzlerTax", d.pricing.gasGuzzlerTax ?? null),
       ...opt("importCharge", d.pricing.importCharge ?? null),
       ...opt("destinationCharge", d.pricing.destinationCharge),
-      ...opt("calculatedTotalMsrp", calculated),
-      ...opt("sourceReportedTotalMsrp", d.pricing.totalMsrp),
+      ...(d.pricing.totalUnreconciled ? {} : { ...opt("calculatedTotalMsrp", calculated), ...opt("sourceReportedTotalMsrp", d.pricing.totalMsrp) }),
       reconciliationStatus: status,
     },
     regulatory: {
@@ -686,7 +706,7 @@ const masterGroups = (groups: StandardEquipmentGroup[]): Array<{ hint: string; i
 
 export interface BuildRenderOptions {
   /**
-   * Explicit sample render of one catalog template, for owner review and
+   * Explicit sample render of one catalog template or master, for owner review and
    * tests. It ignores approval but never production routing: the automatic
    * path never passes it.
    */
@@ -762,6 +782,14 @@ export function buildRenderLayout(
 
   const viaVariant = route ? tryTarget("variant") : null;
   if (viaVariant) return viaVariant;
+  if (data.approvedTemplateOnly && !options.sampleTemplateId) {
+    return {
+      width: 0, height: 0, mode: "REVIEW_REQUIRED", pages: [], drawnStrings: [], printedEquipment: [], fontFamilies: { heading: "", body: "", numeric: "" },
+      fit: route
+        ? { ok: false, reason: "one_page_fit_failed", overflowPt: 1, equipmentFontPt: 5.5, columns: 2, detail: `content does not fit the approved ${route.variantKey} template on one page` }
+        : { ok: false, reason: "no_approved_template", overflowPt: 0, equipmentFontPt: 0, columns: 0, detail: "no owner-approved template serves this vehicle" },
+    };
+  }
   if (route?.fallbackToGeneric) return buildRenderLayout(source, theme, policy, { brandWide: false });
   if (route?.masterRouted && !route.fallbackToGeneric) return masterHold(route.variantKey, policy, buildStickerLayout(input, genericTheme));
   const viaGeneric = tryTarget("generic");
@@ -814,7 +842,9 @@ function resolveVariantRoute(
       const production = resolveVariantRoute(data, theme, input);
       return { variantKey: masterKey, masterRouted: production?.variantKey === masterKey ? production.masterRouted : true, build };
     }
-    return build && getCatalogTemplate(sampleTemplateId) ? { variantKey: sampleTemplateId, masterRouted: true, build } : null;
+    const master = VARIANT_LAYOUTS[sampleTemplateId];
+    return build && getCatalogTemplate(sampleTemplateId) ? { variantKey: sampleTemplateId, masterRouted: true, build }
+      : master ? { variantKey: sampleTemplateId, masterRouted: true, build: master } : null;
   }
   if (String(theme.templateOverrideKey ?? "").trim()) return null;
   const year = Number(data.identity.year);
@@ -824,7 +854,7 @@ function resolveVariantRoute(
     model: data.identity.model,
     trim: data.identity.trim,
     drivetrain: data.mechanical?.drivetrain ?? null,
-    fuelType: data.epa?.fuelType ?? null,
+    fuelType: routingFuelType(data),
   });
   const exact = match.status === "matched" && match.rendering === "variant_layout" && !!match.variant;
   const master = exact ? null : masterFor(data);
@@ -877,13 +907,13 @@ export interface TemplateBlocker {
 export function templateBlocker(data: FactoryStickerRenderData): TemplateBlocker {
   const make = data.identity.make.trim().toUpperCase() || "UNKNOWN MAKE";
   const year = Number(data.identity.year);
-  const fuel = catalogFuelClass(data) ?? fuelClassOf(data.epa?.fuelType);
+  const fuel = catalogFuelClass(data) ?? fuelClassOf(routingFuelType(data));
   const missing: string[] = [];
   if (data.generic) missing.push("the build data is a generic trim match, not this VIN's own build");
   if (!fuel) missing.push("no fuel type on the record (EPA or NeoVIN), so no powertrain-matched template can be chosen");
   const exact = resolveReferenceVariant({
     make: data.identity.make, modelYear: Number.isFinite(year) ? year : null, model: data.identity.model,
-    trim: data.identity.trim, drivetrain: data.mechanical?.drivetrain ?? null, fuelType: data.epa?.fuelType ?? null,
+    trim: data.identity.trim, drivetrain: data.mechanical?.drivetrain ?? null, fuelType: routingFuelType(data),
   });
   if (exact.status === "matched" && exact.variant && MASTER_APPROVAL[exact.variant.key] === "pending_owner_approval") {
     missing.push(`${exact.variant.key} matches this vehicle but is pending owner approval`);
@@ -931,8 +961,8 @@ function isFlexFuelEpa(epa: { fuelType: string | null; atvType?: string | null }
 }
 
 function catalogFuelClass(data: FactoryStickerRenderData): ReturnType<typeof fuelClassOf> {
-  const base = catalogFuelClassOf((data.neovin?.epaConflict ? null : data.epa?.fuelType) ?? data.neovin?.fuelType);
-  return data.neovin?.hybridDecode && (base === "gasoline" || base === null) ? "hybrid" : base;
+  const base = catalogFuelClassOf((data.neovin?.epaConflict ? null : data.epa?.fuelType) ?? data.neovin?.fuelType ?? (data.epa?.fuelType ? null : data.decodeFuelType));
+  return hybridEvidence(data) && (base === "gasoline" || base === null) ? "hybrid" : base;
 }
 
 /** EPA names a plug-in hybrid "Gasoline and Electricity"; for catalog matching that is never plain gasoline. */
@@ -953,7 +983,7 @@ export function templateRoutingFacts(data: FactoryStickerRenderData): CatalogRes
   const year = Number(data.identity.year);
   const exact = resolveReferenceVariant({
     make: data.identity.make, modelYear: Number.isFinite(year) ? year : null, model: data.identity.model,
-    trim: data.identity.trim, drivetrain: data.mechanical?.drivetrain ?? null, fuelType: data.epa?.fuelType ?? null,
+    trim: data.identity.trim, drivetrain: data.mechanical?.drivetrain ?? null, fuelType: routingFuelType(data),
   });
   const servedByApprovedMaster = !data.generic && (
     (exact.status === "matched" && exact.rendering === "variant_layout" && !!exact.variant &&

@@ -8,7 +8,7 @@ import { REFERENCE_VARIANTS } from "../../oem/referenceVariants";
 import { THEME_REGISTRY } from "../../oem/themes";
 import { MASTER_APPROVAL, MAKE_WIDE_MASTERS } from "../../render/contract";
 import { listProfiles } from "../../oem/profiles";
-import type { OemId } from "../../oem/identity";
+import { OEM_REGISTRY, type OemId } from "../../oem/identity";
 import type { CertVehicle } from "./completeRecord";
 
 export type TemplateFamily = "catalog" | "master" | "generic_brand_layout";
@@ -47,9 +47,7 @@ const MASTER_VEHICLE: Record<string, { model: string; trim: string; bodyClass: s
   "ford-2025-transit-250-cargo-rwd-e85-carb": { model: "Transit 250", trim: "Cargo Van", bodyClass: "Cargo Van" },
 };
 
-const MAKE_NAME: Partial<Record<OemId, string>> = {
-  LAND_ROVER: "Land Rover", MERCEDES_BENZ: "Mercedes-Benz", AUTOLABELS_FALLBACK: "Sentinel Motors",
-};
+export const FUEL_CLASSES: readonly CatalogFuelClass[] = ["gasoline", "diesel", "hybrid", "phev", "ev"];
 
 export function templateInventory(): InventoryEntry[] {
   const out: InventoryEntry[] = [];
@@ -89,14 +87,23 @@ export function templateInventory(): InventoryEntry[] {
     });
   }
   for (const oemId of (Object.keys(THEME_REGISTRY) as OemId[]).sort()) {
-    const make = MAKE_NAME[oemId] ?? oemId.charAt(0) + oemId.slice(1).toLowerCase();
-    out.push({
-      id: `generic:${oemId.toLowerCase()}`, family: "generic_brand_layout", brand: make,
-      approval: `profile_${listProfiles().find((p) => p.oemId === oemId)?.status ?? "fallback"}`, routable: false,
-      vehicle: { year: 2026, make, model: "Sentinel", trim: "Touring", bodyClass: "Sport Utility", fuelClass: "gasoline", drivetrain: "AWD" },
-      page: { widthPt: 792, heightPt: 612 },
-      note: "generic reproduction layout under the brand theme; never counts as an approved factory template",
-    });
+    const make = oemId === "AUTOLABELS_FALLBACK" ? "Sentinel Motors" : OEM_REGISTRY[oemId].displayName;
+    // The generic panel is the same under every theme; the neutral theme is measured for every fuel class.
+    for (const fuelClass of oemId === "AUTOLABELS_FALLBACK" ? FUEL_CLASSES : ["gasoline" as const]) {
+      out.push({
+        id: `generic:${oemId.toLowerCase()}${fuelClass === "gasoline" ? "" : `@${fuelClass}`}`, family: "generic_brand_layout", brand: make,
+        approval: `profile_${listProfiles().find((p) => p.oemId === oemId)?.status ?? "fallback"}`, routable: false,
+        vehicle: { year: 2026, make, model: "Sentinel", trim: "Touring", bodyClass: "Sport Utility", fuelClass, drivetrain: "AWD" },
+        page: { widthPt: 792, heightPt: 612 },
+        note: "generic reproduction layout under the brand theme; never served for automatic generation or Instant VIN (no_approved_template)",
+      });
+    }
   }
   return out;
 }
+
+/** The record of fuel class `fuel` for an entry's own vehicle (identity, body and drive kept). */
+export const withFuel = (v: CertVehicle, fuel: CatalogFuelClass): CertVehicle => {
+  const { decodeGasolineFuel: _d, flexFuel: _f, ...rest } = v;
+  return { ...rest, fuelClass: fuel };
+};

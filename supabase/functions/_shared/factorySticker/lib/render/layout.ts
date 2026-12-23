@@ -19,7 +19,7 @@ export type LayoutAlign = "left" | "right" | "center";
 export type LayoutMode = "STANDARD" | "DENSE" | "REVIEW_REQUIRED";
 export type EquipmentMode = "list" | "run_in";
 export type PageComposition = "standard" | "equipment_priority";
-export type OnePageFitReason = "one_page_fit_failed";
+export type OnePageFitReason = "one_page_fit_failed" | "no_approved_template";
 export type EquipmentScope = "full" | "selected";
 export type LayoutFit = {
     ok: true;
@@ -1508,22 +1508,23 @@ function paintEpaPanel(p: Painter, y: number, ctx: BuildContext): number {
     let cy = bodyTop + 12;
     p.text("Fuel Economy", RX + 6, cy, 8.5, "bold", BLACK);
     p.rect(RX + RW - tagW - 5, cy - 8, tagW, 11, EPA_TAG_BLUE);
-    p.text(fuelCategoryLabel(input.data.vehicle.fuelType), RX + RW - tagW / 2 - 5, cy, 6.2, "bold", BLACK, { align: "center" });
+    p.text(fuelCategoryLabel(input.data.vehicle.hybrid && !isPhev && !isEv ? "Hybrid" : input.data.vehicle.fuelType), RX + RW - tagW / 2 - 5, cy, 6.2, "bold", BLACK, { align: "center" });
     const mpgTop = cy + 5;
-    const combined = isPhev ? reg.combinedMpge ?? reg.combinedMpg : reg.combinedMpg;
+    const combined = isPhev ? reg.combinedMpge : reg.combinedMpg;
     let numW = 0;
-    if (combined !== undefined) {
-        p.text(String(combined), RX + 6, mpgTop + 24, 27, "bold", BLACK);
-        numW = measureText(String(combined), "bold", 27);
+    if (combined !== undefined || (isPhev && reg.combinedMpg !== undefined)) {
+        const big = combined !== undefined ? String(combined) : "N/A";
+        p.text(big, RX + 6, mpgTop + 24, 27, "bold", BLACK);
+        numW = measureText(big, "bold", 27);
         p.text(isEv || isPhev ? "MPGe" : "MPG", RX + 10 + numW, mpgTop + 12, 10, "bold", BLACK);
         p.text("combined city/hwy", RX + 6, mpgTop + 31, 5.5, "body", BLACK);
         let colX = RX + 62;
-        if (reg.cityMpg !== undefined) {
+        if (!isPhev && reg.cityMpg !== undefined) {
             p.text(String(reg.cityMpg), colX, mpgTop + 24, 9.5, "bold", BLACK);
             p.text("city", colX, mpgTop + 31, 5.5, "body", BLACK);
             colX += 24;
         }
-        if (reg.highwayMpg !== undefined) {
+        if (!isPhev && reg.highwayMpg !== undefined) {
             p.text(String(reg.highwayMpg), colX, mpgTop + 24, 9.5, "bold", BLACK);
             p.text("highway", colX, mpgTop + 31, 5.5, "body", BLACK);
         }
@@ -1570,10 +1571,7 @@ function paintEpaPanel(p: Painter, y: number, ctx: BuildContext): number {
     sy = paintRatingSlider(p, sliderX, sy, sliderW, "Fuel Economy & Greenhouse Gas Rating", reg.greenhouseGasRating, ctx.theme);
     paintRatingSlider(p, sliderX, sy - 3, sliderW, "Smog Rating (tailpipe only)", reg.smogRating, ctx.theme);
     let fy = subTop + 62;
-    const isGas = !isEv && !isPhev;
-    const co2 = !isGas ? null
-        : reg.co2TailpipeGpm !== undefined && reg.co2TailpipeGpm > 0 ? Math.round(reg.co2TailpipeGpm)
-            : combined !== undefined && combined > 0 ? Math.round(8887 / combined) : null;
+    const co2 = !isEv && !isPhev && reg.co2TailpipeGpm !== undefined && reg.co2TailpipeGpm > 0 ? Math.round(reg.co2TailpipeGpm) : null;
     const finePrint = (co2 !== null ? `This vehicle emits ${co2} grams CO2 per mile (tailpipe only). ` : "") +
         (reg.epaClassNote ? `${reg.epaClassNote} ` : "") +
         `Actual results will vary. ${reg.fuelCostNote ?? "Cost estimates are current EPA estimates, not the figures printed on the original label."}`;

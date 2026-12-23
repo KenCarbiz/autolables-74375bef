@@ -281,7 +281,7 @@ export function normalizePowertrain(raw: string | null | undefined): Powertrain 
   if (!t) return null;
   // FuelEconomy.gov names plug-ins "Premium and Electricity" / "Regular Gas
   // and Electricity" and gasoline grades "Premium" / "Regular" / "Midgrade".
-  if (/PLUGIN|PHEV/.test(t) || /(GAS|GASOLINE|PREMIUM|REGULAR|MIDGRADE)ANDELECTRICITY$/.test(t)) return "PLUG_IN_HYBRID";
+  if (/PLUGIN|PHEV/.test(t) || /(GAS|GASOLINE|PREMIUM|REGULAR|MIDGRADE)(AND|OR)ELECTRICITY$/.test(t)) return "PLUG_IN_HYBRID";
   if (/E85|FLEXFUEL|FFV/.test(t)) return "FLEX_FUEL_E85";
   if (/HYBRID|HEV/.test(t)) return "HYBRID";
   if (/^(GAS|GASOLINE|REGULARUNLEADED|PREMIUMUNLEADED|UNLEADED|PETROL)/.test(t)) return "GASOLINE";
