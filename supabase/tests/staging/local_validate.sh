@@ -125,5 +125,14 @@ step "02 seed (after re-apply)" "$S/02_seed_synthetic.sql" rooftopos-staging-b-n
 start_shim true
 echo "-- phase 2 after rollback + re-apply"; runner phase2
 
+if [ "${SPINE_SOURCE:-production}" = production ]; then
+  deno run -A --quiet "$S/db_mode/gen_cases.ts" >"$WORK/db_cases.sql" && cat "$WORK/db_cases.sql" "$S/db_mode/cases.sql" >"$WORK/db_mode.sql" \
+    || { echo "FAIL  db mode: case generation"; FAILED=1; }
+  step "db mode suite" "$WORK/db_mode.sql" PASS
+  step "fix: replay VIN-less events" "$S/fixes/01_replay_vinless.sql"
+  step "fix test: replay VIN-less events" "$S/fixes/test_replay_vinless.sql" PASS
+  step "db mode suite (with fix)" "$WORK/db_mode.sql" PASS
+fi
+
 [ $FAILED -eq 0 ] && echo "ALL PASS" || echo "FAILURES"
 exit $FAILED
