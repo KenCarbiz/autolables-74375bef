@@ -65,9 +65,15 @@ runner() {
 
 step "local platform stub" "$S/local_platform_stub.sql"
 step "00 isolation (empty project)" "$S/00_isolation_check.sql" PASS
-step "01 dependencies" "$S/01_dependencies.sql"
-step "01 dependencies, re-run" "$S/01_dependencies.sql"
-step "spine migration" "$ROOT/supabase/tests/staging/rooftopos_spine.sql"
+if [ "${SPINE_SOURCE:-production}" = production ]; then
+  step "01 production spine" "$S/01_production_spine.sql"
+  step "01b vault key functions" "$S/01b_vault_key_functions.sql"
+  step "01 production spine, re-run" "$S/01_production_spine.sql"
+else
+  step "01 dependencies" "$S/01_dependencies.sql"
+  step "01 dependencies, re-run" "$S/01_dependencies.sql"
+  step "spine migration" "$S/rooftopos_spine.sql"
+fi
 step "00 isolation (after spine)" "$S/00_isolation_check.sql" PASS
 step "04 verify schema" "$S/04_verify_schema.sql" PASS
 step "02 seed" "$S/02_seed_synthetic.sql" rooftopos-staging-b-native
@@ -107,12 +113,26 @@ kill "$SHIM_PID" 2>/dev/null; wait "$SHIM_PID" 2>/dev/null; SHIM_PID=""
 
 step "03 rollback" "$S/03_rollback.sql" PASS
 step "00 isolation (after rollback)" "$S/00_isolation_check.sql" PASS
-step "spine re-apply" "$ROOT/supabase/tests/staging/rooftopos_spine.sql"
+if [ "${SPINE_SOURCE:-production}" = production ]; then
+  step "spine re-apply" "$S/01_production_spine.sql"
+  step "01b re-apply" "$S/01b_vault_key_functions.sql"
+else
+  step "spine re-apply" "$S/rooftopos_spine.sql"
+fi
 step "00 isolation (after re-apply)" "$S/00_isolation_check.sql" PASS
 step "04 verify schema (after re-apply)" "$S/04_verify_schema.sql" PASS
 step "02 seed (after re-apply)" "$S/02_seed_synthetic.sql" rooftopos-staging-b-native
 start_shim true
 echo "-- phase 2 after rollback + re-apply"; runner phase2
+
+if [ "${SPINE_SOURCE:-production}" = production ]; then
+  deno run -A --quiet "$S/db_mode/gen_cases.ts" >"$WORK/db_cases.sql" && cat "$WORK/db_cases.sql" "$S/db_mode/cases.sql" >"$WORK/db_mode.sql" \
+    || { echo "FAIL  db mode: case generation"; FAILED=1; }
+  step "db mode suite" "$WORK/db_mode.sql" PASS
+  step "fix: replay VIN-less events" "$S/fixes/01_replay_vinless.sql"
+  step "fix test: replay VIN-less events" "$S/fixes/test_replay_vinless.sql" PASS
+  step "db mode suite (with fix)" "$WORK/db_mode.sql" PASS
+fi
 
 [ $FAILED -eq 0 ] && echo "ALL PASS" || echo "FAILURES"
 exit $FAILED
