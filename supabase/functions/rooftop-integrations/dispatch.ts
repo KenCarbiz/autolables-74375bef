@@ -11,6 +11,7 @@ import {
   handleDispatch, type DispatchConnection, type DispatchStore, type OutboxRow,
 } from "./lib/handlers/dispatch.ts";
 import { isServiceOrCron } from "../_shared/supabase.ts";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 
 function supabaseStore(db: SupabaseClient): DispatchStore {
   return {
@@ -74,7 +75,7 @@ function supabaseStore(db: SupabaseClient): DispatchStore {
 
 export const serveDispatch = (req: Request) => handleDispatch(req, {
   enabled: () => Deno.env.get("ROOFTOP_INTEGRATIONS_ENABLED") === "true",
-  authorize: isServiceOrCron,
+  authorize: (req: Request) => isServiceOrCron(req) || authenticateCronRequest(req) === null,
   store: () => {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");

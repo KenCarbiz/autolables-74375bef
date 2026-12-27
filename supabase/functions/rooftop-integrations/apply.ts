@@ -9,6 +9,7 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { handleApply, type ApplyStore, type ClaimedRow } from "./lib/handlers/apply.ts";
 import { isServiceOrCron } from "../_shared/supabase.ts";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 
 function supabaseStore(db: SupabaseClient): ApplyStore {
   return {
@@ -48,7 +49,7 @@ function supabaseStore(db: SupabaseClient): ApplyStore {
 
 export const serveApply = (req: Request) => handleApply(req, {
   enabled: () => Deno.env.get("ROOFTOP_INTEGRATIONS_ENABLED") === "true",
-  authorize: isServiceOrCron,
+  authorize: (req: Request) => isServiceOrCron(req) || authenticateCronRequest(req) === null,
   store: () => {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
