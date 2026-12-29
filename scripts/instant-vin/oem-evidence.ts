@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as pdfLib from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
 import { runRenderPipeline } from "../../src/lib/factorySticker/render/contract";
 import type { PdfLibModule } from "../../src/lib/factorySticker/render/toPdf";
 import { CATALOG_SPECS, OTHER_SPECS, composeSynthetic, type SyntheticSpec } from "../../supabase/tests/edgeShared/oemCert/synthetic";
@@ -40,7 +41,7 @@ for (const [make, spec] of byMake) {
     rows.push(`| ${make} | ${spec.year} ${spec.model} ${spec.trim} | none | **refused** (${t.status === "selected" ? "-" : t.reason.split(":")[0]}) |`);
     continue;
   }
-  const r = await runRenderPipeline(c.render.data, c.render.theme, pdfLib as unknown as PdfLibModule);
+  const r = await runRenderPipeline(c.render.data, c.render.theme, pdfLib as unknown as PdfLibModule, fontkit);
   if (!r.layout.fit.ok || !r.previewSvg) { rows.push(`| ${make} | ${spec.model} | held: did not fit | refused or held |`); continue; }
   const dir = resolve(OUT, make);
   mkdirSync(dir, { recursive: true });

@@ -10,6 +10,7 @@
 // as a plain test; none is left pinned.
 import { describe, expect, it } from "vitest";
 import * as pdfLib from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -390,7 +391,7 @@ describe("PDF output", () => {
   it("produces a one-page PDF at the template's size for every catalog template", async () => {
     for (const id of catalogIds) {
       const r = render(CATALOG_SPECS[id]);
-      const out = await runRenderPipeline(r.data, r.theme, pdfLib as unknown as PdfLibModule);
+      const out = await runRenderPipeline(r.data, r.theme, pdfLib as unknown as PdfLibModule, fontkit);
       expect(new TextDecoder().decode(out.pdfBytes.slice(0, 5)), id).toBe("%PDF-");
       const doc = await pdfLib.PDFDocument.load(out.pdfBytes);
       expect(doc.getPageCount(), id).toBe(1);

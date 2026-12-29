@@ -13,6 +13,7 @@ import {
   type LayoutModel,
   type TextPrimitive,
 } from "./layout.ts";
+import { OEM_FACE_WOFF, oemFaceFit } from "./oemFontAssets.ts";
 
 export interface PdfColor {
   type: unknown;
@@ -50,7 +51,8 @@ export type PdfImageLike = object;
 
 export interface PdfDocumentLike {
   addPage(size: [number, number]): PdfPageLike;
-  embedFont(font: string): Promise<PdfFontLike>;
+  embedFont(font: string | Uint8Array, options?: { subset: boolean }): Promise<PdfFontLike>;
+  registerFontkit?(fontkit: unknown): void;
   embedPng(png: Uint8Array): Promise<PdfImageLike>;
   setTitle(title: string): void;
   setProducer(producer: string): void;
@@ -83,7 +85,7 @@ function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise<Uint8Array> {
+export async function realizePdf(model: LayoutModel, lib: PdfLibModule, fontkit?: unknown): Promise<Uint8Array> {
   if (!model.fit.ok) throw new Error(`one_page_review_required: ${model.fit.detail}`);
   if (model.pages.length !== 1) throw new Error(`one_page_only: layout has ${model.pages.length} pages`);
   const doc = await lib.PDFDocument.create();
@@ -103,6 +105,13 @@ export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise
       oblique.set(prim.font, name ? await doc.embedFont(name) : fonts[prim.font]);
     }
   }
+  const oemFaces: PdfFontLike[] = [];
+  if (model.oemFace) {
+    // No silent fallback: a PDF in another font would stop matching its preview.
+    if (!fontkit || !doc.registerFontkit) throw new Error("embedded_font_unavailable: this layout needs fontkit to embed its font");
+    doc.registerFontkit(fontkit);
+    for (const woff of OEM_FACE_WOFF) oemFaces.push(await doc.embedFont(base64ToBytes(woff), { subset: true }));
+  }
   const color = (hex: string): PdfColor => {
     const [r, g, b] = hexToRgb(hex);
     return lib.rgb(r, g, b);
@@ -111,10 +120,16 @@ export async function realizePdf(model: LayoutModel, lib: PdfLibModule): Promise
   const drawTextPrim = (page: PdfPageLike, t: TextPrimitive): void => {
     const font = t.italic ? oblique.get(t.font) ?? fonts[t.font] : fonts[t.font];
     const spacing = t.charSpacing ?? 0;
-    const width = measureText(t.str, t.font, t.size, spacing);
-    const x0 = t.align === "right" ? t.x - width : t.align === "center" ? t.x - width / 2 : t.x;
     const y = model.height - t.y;
     const fill = color(t.color);
+    const oem = model.oemFace ? oemFaceFit(t) : null;
+    if (oem) {
+      const x = t.align === "right" ? t.x - oem.width : t.align === "center" ? t.x - oem.width / 2 : t.x;
+      page.drawText(t.str, { x, y, size: oem.size, font: oemFaces[oem.face], color: fill });
+      return;
+    }
+    const width = measureText(t.str, t.font, t.size, spacing);
+    const x0 = t.align === "right" ? t.x - width : t.align === "center" ? t.x - width / 2 : t.x;
     if (spacing > 0) {
       let cx = x0;
       for (const ch of t.str) {

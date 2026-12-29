@@ -27,6 +27,8 @@ import { withCatalogEquipment } from "./catalogEquipment.ts";
 import { curateEquipment } from "./catalogCuration.ts";
 import { withCatalogEpaGuard, withCatalogNeovin } from "./catalogNeovin.ts";
 import { CATALOG_LAYOUTS, VARIANT_LAYOUTS, type VariantLayoutBuilder, type VariantRenderInput } from "./variants/index.ts";
+import { RAM_2500_DIESEL_ID } from "./variants/ramLimitedDiesel.ts";
+import { RAM_2500_GAS_ID } from "./variants/ramBigHornGas.ts";
 import {
   getCatalogTemplate, resolveCatalogTemplate, type CatalogResolution, type CatalogTemplate,
 } from "../oem/templateCatalog.ts";
@@ -706,6 +708,10 @@ function withLines(input: StickerLayoutInput, lines: EquipmentLine[], note: bool
 const masterGroups = (groups: StandardEquipmentGroup[]): Array<{ hint: string; items: string[] }> =>
   groups.map((g) => ({ hint: CATEGORY_MASTER_HINT[g.category], items: g.items }));
 
+// The embedded face was measured against these two labels only. An older or
+// different Ram that borrows either layout brand-wide keeps the existing font.
+const OEM_FACE_LAYOUTS = new Set([RAM_2500_GAS_ID, RAM_2500_DIESEL_ID]);
+
 export interface BuildRenderOptions {
   /**
    * Explicit sample render of one catalog template or master, for owner review and
@@ -783,7 +789,7 @@ export function buildRenderLayout(
   };
 
   const viaVariant = route ? tryTarget("variant") : null;
-  if (viaVariant) return viaVariant;
+  if (viaVariant) return OEM_FACE_LAYOUTS.has(route!.variantKey) && !route!.fallbackToGeneric ? { ...viaVariant, oemFace: true } : viaVariant;
   if (data.approvedTemplateOnly && !options.sampleTemplateId) {
     return {
       width: 0, height: 0, mode: "REVIEW_REQUIRED", pages: [], drawnStrings: [], printedEquipment: [], fontFamilies: { heading: "", body: "", numeric: "" },
@@ -1006,6 +1012,7 @@ export async function runRenderPipeline(
   data: FactoryStickerRenderData,
   theme: FactoryStickerTheme,
   pdfLib: PdfLibModule,
+  fontkit?: unknown,
 ): Promise<FactoryStickerRenderResult> {
   const model = buildRenderLayout(data, theme);
   const requested = data.marketpassBranding?.variantId;
@@ -1029,6 +1036,6 @@ export async function runRenderPipeline(
   if (!model.fit.ok) {
     return { pdfBytes: new Uint8Array(0), previewSvg: "", layout };
   }
-  const pdfBytes = await realizePdf(model, pdfLib);
+  const pdfBytes = await realizePdf(model, pdfLib, fontkit);
   return { pdfBytes, previewSvg: layoutToSvg(model), layout };
 }

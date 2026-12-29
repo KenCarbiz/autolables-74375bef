@@ -133,6 +133,7 @@ export interface LayoutModel {
     fontFamilies: LayoutFontFamilies;
     fit: LayoutFit;
     marketpassBranding?: MarketpassBrandingOutcome;
+    oemFace?: true;
 }
 export interface StickerLayoutInput {
     data: FactoryStickerData;

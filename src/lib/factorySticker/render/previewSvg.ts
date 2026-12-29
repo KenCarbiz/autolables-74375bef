@@ -4,6 +4,7 @@
 
 import { encodeCode128 } from "./code128.ts";
 import { encodeQrMatrix } from "./qrMatrix.ts";
+import { OEM_FACE, OEM_FACE_WOFF, oemFaceFit } from "./oemFontAssets.ts";
 import type { LayoutFont, LayoutModel } from "./layout.ts";
 
 const esc = (s: string): string =>
@@ -23,6 +24,16 @@ export function layoutToSvg(model: LayoutModel): string {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${model.width}" height="${num(totalH)}" viewBox="0 0 ${model.width} ${num(totalH)}">`,
   );
 
+  if (model.oemFace) {
+    // Kerning is off because the PDF does not kern either: both advance by the widths oemFaceFit measured.
+    parts.push(
+      "<style>" +
+        OEM_FACE_WOFF.map((woff, i) =>
+          `@font-face{font-family:'${OEM_FACE}';src:url(data:font/woff;base64,${woff}) format('woff');font-weight:${i ? 700 : 400}}`
+        ).join("") +
+        `text[font-family='${OEM_FACE}']{font-kerning:none}</style>`,
+    );
+  }
   model.pages.forEach((page, pi) => {
     const oy = 0;
     parts.push(`<g data-page="${pi + 1}">`);
@@ -33,9 +44,10 @@ export function layoutToSvg(model: LayoutModel): string {
       if (prim.kind === "text") {
         const anchor = prim.align === "right" ? "end" : prim.align === "center" ? "middle" : "start";
         const spacing = (prim.charSpacing ? ` letter-spacing="${num(prim.charSpacing)}"` : "") + (prim.italic ? ` font-style="italic"` : "");
+        const oem = model.oemFace ? oemFaceFit(prim) : null;
         parts.push(
-          `<text x="${num(prim.x)}" y="${num(oy + prim.y)}" font-size="${num(prim.size)}" ` +
-            `font-family="${esc(family(prim.font))}" font-weight="${weight(prim.font)}" ` +
+          `<text x="${num(prim.x)}" y="${num(oy + prim.y)}" font-size="${num(oem ? oem.size : prim.size)}" ` +
+            `font-family="${esc(oem ? OEM_FACE : family(prim.font))}" font-weight="${weight(prim.font)}" ` +
             `fill="${esc(prim.color)}" text-anchor="${anchor}"${spacing}>${esc(prim.str)}</text>`,
         );
       } else if (prim.kind === "rule") {

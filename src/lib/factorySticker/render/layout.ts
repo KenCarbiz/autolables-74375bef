@@ -203,6 +203,12 @@ export interface LayoutModel {
   fit: LayoutFit;
   /** Set when a MarketPASS Branding design was requested for this render. */
   marketpassBranding?: MarketpassBrandingOutcome;
+  /**
+   * Text is set in the embedded AutoLabels Label Sans wherever oemFaceFit
+   * allows. Part of the layout, so the preview, the PDF and a sample draw
+   * the same page. Only the exact 2026 Ram 2500 layouts set it.
+   */
+  oemFace?: true;
 }
 
 export interface StickerLayoutInput {
