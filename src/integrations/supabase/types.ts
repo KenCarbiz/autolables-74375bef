@@ -16137,6 +16137,25 @@ export type Database = {
         }
         Relationships: []
       }
+      passport_engagement_applied: {
+        Row: {
+          applied_at: string
+          request_key: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string
+          request_key: string
+          session_id: string
+        }
+        Update: {
+          applied_at?: string
+          request_key?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
       passport_payment_estimator_settings: {
         Row: {
           config: NonNullable<Json>
@@ -28099,7 +28118,12 @@ export type Database = {
         Returns: number
       }
       record_passport_engagement: {
-        Args: { _modules: Json; _session: string; _slug: string }
+        Args: {
+          _modules: Json
+          _request_key?: string
+          _session: string
+          _slug: string
+        }
         Returns: Json
       }
       record_provider_payload_shape: {
