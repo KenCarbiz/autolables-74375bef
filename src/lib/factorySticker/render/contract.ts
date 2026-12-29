@@ -58,7 +58,9 @@ import type { MarketpassBrandingOutcome } from "./marketpassBranding/paint.ts";
 // combinedMpge; no CO2 is derived from MPG; an unreconciled total prints Not Available.
 // 1.9.0: the Silverado 2500HD, Sierra 3500HD and Escalade IQL layouts put the shared
 // equipment and regulatory boundary where their OEM references have it.
-export const RENDERER_VERSION = "1.9.0";
+// 1.10.0: the Lincoln Nautilus sheet follows the OEM frame, and the 2026 Ram 2500 gas and
+// diesel sheets are set in AutoLabels Label Sans.
+export const RENDERER_VERSION = "1.10.0";
 
 /**
  * Make-wide master routing. Every vehicle of a make with verified data

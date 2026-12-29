@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "templatesRevision": "1.9.0+ad819ce0dc5e",
+  "templatesRevision": "1.10.0+ad819ce0dc5e",
   "renders": {
     "alfa_romeo_2026_giulia_veloce": {
       "svg": "a982e58a",
@@ -483,34 +483,34 @@
       "bytes": 90738
     },
     "lincoln_2026_nautilus_premiere": {
-      "svg": "25fdc6c1",
+      "svg": "e6c3e516",
       "page": "1224x792",
-      "bytes": 83020
+      "bytes": 88596
     },
     "lincoln_2026_nautilus_premiere@gasoline": {
-      "svg": "25fdc6c1",
+      "svg": "e6c3e516",
       "page": "1224x792",
-      "bytes": 83020
+      "bytes": 88596
     },
     "lincoln_2026_nautilus_premiere@diesel": {
-      "svg": "24593f9b",
+      "svg": "f2a76e74",
       "page": "1224x792",
-      "bytes": 83018
+      "bytes": 88594
     },
     "lincoln_2026_nautilus_premiere@hybrid": {
-      "svg": "2103ed5f",
+      "svg": "9cfbccb0",
       "page": "1224x792",
-      "bytes": 83018
+      "bytes": 88594
     },
     "lincoln_2026_nautilus_premiere@phev": {
-      "svg": "6e89fa4f",
+      "svg": "fac9795e",
       "page": "1224x792",
-      "bytes": 83009
+      "bytes": 88585
     },
     "lincoln_2026_nautilus_premiere@ev": {
-      "svg": "9a7dc007",
+      "svg": "e4d4d50c",
       "page": "1224x792",
-      "bytes": 83022
+      "bytes": 87671
     },
     "maserati_2026_granturismo_trofeo": {
       "svg": "81405893",
@@ -633,64 +633,64 @@
       "bytes": 92083
     },
     "ram_2026_2500_limited": {
-      "svg": "32545487",
+      "svg": "056fafe3",
       "page": "1224x792",
-      "bytes": 81647
+      "bytes": 105500
     },
     "ram_2026_2500_limited@gasoline": {
-      "svg": "300a7bd5",
+      "svg": "262f319d",
       "page": "1224x792",
-      "bytes": 81649
+      "bytes": 105502
     },
     "ram_2026_2500_limited@diesel": {
-      "svg": "32545487",
+      "svg": "056fafe3",
       "page": "1224x792",
-      "bytes": 81647
+      "bytes": 105500
     },
     "ram_2026_2500_limited@hybrid": {
-      "svg": "43f695e3",
+      "svg": "deb5f40b",
       "page": "1224x792",
-      "bytes": 81647
+      "bytes": 105500
     },
     "ram_2026_2500_limited@phev": {
-      "svg": "beca029f",
+      "svg": "bc298c6b",
       "page": "1224x792",
-      "bytes": 81647
+      "bytes": 105500
     },
     "ram_2026_2500_limited@ev": {
-      "svg": "c50d4fd4",
+      "svg": "b7e60aba",
       "page": "1224x792",
-      "bytes": 81649
+      "bytes": 105502
     },
     "ram_2026_2500_gas": {
-      "svg": "a4045add",
+      "svg": "b3efeabd",
       "page": "1224x792",
-      "bytes": 81766
+      "bytes": 105619
     },
     "ram_2026_2500_gas@gasoline": {
-      "svg": "a4045add",
+      "svg": "b3efeabd",
       "page": "1224x792",
-      "bytes": 81766
+      "bytes": 105619
     },
     "ram_2026_2500_gas@diesel": {
-      "svg": "54481523",
+      "svg": "4691f17b",
       "page": "1224x792",
-      "bytes": 81764
+      "bytes": 105617
     },
     "ram_2026_2500_gas@hybrid": {
-      "svg": "bbe5eed7",
+      "svg": "e8c30127",
       "page": "1224x792",
-      "bytes": 81764
+      "bytes": 105617
     },
     "ram_2026_2500_gas@phev": {
-      "svg": "2a7d565b",
+      "svg": "ac179c8f",
       "page": "1224x792",
-      "bytes": 81764
+      "bytes": 105617
     },
     "ram_2026_2500_gas@ev": {
-      "svg": "733f1408",
+      "svg": "b87083de",
       "page": "1224x792",
-      "bytes": 81766
+      "bytes": 105619
     },
     "rolls-royce_2026_spectre": {
       "svg": "f59d9ad8",
@@ -1033,954 +1033,954 @@
       "bytes": 84199
     },
     "generic:acura": {
-      "svg": "b274b6ce",
+      "svg": "aa4d6b6c",
       "page": "792x612",
-      "bytes": 109705
+      "bytes": 109706
     },
     "generic:acura@diesel": {
-      "svg": "c5ffa9c0",
+      "svg": "ade222e2",
       "page": "792x612",
-      "bytes": 109703
+      "bytes": 109704
     },
     "generic:acura@hybrid": {
-      "svg": "5f222f60",
+      "svg": "e78d5902",
       "page": "792x612",
-      "bytes": 109703
+      "bytes": 109704
     },
     "generic:acura@phev": {
-      "svg": "71f2e007",
+      "svg": "5e023e13",
       "page": "792x612",
-      "bytes": 109241
+      "bytes": 109242
     },
     "generic:acura@ev": {
-      "svg": "d5ae265f",
+      "svg": "41f6b82b",
       "page": "792x612",
-      "bytes": 109640
+      "bytes": 109641
     },
     "generic:alfa_romeo": {
-      "svg": "04bca907",
+      "svg": "681afaf5",
       "page": "792x612",
-      "bytes": 103446
+      "bytes": 103447
     },
     "generic:alfa_romeo@diesel": {
-      "svg": "429f9685",
+      "svg": "6bdf510f",
       "page": "792x612",
-      "bytes": 103444
+      "bytes": 103445
     },
     "generic:alfa_romeo@hybrid": {
-      "svg": "0ebde339",
+      "svg": "9ecb5ffb",
       "page": "792x612",
-      "bytes": 103444
+      "bytes": 103445
     },
     "generic:alfa_romeo@phev": {
-      "svg": "e5f5fb25",
+      "svg": "2e72b6af",
       "page": "792x612",
-      "bytes": 103051
+      "bytes": 103052
     },
     "generic:alfa_romeo@ev": {
-      "svg": "068cd49a",
+      "svg": "5db25bde",
       "page": "792x612",
-      "bytes": 103381
+      "bytes": 103382
     },
     "generic:aston_martin": {
-      "svg": "e3df417e",
-      "page": "792x612",
-      "bytes": 103450
-    },
-    "generic:aston_martin@diesel": {
-      "svg": "4fe69108",
-      "page": "792x612",
-      "bytes": 103448
-    },
-    "generic:aston_martin@hybrid": {
-      "svg": "3ea0248c",
-      "page": "792x612",
-      "bytes": 103448
-    },
-    "generic:aston_martin@phev": {
-      "svg": "62dd018e",
-      "page": "792x612",
-      "bytes": 103055
-    },
-    "generic:aston_martin@ev": {
-      "svg": "cf153c5d",
-      "page": "792x612",
-      "bytes": 103385
-    },
-    "generic:audi": {
-      "svg": "03b193fe",
-      "page": "792x612",
-      "bytes": 104840
-    },
-    "generic:audi@diesel": {
-      "svg": "aa8328a4",
-      "page": "792x612",
-      "bytes": 104838
-    },
-    "generic:audi@hybrid": {
-      "svg": "cb7d04c4",
-      "page": "792x612",
-      "bytes": 104838
-    },
-    "generic:audi@phev": {
-      "svg": "c6e5c48c",
-      "page": "792x612",
-      "bytes": 104416
-    },
-    "generic:audi@ev": {
-      "svg": "ec14673b",
-      "page": "792x612",
-      "bytes": 104775
-    },
-    "generic:autolabels_fallback": {
-      "svg": "72c2b4e4",
+      "svg": "9986b63a",
       "page": "792x612",
       "bytes": 103451
     },
-    "generic:autolabels_fallback@diesel": {
-      "svg": "3cb2df3a",
+    "generic:aston_martin@diesel": {
+      "svg": "d70ae6b8",
       "page": "792x612",
       "bytes": 103449
     },
-    "generic:autolabels_fallback@hybrid": {
-      "svg": "c81016ba",
+    "generic:aston_martin@hybrid": {
+      "svg": "1833d274",
       "page": "792x612",
       "bytes": 103449
     },
-    "generic:autolabels_fallback@phev": {
-      "svg": "e69107b8",
+    "generic:aston_martin@phev": {
+      "svg": "473c604a",
       "page": "792x612",
       "bytes": 103056
     },
-    "generic:autolabels_fallback@ev": {
-      "svg": "855852a7",
+    "generic:aston_martin@ev": {
+      "svg": "f8078d67",
       "page": "792x612",
       "bytes": 103386
     },
-    "generic:bentley": {
-      "svg": "152478cd",
+    "generic:audi": {
+      "svg": "f3b0f8a2",
       "page": "792x612",
-      "bytes": 103440
+      "bytes": 104841
+    },
+    "generic:audi@diesel": {
+      "svg": "7cf67634",
+      "page": "792x612",
+      "bytes": 104839
+    },
+    "generic:audi@hybrid": {
+      "svg": "baea3dd4",
+      "page": "792x612",
+      "bytes": 104839
+    },
+    "generic:audi@phev": {
+      "svg": "cd133c7c",
+      "page": "792x612",
+      "bytes": 104417
+    },
+    "generic:audi@ev": {
+      "svg": "34d179c9",
+      "page": "792x612",
+      "bytes": 104776
+    },
+    "generic:autolabels_fallback": {
+      "svg": "a90e24ec",
+      "page": "792x612",
+      "bytes": 103452
+    },
+    "generic:autolabels_fallback@diesel": {
+      "svg": "02a1ee7e",
+      "page": "792x612",
+      "bytes": 103450
+    },
+    "generic:autolabels_fallback@hybrid": {
+      "svg": "e6604cfe",
+      "page": "792x612",
+      "bytes": 103450
+    },
+    "generic:autolabels_fallback@phev": {
+      "svg": "c8e28568",
+      "page": "792x612",
+      "bytes": 103057
+    },
+    "generic:autolabels_fallback@ev": {
+      "svg": "9591ae15",
+      "page": "792x612",
+      "bytes": 103387
+    },
+    "generic:bentley": {
+      "svg": "d6d8b5d7",
+      "page": "792x612",
+      "bytes": 103441
     },
     "generic:bentley@diesel": {
-      "svg": "bd5b6fcf",
+      "svg": "82b6b4bd",
       "page": "792x612",
-      "bytes": 103438
+      "bytes": 103439
     },
     "generic:bentley@hybrid": {
-      "svg": "7e98b14f",
+      "svg": "3624d13d",
       "page": "792x612",
-      "bytes": 103438
+      "bytes": 103439
     },
     "generic:bentley@phev": {
-      "svg": "b9b66907",
+      "svg": "4d443af5",
       "page": "792x612",
-      "bytes": 103045
+      "bytes": 103046
     },
     "generic:bentley@ev": {
-      "svg": "25dcddcc",
+      "svg": "25543a34",
       "page": "792x612",
-      "bytes": 103375
+      "bytes": 103376
     },
     "generic:bmw": {
-      "svg": "83dc3c12",
+      "svg": "ad4576e0",
       "page": "792x612",
-      "bytes": 104645
+      "bytes": 104646
     },
     "generic:bmw@diesel": {
-      "svg": "12519770",
+      "svg": "2724dc1a",
       "page": "792x612",
-      "bytes": 104643
+      "bytes": 104644
     },
     "generic:bmw@hybrid": {
-      "svg": "2e481278",
+      "svg": "7d0804a2",
       "page": "792x612",
-      "bytes": 104643
+      "bytes": 104644
     },
     "generic:bmw@phev": {
-      "svg": "cbde4f53",
+      "svg": "74cb292b",
       "page": "792x612",
-      "bytes": 104243
+      "bytes": 104244
     },
     "generic:bmw@ev": {
-      "svg": "951761ab",
+      "svg": "8c923c03",
       "page": "792x612",
-      "bytes": 104580
+      "bytes": 104581
     },
     "generic:buick": {
-      "svg": "f27b5ae8",
+      "svg": "6f269d70",
       "page": "792x612",
-      "bytes": 107432
+      "bytes": 107433
     },
     "generic:buick@diesel": {
-      "svg": "3489bd0a",
+      "svg": "a2a193be",
       "page": "792x612",
-      "bytes": 107430
+      "bytes": 107431
     },
     "generic:buick@hybrid": {
-      "svg": "f7dc7696",
+      "svg": "e0cbc822",
       "page": "792x612",
-      "bytes": 107430
+      "bytes": 107431
     },
     "generic:buick@phev": {
-      "svg": "943d046a",
+      "svg": "2f43c11e",
       "page": "792x612",
-      "bytes": 106997
+      "bytes": 106998
     },
     "generic:buick@ev": {
-      "svg": "3da4df65",
+      "svg": "84326e2b",
       "page": "792x612",
-      "bytes": 107367
+      "bytes": 107368
     },
     "generic:cadillac": {
-      "svg": "f6811078",
+      "svg": "43eca0ea",
       "page": "792x612",
-      "bytes": 109897
+      "bytes": 109898
     },
     "generic:cadillac@diesel": {
-      "svg": "e52435ee",
+      "svg": "797d92fc",
       "page": "792x612",
-      "bytes": 109895
+      "bytes": 109896
     },
     "generic:cadillac@hybrid": {
-      "svg": "d3a5ce72",
+      "svg": "5aafd748",
       "page": "792x612",
-      "bytes": 109895
+      "bytes": 109896
     },
     "generic:cadillac@phev": {
-      "svg": "3f9fa109",
+      "svg": "b65ae479",
       "page": "792x612",
-      "bytes": 109433
+      "bytes": 109434
     },
     "generic:cadillac@ev": {
-      "svg": "1d0ac5e5",
+      "svg": "95f5f70d",
       "page": "792x612",
-      "bytes": 109832
+      "bytes": 109833
     },
     "generic:chevrolet": {
-      "svg": "7375f4ee",
+      "svg": "0e6f9a7a",
       "page": "792x612",
-      "bytes": 103180
+      "bytes": 103181
     },
     "generic:chevrolet@diesel": {
-      "svg": "bc122e98",
+      "svg": "4e3cef70",
       "page": "792x612",
-      "bytes": 103178
+      "bytes": 103179
     },
     "generic:chevrolet@hybrid": {
-      "svg": "ea23b5c0",
+      "svg": "73193b18",
       "page": "792x612",
-      "bytes": 103178
+      "bytes": 103179
     },
     "generic:chevrolet@phev": {
-      "svg": "b5b340ee",
+      "svg": "54ee3e7a",
       "page": "792x612",
-      "bytes": 102783
+      "bytes": 102784
     },
     "generic:chevrolet@ev": {
-      "svg": "74ff64b9",
+      "svg": "05de9867",
       "page": "792x612",
-      "bytes": 103115
+      "bytes": 103116
     },
     "generic:chrysler": {
-      "svg": "d4508da9",
+      "svg": "41615f11",
       "page": "792x612",
-      "bytes": 101561
+      "bytes": 101562
     },
     "generic:chrysler@diesel": {
-      "svg": "314126bf",
+      "svg": "a663c17b",
       "page": "792x612",
-      "bytes": 101559
+      "bytes": 101560
     },
     "generic:chrysler@hybrid": {
-      "svg": "30616d1f",
+      "svg": "16ef875b",
       "page": "792x612",
-      "bytes": 101559
+      "bytes": 101560
     },
     "generic:chrysler@phev": {
-      "svg": "fa396f58",
+      "svg": "90d57f56",
       "page": "792x612",
-      "bytes": 101176
+      "bytes": 101177
     },
     "generic:chrysler@ev": {
-      "svg": "f84ccde0",
+      "svg": "639531de",
       "page": "792x612",
-      "bytes": 101496
+      "bytes": 101497
     },
     "generic:dodge": {
-      "svg": "99bab853",
+      "svg": "a7c548b1",
       "page": "792x612",
-      "bytes": 102872
+      "bytes": 102873
     },
     "generic:dodge@diesel": {
-      "svg": "c1da2175",
+      "svg": "f3f18df7",
       "page": "792x612",
-      "bytes": 102870
+      "bytes": 102871
     },
     "generic:dodge@hybrid": {
-      "svg": "f0882519",
+      "svg": "f9fc7773",
       "page": "792x612",
-      "bytes": 102870
+      "bytes": 102871
     },
     "generic:dodge@phev": {
-      "svg": "654833a7",
+      "svg": "3f95b64d",
       "page": "792x612",
-      "bytes": 102473
+      "bytes": 102474
     },
     "generic:dodge@ev": {
-      "svg": "da3d5eb6",
+      "svg": "a05bffb2",
       "page": "792x612",
-      "bytes": 102807
+      "bytes": 102808
     },
     "generic:fiat": {
-      "svg": "bd529533",
+      "svg": "b5453a19",
       "page": "792x612",
-      "bytes": 103434
+      "bytes": 103435
     },
     "generic:fiat@diesel": {
-      "svg": "4bfab669",
-      "page": "792x612",
-      "bytes": 103432
-    },
-    "generic:fiat@hybrid": {
-      "svg": "3977ef65",
-      "page": "792x612",
-      "bytes": 103432
-    },
-    "generic:fiat@phev": {
-      "svg": "65c7d699",
-      "page": "792x612",
-      "bytes": 103039
-    },
-    "generic:fiat@ev": {
-      "svg": "6725f3de",
-      "page": "792x612",
-      "bytes": 103369
-    },
-    "generic:ford": {
-      "svg": "91db41f6",
-      "page": "792x612",
-      "bytes": 103498
-    },
-    "generic:ford@diesel": {
-      "svg": "af48bd00",
-      "page": "792x612",
-      "bytes": 103496
-    },
-    "generic:ford@hybrid": {
-      "svg": "440f4d38",
-      "page": "792x612",
-      "bytes": 103496
-    },
-    "generic:ford@phev": {
-      "svg": "60384712",
-      "page": "792x612",
-      "bytes": 103101
-    },
-    "generic:ford@ev": {
-      "svg": "f5a4b455",
+      "svg": "6dd0ceab",
       "page": "792x612",
       "bytes": 103433
     },
-    "generic:genesis": {
-      "svg": "e21fdd99",
+    "generic:fiat@hybrid": {
+      "svg": "496c256f",
       "page": "792x612",
-      "bytes": 105851
+      "bytes": 103433
     },
-    "generic:genesis@diesel": {
-      "svg": "275797c7",
-      "page": "792x612",
-      "bytes": 105849
-    },
-    "generic:genesis@hybrid": {
-      "svg": "184aeebb",
-      "page": "792x612",
-      "bytes": 105849
-    },
-    "generic:genesis@phev": {
-      "svg": "f05c0b2b",
-      "page": "792x612",
-      "bytes": 105427
-    },
-    "generic:genesis@ev": {
-      "svg": "6b857f46",
-      "page": "792x612",
-      "bytes": 105786
-    },
-    "generic:gmc": {
-      "svg": "db94fc34",
-      "page": "792x612",
-      "bytes": 102948
-    },
-    "generic:gmc@diesel": {
-      "svg": "ae3f4b62",
-      "page": "792x612",
-      "bytes": 102946
-    },
-    "generic:gmc@hybrid": {
-      "svg": "573b3226",
-      "page": "792x612",
-      "bytes": 102946
-    },
-    "generic:gmc@phev": {
-      "svg": "d8893380",
-      "page": "792x612",
-      "bytes": 102551
-    },
-    "generic:gmc@ev": {
-      "svg": "8b76aae7",
-      "page": "792x612",
-      "bytes": 102883
-    },
-    "generic:honda": {
-      "svg": "0c451d6f",
-      "page": "792x612",
-      "bytes": 104698
-    },
-    "generic:honda@diesel": {
-      "svg": "0ca03ab1",
-      "page": "792x612",
-      "bytes": 104696
-    },
-    "generic:honda@hybrid": {
-      "svg": "bda3ae21",
-      "page": "792x612",
-      "bytes": 104696
-    },
-    "generic:honda@phev": {
-      "svg": "f488feb9",
-      "page": "792x612",
-      "bytes": 104274
-    },
-    "generic:honda@ev": {
-      "svg": "75c26c20",
-      "page": "792x612",
-      "bytes": 104633
-    },
-    "generic:hyundai": {
-      "svg": "5ecbabc0",
-      "page": "792x612",
-      "bytes": 110326
-    },
-    "generic:hyundai@diesel": {
-      "svg": "d8f461de",
-      "page": "792x612",
-      "bytes": 110324
-    },
-    "generic:hyundai@hybrid": {
-      "svg": "0fb9a7c2",
-      "page": "792x612",
-      "bytes": 110324
-    },
-    "generic:hyundai@phev": {
-      "svg": "74bbd449",
-      "page": "792x612",
-      "bytes": 109862
-    },
-    "generic:hyundai@ev": {
-      "svg": "2d16a75d",
-      "page": "792x612",
-      "bytes": 110261
-    },
-    "generic:infiniti": {
-      "svg": "d9b3b4aa",
-      "page": "792x612",
-      "bytes": 109025
-    },
-    "generic:infiniti@diesel": {
-      "svg": "37b7b7dc",
-      "page": "792x612",
-      "bytes": 109023
-    },
-    "generic:infiniti@hybrid": {
-      "svg": "86960578",
-      "page": "792x612",
-      "bytes": 109023
-    },
-    "generic:infiniti@phev": {
-      "svg": "2eb79afd",
-      "page": "792x612",
-      "bytes": 108561
-    },
-    "generic:infiniti@ev": {
-      "svg": "d7e1679d",
-      "page": "792x612",
-      "bytes": 108960
-    },
-    "generic:jeep": {
-      "svg": "ce4795f2",
-      "page": "792x612",
-      "bytes": 103105
-    },
-    "generic:jeep@diesel": {
-      "svg": "07db0478",
-      "page": "792x612",
-      "bytes": 103103
-    },
-    "generic:jeep@hybrid": {
-      "svg": "31f41b58",
-      "page": "792x612",
-      "bytes": 103103
-    },
-    "generic:jeep@phev": {
-      "svg": "37c54c56",
-      "page": "792x612",
-      "bytes": 102710
-    },
-    "generic:jeep@ev": {
-      "svg": "ec3d19a1",
+    "generic:fiat@phev": {
+      "svg": "c058a5db",
       "page": "792x612",
       "bytes": 103040
     },
-    "generic:kia": {
-      "svg": "cfb140d7",
+    "generic:fiat@ev": {
+      "svg": "b0baf49a",
       "page": "792x612",
-      "bytes": 105750
+      "bytes": 103370
     },
-    "generic:kia@diesel": {
-      "svg": "bd3aafd1",
+    "generic:ford": {
+      "svg": "67cada02",
       "page": "792x612",
-      "bytes": 105748
+      "bytes": 103499
     },
-    "generic:kia@hybrid": {
-      "svg": "9d9309c1",
+    "generic:ford@diesel": {
+      "svg": "4fb436d8",
       "page": "792x612",
-      "bytes": 105748
+      "bytes": 103497
     },
-    "generic:kia@phev": {
-      "svg": "73537a7d",
+    "generic:ford@hybrid": {
+      "svg": "bffb5690",
       "page": "792x612",
-      "bytes": 105326
+      "bytes": 103497
     },
-    "generic:kia@ev": {
-      "svg": "d24a9d44",
+    "generic:ford@phev": {
+      "svg": "877867c6",
       "page": "792x612",
-      "bytes": 105685
+      "bytes": 103102
     },
-    "generic:lamborghini": {
-      "svg": "327b6325",
+    "generic:ford@ev": {
+      "svg": "b56ed6ab",
       "page": "792x612",
-      "bytes": 103450
+      "bytes": 103434
     },
-    "generic:lamborghini@diesel": {
-      "svg": "4dd62da7",
+    "generic:genesis": {
+      "svg": "15bef3f3",
       "page": "792x612",
-      "bytes": 103448
+      "bytes": 105852
     },
-    "generic:lamborghini@hybrid": {
-      "svg": "9a705217",
+    "generic:genesis@diesel": {
+      "svg": "a4c1943d",
       "page": "792x612",
-      "bytes": 103448
+      "bytes": 105850
     },
-    "generic:lamborghini@phev": {
-      "svg": "eb10d88f",
+    "generic:genesis@hybrid": {
+      "svg": "4ea8c849",
       "page": "792x612",
-      "bytes": 103055
+      "bytes": 105850
     },
-    "generic:lamborghini@ev": {
-      "svg": "26bdd0f4",
+    "generic:genesis@phev": {
+      "svg": "28a6a539",
       "page": "792x612",
-      "bytes": 103385
+      "bytes": 105428
     },
-    "generic:land_rover": {
-      "svg": "10c69a84",
+    "generic:genesis@ev": {
+      "svg": "e866032a",
       "page": "792x612",
-      "bytes": 107102
+      "bytes": 105787
     },
-    "generic:land_rover@diesel": {
-      "svg": "2c68c79e",
+    "generic:gmc": {
+      "svg": "656f23a4",
       "page": "792x612",
-      "bytes": 107100
+      "bytes": 102949
     },
-    "generic:land_rover@hybrid": {
-      "svg": "9b8f072a",
+    "generic:gmc@diesel": {
+      "svg": "209b3116",
       "page": "792x612",
-      "bytes": 107100
+      "bytes": 102947
     },
-    "generic:land_rover@phev": {
-      "svg": "04a2f9af",
+    "generic:gmc@hybrid": {
+      "svg": "c18e3532",
       "page": "792x612",
-      "bytes": 106656
+      "bytes": 102947
     },
-    "generic:land_rover@ev": {
-      "svg": "b64d713f",
+    "generic:gmc@phev": {
+      "svg": "c02ec258",
       "page": "792x612",
-      "bytes": 107037
+      "bytes": 102552
     },
-    "generic:lexus": {
-      "svg": "f15e522b",
+    "generic:gmc@ev": {
+      "svg": "71cd3cb1",
       "page": "792x612",
-      "bytes": 107819
+      "bytes": 102884
     },
-    "generic:lexus@diesel": {
-      "svg": "b9255911",
-      "page": "792x612",
-      "bytes": 107817
-    },
-    "generic:lexus@hybrid": {
-      "svg": "1f415dc5",
-      "page": "792x612",
-      "bytes": 107817
-    },
-    "generic:lexus@phev": {
-      "svg": "9d0f2571",
-      "page": "792x612",
-      "bytes": 107370
-    },
-    "generic:lexus@ev": {
-      "svg": "11f29376",
-      "page": "792x612",
-      "bytes": 107754
-    },
-    "generic:lincoln": {
-      "svg": "53c0caad",
-      "page": "792x612",
-      "bytes": 109640
-    },
-    "generic:lincoln@diesel": {
-      "svg": "32b7ce0f",
-      "page": "792x612",
-      "bytes": 109638
-    },
-    "generic:lincoln@hybrid": {
-      "svg": "bf10cc9b",
-      "page": "792x612",
-      "bytes": 109638
-    },
-    "generic:lincoln@phev": {
-      "svg": "7b485148",
-      "page": "792x612",
-      "bytes": 109176
-    },
-    "generic:lincoln@ev": {
-      "svg": "1e96a176",
-      "page": "792x612",
-      "bytes": 109575
-    },
-    "generic:maserati": {
-      "svg": "d04102a4",
-      "page": "792x612",
-      "bytes": 103442
-    },
-    "generic:maserati@diesel": {
-      "svg": "d6a081fa",
-      "page": "792x612",
-      "bytes": 103440
-    },
-    "generic:maserati@hybrid": {
-      "svg": "32848a7a",
-      "page": "792x612",
-      "bytes": 103440
-    },
-    "generic:maserati@phev": {
-      "svg": "482abff8",
-      "page": "792x612",
-      "bytes": 103047
-    },
-    "generic:maserati@ev": {
-      "svg": "ecc392e7",
-      "page": "792x612",
-      "bytes": 103377
-    },
-    "generic:mazda": {
-      "svg": "4cacd124",
-      "page": "792x612",
-      "bytes": 104697
-    },
-    "generic:mazda@diesel": {
-      "svg": "da6f521a",
-      "page": "792x612",
-      "bytes": 104695
-    },
-    "generic:mazda@hybrid": {
-      "svg": "afcacd9a",
-      "page": "792x612",
-      "bytes": 104695
-    },
-    "generic:mazda@phev": {
-      "svg": "e345fb8e",
-      "page": "792x612",
-      "bytes": 104273
-    },
-    "generic:mazda@ev": {
-      "svg": "9a9102ed",
-      "page": "792x612",
-      "bytes": 104632
-    },
-    "generic:mercedes_benz": {
-      "svg": "985793c2",
-      "page": "792x612",
-      "bytes": 109651
-    },
-    "generic:mercedes_benz@diesel": {
-      "svg": "0cabe34c",
-      "page": "792x612",
-      "bytes": 109649
-    },
-    "generic:mercedes_benz@hybrid": {
-      "svg": "d8eac874",
-      "page": "792x612",
-      "bytes": 109649
-    },
-    "generic:mercedes_benz@phev": {
-      "svg": "c8ad653b",
-      "page": "792x612",
-      "bytes": 109187
-    },
-    "generic:mercedes_benz@ev": {
-      "svg": "75e025ab",
-      "page": "792x612",
-      "bytes": 109586
-    },
-    "generic:mitsubishi": {
-      "svg": "f41068ae",
-      "page": "792x612",
-      "bytes": 103446
-    },
-    "generic:mitsubishi@diesel": {
-      "svg": "08c5fab8",
-      "page": "792x612",
-      "bytes": 103444
-    },
-    "generic:mitsubishi@hybrid": {
-      "svg": "676ec89c",
-      "page": "792x612",
-      "bytes": 103444
-    },
-    "generic:mitsubishi@phev": {
-      "svg": "0a7efa1e",
-      "page": "792x612",
-      "bytes": 103051
-    },
-    "generic:mitsubishi@ev": {
-      "svg": "76b8206d",
-      "page": "792x612",
-      "bytes": 103381
-    },
-    "generic:nissan": {
-      "svg": "e13da32e",
-      "page": "792x612",
-      "bytes": 105736
-    },
-    "generic:nissan@diesel": {
-      "svg": "89e44058",
-      "page": "792x612",
-      "bytes": 105734
-    },
-    "generic:nissan@hybrid": {
-      "svg": "c7a99504",
-      "page": "792x612",
-      "bytes": 105734
-    },
-    "generic:nissan@phev": {
-      "svg": "afcd6841",
-      "page": "792x612",
-      "bytes": 105312
-    },
-    "generic:nissan@ev": {
-      "svg": "0d630373",
-      "page": "792x612",
-      "bytes": 105671
-    },
-    "generic:porsche": {
-      "svg": "b4a9e794",
-      "page": "792x612",
-      "bytes": 105180
-    },
-    "generic:porsche@diesel": {
-      "svg": "a54e57be",
-      "page": "792x612",
-      "bytes": 105178
-    },
-    "generic:porsche@hybrid": {
-      "svg": "32c56202",
-      "page": "792x612",
-      "bytes": 105178
-    },
-    "generic:porsche@phev": {
-      "svg": "2bd15646",
-      "page": "792x612",
-      "bytes": 104756
-    },
-    "generic:porsche@ev": {
-      "svg": "31a4a569",
-      "page": "792x612",
-      "bytes": 105115
-    },
-    "generic:ram": {
-      "svg": "2d79fe11",
-      "page": "792x612",
-      "bytes": 108039
-    },
-    "generic:ram@diesel": {
-      "svg": "73be0bc7",
-      "page": "792x612",
-      "bytes": 108037
-    },
-    "generic:ram@hybrid": {
-      "svg": "68467f0f",
-      "page": "792x612",
-      "bytes": 108037
-    },
-    "generic:ram@phev": {
-      "svg": "b6a3fed8",
-      "page": "792x612",
-      "bytes": 107575
-    },
-    "generic:ram@ev": {
-      "svg": "54c4cf3e",
-      "page": "792x612",
-      "bytes": 107974
-    },
-    "generic:rolls_royce": {
-      "svg": "53b12c2d",
-      "page": "792x612",
-      "bytes": 103450
-    },
-    "generic:rolls_royce@diesel": {
-      "svg": "a88c562f",
-      "page": "792x612",
-      "bytes": 103448
-    },
-    "generic:rolls_royce@hybrid": {
-      "svg": "9d8198af",
-      "page": "792x612",
-      "bytes": 103448
-    },
-    "generic:rolls_royce@phev": {
-      "svg": "ccee4de7",
-      "page": "792x612",
-      "bytes": 103055
-    },
-    "generic:rolls_royce@ev": {
-      "svg": "c78ad9ec",
-      "page": "792x612",
-      "bytes": 103385
-    },
-    "generic:subaru": {
-      "svg": "e18e7820",
+    "generic:honda": {
+      "svg": "518d6b85",
       "page": "792x612",
       "bytes": 104699
     },
-    "generic:subaru@diesel": {
-      "svg": "29e07346",
+    "generic:honda@diesel": {
+      "svg": "c3da348b",
       "page": "792x612",
       "bytes": 104697
     },
-    "generic:subaru@hybrid": {
-      "svg": "21e4f9fe",
+    "generic:honda@hybrid": {
+      "svg": "0239f8bb",
       "page": "792x612",
       "bytes": 104697
     },
-    "generic:subaru@phev": {
-      "svg": "ec586d76",
+    "generic:honda@phev": {
+      "svg": "f8d20213",
       "page": "792x612",
       "bytes": 104275
     },
-    "generic:subaru@ev": {
-      "svg": "8b473b79",
+    "generic:honda@ev": {
+      "svg": "225d2288",
       "page": "792x612",
       "bytes": 104634
     },
-    "generic:tesla": {
-      "svg": "c5f97d3b",
+    "generic:hyundai": {
+      "svg": "28964132",
       "page": "792x612",
-      "bytes": 106165
+      "bytes": 110327
+    },
+    "generic:hyundai@diesel": {
+      "svg": "ccfb07ec",
+      "page": "792x612",
+      "bytes": 110325
+    },
+    "generic:hyundai@hybrid": {
+      "svg": "a2a568d8",
+      "page": "792x612",
+      "bytes": 110325
+    },
+    "generic:hyundai@phev": {
+      "svg": "96cc3639",
+      "page": "792x612",
+      "bytes": 109863
+    },
+    "generic:hyundai@ev": {
+      "svg": "f5477e05",
+      "page": "792x612",
+      "bytes": 110262
+    },
+    "generic:infiniti": {
+      "svg": "b2f74b60",
+      "page": "792x612",
+      "bytes": 109026
+    },
+    "generic:infiniti@diesel": {
+      "svg": "e2e1ee66",
+      "page": "792x612",
+      "bytes": 109024
+    },
+    "generic:infiniti@hybrid": {
+      "svg": "14ea4fea",
+      "page": "792x612",
+      "bytes": 109024
+    },
+    "generic:infiniti@phev": {
+      "svg": "ec33f925",
+      "page": "792x612",
+      "bytes": 108562
+    },
+    "generic:infiniti@ev": {
+      "svg": "34907ec5",
+      "page": "792x612",
+      "bytes": 108961
+    },
+    "generic:jeep": {
+      "svg": "add0edde",
+      "page": "792x612",
+      "bytes": 103106
+    },
+    "generic:jeep@diesel": {
+      "svg": "2b4d2148",
+      "page": "792x612",
+      "bytes": 103104
+    },
+    "generic:jeep@hybrid": {
+      "svg": "39468ba8",
+      "page": "792x612",
+      "bytes": 103104
+    },
+    "generic:jeep@phev": {
+      "svg": "3679112a",
+      "page": "792x612",
+      "bytes": 102711
+    },
+    "generic:jeep@ev": {
+      "svg": "b07ee42b",
+      "page": "792x612",
+      "bytes": 103041
+    },
+    "generic:kia": {
+      "svg": "246d648d",
+      "page": "792x612",
+      "bytes": 105751
+    },
+    "generic:kia@diesel": {
+      "svg": "f76f53ab",
+      "page": "792x612",
+      "bytes": 105749
+    },
+    "generic:kia@hybrid": {
+      "svg": "ff434cdb",
+      "page": "792x612",
+      "bytes": 105749
+    },
+    "generic:kia@phev": {
+      "svg": "a223b47f",
+      "page": "792x612",
+      "bytes": 105327
+    },
+    "generic:kia@ev": {
+      "svg": "f0914f54",
+      "page": "792x612",
+      "bytes": 105686
+    },
+    "generic:lamborghini": {
+      "svg": "a4756eaf",
+      "page": "792x612",
+      "bytes": 103451
+    },
+    "generic:lamborghini@diesel": {
+      "svg": "33b16f15",
+      "page": "792x612",
+      "bytes": 103449
+    },
+    "generic:lamborghini@hybrid": {
+      "svg": "f7a5d005",
+      "page": "792x612",
+      "bytes": 103449
+    },
+    "generic:lamborghini@phev": {
+      "svg": "25b411fd",
+      "page": "792x612",
+      "bytes": 103056
+    },
+    "generic:lamborghini@ev": {
+      "svg": "c333127c",
+      "page": "792x612",
+      "bytes": 103386
+    },
+    "generic:land_rover": {
+      "svg": "7efe1bc2",
+      "page": "792x612",
+      "bytes": 107103
+    },
+    "generic:land_rover@diesel": {
+      "svg": "7deb5810",
+      "page": "792x612",
+      "bytes": 107101
+    },
+    "generic:land_rover@hybrid": {
+      "svg": "b7c2ea44",
+      "page": "792x612",
+      "bytes": 107101
+    },
+    "generic:land_rover@phev": {
+      "svg": "6b29eec3",
+      "page": "792x612",
+      "bytes": 106657
+    },
+    "generic:land_rover@ev": {
+      "svg": "7614f213",
+      "page": "792x612",
+      "bytes": 107038
+    },
+    "generic:lexus": {
+      "svg": "169f9ffd",
+      "page": "792x612",
+      "bytes": 107820
+    },
+    "generic:lexus@diesel": {
+      "svg": "f194807f",
+      "page": "792x612",
+      "bytes": 107818
+    },
+    "generic:lexus@hybrid": {
+      "svg": "1111483b",
+      "page": "792x612",
+      "bytes": 107818
+    },
+    "generic:lexus@phev": {
+      "svg": "d73bcbdf",
+      "page": "792x612",
+      "bytes": 107371
+    },
+    "generic:lexus@ev": {
+      "svg": "6e2555e2",
+      "page": "792x612",
+      "bytes": 107755
+    },
+    "generic:lincoln": {
+      "svg": "4dbcf0d5",
+      "page": "792x612",
+      "bytes": 109641
+    },
+    "generic:lincoln@diesel": {
+      "svg": "623fef8b",
+      "page": "792x612",
+      "bytes": 109639
+    },
+    "generic:lincoln@hybrid": {
+      "svg": "a91f605f",
+      "page": "792x612",
+      "bytes": 109639
+    },
+    "generic:lincoln@phev": {
+      "svg": "77162dfa",
+      "page": "792x612",
+      "bytes": 109177
+    },
+    "generic:lincoln@ev": {
+      "svg": "f5131944",
+      "page": "792x612",
+      "bytes": 109576
+    },
+    "generic:maserati": {
+      "svg": "4561122c",
+      "page": "792x612",
+      "bytes": 103443
+    },
+    "generic:maserati@diesel": {
+      "svg": "9e4936be",
+      "page": "792x612",
+      "bytes": 103441
+    },
+    "generic:maserati@hybrid": {
+      "svg": "c642983e",
+      "page": "792x612",
+      "bytes": 103441
+    },
+    "generic:maserati@phev": {
+      "svg": "c7fc4828",
+      "page": "792x612",
+      "bytes": 103048
+    },
+    "generic:maserati@ev": {
+      "svg": "ccba1fd5",
+      "page": "792x612",
+      "bytes": 103378
+    },
+    "generic:mazda": {
+      "svg": "448ab7b4",
+      "page": "792x612",
+      "bytes": 104698
+    },
+    "generic:mazda@diesel": {
+      "svg": "ad99ebb6",
+      "page": "792x612",
+      "bytes": 104696
+    },
+    "generic:mazda@hybrid": {
+      "svg": "0c9d5636",
+      "page": "792x612",
+      "bytes": 104696
+    },
+    "generic:mazda@phev": {
+      "svg": "960bdbb2",
+      "page": "792x612",
+      "bytes": 104274
+    },
+    "generic:mazda@ev": {
+      "svg": "7c83612f",
+      "page": "792x612",
+      "bytes": 104633
+    },
+    "generic:mercedes_benz": {
+      "svg": "b33fecd8",
+      "page": "792x612",
+      "bytes": 109652
+    },
+    "generic:mercedes_benz@diesel": {
+      "svg": "d09067d6",
+      "page": "792x612",
+      "bytes": 109650
+    },
+    "generic:mercedes_benz@hybrid": {
+      "svg": "737f5a9e",
+      "page": "792x612",
+      "bytes": 109650
+    },
+    "generic:mercedes_benz@phev": {
+      "svg": "2afd2cff",
+      "page": "792x612",
+      "bytes": 109188
+    },
+    "generic:mercedes_benz@ev": {
+      "svg": "178769ef",
+      "page": "792x612",
+      "bytes": 109587
+    },
+    "generic:mitsubishi": {
+      "svg": "881bf76a",
+      "page": "792x612",
+      "bytes": 103447
+    },
+    "generic:mitsubishi@diesel": {
+      "svg": "a23d0e68",
+      "page": "792x612",
+      "bytes": 103445
+    },
+    "generic:mitsubishi@hybrid": {
+      "svg": "cc97ac44",
+      "page": "792x612",
+      "bytes": 103445
+    },
+    "generic:mitsubishi@phev": {
+      "svg": "45d9f95a",
+      "page": "792x612",
+      "bytes": 103052
+    },
+    "generic:mitsubishi@ev": {
+      "svg": "77c01f77",
+      "page": "792x612",
+      "bytes": 103382
+    },
+    "generic:nissan": {
+      "svg": "b2539678",
+      "page": "792x612",
+      "bytes": 105737
+    },
+    "generic:nissan@diesel": {
+      "svg": "91214a46",
+      "page": "792x612",
+      "bytes": 105735
+    },
+    "generic:nissan@hybrid": {
+      "svg": "5f7f38ca",
+      "page": "792x612",
+      "bytes": 105735
+    },
+    "generic:nissan@phev": {
+      "svg": "d4d58519",
+      "page": "792x612",
+      "bytes": 105313
+    },
+    "generic:nissan@ev": {
+      "svg": "078f7897",
+      "page": "792x612",
+      "bytes": 105672
+    },
+    "generic:porsche": {
+      "svg": "9b9322a4",
+      "page": "792x612",
+      "bytes": 105181
+    },
+    "generic:porsche@diesel": {
+      "svg": "7bc5b7e2",
+      "page": "792x612",
+      "bytes": 105179
+    },
+    "generic:porsche@hybrid": {
+      "svg": "37f633de",
+      "page": "792x612",
+      "bytes": 105179
+    },
+    "generic:porsche@phev": {
+      "svg": "9fc9782a",
+      "page": "792x612",
+      "bytes": 104757
+    },
+    "generic:porsche@ev": {
+      "svg": "f6f08ec3",
+      "page": "792x612",
+      "bytes": 105116
+    },
+    "generic:ram": {
+      "svg": "bafd3a21",
+      "page": "792x612",
+      "bytes": 108040
+    },
+    "generic:ram@diesel": {
+      "svg": "86bd2c53",
+      "page": "792x612",
+      "bytes": 108038
+    },
+    "generic:ram@hybrid": {
+      "svg": "73bb529b",
+      "page": "792x612",
+      "bytes": 108038
+    },
+    "generic:ram@phev": {
+      "svg": "2024a99a",
+      "page": "792x612",
+      "bytes": 107576
+    },
+    "generic:ram@ev": {
+      "svg": "20563a5c",
+      "page": "792x612",
+      "bytes": 107975
+    },
+    "generic:rolls_royce": {
+      "svg": "70535eb7",
+      "page": "792x612",
+      "bytes": 103451
+    },
+    "generic:rolls_royce@diesel": {
+      "svg": "68e8e49d",
+      "page": "792x612",
+      "bytes": 103449
+    },
+    "generic:rolls_royce@hybrid": {
+      "svg": "8700941d",
+      "page": "792x612",
+      "bytes": 103449
+    },
+    "generic:rolls_royce@phev": {
+      "svg": "affe80d5",
+      "page": "792x612",
+      "bytes": 103056
+    },
+    "generic:rolls_royce@ev": {
+      "svg": "ba55c654",
+      "page": "792x612",
+      "bytes": 103386
+    },
+    "generic:subaru": {
+      "svg": "d4940688",
+      "page": "792x612",
+      "bytes": 104700
+    },
+    "generic:subaru@diesel": {
+      "svg": "91941f2a",
+      "page": "792x612",
+      "bytes": 104698
+    },
+    "generic:subaru@hybrid": {
+      "svg": "7e9a8aa2",
+      "page": "792x612",
+      "bytes": 104698
+    },
+    "generic:subaru@phev": {
+      "svg": "23750a9a",
+      "page": "792x612",
+      "bytes": 104276
+    },
+    "generic:subaru@ev": {
+      "svg": "61c6c553",
+      "page": "792x612",
+      "bytes": 104635
+    },
+    "generic:tesla": {
+      "svg": "2da17fcd",
+      "page": "792x612",
+      "bytes": 106166
     },
     "generic:tesla@diesel": {
-      "svg": "05bce831",
+      "svg": "22d78f8f",
       "page": "792x612",
-      "bytes": 106163
+      "bytes": 106164
     },
     "generic:tesla@hybrid": {
-      "svg": "20292bb5",
+      "svg": "fb14937b",
       "page": "792x612",
-      "bytes": 106163
+      "bytes": 106164
     },
     "generic:tesla@phev": {
-      "svg": "8cf2442b",
+      "svg": "15347cbd",
       "page": "792x612",
-      "bytes": 105730
+      "bytes": 105731
     },
     "generic:tesla@ev": {
-      "svg": "a8268bd4",
+      "svg": "5c8aa7c4",
       "page": "792x612",
-      "bytes": 106100
+      "bytes": 106101
     },
     "generic:toyota": {
-      "svg": "dc3ff62f",
+      "svg": "f391cb6b",
       "page": "792x612",
-      "bytes": 105987
+      "bytes": 105988
     },
     "generic:toyota@diesel": {
-      "svg": "a1c839c9",
+      "svg": "a5564b61",
       "page": "792x612",
-      "bytes": 105985
+      "bytes": 105986
     },
     "generic:toyota@hybrid": {
-      "svg": "c872c741",
+      "svg": "a12a1219",
       "page": "792x612",
-      "bytes": 105985
+      "bytes": 105986
     },
     "generic:toyota@phev": {
-      "svg": "39c084ba",
+      "svg": "e203a1bc",
       "page": "792x612",
-      "bytes": 105563
+      "bytes": 105564
     },
     "generic:toyota@ev": {
-      "svg": "9906d318",
+      "svg": "6057b886",
       "page": "792x612",
-      "bytes": 105922
+      "bytes": 105923
     },
     "generic:volkswagen": {
-      "svg": "4f0ded8e",
+      "svg": "b6193704",
       "page": "792x612",
-      "bytes": 103898
+      "bytes": 103899
     },
     "generic:volkswagen@diesel": {
-      "svg": "e799c94c",
+      "svg": "1b9a735e",
       "page": "792x612",
-      "bytes": 103896
+      "bytes": 103897
     },
     "generic:volkswagen@hybrid": {
-      "svg": "523e90f4",
+      "svg": "0a1cb1e6",
       "page": "792x612",
-      "bytes": 103896
+      "bytes": 103897
     },
     "generic:volkswagen@phev": {
-      "svg": "9a401d4f",
+      "svg": "f0b643df",
       "page": "792x612",
-      "bytes": 103496
+      "bytes": 103497
     },
     "generic:volkswagen@ev": {
-      "svg": "1cd793af",
+      "svg": "f1fead3f",
       "page": "792x612",
-      "bytes": 103833
+      "bytes": 103834
     },
     "generic:volvo": {
-      "svg": "75557cb1",
+      "svg": "5009550f",
       "page": "792x612",
-      "bytes": 106105
+      "bytes": 106106
     },
     "generic:volvo@diesel": {
-      "svg": "54f7ec17",
+      "svg": "4a1cc161",
       "page": "792x612",
-      "bytes": 106103
+      "bytes": 106104
     },
     "generic:volvo@hybrid": {
-      "svg": "cf8549d3",
+      "svg": "56956f65",
       "page": "792x612",
-      "bytes": 106103
+      "bytes": 106104
     },
     "generic:volvo@phev": {
-      "svg": "1c342f71",
+      "svg": "31deb44f",
       "page": "792x612",
-      "bytes": 105670
+      "bytes": 105671
     },
     "generic:volvo@ev": {
-      "svg": "8d5ce4a6",
+      "svg": "e2d0a672",
       "page": "792x612",
-      "bytes": 106040
+      "bytes": 106041
     }
   }
 }

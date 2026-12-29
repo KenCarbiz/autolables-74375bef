@@ -2,9 +2,9 @@
   "schema": 2,
   "generatedBy": "buildTemplateCoverage (src/lib/factorySticker/certification/__fixtures__/templateCoverage.ts); write with `npx vite-node scripts/instant-vin/oem-coverage.ts` or CERTIFICATION_WRITE=1 bunx vitest run src/lib/factorySticker/certification/templateCoverage.test.ts",
   "versions": {
-    "renderer": "1.9.0",
+    "renderer": "1.10.0",
     "catalog": "1.0.0",
-    "templatesRevision": "1.9.0+ad819ce0dc5e"
+    "templatesRevision": "1.10.0+ad819ce0dc5e"
   },
   "authenticReferenceImagesInRepository": 0,
   "method": "complete synthetic record (certification/__fixtures__/completeRecord.ts) with the instant disclosure first in its disclaimers, rendered per template through buildRenderLayout: catalog templates and masters by automatic routing, generic brand layouts through the authorized template override (oem-<brand>); text fields read back from drawnStrings, scale/star/EPA figures by differential SVG rendering; routing by composeInstantVin on synthetic decodes",
