@@ -95,7 +95,7 @@ const AutospyStudio = lazy(() => import("./pages/autospyStudio/AutospyStudio"));
 const ProspectSite = lazy(() => import("./pages/autospyStudio/ProspectSite"));
 const DealerCommandFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospyDealer/DealerCommandFixture")) : null;
 const StudioDesignFixture = import.meta.env.DEV ? lazy(() => import("./pages/autospyStudio/StudioDesignFixture")) : null;
-const AutospyNationalPreview = import.meta.env.DEV ? lazy(() => import("./pages/autospyNational/NationalPreview")) : null;
+const AutospyNationalPreview = lazy(() => import("./pages/autospyNational/NationalPreview"));
 const PlatformTenantDetail = lazy(() => import("./pages/PlatformTenantDetail"));
 const PlatformMemberDetail = lazy(() => import("./pages/PlatformMemberDetail"));
 const Inventory = lazy(() => import("./pages/Inventory"));
@@ -516,7 +516,16 @@ const App = () => (
                         <Route path="/autospy-studio-fixture/*" element={StudioDesignFixture ? <StudioDesignFixture /> : null} />
                       )}
                       {DealerCommandFixture && <Route path="/autospy-dealer-fixture" element={<DealerCommandFixture />} />}
-                      {AutospyNationalPreview && <Route path="/autospy-national-preview/*" element={<AutospyNationalPreview />} />}
+                      <Route
+                        path="/autospy-national-preview/*"
+                        element={
+                          <AdminGate>
+                            <Suspense fallback={<BodyLoader />}>
+                              <AutospyNationalPreview />
+                            </Suspense>
+                          </AdminGate>
+                        }
+                      />
 
                     <Route path="*" element={<NotFound />} />
                   </Routes>
