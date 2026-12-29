@@ -20,7 +20,9 @@ describe("prepareSticker template selection", () => {
     ["plug-in hybrid", FIXTURE_VINS.phev, "jeep-2024-grand-cherokee-4xe-phev", "phev", 1224, 792],
     ["electric", FIXTURE_VINS.ev, "cadillac_2026_escalade_iql_premium_sport", "ev", 1224, 792],
   ] as const)("draws a %s vehicle on its approved template at the template's own page size", async (_name, vin, key, fuel, width, height) => {
-    const prepared = prepareSticker(await reportFor(vin));
+    const report = await reportFor(vin);
+    if (fuel === "ev") Object.assign(report.renderData, { bodyClass: "SUV", identity: { ...report.renderData.identity, model: "Escalade IQL", trim: "Premium Sport" } });
+    const prepared = prepareSticker(report);
     expect(prepared.kind).toBe("ready");
     if (prepared.kind !== "ready") return;
     expect(prepared.route.key).toBe(key);
@@ -28,6 +30,11 @@ describe("prepareSticker template selection", () => {
     expect([prepared.model.width, prepared.model.height]).toEqual([width, height]);
     expect(prepared.model.pages).toHaveLength(1);
     expect(layoutToSvg(prepared.model)).toContain(vin);
+  });
+
+  it("refuses an electric Cadillac that is not the Escalade IQL, whose layout carries its own emissions panel", async () => {
+    const prepared = prepareSticker(await reportFor(FIXTURE_VINS.ev));
+    expect(prepared.kind).toBe("unsupported_template");
   });
 
   it("refuses a make with no approved template instead of using a generic or borrowed layout", async () => {
