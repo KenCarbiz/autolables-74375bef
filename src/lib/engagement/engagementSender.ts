@@ -48,11 +48,11 @@ export function createEngagementSender(env: SenderEnv, delays = RETRY_DELAYS_MS)
   const stats = emptyStats();
   let waiting = 0;
 
-  const attempt = async (url: string, body: string): Promise<{ outcome: EngagementOutcome; retry: boolean }> => {
+  const attempt = async (url: string, body: string, headers?: Record<string, string>): Promise<{ outcome: EngagementOutcome; retry: boolean }> => {
     try {
       const r = await env.fetch(url, {
         method: "POST", body, keepalive: true, mode: "cors", credentials: "omit",
-        headers: { "Content-Type": "text/plain" },
+        headers: { "Content-Type": "text/plain", ...headers },
       });
       let parsed: unknown = null;
       try { parsed = r.json ? await r.json() : null; } catch { parsed = null; }
@@ -65,8 +65,8 @@ export function createEngagementSender(env: SenderEnv, delays = RETRY_DELAYS_MS)
   /** Resolves with the FIRST attempt's outcome so a caller is never held for the resends. Resends reuse
    *  the same body (and so the same event ids): the server keeps each event once. `stats` counts the
    *  final outcome of each send. */
-  function send(url: string, body: string, leaving = false): Promise<EngagementOutcome> {
-    if ((leaving || env.hidden()) && env.beacon) {
+  function send(url: string, body: string, leaving = false, headers?: Record<string, string>): Promise<EngagementOutcome> {
+    if (!headers && (leaving || env.hidden()) && env.beacon) {
       try {
         if (env.beacon(url, new Blob([body], { type: "text/plain" }))) {
           stats.queued_unconfirmed++;
@@ -76,7 +76,7 @@ export function createEngagementSender(env: SenderEnv, delays = RETRY_DELAYS_MS)
     }
     return new Promise((resolve) => {
       const run = async (tries: number): Promise<void> => {
-        const res = await attempt(url, body);
+        const res = await attempt(url, body, headers);
         if (tries === 0) resolve(res.outcome);
         if (res.retry && tries < delays.length) {
           if (waiting >= MAX_WAITING) { stats.retryable_failure++; stats.dropped++; return; }

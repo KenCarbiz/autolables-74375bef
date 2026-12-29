@@ -1,0 +1,179 @@
+{
+ "version": 1,
+ "note": "Every event the AutoLabels shopper tracker can emit, with its writer and storage status. event-registry.test.ts fails on an unlisted or stale entry. Mirrors AutoFilm docs/analytics-2/event-registry.json. stored_by_server=false means record-engagement rejects the type (allow-list and the table CHECK do not list it): the event is NOT stored, and reports must not count it.",
+ "writer": "POST /functions/v1/record-engagement (supabase/functions/record-engagement)",
+ "table": "customer_engagement_events",
+ "receipt": "reply outcome per event_id; metadata.ingest_key",
+ "dedupe": "client event_id, server key alv1:tenant:vehicle:session:event_id (unique index in draft migration 20261229120000)",
+ "side_writers": {
+  "record_passport_engagement": "per-module dwell seconds, request key (draft migration 20261229130000)",
+  "log_qr_scan": "QR scan; couples the write to the redirect destination, so a staff scan cannot be excluded client-side; not changed",
+  "send-passport-document-deliveries": "server-side insert on delivery, not a shopper event"
+ },
+ "events": {
+  "passport_opened": {
+   "group": "open",
+   "stored_by_server": true
+  },
+  "window_sticker_scanned": {
+   "group": "open",
+   "stored_by_server": true
+  },
+  "public_listing_opened": {
+   "group": "open",
+   "stored_by_server": true
+  },
+  "packet_opened": {
+   "group": "open",
+   "stored_by_server": true
+  },
+  "document_opened": {
+   "group": "content",
+   "stored_by_server": true
+  },
+  "document_downloaded": {
+   "group": "content",
+   "stored_by_server": true
+  },
+  "document_printed": {
+   "group": "content",
+   "stored_by_server": true
+  },
+  "photo_viewed": {
+   "group": "content",
+   "stored_by_server": true
+  },
+  "video_played": {
+   "group": "content",
+   "stored_by_server": true
+  },
+  "cta_clicked": {
+   "group": "action",
+   "stored_by_server": true
+  },
+  "lead_form_opened": {
+   "group": "action",
+   "stored_by_server": true
+  },
+  "lead_submitted": {
+   "group": "action",
+   "stored_by_server": true
+  },
+  "customer_passport_opened": {
+   "group": "passport_action",
+   "stored_by_server": true
+  },
+  "customer_passport_closed": {
+   "group": "passport_action",
+   "stored_by_server": true
+  },
+  "customer_passport_reserve_clicked": {
+   "group": "passport_action",
+   "stored_by_server": true
+  },
+  "customer_passport_trade_clicked": {
+   "group": "passport_action",
+   "stored_by_server": true
+  },
+  "customer_passport_call_clicked": {
+   "group": "passport_action",
+   "stored_by_server": true
+  },
+  "customer_passport_contact_clicked": {
+   "group": "passport_action",
+   "stored_by_server": true
+  },
+  "share_clicked": {
+   "group": "action",
+   "stored_by_server": true
+  },
+  "call_clicked": {
+   "group": "action",
+   "stored_by_server": true
+  },
+  "text_clicked": {
+   "group": "action",
+   "stored_by_server": true
+  },
+  "directions_clicked": {
+   "group": "action",
+   "stored_by_server": true
+  },
+  "finance_clicked": {
+   "group": "action",
+   "stored_by_server": true
+  },
+  "trade_clicked": {
+   "group": "action",
+   "stored_by_server": true
+  },
+  "scroll_depth": {
+   "group": "engagement",
+   "stored_by_server": true
+  },
+  "time_on_page": {
+   "group": "engagement",
+   "stored_by_server": true
+  },
+  "engagement_ping": {
+   "group": "engagement",
+   "stored_by_server": true
+  },
+  "verification_report_viewed": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_exception_viewed": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_evidence_opened": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_source_viewed": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_contact_clicked": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_pdf_downloaded": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_report_shared": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_report_printed": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_methodology_opened": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_traceability_opened": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_report_verified": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_official_source_opened": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_bubble_opened": {
+   "group": "verification_report",
+   "stored_by_server": false
+  },
+  "verification_bubble_action_clicked": {
+   "group": "verification_report",
+   "stored_by_server": false
+  }
+ }
+}

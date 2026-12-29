@@ -228,6 +228,12 @@ serve(async (req) => {
       return reply(RETRYABLE_REPLY);
     }
 
+    // A request carrying an Authorization header is a signed-in staff browser (validity is irrelevant:
+    // an expired or invalid token is still a staff view). Staff opens are not customer metrics.
+    if (req.headers.get("authorization")) {
+      return reply(summarizeBatch([{ eventId: null, outcome: "suppressed_by_policy" }]));
+    }
+
     // Global Privacy Control: honor the header even if a client sent events anyway.
     if (req.headers.get("sec-gpc") === "1") {
       return reply(summarizeBatch([{ eventId: null, outcome: "suppressed_by_policy" }]));

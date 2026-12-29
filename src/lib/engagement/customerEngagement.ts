@@ -1,3 +1,4 @@
+import { staffBearer } from "./staffView";
 import { createEngagementSender, type EngagementOutcome } from "./engagementSender";
 import { getActivePassportExperiment } from "@/lib/experiments/passportExperiment";
 import { isGlobalPrivacyControlOn } from "@/lib/privacy/privacySignals";
@@ -196,7 +197,8 @@ export const trackCustomerEngagement = async (
     };
     const bodyText = JSON.stringify({ event });
 
-    return await sender.send(ENGAGEMENT_ENDPOINT, bodyText, opts.leaving === true);
+    const bearer = await staffBearer();
+    return await sender.send(ENGAGEMENT_ENDPOINT, bodyText, opts.leaving === true, bearer ? { Authorization: `Bearer ${bearer}` } : undefined);
   } catch (err) {
     console.warn("Customer engagement event was not recorded", err);
     return "unknown";

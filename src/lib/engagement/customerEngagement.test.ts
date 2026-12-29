@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as staff from "./staffView";
 import { getEngagementVisitorId, trackCustomerEngagement } from "./customerEngagement";
 
 const TOKEN = "3f2b8c1e-5d4a-4e6f-9a1b-7c8d9e0f1a2b";
@@ -85,5 +86,12 @@ describe("trackCustomerEngagement", () => {
     expect(event.landing_url).toBe(`${window.location.origin}/sign/[redacted]?utm_source=sms`);
     expect(event.referrer).toBe(`${window.location.origin}/q/[redacted]`);
     expect((event.metadata as Record<string, unknown>).count).toBe(2);
+  });
+
+  it("sends a signed-in staff browser by fetch with its bearer, never by beacon, even when leaving", async () => {
+    vi.spyOn(staff, "staffBearer").mockResolvedValue("expired.jwt.token");
+    await trackCustomerEngagement({ eventType: "time_on_page", vin: "1HGCM82633A004352" }, { leaving: true });
+    expect(beacon).not.toHaveBeenCalled();
+    expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toMatchObject({ Authorization: "Bearer expired.jwt.token" });
   });
 });
