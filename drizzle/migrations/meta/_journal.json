@@ -708,6 +708,13 @@
       "when": 1798506476668,
       "tag": "0100_passport_engagement_request_key",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1798544774174,
+      "tag": "0101_engagement_verification_event_types",
+      "breakpoints": true
     }
   ]
 }
