@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { collectAll, collectFunctionLocal, readFunctionLocal, FUNCTION_LOCAL_INTELLIGENCE, TARGET_DIR, PAGE_VIEW_FILES, INTELLIGENCE_PREFIX, readMirror, TRUTH_PREFIX, WARRANTY_PREFIX } from "../../../scripts/sync-edge-sticker-lib.mjs";
+import { collectAll, collectFunctionLocal, readFunctionLocal, FUNCTION_LOCAL_INTELLIGENCE, FUNCTIONS_DIR, TARGET_DIR, PAGE_VIEW_FILES, INTELLIGENCE_PREFIX, readMirror, TRUTH_PREFIX, WARRANTY_PREFIX } from "../../../scripts/sync-edge-sticker-lib.mjs";
 
 // Supabase ships only supabase/functions/ to the edge runtime, so the
 // orchestrator cannot import the engine out of src/ — a deploy fails
@@ -12,12 +13,30 @@ import { collectAll, collectFunctionLocal, readFunctionLocal, FUNCTION_LOCAL_INT
 // moment a source module changes without `bun run sync:edge-sticker`, so
 // the edge bundle can never quietly render from stale code while the app
 // renders from current code.
+//
+// The edge copy carries only the modules edge code imports: every byte of it
+// uploads with every function, so a module nothing there reaches stays in src/.
+
+const isFile = (path: string): boolean => existsSync(path) && statSync(path).isFile();
+
+// Type-only imports count: Deno resolves the file either way.
+const importsOf = (file: string): string[] => ts.preProcessFile(readFileSync(file, "utf8"), true, true).importedFiles
+  .map((f) => f.fileName)
+  .filter((spec) => spec.startsWith("."))
+  .map((spec) => resolve(dirname(file), spec));
+
+const outsideMirror = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+  const full = join(dir, e.name);
+  if (full === TARGET_DIR) return [];
+  if (e.isDirectory()) return outsideMirror(full);
+  return e.name.endsWith(".ts") ? [full] : [];
+});
 
 describe("edge factory-sticker mirror", () => {
   const source = collectAll();
   const mirror = readMirror();
 
-  it("mirrors every pure engine module", () => {
+  it("mirrors every pure engine module edge code reaches", () => {
     expect(source.size).toBeGreaterThan(15);
     const missing = [...source.keys()].filter((k) => !mirror.has(k));
     expect(missing, `run: bun run sync:edge-sticker`).toEqual([]);
@@ -79,6 +98,41 @@ describe("edge factory-sticker mirror", () => {
       expect(key, key).not.toMatch(/\.test\.ts$/);
       expect(key, key).not.toMatch(/__fixtures__|__snapshots__/);
     }
+  });
+
+  it("ships no mirrored module that edge code never imports", () => {
+    const reached = new Set<string>();
+    const queue = outsideMirror(FUNCTIONS_DIR);
+    expect(queue.length).toBeGreaterThan(100);
+    while (queue.length) {
+      for (const target of importsOf(queue.pop() as string)) {
+        if (!target.startsWith(TARGET_DIR + sep) || reached.has(target) || !isFile(target)) continue;
+        reached.add(target);
+        queue.push(target);
+      }
+    }
+    const idle = [...mirror.keys()].filter((k) => !reached.has(join(TARGET_DIR, k)));
+    expect(idle, `run: bun run sync:edge-sticker`).toEqual([]);
+  });
+
+  it("resolves every relative import a deployable function reaches", () => {
+    const queue = readdirSync(FUNCTIONS_DIR, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && !e.name.startsWith("_"))
+      .map((e) => join(FUNCTIONS_DIR, e.name, "index.ts"))
+      .filter(isFile);
+    expect(queue.length).toBeGreaterThan(10);
+    const seen = new Set<string>();
+    const dangling: string[] = [];
+    while (queue.length) {
+      const file = queue.pop() as string;
+      if (seen.has(file)) continue;
+      seen.add(file);
+      for (const target of importsOf(file)) {
+        if (isFile(target)) queue.push(target);
+        else dangling.push(`${relative(FUNCTIONS_DIR, file)} imports ${relative(FUNCTIONS_DIR, target)}`);
+      }
+    }
+    expect(dangling, `run: bun run sync:edge-sticker`).toEqual([]);
   });
 
   it("keeps every mirrored import extension-qualified for Deno", () => {

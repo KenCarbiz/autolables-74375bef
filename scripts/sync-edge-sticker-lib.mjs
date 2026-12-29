@@ -3,7 +3,7 @@
 // Supabase ships only supabase/functions/ to the edge runtime, so an edge
 // module cannot import from src/. The engine has to live in both places.
 // src/lib/factorySticker is the single source of truth; this script copies
-// the pure modules (no fixtures, no tests) into
+// the pure modules (no fixtures, no tests) that edge code imports into
 // supabase/functions/_shared/factorySticker/lib/, and
 // edgeLibSync.test.ts fails the suite if the copy ever drifts.
 //
@@ -183,7 +183,45 @@ export function collect(dir, base = dir, out = new Map(), withHeader = true) {
   return out;
 }
 
-/** Every file the mirror should contain: the engine, the truth layer, shared document primitives, the Vehicle File read model, the market engine, the intelligence layer, and the closure the customer Passport page view runs. */
+// Lovable uploads every byte outside the function folders with every function
+// (edgeLibSync.test.ts), so the mirror carries only what edge code reaches: a
+// module that nothing under supabase/functions imports, directly or through
+// other mirrored modules, stays in src/ alone and joins the mirror on the first
+// sync after an edge file imports it. Type-only imports count as reaching.
+const relativeImports = (body) => ts.preProcessFile(body, true, true).importedFiles
+  .map((f) => f.fileName)
+  .filter((spec) => spec.startsWith("."));
+
+function edgeSources(dir = FUNCTIONS_DIR, out = new Map()) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (full === TARGET_DIR) continue;
+    if (entry.isDirectory()) edgeSources(full, out);
+    else if (entry.name.endsWith(".ts")) out.set(full, readFileSync(full, "utf8"));
+  }
+  return out;
+}
+
+function reachedFromEdge(candidates) {
+  const sources = edgeSources();
+  // The function-local copies are written after the mirror, so a stale one on
+  // disk must not decide what the mirror carries.
+  for (const [dest, body] of collectFunctionLocal()) sources.set(join(FUNCTIONS_DIR, dest), body);
+  const reached = new Set();
+  const queue = [...sources];
+  while (queue.length) {
+    const [file, body] = queue.pop();
+    for (const spec of relativeImports(body)) {
+      const key = relative(TARGET_DIR, resolve(dirname(file), spec)).split(sep).join("/");
+      if (reached.has(key) || !candidates.has(key)) continue;
+      reached.add(key);
+      queue.push([join(TARGET_DIR, key), candidates.get(key)]);
+    }
+  }
+  return reached;
+}
+
+/** Every file the mirror should contain: whatever edge code reaches of the engine, the truth layer, shared document primitives, the Vehicle File read model, the market engine, the intelligence layer, and the closure the customer Passport page view runs. */
 export function collectAll() {
   const out = collect(SOURCE_DIR);
   const truth = collect(TRUTH_SOURCE_DIR, TRUTH_SOURCE_DIR, new Map(), false);
@@ -215,6 +253,8 @@ export function collectAll() {
     out.set(WARRANTY_PREFIX + name, HEADER.replace("{src}", `src/lib/warranty/${name}`) + body);
   }
   collectPageView(out);
+  const reached = reachedFromEdge(out);
+  for (const rel of [...out.keys()]) if (!reached.has(rel)) out.delete(rel);
   for (const [rel, body] of out) out.set(rel, stripComments(rel, body));
   return out;
 }
