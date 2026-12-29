@@ -39,7 +39,7 @@ export function MobileHeader({ subtitle, left }: { subtitle: string; left: React
           </p>
           <p className="truncate text-[10px] font-medium leading-4 text-[#E6ECF1]">{subtitle}</p>
         </div>
-        <span className="shrink-0 rounded-lg bg-[#E3F3EE] px-3.5 py-1.5 text-[11px] font-bold leading-4 text-[#0F6B5E]">Demo data</span>
+        <span className="shrink-0 rounded-lg bg-[#E3F3EE] px-[11px] py-1 text-[11px] font-bold leading-4 text-[#0F6B5E]">Demo data</span>
       </div>
     </header>
   );
