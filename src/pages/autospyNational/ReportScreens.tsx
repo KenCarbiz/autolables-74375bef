@@ -5,6 +5,8 @@ import { DivergingChart, StatusLegend } from "@/components/autospyNational/chart
 import { Btn, Card, CardHeader, Icon, Kpi, Money, Notice, StatusChip, VehicleArt, fmtDate, fmtTime } from "@/components/autospyNational/ui";
 import { StateBanner, groupRowsToChart } from "./DashboardScreens";
 import { MODE_LABEL, usePreview } from "./data";
+import { M_FOCUS, MButton, MCard, MStack, useIsMobile } from "@/components/autospyNational/mobile";
+import { MInfo, MLinkList, MSection, MStats, MTitle, MVehicleList } from "@/components/autospyNational/mobileDealer";
 
 const HISTORY = [
   { id: "RPT-20270112-r1", date: "2027-01-12T07:00:00-05:00", material: null as number | null, note: "This snapshot" },
@@ -16,6 +18,49 @@ const HISTORY = [
 export function Reports() {
   const { groups, summary, snapshot, keep, mode } = usePreview();
   const reportId = `RPT-${snapshot.businessDate.replace(/-/g, "")}-r${snapshot.revision}`;
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    const mobileUrl = keep(`/reports/${reportId}/mobile`);
+    return (
+      <DealerShell title="Daily Reports">
+        <MTitle title="Daily reports" sub={`${fmtDate(snapshot.asOf)} · ${fmtTime(snapshot.asOf)}`} />
+        <MStack>
+          <StateBanner />
+          <MStats
+            items={[
+              { label: "Needs review", value: summary.material, sub: "Vehicles", valueClass: "text-[#B4233C]", to: keep("/decisions") },
+              { label: "Gross opportunity", value: formatMoney(summary.grossOpportunity), sub: "Estimated", valueClass: "text-[#8A6418]" },
+            ]}
+          />
+          <MLinkList
+            label="Reports"
+            height={58}
+            rows={[
+              { key: "report", icon: "report", title: "Morning pricing report", sub: `Current snapshot · ${summary.total} vehicles`, to: mobileUrl },
+              { key: "history", icon: "history", title: "Report history", sub: "No earlier snapshots in demo" },
+              { key: "mail", icon: "mail", title: "Mobile email preview", sub: "Delivery disabled in demo", to: mobileUrl },
+            ]}
+          />
+          <MSection title="Top group disadvantages" />
+          <MVehicleList
+            label="Top group disadvantages"
+            items={groups
+              .filter((g) => g.status === "behind" && g.worst)
+              .slice(0, 3)
+              .map((g) => ({
+                key: g.key,
+                art: g.worst!.vehicle.art,
+                name: g.key,
+                sub: `${g.worst!.vehicle.stock} · ${formatMoney(g.worst!.vehicle.advertised)}`,
+                value: g.worstGap,
+                to: keep(`/inventory/model/${encodeURIComponent(g.key)}`),
+              }))}
+          />
+          <MButton to={mobileUrl}>Open morning report</MButton>
+        </MStack>
+      </DealerShell>
+    );
+  }
   return (
     <DealerShell title="Daily Reports">
       <PageTitle title="Daily Reports" sub="Immutable morning reports. Each revision is read-only and pinned to one snapshot." />
@@ -74,6 +119,42 @@ export function MobileEmail() {
   const { reportId = "" } = useParams();
   const { groups, summary, snapshot, keep } = usePreview();
   const top = [...groups.filter((g) => g.status === "behind"), ...groups.filter((g) => g.status === "gross")];
+  const isMobile = useIsMobile();
+  if (isMobile)
+    return (
+      <DealerShell title="Morning pricing report">
+        <MTitle title="Morning pricing report" sub={`${fmtDate(snapshot.asOf)} · ${fmtTime(snapshot.asOf)}`} />
+        <MStack>
+          <StateBanner />
+          <MStats
+            items={[
+              { label: "Review", value: summary.material, sub: "Vehicles", valueClass: "text-[#B4233C]" },
+              { label: "Gross opportunity", value: formatMoney(summary.grossOpportunity), sub: "Estimated", valueClass: "text-[#8A6418]" },
+            ]}
+          />
+          <MSection title="Your priorities" />
+          {groups
+            .filter((g) => g.status === "behind")
+            .slice(0, 3)
+            .map((g) => (
+              <MCard key={g.key} className="overflow-hidden">
+                <Link to={keep(`/inventory/model/${encodeURIComponent(g.key)}`)} className={`relative block h-[92px] px-3.5 pt-[9px] ${M_FOCUS}`}>
+                  <span aria-hidden="true" className="absolute bottom-[9px] left-0 top-[9px] w-1 rounded-r-full bg-[#B4233C]" />
+                  <span className="flex justify-between gap-2">
+                    <span className="text-[14.5px] font-bold leading-5 text-[#112535]">{g.key}</span>
+                    <Money cents={g.worstGap} signed className="text-[16px] font-bold leading-5 text-[#B4233C]" />
+                  </span>
+                  <span className="mt-1 block pr-6 text-[12.5px] leading-[17px] text-[#5B6676]">
+                    Worst eligible VIN is behind. Review {g.total} vehicles in this group and compare source evidence.
+                  </span>
+                </Link>
+              </MCard>
+            ))}
+          <MButton to={keep("/decisions")}>Review today’s decisions</MButton>
+          <MInfo>Email preview only. No delivery or live notifications.</MInfo>
+        </MStack>
+      </DealerShell>
+    );
   return (
     <div className="min-h-screen bg-[#E9EDF0] py-4" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif" }}>
       <div className="mx-auto w-full max-w-[430px] overflow-hidden bg-white text-[#263746] sm:rounded-xl sm:border sm:border-[#D0D5DD]">

@@ -9,6 +9,8 @@ import { classify } from "@/lib/autospyNational/engine";
 import { StateBanner } from "./DashboardScreens";
 import { useDecisions } from "./decisionStore";
 import { usePreview } from "./data";
+import { MButton, MCard, MNavList, MNote, MStack, useIsMobile } from "@/components/autospyNational/mobile";
+import { MFacts, MInfo, MLinkList, MStats, MTitle, MVehicleList } from "@/components/autospyNational/mobileDealer";
 
 const HEAD = "bg-[#F0F2F5] text-[15px] text-[#112535]";
 
@@ -28,6 +30,58 @@ export function Aging() {
     n: positions.filter((p) => p.vehicle.ageDays !== null && p.priceGap !== null && p.vehicle.ageDays > 60 === m.older && p.priceGap < -10000 === m.behind).length,
   }));
   const unplaced = positions.filter((p) => p.vehicle.ageDays === null || p.priceGap === null).length;
+  const isMobile = useIsMobile();
+  const [showAged, setShowAged] = useState(false);
+  if (isMobile) {
+    const colors = ["#006B60", "#98A2B3", "#98A2B3", "#B7862B", "#B4233C"];
+    const most = Math.max(...b.counts, 1);
+    return (
+      <DealerShell title="Inventory aging">
+        <MTitle title="Inventory aging" sub={`${total} eligible vehicles`} />
+        <MStack>
+          <StateBanner />
+          <MStats
+            items={[
+              { label: "Total inventory", value: total, sub: "Vehicles" },
+              { label: "Over 90 days", value: b.over90, sub: total ? `${Math.round((b.over90 / total) * 100)}% of inventory` : "No inventory", valueClass: "text-[#8A6418]" },
+            ]}
+          />
+          <MCard label="Age distribution" className="h-[310px] px-[13px] pt-3">
+            <h2 className="text-[16px] font-bold leading-5 text-[#112535]">Age distribution</h2>
+            <ul aria-label="Vehicles by age bucket in days" className="mt-3.5">
+              {AGE_BUCKETS.map((l, i) => (
+                <li key={l} className="h-12">
+                  <span className="flex justify-between gap-2">
+                    <span className="text-[13px] leading-5 text-[#112535]">{l.replace("-", "–")} days</span>
+                    <span className="text-[15px] font-bold leading-5 tabular-nums text-[#112535]">{b.counts[i]}</span>
+                  </span>
+                  <span aria-hidden="true" className="relative mt-[3px] block h-[9px] rounded-full bg-[#E8EBEF]">
+                    <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(b.counts[i] / most) * 100}%`, background: colors[i] }} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {b.unknown > 0 && <p className="text-[11.5px] text-[#5B6676]">{b.unknown} with unknown arrival date</p>}
+          </MCard>
+          <MInfo tone="warn">{b.over90} vehicles over 90 days. Consider aging together with verified market position and gross policy.</MInfo>
+          <MButton onClick={() => setShowAged((s) => !s)}>{showAged ? "Hide aging inventory" : "Review aging inventory"}</MButton>
+          {showAged && (
+            <MVehicleList
+              label="Aged units over 90 days"
+              items={aged.map((p) => ({
+                key: p.vehicle.id,
+                art: p.vehicle.art,
+                name: `${p.vehicle.model} ${p.vehicle.trim}`,
+                sub: `${p.vehicle.stock} · ${p.vehicle.ageDays} days`,
+                value: p.priceGap,
+                to: keep(`/inventory/${p.vehicle.stock}/price`),
+              }))}
+            />
+          )}
+        </MStack>
+      </DealerShell>
+    );
+  }
   return (
     <DealerShell title="Inventory aging">
       <PageTitle title="Inventory aging" sub="Days since arrival, from the dealer feed" crumbs={[{ to: keep("/inventory"), label: "Inventory" }]} />
@@ -127,6 +181,27 @@ export function Supply() {
     if (!listings.has(key)) listings.set(key, new Set());
     listings.get(key)!.add(`${o.dealerId}|${o.providerListingId}`);
   }
+  const isMobile = useIsMobile();
+  if (isMobile)
+    return (
+      <DealerShell title="Market supply">
+        <MTitle title="Market supply & demand" sub="Approved competitor observations" />
+        <MStack>
+          <StateBanner />
+          <MStats
+            items={[
+              { label: "Own inventory", value: positions.length, sub: "Eligible vehicles" },
+              { label: "Offers compared", value: OBSERVATIONS.length, sub: "Fixture offer rows", valueClass: "text-[#006B60]" },
+            ]}
+          />
+          <MInfo>{OBSERVATIONS.length} offer rows are comparisons, not unique competitor inventory units. True market supply and sell-through require authorized inventory and sales history.</MInfo>
+          <MFacts label="Market supply" rows={["Unique market supply", "60-day retail sales", "Days supply"].map((k) => ({ k, v: "Unavailable" }))} />
+          <MButton variant="secondary" to={keep("/admin/collection")}>
+            View source coverage
+          </MButton>
+        </MStack>
+      </DealerShell>
+    );
   return (
     <DealerShell title="Market supply">
       <PageTitle title="Market supply and demand" sub="Observed competitor supply from approved dealers. Demand needs an authorized sold-vehicle feed." crumbs={[{ to: keep("/inventory"), label: "Inventory" }]} />
@@ -175,6 +250,34 @@ export function Executive() {
   const decided = entries.filter((e) => !["recommended", "submitted"].includes(e.decision.state)).length;
   const verified = entries.filter((e) => e.decision.state === "verified").length;
   const approvedish = entries.filter((e) => ["assigned", "completed", "verified", "exception"].includes(e.decision.state)).length;
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    const pct = summary.competitiveShare === null ? "n/a" : `${Math.round(summary.competitiveShare * 100)}%`;
+    return (
+      <DealerShell title="Executive Intelligence">
+        <MTitle title="Executive Intelligence" sub="Authorized group view · one synthetic rooftop" />
+        <MStack>
+          <MStats
+            items={[
+              { label: "Eligible vehicles", value: summary.eligible, sub: "One rooftop" },
+              { label: "Gross opportunity", value: formatMoney(summary.grossOpportunity), sub: "Estimated", valueClass: "text-[#8A6418]" },
+              { label: "Competitive", value: pct, sub: `${summary.competitive} of ${summary.eligible}`, valueClass: "text-[#006B60]" },
+              { label: "Needs review", value: summary.material, sub: "Material gaps", valueClass: "text-[#B4233C]" },
+            ]}
+          />
+          <MLinkList
+            label="Rooftops"
+            rows={[
+              { key: "own", icon: "store", title: snapshot.rooftopName.replace(/ \(synthetic\)$/, ""), sub: `${summary.total} vehicles · synthetic snapshot`, to: keep("/dashboard") },
+              { key: "other", icon: "lock", title: "Additional rooftops", sub: "No group records in this fixture" },
+            ]}
+          />
+          <MInfo>Only authorized rooftop data is displayed. No invented group totals.</MInfo>
+          <MButton to={keep("/dashboard")}>Open rooftop dashboard</MButton>
+        </MStack>
+      </DealerShell>
+    );
+  }
   return (
     <DealerShell title="Executive Intelligence">
       <PageTitle
@@ -274,6 +377,34 @@ export function MonthlyImpact() {
   const { entries } = useDecisions();
   const verified = entries.filter((e) => e.decision.state === "verified");
   const verifiedSum = verified.reduce((a, e) => a + ((e.decision.approvedPrice ?? 0) - e.decision.currentPrice), 0);
+  const isMobile = useIsMobile();
+  if (isMobile)
+    return (
+      <DealerShell title="Monthly impact">
+        <MTitle title="Monthly impact" sub="Evidence-based outcome reporting" />
+        <MStack>
+          <MStats
+            items={[
+              { label: "Current opportunity", value: formatMoney(summary.grossOpportunity), sub: "Estimated snapshot", valueClass: "text-[#8A6418]" },
+              { label: "Vehicles reviewed", value: summary.material, sub: "Material gaps", valueClass: "text-[#B4233C]" },
+            ]}
+          />
+          <MFacts
+            label="Outcomes"
+            rows={[
+              { k: "Verified corrections", v: verified.length ? `${verified.length} · ${formatMoney(verifiedSum, { signed: true })}` : "Unavailable" },
+              { k: "Realized gross", v: "Unavailable" },
+              { k: "Customer presentations", v: "Unavailable" },
+              { k: "Research hours saved", v: "Unavailable" },
+            ]}
+          />
+          <MInfo>Monthly outcomes require authorized assignments, transaction and engagement history. Estimates are not realized gross.</MInfo>
+          <MButton variant="secondary" to={keep("/reports")}>
+            View current report
+          </MButton>
+        </MStack>
+      </DealerShell>
+    );
   return (
     <DealerShell title="Monthly impact">
       <PageTitle title="Monthly impact" sub="Three separate figures. Estimates are never shown as earned." crumbs={[{ to: keep("/executive"), label: "Executive Intelligence" }]} />
@@ -309,6 +440,34 @@ export function MonthlyImpact() {
 export function CompetitorConfig() {
   const { keep } = usePreview();
   const [q, setQ] = useState("");
+  const isMobile = useIsMobile();
+  const [openDealer, setOpenDealer] = useState<string | null>(null);
+  if (isMobile) {
+    const approved = DEALERS.filter((d) => d.approved);
+    return (
+      <DealerShell title="Competitor configuration">
+        <MTitle title="Competitor settings" sub={`${approved.length} of 5 synthetic approved competitors`} />
+        <MStack>
+          <MLinkList
+            label="Approved competitors"
+            height={54}
+            rows={approved.map((d) => ({
+              key: d.id,
+              icon: "check-circle",
+              title: d.name.replace(/^Example /, ""),
+              sub: openDealer === d.id ? `${d.distanceMiles} mi · same OEM · synthetic directory record` : "Synthetic competitor · approved demo scope",
+              onClick: () => setOpenDealer(openDealer === d.id ? null : d.id),
+              expanded: openDealer === d.id,
+            }))}
+          />
+          <MInfo>Standard scope: five dealers. Expansion to ten requires authorization. No actual dealer mapping or live collection.</MInfo>
+          <MButton variant="secondary" to={keep("/admin/collection")}>
+            Review collection settings
+          </MButton>
+        </MStack>
+      </DealerShell>
+    );
+  }
   return (
     <DealerShell title="Competitor configuration">
       <PageTitle
@@ -372,6 +531,44 @@ const SCHEDULE = [
 export function CollectionSettings() {
   const { keep } = usePreview();
   const [stopped, setStopped] = useState(false);
+  const isMobile = useIsMobile();
+  const [health, setHealth] = useState(false);
+  if (isMobile) {
+    const time = (t: string) => {
+      const [h, m] = t.split(":");
+      return `${Number(h)}:${m} AM`;
+    };
+    const steps = ["Collection trigger", "Normalize", "Analyze", "Quality check", "Publish snapshot"];
+    const at = [SCHEDULE[0], SCHEDULE[2], SCHEDULE[3], SCHEDULE[4], SCHEDULE[5]];
+    return (
+      <DealerShell title="Collection settings">
+        <MTitle title="Collection & source health" sub="MarketCheck · proposed daily cadence" />
+        <MStack>
+          <MFacts label="Daily schedule" rows={steps.map((k, i) => ({ k, v: `${time(at[i][0])}${i ? "" : " ET"}` }))} />
+          <MFacts
+            label="Collection status"
+            rows={[
+              { k: "Coverage", v: `${SNAPSHOT.sourceCoverage.checked} / ${SNAPSHOT.sourceCoverage.approved} demo` },
+              { k: "Live provider budget", v: "Not authorized" },
+              { k: "Live schedule", v: "Disabled" },
+            ]}
+          />
+          <MInfo tone="warn">License, endpoint, budget and entitlement gates must be cleared before paid or live collection.</MInfo>
+          <MButton variant="secondary" onClick={() => setHealth((h) => !h)}>
+            {health ? "Hide source health" : "View source health"}
+          </MButton>
+          {health && (
+            <>
+              <MFacts label="Source health" rows={DEALERS.map((d) => ({ k: d.name.replace(/^Example /, ""), v: `Synthetic OK · ${OBSERVATIONS.filter((o) => o.dealerId === d.id).length} rows` }))} />
+              <MButton variant="secondary" onClick={() => setStopped((s) => !s)}>
+                {stopped ? "Emergency stop engaged (demo)" : "Engage emergency stop (demo)"}
+              </MButton>
+            </>
+          )}
+        </MStack>
+      </DealerShell>
+    );
+  }
   return (
     <DealerShell title="Collection settings">
       <PageTitle title="Collection settings and health" sub="Target configuration only. Nothing runs from this preview." crumbs={[{ to: keep("/admin/competitors"), label: "Administration" }]} />
@@ -438,6 +635,31 @@ export function CollectionSettings() {
           </div>
         </Card>
       </div>
+    </DealerShell>
+  );
+}
+
+export function MoreScreen() {
+  const { keep } = usePreview();
+  return (
+    <DealerShell title="More">
+      <PageTitle title="More" sub="Authorized staff destinations" />
+      <MStack>
+        <MNavList
+          label="Staff destinations"
+          rows={[
+            { icon: "chart", title: "Market Position", sub: "Discount and comparable-price views", to: keep("/inventory/market-position") },
+            { icon: "layers", title: "MarketProof", sub: "Customer-facing vehicle presentation", to: keep("/marketproof") },
+            { icon: "chart", title: "Executive Intelligence", sub: "Authorized rooftops", to: keep("/executive") },
+            { icon: "settings", title: "Administration", sub: "Competitors and collection health", to: keep("/admin/competitors") },
+            { icon: "document", title: "Monthly impact", sub: "Verified outcomes and estimates", to: keep("/executive/impact") },
+          ]}
+        />
+        <MNote>Customer views open in a separate presentation shell.</MNote>
+        <MButton variant="secondary" to={keep("/dashboard")}>
+          Return to dashboard
+        </MButton>
+      </MStack>
     </DealerShell>
   );
 }

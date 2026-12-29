@@ -7,6 +7,8 @@ import { DivergingChart, LedgerChart, StatusLegend, type DivergingRow } from "@/
 import { Btn, Card, CardHeader, Icon, Kpi, Money, Notice, STATUS_COLOR, Segmented, StatusChip, VehicleArt, fmtDate, fmtTime } from "@/components/autospyNational/ui";
 import { MODE_LABEL, usePreview } from "./data";
 import { OfferTable } from "./VinScreens";
+import { MButton, MStack, useIsMobile } from "@/components/autospyNational/mobile";
+import { MBars, MFacts, MHeroCard, MInfo, MLinkList, MSection, MStats, MTitle, MToggle, MVehicleList, gapText } from "@/components/autospyNational/mobileDealer";
 
 export function StateBanner() {
   const { state, snapshot, failed } = usePreview();
@@ -201,9 +203,40 @@ function KpiRow() {
 }
 
 export function Dashboard() {
-  const { state, summary, groups, mode, keep, positions } = usePreview();
+  const { state, summary, groups, mode, keep, positions, snapshot } = usePreview();
+  const isMobile = useIsMobile();
   if (state === "loading") return <Skeleton title="Dashboard" />;
   const metric = mode === "price" ? "Comparable selling price" : "Advertised discount depth";
+  if (isMobile) {
+    const pct = summary.competitiveShare === null ? null : Math.round(summary.competitiveShare * 100);
+    return (
+      <DealerShell title="Good morning">
+        <MTitle title="Good morning." />
+        <MStack>
+          <StateBanner />
+          {summary.total === 0 ? (
+            <MInfo>No eligible new inventory in this snapshot. Nothing is ranked and no totals are shown as $0.</MInfo>
+          ) : (
+            <>
+              <MInfo tone="success">
+                {summary.material} vehicles need pricing review today. {formatMoney(summary.grossOpportunity)} in estimated gross-retention opportunity.
+              </MInfo>
+              <MStats
+                items={[
+                  { label: "Vehicles to review", value: summary.material, sub: "Material disadvantages", valueClass: "text-[#B4233C]", to: keep("/decisions") },
+                  { label: "Gross opportunity", value: formatMoney(summary.grossOpportunity), sub: "Estimated, not realized", valueClass: "text-[#8A6418]" },
+                  { label: "Competitive", value: `${summary.competitive} / ${summary.eligible}`, sub: pct === null ? "No eligible vehicles" : `${pct}% of eligible vehicles`, valueClass: "text-[#006B60]", to: keep("/inventory/vehicles") },
+                  { label: "Competitors", value: `${snapshot.sourceCoverage.checked} / ${snapshot.sourceCoverage.approved}`, sub: "Synthetic coverage" },
+                ]}
+              />
+              <MSection title="Where you stand" />
+              <MBars rows={groupRowsToChart(groups, (g) => keep(`/inventory/model/${encodeURIComponent(g.key)}`), metric)} metric={metric} />
+            </>
+          )}
+        </MStack>
+      </DealerShell>
+    );
+  }
   const behind = groups.filter((g) => g.status === "behind").slice(0, 2);
   const grossVin = positions.find((p) => classify(gapFor(p, mode), p.proposal) === "gross") ?? null;
   return (
@@ -285,9 +318,34 @@ function PriorityCard({ to, art, color, title, line, status }: { to: string; art
 }
 
 export function MarketPositionScreen() {
-  const { state, groups, mode, setMode, keep, summary, snapshot } = usePreview();
+  const { state, groups, positions, mode, setMode, keep, summary, snapshot } = usePreview();
+  const isMobile = useIsMobile();
   if (state === "loading") return <Skeleton title="Market Position" />;
   const metric = mode === "price" ? "Comparable selling price" : "Advertised discount depth";
+  if (isMobile) {
+    const worst = groups.find((g) => g.worst)?.worst;
+    const sameGaps = positions.length > 0 && positions.every((p) => p.priceGap === p.discountGap);
+    return (
+      <DealerShell title="Market Position">
+        <MTitle title="Market Position" sub={`${summary.total} vehicles · ${snapshot.sourceCoverage.checked} of ${snapshot.sourceCoverage.approved} competitors`} />
+        <MStack>
+          <StateBanner />
+          <MToggle label="Metric" value={mode} onChange={setMode} options={[{ value: "discount", label: "Discount depth" }, { value: "price", label: "Comparable price" }]} />
+          <MBars tall rows={groupRowsToChart(groups, (g) => keep(`/inventory/model/${encodeURIComponent(g.key)}`), metric)} metric={metric} />
+          <MInfo>
+            {mode === "discount"
+              ? "Red: behind · pink: slightly behind · gray: in line · green: ahead · gold: potential gross review. Tap a model to see VINs."
+              : `Price advantage = lowest qualifying comparable price minus our price.${sameGaps ? " This equal-MSRP fixture has the same gaps in both modes." : ""}`}
+          </MInfo>
+          {mode === "discount" || !worst ? (
+            <MButton to={keep("/inventory/vehicles")}>View individual vehicles</MButton>
+          ) : (
+            <MButton to={keep(`/inventory/${worst.vehicle.stock}/price`)}>View comparable offers</MButton>
+          )}
+        </MStack>
+      </DealerShell>
+    );
+  }
   const pct = summary.competitiveShare === null ? null : Math.round(summary.competitiveShare * 100);
   const pill = "inline-flex min-h-[56px] items-center gap-3 whitespace-nowrap rounded-xl border border-[#D0D5DD] bg-white px-4 text-[15px] font-bold tracking-[-0.01em] text-[#112535] 2xl:text-[18px]";
   const insight = (icon: string, tone: "teal" | "red" | "green" | "navy", bar: string, text: string) => (
@@ -426,6 +484,7 @@ function VinTable({ positions, showGroup = true }: { positions: VehiclePosition[
 export function ModelDrill() {
   const { model = "" } = useParams();
   const { state, positions, groups, mode, setMode, keep } = usePreview();
+  const isMobile = useIsMobile();
   const [trimFilter, setTrimFilter] = useState("all");
   const key = decodeURIComponent(model);
   const g = groups.find((x) => x.key === key);
@@ -441,6 +500,40 @@ export function ModelDrill() {
   if (state === "loading") return <Skeleton title={key} />;
   const metric = MODE_LABEL[mode];
   const ahead = list.filter((p) => (gapFor(p, mode) ?? -1) > 10000).length;
+  if (isMobile) {
+    const focus = list.find((p) => p.proposal > 0) ?? list[list.length - 1];
+    return (
+      <DealerShell title={key}>
+        <MTitle title={key} sub={g ? `${g.eligible} eligible VINs · worst gap ${formatMoney(g.worstGap, { signed: true })}` : "Group not in this snapshot"} />
+        <MStack>
+          <StateBanner />
+          {g && focus && (
+            <>
+              <MStats
+                items={[
+                  { label: "Worst group gap", value: formatMoney(g.worstGap, { signed: true }), sub: "Minimum VIN gap", valueClass: gapText(g.worstGap) },
+                  { label: `Stock ${focus.vehicle.stock}`, value: formatMoney(gapFor(focus, mode), { signed: true }), sub: "Individual VIN gap", valueClass: gapText(gapFor(focus, mode)), to: keep(`/inventory/${focus.vehicle.stock}/price`) },
+                ]}
+              />
+              <MSection title="Individual vehicles" />
+              <MVehicleList
+                label="Individual vehicles"
+                items={list.map((p) => ({
+                  key: p.vehicle.id,
+                  art: p.vehicle.art,
+                  name: `${p.vehicle.model} ${p.vehicle.trim}`,
+                  sub: `${p.vehicle.stock} · ${formatMoney(p.vehicle.advertised)}`,
+                  value: gapFor(p, mode),
+                  to: keep(`/inventory/${p.vehicle.stock}/price`),
+                }))}
+              />
+              <MInfo>Group and individual positions can differ. The chart uses the worst eligible VIN.</MInfo>
+            </>
+          )}
+        </MStack>
+      </DealerShell>
+    );
+  }
   return (
     <DealerShell title={key}>
       <PageTitle
@@ -507,6 +600,9 @@ export function InventoryList() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(0);
+  const isMobile = useIsMobile();
+  const [panel, setPanel] = useState<"search" | "filter" | null>(null);
+  const [shown, setShown] = useState(6);
   const PER = 10;
   const filtered = positions.filter((p) => {
     const s = classify(gapFor(p, mode), p.proposal);
@@ -516,6 +612,77 @@ export function InventoryList() {
   const pages = Math.max(1, Math.ceil(filtered.length / PER));
   const cur = Math.min(page, pages - 1);
   if (state === "loading") return <Skeleton title="Inventory" />;
+  if (isMobile) {
+    const views = [
+      { value: "all", label: "All", n: summary.total, match: () => true },
+      { value: "review", label: "Review", n: summary.material, match: (s: string) => s === "behind" },
+      { value: "competitive", label: "Competitive", n: summary.competitive, match: (s: string) => s !== "behind" && s !== "slight" && s !== "missing" },
+    ];
+    const view = views.find((v) => v.value === status) ?? views[0];
+    const list = positions
+      .filter((p) => view.match(classify(gapFor(p, mode), p.proposal)) && `${p.vehicle.stock} ${p.vehicle.vinRef} ${p.vehicle.model} ${p.vehicle.trim}`.toLowerCase().includes(q.trim().toLowerCase()))
+      .sort((a, b) => (gapFor(a, mode) ?? 1e12) - (gapFor(b, mode) ?? 1e12) || a.vehicle.id.localeCompare(b.vehicle.id));
+    return (
+      <DealerShell title="Inventory">
+        <MTitle title="Inventory" sub={`${summary.total} vehicles · ${summary.material} material disadvantages`} />
+        <MStack>
+          <StateBanner />
+          <MLinkList
+            label="Search and filter"
+            rows={[
+              { key: "search", icon: "search", title: "Search VIN, stock or model", sub: q ? `Filtering for "${q}"` : "Filter eligible vehicles", onClick: () => setPanel(panel === "search" ? null : "search"), expanded: panel === "search" },
+              {
+                key: "filter",
+                icon: "filter",
+                title: views.map((v) => `${v.label} ${v.n}`).join("  /  "),
+                sub: view.value === "all" ? "Sort by market gap" : `Showing ${view.label.toLowerCase()} · sorted by market gap`,
+                onClick: () => setPanel(panel === "filter" ? null : "filter"),
+                expanded: panel === "filter",
+              },
+            ]}
+          />
+          {panel === "search" && (
+            <input autoFocus aria-label="Search VIN, stock or model" value={q} onChange={(e) => (setQ(e.target.value), setShown(6))} placeholder="Search VIN, stock or model" className="min-h-[48px] w-full rounded-lg border border-[#D4D9E0] bg-white px-3 text-[16px]" />
+          )}
+          {panel === "filter" && (
+            <div role="group" aria-label="Show" className="grid grid-cols-3 gap-2">
+              {views.map((v) => (
+                <button
+                  key={v.value}
+                  type="button"
+                  aria-pressed={view.value === v.value}
+                  onClick={() => (setStatus(v.value), setShown(6), setPanel(null))}
+                  className={`min-h-[44px] rounded-lg border text-[13px] font-semibold ${view.value === v.value ? "border-[#006B60] bg-[#006B60] text-white" : "border-[#D4D9E0] bg-white text-[#112535]"}`}
+                >
+                  {v.label} {v.n}
+                </button>
+              ))}
+            </div>
+          )}
+          {list.length ? (
+            <MVehicleList
+              label="Vehicles"
+              items={list.slice(0, shown).map((p) => ({
+                key: p.vehicle.id,
+                art: p.vehicle.art,
+                name: `${p.vehicle.model} ${p.vehicle.trim}`,
+                sub: `${p.vehicle.stock} · ${formatMoney(p.vehicle.advertised)}`,
+                value: gapFor(p, mode),
+                to: keep(`/inventory/${p.vehicle.stock}/price`),
+              }))}
+            />
+          ) : (
+            <MInfo>No vehicles match this search and filter.</MInfo>
+          )}
+          {shown < list.length && (
+            <MButton variant="secondary" onClick={() => setShown(shown + 6)}>
+              Show more vehicles
+            </MButton>
+          )}
+        </MStack>
+      </DealerShell>
+    );
+  }
   return (
     <DealerShell title="Inventory">
       <PageTitle
@@ -588,6 +755,8 @@ export function Lookup() {
   const { positions, keep } = usePreview();
   const [q, setQ] = useState("N8142");
   const [submitted, setSubmitted] = useState("N8142");
+  const isMobile = useIsMobile();
+  const [panel, setPanel] = useState<"scan" | "entry" | null>(null);
   const term = submitted.trim().toUpperCase();
   const own = positions.find((p) => p.vehicle.stock.toUpperCase() === term);
   const looksVin = term.length === 17;
@@ -600,6 +769,56 @@ export function Lookup() {
         : term.startsWith("W")
           ? { kind: "rooftop" as const }
           : { kind: "none" as const };
+  if (isMobile)
+    return (
+      <DealerShell title="Find a vehicle">
+        <MTitle title="Find a vehicle" sub="Search an authorized rooftop inventory." />
+        <MStack>
+          <MLinkList
+            label="Lookup methods"
+            rows={[
+              { key: "scan", icon: "barcode", title: "Scan VIN", sub: "Camera lookup", onClick: () => setPanel(panel === "scan" ? null : "scan"), expanded: panel === "scan" },
+              { key: "entry", icon: "search", title: "Enter VIN or stock", sub: submitted || "Stock number or 17-character VIN", onClick: () => setPanel(panel === "entry" ? null : "entry"), expanded: panel === "entry" },
+            ]}
+          />
+          {panel === "scan" && <MInfo>Scanning a VIN barcode needs camera permission on a signed-in device; it is not available in this preview.</MInfo>}
+          {panel === "entry" && (
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setSubmitted(q);
+                setPanel(null);
+              }}
+            >
+              <input autoFocus aria-label="Stock number or 17-character VIN" value={q} onChange={(e) => setQ(e.target.value)} className="min-h-[48px] min-w-0 flex-1 rounded-lg border border-[#D4D9E0] bg-white px-3 text-[16px]" />
+              <button type="submit" className="min-h-[48px] rounded-lg bg-[#006B60] px-4 text-[15px] font-semibold text-white">
+                Look up
+              </button>
+            </form>
+          )}
+          <div aria-live="polite" className="flex flex-col gap-3">
+            {result?.kind === "match" && own && (
+              <>
+                <MHeroCard art={own.vehicle.art} label={`${own.vehicle.model} ${own.vehicle.trim}`} name={`${own.vehicle.modelYear} ${own.vehicle.oem} ${own.vehicle.model} ${own.vehicle.trim} ${own.vehicle.drivetrain}`} sub={`Stock ${own.vehicle.stock} · ${own.vehicle.vinRef}`} />
+                <MFacts
+                  label="Price summary"
+                  rows={[
+                    { k: "MSRP", v: formatMoney(own.vehicle.msrp) },
+                    { k: "Advertised price", v: formatMoney(own.vehicle.advertised), vClass: "text-[#006B60]" },
+                    { k: "Market gap", v: formatMoney(own.priceGap, { signed: true }), vClass: gapText(own.priceGap) },
+                  ]}
+                />
+                <MButton to={keep(`/inventory/${own.vehicle.stock}/price`)}>Open VIN intelligence</MButton>
+              </>
+            )}
+            {result?.kind === "none" && <MInfo>No vehicle with stock or VIN "{term}" in this rooftop's current inventory.</MInfo>}
+            {result?.kind === "invalid" && <MInfo tone="warn">"{term}" is not a valid VIN. VINs never use the letters I, O or Q.</MInfo>}
+            {result?.kind === "rooftop" && <MInfo>That stock number belongs to a rooftop you are not granted. No details are shown.</MInfo>}
+          </div>
+        </MStack>
+      </DealerShell>
+    );
   return (
     <DealerShell title="VIN and stock lookup">
       <PageTitle title="VIN and stock lookup" sub="Searches only this rooftop's authorized inventory" crumbs={[{ to: keep("/inventory"), label: "Inventory" }]} />

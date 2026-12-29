@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { dollars, formatMoney, type VehiclePosition } from "@/lib/autospyNational/engine";
 import { FEATURES, positionByStock } from "@/lib/autospyNational/fixture";
@@ -7,6 +7,8 @@ import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
 import { Btn, Card, CardHeader, Icon, Kpi, KV, Money, Notice, Segmented, VehicleArt, fmtTime } from "@/components/autospyNational/ui";
 import { ACTORS, ERROR_TEXT, actorName, store, useDecisions, type Entry } from "./decisionStore";
 import { usePreview } from "./data";
+import { M_FOCUS, MButton, MCard, MStack, useIsMobile } from "@/components/autospyNational/mobile";
+import { MCarCard, MFacts, MInfo, MLinkList, MStats, MTitle, MToggle } from "@/components/autospyNational/mobileDealer";
 import { DemoFooter, Tinted, VehicleHero } from "./VinScreens";
 import closeIcon from "@/assets/autospyNational/icons/close_navy.svg?url";
 
@@ -320,6 +322,122 @@ const ASK_LABEL: Record<Ask, string> = { modify: "Modify", hold: "Hold", reject:
 
 const PANEL = "min-w-0 rounded-xl border border-[#D0D5DD] bg-white";
 
+type Decision = Entry["decision"];
+
+function runDecision(d: Decision, revision: number, actor: Actor, action: Action) {
+  const problem =
+    d.snapshotRevision !== revision
+      ? "stale_revision"
+      : (action.kind === "modify" || action.kind === "hold" || action.kind === "reject") && !action.reason.trim()
+        ? "reason_required"
+        : action.kind === "approve"
+          ? policyCheck(d, d.proposedPrice)
+          : action.kind === "modify"
+            ? policyCheck(d, action.price)
+            : null;
+  if (problem) return problem;
+  if (d.state === "recommended") store.act(d.stock, actor, { kind: "submit" });
+  store.act(d.stock, actor, action);
+  return null;
+}
+
+const lockedReason = (d: Decision, actor: Actor) =>
+  actor.role !== "manager"
+    ? `Only a manager can decide. Viewing as ${actor.name}.`
+    : !["recommended", "submitted", "held"].includes(d.state)
+      ? `Already ${STATE_LABEL[d.state].toLowerCase()}. No further decision here.`
+      : null;
+
+function DecisionCar({ d }: { d: Decision }) {
+  const v = positionByStock(d.stock)!.vehicle;
+  const name = `${v.model} ${v.trim} ${v.drivetrain}`;
+  return <MCarCard art={v.art} year={`${v.modelYear} ${v.oem}`} name={name} sub={`Stock ${v.stock}`} label={name} />;
+}
+
+function MissingDecision({ title }: { title: string }) {
+  const { keep } = usePreview();
+  return (
+    <DealerShell title={title}>
+      <MTitle title="No recommendation" />
+      <MStack>
+        <MInfo>Policy produced no recommendation for this vehicle in this snapshot.</MInfo>
+        <MButton variant="secondary" to={keep("/decisions")}>
+          Back to decisions
+        </MButton>
+      </MStack>
+    </DealerShell>
+  );
+}
+
+function PhoneDecisionForm({ e, kinds, onDone }: { e: Entry; kinds: Ask[]; onDone: () => void }) {
+  const { revision } = useEntry();
+  const { actor } = useViewAs();
+  const d = e.decision;
+  const [kind, setKind] = useState<Ask>(kinds[0]);
+  const [reason, setReason] = useState("");
+  const [price, setPrice] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const confirm = () => {
+    const result = runDecision(d, revision, actor, kind === "modify" ? { kind, revision, price: price ? dollars(Number(price)) : d.proposedPrice, reason } : { kind, reason });
+    setProblem(result);
+    if (!result) onDone();
+  };
+  return (
+    <MCard className="p-3">
+      <div role="group" aria-label={`${ASK_LABEL[kind]} recommendation`} className="grid gap-3">
+        {kinds.length > 1 && <MToggle label="Decision" value={kind} onChange={setKind} options={kinds.map((k) => ({ value: k, label: ASK_LABEL[k] }))} />}
+        <label className="text-[13px] font-semibold text-[#112535]">
+          Reason (required)
+          <input autoFocus value={reason} onChange={(ev) => setReason(ev.target.value)} className="mt-1 block min-h-[44px] w-full rounded-lg border border-[#D4D9E0] px-3 text-[16px] font-normal" />
+        </label>
+        {kind === "modify" && (
+          <label className="text-[13px] font-semibold text-[#112535]">
+            Modified price
+            <input inputMode="numeric" value={price} onChange={(ev) => setPrice(ev.target.value.replace(/[^0-9]/g, ""))} placeholder={String(d.proposedPrice / 100)} className="mt-1 block min-h-[44px] w-full rounded-lg border border-[#D4D9E0] px-3 text-[16px] font-normal" />
+          </label>
+        )}
+        {problem && (
+          <p role="alert" className="text-[13px] font-semibold text-[#8A1A2E]">
+            {ERROR_TEXT[problem] ?? problem}
+          </p>
+        )}
+        <MButton onClick={confirm}>Confirm {ASK_LABEL[kind].toLowerCase()}</MButton>
+        <MButton variant="secondary" onClick={onDone}>
+          Cancel
+        </MButton>
+      </div>
+    </MCard>
+  );
+}
+
+function PhoneStatus({ e }: { e: Entry }) {
+  const { revision } = useEntry();
+  const d = e.decision;
+  return (
+    <>
+      {d.state !== "recommended" && d.state !== "submitted" && (
+        <MCard className="flex items-center justify-between px-3 py-2">
+          <span role="status" className="text-[13px] text-[#5B6676]">
+            Decision status{d.approvedPrice !== null && d.state !== "rejected" ? ` · ${formatMoney(d.approvedPrice)}` : ""}
+          </span>
+          <StateChip s={d.state} />
+        </MCard>
+      )}
+      {d.snapshotRevision !== revision && (
+        <>
+          <MInfo tone="warn">{ERROR_TEXT.stale_revision}</MInfo>
+          <MButton variant="secondary" onClick={() => store.reloadRevision()}>
+            Reload recommendation
+          </MButton>
+        </>
+      )}
+      {e.error && <MInfo tone="warn">{ERROR_TEXT[e.error] ?? e.error}</MInfo>}
+    </>
+  );
+}
+
+const PHONE_LINK = `inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[13px] font-semibold text-[#006B60] ${M_FOCUS}`;
+
 function LadderChart({ d }: { d: Entry["decision"] }) {
   const items = [
     { label: "Current price", value: d.currentPrice, x: 17.75, w: 176, h: 73, dot: "#5A6B82", box: "border-[#D0D5DD] bg-white", text: "text-[#0E1C2B]" },
@@ -367,6 +485,9 @@ export function Recommendation() {
   const [reason, setReason] = useState("");
   const [price, setPrice] = useState("");
   const [blocked, setBlocked] = useState<string | null>(null);
+  const isMobile = useIsMobile();
+  const [deciding, setDeciding] = useState(false);
+  if (!entry && isMobile) return <MissingDecision title="Pricing Recommendation" />;
   if (!entry)
     return (
       <DecisionFrame entry={null} title="Pricing Recommendation">
@@ -431,6 +552,42 @@ export function Recommendation() {
   const actionBtn = "inline-flex h-[60px] items-center justify-center gap-4 rounded-[10px] border-2 text-[22px] font-extrabold tracking-[-0.01em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2FB8A6] disabled:cursor-not-allowed disabled:opacity-50";
   const link = "inline-flex min-h-[44px] items-center rounded-md px-2.5 text-[14px] font-semibold text-[#006B60] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]";
   const why = locked ? "why-locked" : undefined;
+  if (isMobile)
+    return (
+      <DealerShell title="Pricing Recommendation">
+        <MTitle title="Pricing recommendation" sub={`Stock ${d.stock} · proposal only`} />
+        <MStack>
+          <DecisionCar d={d} />
+          <MStats
+            items={[
+              { label: "Current price", value: formatMoney(d.currentPrice), sub: "Advertised" },
+              { label: "Proposed price", value: formatMoney(d.proposedPrice), sub: delta > 0 ? `Increase ${formatMoney(delta)}` : delta < 0 ? `Decrease ${formatMoney(-delta)}` : "No change", valueClass: "text-[#006B60]" },
+              { label: "Potential gross", value: formatMoney(delta, { signed: true }), sub: "Per sale, estimated", valueClass: "text-[#8A6418]" },
+              { label: "Remaining edge", value: formatMoney(kept), sub: kept >= 0 ? "Below competitor" : "Above competitor", valueClass: kept >= 0 ? "text-[#006B60]" : "text-[#B4233C]" },
+            ]}
+          />
+          <MInfo tone="success">Lowest qualifying competitor: {formatMoney(d.competitorPrice)}. Review pricing policy and costs before approval.</MInfo>
+          <PhoneStatus e={e} />
+          <MButton to={keep(`/decisions/${d.stock}/review`)}>Review recommendation</MButton>
+          {deciding && !locked ? (
+            <PhoneDecisionForm e={e} kinds={["hold", "reject"]} onDone={() => setDeciding(false)} />
+          ) : (
+            <MButton variant="secondary" disabled={!!locked} onClick={() => setDeciding(true)}>
+              Hold or reject
+            </MButton>
+          )}
+          {locked && <p className="text-center text-[12.5px] text-[#5B6676]">{locked}</p>}
+          <nav aria-label="Recommendation views" className="flex justify-center gap-4">
+            <Link to={keep(`/decisions/${d.stock}/simulator`)} className={PHONE_LINK}>
+              Simulator
+            </Link>
+            <Link to={keep(`/inventory/${d.stock}/price`)} className={PHONE_LINK}>
+              Evidence
+            </Link>
+          </nav>
+        </MStack>
+      </DealerShell>
+    );
   return (
     <DealerShell title="Pricing Recommendation">
       <PageTitle title="Pricing Recommendation" />
@@ -580,6 +737,79 @@ export function Simulator() {
   const { keep } = usePreview();
   const [val, setVal] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    if (!entry) return <MissingDecision title="Gross-retention simulator" />;
+    const d = entry.decision;
+    const step = dollars(50);
+    const span = entry.kind === "raise" ? [0, dollars(1000)] : [-dollars(1500), dollars(500)];
+    const inc = (val ?? d.proposedPrice) - d.currentPrice;
+    const cand = d.currentPrice + inc;
+    const at = ((Math.min(Math.max(inc, span[0]), span[1]) - span[0]) / (span[1] - span[0])) * 100;
+    const breach = policyCheck(d, cand);
+    const open = ["recommended", "held"].includes(d.state);
+    const remaining = d.competitorPrice - cand;
+    return (
+      <DealerShell title="Gross-retention simulator">
+        <MTitle title="Gross-retention simulator" sub={`Stock ${d.stock} · no production price change`} />
+        <MStack>
+          <DecisionCar d={d} />
+          <MCard className="h-[188px] px-[13px] pt-3">
+            <label htmlFor="sim-m" className="block text-[13.3px] leading-4 text-[#5B6676]">
+              Proposed price {inc < 0 ? "decrease" : "increase"}
+            </label>
+            <p className="mt-2.5 text-[33px] font-bold leading-10 tabular-nums text-[#8A6418]">{formatMoney(inc, { signed: true })}</p>
+            <div className="relative mt-1.5 h-11">
+              <input
+                id="sim-m"
+                type="range"
+                min={span[0]}
+                max={span[1]}
+                step={step}
+                value={inc}
+                onChange={(ev) => {
+                  setVal(d.currentPrice + Number(ev.target.value));
+                  setSaved(false);
+                }}
+                aria-valuetext={formatMoney(cand)}
+                className="peer absolute inset-0 z-10 h-11 w-full cursor-pointer opacity-0"
+              />
+              <span aria-hidden="true" className="absolute inset-x-0 top-[18px] h-2 rounded-full bg-[#E4E7EC]">
+                <span className="absolute inset-y-0 left-0 rounded-full bg-[#006B60]" style={{ width: `${at}%` }} />
+              </span>
+              <span aria-hidden="true" className="absolute top-[13px] h-[18px] w-[18px] -translate-x-1/2 rounded-full bg-[#006B60] peer-focus-visible:ring-4 peer-focus-visible:ring-[#2FB8A6]" style={{ left: `${at}%` }} />
+            </div>
+            <div className="-mt-1 flex justify-between text-[11.5px] leading-4 text-[#5B6676]">
+              <span>{formatMoney(span[0], { signed: span[0] !== 0 })}</span>
+              <span>{formatMoney(span[1], { signed: true })}</span>
+            </div>
+            <p className="mt-[17px] text-[11.5px] leading-4 text-[#5B6676]">Illustrative slider range</p>
+          </MCard>
+          <MFacts
+            label="Proposal effect"
+            rows={[
+              { k: "Proposed price", v: formatMoney(cand) },
+              { k: "Potential gross effect", v: formatMoney(inc, { signed: true }), vClass: "text-[#8A6418]" },
+              { k: "Remaining advantage", v: formatMoney(remaining), vClass: remaining > 0 ? "text-[#006B60]" : "text-[#B4233C]" },
+            ]}
+          />
+          <MInfo>Assumes unchanged vehicle cost and transaction terms. Policy approval required.</MInfo>
+          {breach && <MInfo tone="warn">Out of policy: {ERROR_TEXT[breach]}</MInfo>}
+          {saved && <MInfo tone="success">Recommendation saved at {formatMoney(cand)}. The advertised price is still {formatMoney(d.currentPrice)}.</MInfo>}
+          <MButton
+            disabled={!!breach || !open}
+            onClick={() => {
+              store.saveDraft(d.stock, cand);
+              setSaved(true);
+            }}
+          >
+            Save proposal
+          </MButton>
+          {!open && <p className="text-center text-[12.5px] text-[#5B6676]">Already {STATE_LABEL[d.state].toLowerCase()}.</p>}
+        </MStack>
+      </DealerShell>
+    );
+  }
   return (
     <DecisionFrame entry={entry} title="Gross-retention simulator">
       {(e) => {
@@ -685,6 +915,8 @@ export function Review() {
   const { keep } = usePreview();
   const [reason, setReason] = useState("");
   const [price, setPrice] = useState("");
+  const isMobile = useIsMobile();
+  if (isMobile) return entry ? <PhoneReview e={entry} /> : <MissingDecision title="Manager review" />;
   return (
     <DecisionFrame entry={entry} title="Manager review">
       {(e) => {
@@ -765,6 +997,149 @@ export function Review() {
   );
 }
 
+function PhoneReview({ e }: { e: Entry }) {
+  const { revision } = useEntry();
+  const { actor } = useViewAs();
+  const { keep } = usePreview();
+  const [form, setForm] = useState<Ask[] | null>(null);
+  const [blocked, setBlocked] = useState<string | null>(null);
+  const d = e.decision;
+  const locked = lockedReason(d, actor);
+  const delta = d.proposedPrice - d.currentPrice;
+  return (
+    <DealerShell title={`${d.stock} Manager review`}>
+      <MTitle title="Manager decision" sub={`Recommendation review · ${d.stock}`} />
+      <MStack>
+        <DecisionCar d={d} />
+        <MFacts
+          label="Prices"
+          rows={[
+            { k: "Current price", v: formatMoney(d.currentPrice) },
+            { k: "Proposed price", v: formatMoney(d.proposedPrice) },
+            { k: "Potential gross effect", v: formatMoney(delta, { signed: true }), vClass: "text-[#8A6418]" },
+            { k: "Comparable competitor", v: formatMoney(d.competitorPrice) },
+          ]}
+        />
+        <MInfo>Approval does not change the advertised price. Assignment and subsequent source verification are separate.</MInfo>
+        <PhoneStatus e={e} />
+        {blocked && <MInfo tone="warn">{ERROR_TEXT[blocked] ?? blocked}</MInfo>}
+        {form && !locked ? (
+          <PhoneDecisionForm key={form[0]} e={e} kinds={form} onDone={() => setForm(null)} />
+        ) : (
+          <>
+            <MButton disabled={!!locked} onClick={() => setBlocked(runDecision(d, revision, actor, { kind: "approve", revision }))}>
+              Approve proposal
+            </MButton>
+            <MButton variant="secondary" disabled={!!locked} onClick={() => setForm(["modify"])}>
+              Modify proposal
+            </MButton>
+            <MButton variant="secondary" disabled={!!locked} onClick={() => setForm(["hold", "reject"])}>
+              Hold / reject
+            </MButton>
+          </>
+        )}
+        {locked && <p className="text-center text-[12.5px] text-[#5B6676]">{locked}</p>}
+        {d.state === "approved" && actor.role === "manager" && (
+          <MButton onClick={() => store.act(d.stock, actor, { kind: "assign", assignee: ACTORS.sales1, dueAt: "2027-01-12T17:00:00-05:00" })}>Assign to {ACTORS.sales1.name}</MButton>
+        )}
+        {["assigned", "completed", "verified", "exception"].includes(d.state) && (
+          <MButton variant="secondary" to={keep(`/decisions/assignments/${d.stock}`)}>
+            Open assignment
+          </MButton>
+        )}
+      </MStack>
+    </DealerShell>
+  );
+}
+
+const LIFECYCLE: DecisionState[] = ["recommended", "submitted", "approved", "assigned", "completed", "verified"];
+
+function PhoneAssignment({ e }: { e: Entry }) {
+  const { actor } = useViewAs();
+  const { keep } = usePreview();
+  const [check, setCheck] = useState(false);
+  const d = e.decision;
+  const obs = (over: Partial<{ capturedAt: string; advertised: number; source: "dealer_feed" | "employee_report" }>) => ({
+    id: `OBS-FEED-${d.stock}-DEMO`,
+    source: "dealer_feed" as const,
+    capturedAt: new Date(Date.parse(d.approvedAt ?? "2027-01-12T08:00:00-05:00") + 3_600_000).toISOString(),
+    rooftopId: d.rooftopId,
+    stock: d.stock,
+    vinRef: d.vinRef,
+    advertised: d.approvedPrice ?? d.proposedPrice,
+    ...over,
+  });
+  const verify = (over: Parameters<typeof obs>[0]) => store.act(d.stock, ACTORS.system, { kind: "verify", observation: obs(over) });
+  return (
+    <DealerShell title={`Assignment ${d.stock}`}>
+      <MTitle title="Assignment verification" sub="Lifecycle and evidence" />
+      <MStack>
+        <MInfo>
+          Demo record {d.stock}: {formatMoney(d.currentPrice)} to {formatMoney(d.approvedPrice)}. Synthetic, not a completed transaction.
+        </MInfo>
+        <MCard label="Lifecycle" className="px-[15px] py-[15px]">
+          <ol>
+            {LIFECYCLE.map((s, i) => {
+              const events = e.decision.events;
+              const ev = [...events].reverse().find((x) => x.to === s);
+              const failed = s === "verified" && d.state === "exception" ? [...events].reverse().find((x) => x.to === "exception") : undefined;
+              const note = failed
+                ? `Exception: ${(failed.reason ?? "not verified").replace(/_/g, " ")}`
+                : ev
+                  ? `${fmtTime(ev.at)} · ${actorName(ev.actorId)}`
+                  : s === "recommended"
+                    ? "Policy recommendation on this snapshot"
+                    : s === "verified"
+                      ? "Independent observation required"
+                      : "Not recorded in fixture";
+              const done = !!ev || s === "recommended";
+              return (
+                <li key={s} className="relative flex h-[58px] gap-3.5">
+                  {i < LIFECYCLE.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[11px] top-[22px] w-px bg-[#D4D9E0]" />}
+                  <span aria-hidden="true" className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${failed ? "bg-[#F8E1E6] text-[#8A1A2E]" : done ? "bg-[#E5F2EF] text-[#006B60]" : "bg-[#E4E7EC] text-[#5B6676]"}`}>
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 pt-px">
+                    <span className="block text-[15px] font-semibold leading-5 text-[#112535]">{STATE_LABEL[s]}</span>
+                    <span className={`block truncate text-[11.5px] leading-4 ${failed ? "text-[#8A1A2E]" : "text-[#5B6676]"}`}>{note}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </MCard>
+        <MInfo>Completion is not verification. The approved VIN, price, rooftop and later observation must match.</MInfo>
+        {e.error && <MInfo tone="warn">{ERROR_TEXT[e.error] ?? e.error}</MInfo>}
+        {d.state === "assigned" && actor.id === d.assigneeId && <MButton onClick={() => store.act(d.stock, actor, { kind: "complete" })}>Report completed</MButton>}
+        {d.state === "exception" && actor.role === "manager" && (
+          <MButton onClick={() => store.act(d.stock, actor, { kind: "assign", assignee: ACTORS.sales2, dueAt: "2027-01-12T17:00:00-05:00", reason: "Price still not updated at source" })}>Reassign to {ACTORS.sales2.name}</MButton>
+        )}
+        <MButton variant="secondary" to={keep("/decisions/assignments")}>
+          Back to assignments
+        </MButton>
+        {(d.state === "assigned" || d.state === "completed") && (
+          <>
+            <button type="button" aria-expanded={check} className={PHONE_LINK} onClick={() => setCheck(!check)}>
+              Verification check (demo)
+            </button>
+            {check && (
+              <div className="grid gap-2">
+                <MButton variant="secondary" onClick={() => verify({})}>Later feed at approved price</MButton>
+                <MButton variant="secondary" onClick={() => verify({ capturedAt: "2027-01-12T06:00:00-05:00" })}>Observation before approval</MButton>
+                <MButton variant="secondary" onClick={() => verify({ advertised: d.currentPrice })}>Feed still at old price</MButton>
+                <MButton variant="secondary" onClick={() => verify({ source: "employee_report" })}>Employee-reported value</MButton>
+              </div>
+            )}
+          </>
+        )}
+        <div className="flex justify-center">
+          <ViewAsSwitch />
+        </div>
+      </MStack>
+    </DealerShell>
+  );
+}
+
 function Timeline({ e }: { e: Entry }) {
   if (!e.decision.events.length) return <p className="mt-1 text-[14px] text-[#5B6676]">No events yet.</p>;
   return (
@@ -793,6 +1168,45 @@ export function AssignmentQueue() {
   const [f, setF] = useState<"all" | DecisionState>("all");
   const scoped = entries.filter((e) => ["assigned", "completed", "verified", "exception"].includes(e.decision.state) && (actor.role === "manager" || e.decision.assigneeId === actor.id));
   const list = scoped.filter((e) => f === "all" || e.decision.state === f);
+  const isMobile = useIsMobile();
+  const [tab, setTab] = useState<"open" | "verification">("open");
+  if (isMobile) {
+    const shown = scoped.filter((e) => (tab === "open" ? ["assigned", "completed", "exception"] : ["completed", "verified", "exception"]).includes(e.decision.state));
+    return (
+      <DealerShell title="Assignment queue">
+        <MTitle title="Assignment queue" sub="Permanent assignments · authorized staff only" />
+        <MStack>
+          <MToggle label="Assignment view" value={tab} onChange={setTab} options={[{ value: "open", label: "Open" }, { value: "verification", label: "Verification" }]} />
+          <MInfo>Assignments here are seeded synthetic demo records. Recommendations are not assignments.</MInfo>
+          <MLinkList
+            label="Assignment stages"
+            height={58}
+            rows={[
+              { key: "rec", icon: "clipboard", title: "Recommended", sub: "Review eligible pricing recommendations", to: keep("/decisions") },
+              { key: "asg", icon: "person", title: "Assigned", sub: "Await authorized assignment", onClick: () => setTab("open") },
+              { key: "ver", icon: "shield", title: "Verified", sub: "Requires independent source evidence", onClick: () => setTab("verification") },
+            ]}
+          />
+          <MButton to={keep("/decisions")}>View recommendations</MButton>
+          {shown.length ? (
+            <MLinkList
+              label={tab === "open" ? "Open assignments" : "Verification assignments"}
+              height={58}
+              rows={shown.map((e) => ({
+                key: e.decision.id,
+                icon: "car",
+                title: `${e.decision.stock} · ${STATE_LABEL[e.decision.state]}`,
+                sub: `${formatMoney(e.decision.approvedPrice)} · ${actorName(e.decision.assigneeId)}`,
+                to: keep(`/decisions/assignments/${e.decision.stock}`),
+              }))}
+            />
+          ) : (
+            <MInfo>No assignments in this view.</MInfo>
+          )}
+        </MStack>
+      </DealerShell>
+    );
+  }
   return (
     <DealerShell title="Assignment queue">
       <PageTitle title="Assignment queue" sub={viewAs === "manager" ? "All assignments in this rooftop" : `Assignments for ${actor.name}`} crumbs={[{ to: keep("/decisions"), label: "Decisions" }]} right={<ViewAsSwitch />} />
@@ -867,6 +1281,8 @@ export function AssignmentDetail() {
   const { actor } = useViewAs();
   const { keep } = usePreview();
   const e = entries.find((x) => x.decision.stock === assignmentId) ?? null;
+  const isMobile = useIsMobile();
+  if (isMobile && e) return <PhoneAssignment e={e} />;
   if (!e)
     return (
       <DealerShell title="Assignment">

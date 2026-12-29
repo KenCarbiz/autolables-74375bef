@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLink, useParams } from "react-router-dom";
+import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
 import { STATUS_LABEL, classify, dollars, formatMoney, type VehiclePosition } from "@/lib/autospyNational/engine";
 import { FEATURES } from "@/lib/autospyNational/fixture";
 import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
@@ -7,6 +7,8 @@ import { StepLine } from "@/components/autospyNational/charts";
 import { Btn, Card, CardHeader, Icon, KV, Money, Notice, STATUS_COLOR, StatusChip, VehicleArt, fmtTime, stateUrl } from "@/components/autospyNational/ui";
 import { StateBanner } from "./DashboardScreens";
 import { usePreview } from "./data";
+import { M_FOCUS, MButton, MCard, MStack, useIsMobile } from "@/components/autospyNational/mobile";
+import { MCarCard, MFacts, MHeroCard, MInfo, MTitle, MToggle } from "@/components/autospyNational/mobileDealer";
 import coinsIcon from "@/assets/autospyNational/icons/coins_navy.svg?url";
 import infoIcon from "@/assets/autospyNational/icons/info_navy.svg?url";
 
@@ -279,12 +281,142 @@ function VinMaster({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
+const vehicleName = (p: VehiclePosition) => `${p.vehicle.model} ${p.vehicle.trim} ${p.vehicle.drivetrain}`;
+
+function VinPhone({ p, title, sub, hero = false, children }: { p: VehiclePosition; title: string; sub: string; hero?: boolean; children: ReactNode }) {
+  const v = p.vehicle;
+  return (
+    <DealerShell title={`${v.stock} ${title}`}>
+      <MTitle title={title} sub={sub} />
+      <MStack>
+        <StateBanner />
+        {hero ? (
+          <MHeroCard art={v.art} label={vehicleName(p)} name={`${v.modelYear} ${v.oem} ${vehicleName(p)}`} sub={`Stock ${v.stock} · ${v.vinRef}`} />
+        ) : (
+          <MCarCard art={v.art} year={`${v.modelYear} ${v.oem}`} name={vehicleName(p)} sub={`Stock ${v.stock}`} label={vehicleName(p)} />
+        )}
+        {children}
+      </MStack>
+    </DealerShell>
+  );
+}
+
+function OfferCompare({ p, kind }: { p: VehiclePosition; kind: "price" | "discount" }) {
+  const { keep, snapshot } = usePreview();
+  const navigate = useNavigate();
+  const v = p.vehicle;
+  const price = kind === "price";
+  const gap = price ? p.priceGap : p.discountGap;
+  const offers = [...p.qualifying].sort((a, b) => (price ? (a.comparable ?? 0) - (b.comparable ?? 0) : (b.discount ?? 0) - (a.discount ?? 0)));
+  const max = Math.max(p.ownDiscount ?? 0, ...offers.map((o) => o.discount ?? 0), 1);
+  const rows = [
+    { key: "own", name: `${snapshot.rooftopName.replace(/ Hartford.*$/, "")} (ours)`, value: price ? p.ownComparable : p.ownDiscount, note: "Our vehicle", to: null as string | null },
+    ...offers.map((o) => ({
+      key: o.obs.id,
+      name: shortName(o.dealer.name),
+      value: price ? o.comparable : o.discount,
+      note: `${formatMoney(o.priceDifference, { signed: true })} vs. ours`,
+      to: keep(`/inventory/${v.stock}/evidence/${o.obs.id}`),
+    })),
+  ];
+  const leader = p.qualifying.find((q) => q.obs.id === p.priceLeaderId);
+  const amount = gap === null ? "" : formatMoney(Math.abs(gap));
+  const links = [
+    { to: `/inventory/${v.stock}/equipment`, label: "Equipment" },
+    { to: `/inventory/${v.stock}/history`, label: "History" },
+    { to: `/inventory/${v.stock}/consistency`, label: "Channels" },
+    { to: `/marketproof/demo-${v.stock.toLowerCase()}`, label: "MarketProof" },
+    ...(p.proposal > 0 ? [{ to: `/decisions/${v.stock}`, label: "Recommendation" }] : []),
+  ];
+  return (
+    <VinPhone p={p} title={price ? "Comparable price" : "VIN discount"} sub={price ? "Normalized selling price · eligible offers only" : "Advertised discount · MSRP less advertised price"}>
+      <MToggle
+        label="Comparison"
+        value={kind}
+        onChange={(k) => navigate(keep(`/inventory/${v.stock}/${k}`), { replace: true })}
+        options={[
+          { value: "discount", label: "Discount depth" },
+          { value: "price", label: "Comparable price" },
+        ]}
+      />
+      <MCard label={price ? "Comparable price by dealer" : "Discount from MSRP by dealer"} className="px-2 pt-2">
+        <div className="flex h-5 justify-between px-[5px] text-[11.5px] leading-4 text-[#5B6676]">
+          <span>Dealership</span>
+          <span>{price ? "Comparable price" : "Discount"}</span>
+        </div>
+        <ul>
+          {rows.map((r, i) => {
+            const own = i === 0;
+            const body = (
+              <>
+                <span className="flex items-start justify-between gap-2">
+                  <span className={`truncate text-[13.5px] leading-5 ${own ? "font-semibold text-[#006B60]" : "text-[#112535]"}`}>{r.name}</span>
+                  <span className={`text-[16.5px] font-bold leading-5 tabular-nums ${own ? "text-[#006B60]" : "text-[#112535]"}`}>{formatMoney(r.value)}</span>
+                </span>
+                {price ? (
+                  <span className="mt-0.5 block text-right text-[11.5px] leading-4 text-[#5B6676]">{r.note}</span>
+                ) : (
+                  <span className="relative mt-[7px] block h-2 rounded-full bg-[#E8EBEF]" aria-hidden="true">
+                    {r.value !== null && <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(Math.max(r.value, 0) / max) * 100}%`, background: own ? "#006B60" : "#98A2B3" }} />}
+                  </span>
+                )}
+              </>
+            );
+            const cls = `block px-[7px] pt-[3px] ${own ? "mb-1 h-[47px] rounded-lg bg-[#E8F3F0]" : "h-[51px]"}`;
+            return (
+              <li key={r.key}>
+                {r.to ? (
+                  <Link to={r.to} aria-label={`${r.name} ${formatMoney(r.value)}. Source evidence`} className={`${cls} ${M_FOCUS}`}>
+                    {body}
+                  </Link>
+                ) : (
+                  <div className={cls}>{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </MCard>
+      <MInfo tone="success">
+        {gap === null
+          ? "No qualifying comparison."
+          : price
+            ? `${amount} ${gap > 0 ? "below the next-lowest qualifying offer." : gap < 0 ? "above the lowest qualifying offer." : "difference from the lowest qualifying offer."}`
+            : `${amount} ${gap >= 0 ? "deeper" : "shallower"} than the strongest qualifying competitor. Discount is not the same as selling price.`}
+      </MInfo>
+      {p.excluded.length > 0 && <MInfo>{p.excluded.length} observations excluded: {[...new Set(p.excluded.flatMap((e) => e.match.reasons))].join(", ")}.</MInfo>}
+      {price ? (
+        leader && (
+          <MButton variant="secondary" to={keep(`/inventory/${v.stock}/evidence/${leader.obs.id}`)}>
+            Review source evidence
+          </MButton>
+        )
+      ) : (
+        <MButton variant="secondary" to={keep(`/inventory/${v.stock}/price`)}>
+          View comparable price
+        </MButton>
+      )}
+      {price && (
+        <nav aria-label="Vehicle views" className="flex flex-wrap justify-between">
+          {links.map((l) => (
+            <Link key={l.to} to={keep(l.to)} className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[12px] font-semibold text-[#006B60] ${M_FOCUS}`}>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </VinPhone>
+  );
+}
+
 const PANEL = "min-w-0 rounded-xl border border-[#D0D5DD] bg-white";
 
 export function VinPrice() {
   const p = useVin();
   const { keep, snapshot } = usePreview();
+  const isMobile = useIsMobile();
   if (!p) return <VinLayout p={null} title="comparable price">{null}</VinLayout>;
+  if (isMobile) return <OfferCompare p={p} kind="price" />;
   const v = p.vehicle;
   const gap = p.priceGap;
   const leader = p.qualifying.find((q) => q.obs.id === p.priceLeaderId) ?? null;
@@ -421,7 +553,9 @@ export function VinPrice() {
 export function VinDiscount() {
   const p = useVin();
   const { keep, snapshot } = usePreview();
+  const isMobile = useIsMobile();
   if (!p) return <VinLayout p={null} title="discount comparison">{null}</VinLayout>;
+  if (isMobile) return <OfferCompare p={p} kind="discount" />;
   const v = p.vehicle;
   const gap = p.discountGap;
   const leader = p.qualifying.find((q) => q.obs.id === p.discountLeaderId) ?? null;
@@ -530,8 +664,32 @@ const STATE_TEXT = { included: "Included", absent: "Confirmed absent", unknown: 
 
 export function VinEquipment() {
   const p = useVin();
+  const { keep } = usePreview();
+  const isMobile = useIsMobile();
   if (!p) return <VinLayout p={null} title="equipment">{null}</VinLayout>;
   const leader = p.qualifying.find((q) => q.obs.id === p.priceLeaderId) ?? null;
+  if (isMobile) {
+    const n = p.qualifying.length;
+    return (
+      <VinPhone p={p} hero title="Equipment & packages" sub="MarketPASS · VIN-specific evidence">
+        <MInfo>Exact equipment match is simulated for the {n === 5 ? "five" : n} qualifying offers. Actual factory option details are not present in this fixture.</MInfo>
+        <MFacts
+          label="Evidence status"
+          rows={[
+            { k: "Match classification", v: leader ? `${leader.match.tier.charAt(0).toUpperCase()}${leader.match.tier.slice(1)} · demo` : "Unavailable" },
+            { k: "Actual factory sticker", v: "Unavailable" },
+            { k: "Individual option list", v: "Unavailable" },
+            { k: "Vehicle identity", v: "Synthetic" },
+          ]}
+        />
+        {leader && (
+          <MButton variant="secondary" to={keep(`/inventory/${p.vehicle.stock}/evidence/${leader.obs.id}`)}>
+            View evidence status
+          </MButton>
+        )}
+      </VinPhone>
+    );
+  }
   return (
     <VinLayout p={p} title="equipment">
       <div className="grid gap-3">
@@ -587,8 +745,41 @@ export function Evidence() {
   const p = useVin();
   const { obs = "" } = useParams();
   const { keep } = usePreview();
+  const isMobile = useIsMobile();
   if (!p) return <VinLayout p={null} title="evidence">{null}</VinLayout>;
   const q = [...p.qualifying, ...p.excluded].find((x) => x.obs.id === obs);
+  if (isMobile) {
+    const seen = q ? new Date(q.obs.observedAt) : null;
+    const observed = seen
+      ? `${seen.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })} · ${fmtTime(seen.toISOString())}`
+      : "Unavailable";
+    return (
+      <VinPhone p={p} title="Source evidence" sub={q ? `${shortName(q.dealer.name)} · Synthetic observation` : "Observation not found"}>
+        {q ? (
+          <>
+            <MFacts
+              label="Observed values"
+              rows={[
+                { k: "Advertised price", v: formatMoney(q.obs.advertised) },
+                { k: "MSRP", v: formatMoney(q.obs.msrp) },
+                { k: "Mandatory charges", v: formatMoney(q.obs.mandatoryFeesNotIncluded) },
+                { k: "Conditional rebate", v: formatMoney(q.obs.includedIneligibleRebate) },
+                { k: "Observed", v: observed },
+                { k: "Source", v: "Synthetic only" },
+              ]}
+            />
+            {q.match.tier !== "exact" && <MInfo tone="warn">Not used in the comparison: {q.match.reasons.join(", ")}.</MInfo>}
+            <MInfo tone="warn">Original listing and captured artifact are unavailable in this demo. Never represent generated artwork as evidence.</MInfo>
+          </>
+        ) : (
+          <MInfo>Observation {obs} is not part of this snapshot.</MInfo>
+        )}
+        <MButton variant="secondary" to={keep(`/inventory/${p.vehicle.stock}/price`)}>
+          Back to comparison
+        </MButton>
+      </VinPhone>
+    );
+  }
   return (
     <VinLayout p={p} title="evidence">
       {!q ? (
@@ -649,8 +840,30 @@ const HISTORY_DAYS = ["Jan 6", "Jan 7", "Jan 8", "Jan 9", "Jan 10", "Jan 11", "J
 
 export function History() {
   const p = useVin();
+  const { keep, snapshot } = usePreview();
+  const isMobile = useIsMobile();
   if (!p) return <VinLayout p={null} title="history">{null}</VinLayout>;
   const leader = p.qualifying.find((q) => q.obs.id === p.priceLeaderId);
+  if (isMobile)
+    return (
+      <VinPhone p={p} title="Price history" sub={`Stock ${p.vehicle.stock} · observation history`}>
+        <MCard label="Recorded observation" className="h-[220px] px-[13px] pt-3.5">
+          <h2 className="text-[15px] font-bold leading-5 text-[#112535]">Recorded observation</h2>
+          <p className="mt-2.5 text-[33px] font-bold leading-10 tabular-nums text-[#006B60]">{formatMoney(p.vehicle.advertised)}</p>
+          <div aria-hidden="true" className="relative mx-3 mt-[52px] h-px bg-[#D4D9E0]">
+            <span className="absolute left-1/2 top-1/2 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#006B60]" />
+          </div>
+          <p className="mt-3.5 text-center text-[12.5px] leading-4 text-[#5B6676]">{new Date(snapshot.asOf).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" })}</p>
+          <p className="mt-[9px] text-center text-[12.5px] leading-4 text-[#5B6676]">One snapshot only</p>
+        </MCard>
+        <MInfo>Historical observations are not in the fixture. No trend or sales inference is available.</MInfo>
+        {leader && (
+          <MButton variant="secondary" to={keep(`/inventory/${p.vehicle.stock}/evidence/${leader.obs.id}`)}>
+            View current evidence
+          </MButton>
+        )}
+      </VinPhone>
+    );
   const lead = leader?.comparable ?? 0;
   const own = p.ownComparable ?? 0;
   const ownSeries = [own + dollars(500), own + dollars(500), own + dollars(500), own, own, own, own];
@@ -691,8 +904,30 @@ export function History() {
 
 export function Consistency() {
   const p = useVin();
+  const { keep } = usePreview();
+  const isMobile = useIsMobile();
   if (!p) return <VinLayout p={null} title="channels">{null}</VinLayout>;
   const own = p.vehicle.advertised;
+  if (isMobile) {
+    const leader = p.qualifying.find((q) => q.obs.id === p.priceLeaderId);
+    return (
+      <VinPhone p={p} title="Price consistency" sub={`Stock ${p.vehicle.stock} · channel observations`}>
+        <MFacts
+          label="Channel observations"
+          rows={[
+            { k: "Own snapshot", v: formatMoney(own), vClass: "text-[#006B60]" },
+            ...["Dealer website", "MarketPASS price", "Marketplace A", "Marketplace B"].map((k) => ({ k, v: "Not observed" })),
+          ]}
+        />
+        <MInfo>Missing channel evidence is not a price discrepancy. Verify fresh authorized observations before flagging a mismatch.</MInfo>
+        {leader && (
+          <MButton variant="secondary" to={keep(`/inventory/${p.vehicle.stock}/evidence/${leader.obs.id}`)}>
+            View source evidence
+          </MButton>
+        )}
+      </VinPhone>
+    );
+  }
   const rows: { channel: string; value: number | null; at: string | null; note: string }[] = [
     { channel: "Dealer website (feed)", value: own, at: "2027-01-12T06:40:00-05:00", note: "Advertised price incl. doc fee disclosure" },
     { channel: "Syndicated listing", value: own, at: "2027-01-12T06:50:00-05:00", note: "Same comparable definition" },

@@ -3,7 +3,7 @@ import { Dashboard, InventoryList, Lookup, MarketPositionScreen, ModelDrill } fr
 import { Consistency, Evidence, History, VinDiscount, VinEquipment, VinPrice } from "./VinScreens";
 import { MobileEmail, Reports } from "./ReportScreens";
 import { AssignmentDetail, AssignmentQueue, DecisionsHome, Recommendation, Review, Simulator } from "./DecisionScreens";
-import { Aging, CollectionSettings, CompetitorConfig, Executive, MonthlyImpact, Supply } from "./OpsScreens";
+import { Aging, CollectionSettings, CompetitorConfig, Executive, MonthlyImpact, MoreScreen, Supply } from "./OpsScreens";
 import { MarketProofRoutes, MarketProofStaffHome } from "./MarketProof";
 
 // Development-only private preview of the national auto(SPY) design. Every
@@ -34,6 +34,7 @@ export default function NationalPreview() {
       <Route path="decisions/:id" element={<Recommendation />} />
       <Route path="decisions/:id/simulator" element={<Simulator />} />
       <Route path="decisions/:id/review" element={<Review />} />
+      <Route path="more" element={<MoreScreen />} />
       <Route path="executive" element={<Executive />} />
       <Route path="executive/impact" element={<MonthlyImpact />} />
       <Route path="admin/competitors" element={<CompetitorConfig />} />

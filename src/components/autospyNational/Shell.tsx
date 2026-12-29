@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { DemoBadge, Icon, fmtDate, fmtTime } from "./ui";
 import { BASE, usePreview } from "@/pages/autospyNational/data";
+import { DEALER_NOTE, HeaderIconButton, MobileHeader, MobileTabs, MobileTitle, useIsMobile } from "./mobile";
 
 const PRIMARY = [
   { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
@@ -55,7 +56,9 @@ function NavItems({ compact, onNavigate }: { compact: boolean; onNavigate?: () =
 const TitleCtx = createContext<(t: string | null) => void>(() => undefined);
 
 export function DealerShell({ children, title }: { children: ReactNode; title: string }) {
-  const { snapshot, state } = usePreview();
+  const { snapshot, state, keep } = usePreview();
+  const isMobile = useIsMobile();
+  const navigate = useNavigate();
   const [drawer, setDrawer] = useState(false);
   const [pageTitle, setPageTitle] = useState<string | null>(null);
   const drawerBtn = useRef<HTMLButtonElement>(null);
@@ -88,6 +91,56 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
       </select>
     </label>
   );
+  if (isMobile) {
+    const at = (p: string) => loc.pathname.startsWith(`${BASE}${p}`);
+    const more = at("/executive") || at("/admin") || at("/more") || at("/marketproof");
+    const tabs = [
+      { to: keep("/dashboard"), label: "Home", icon: "dashboard", active: at("/dashboard") },
+      { to: keep("/inventory"), label: "Inventory", icon: "car", active: at("/inventory") },
+      { to: keep("/reports"), label: "Reports", icon: "report", active: at("/reports") },
+      { to: keep("/decisions"), label: "Decisions", icon: "clipboard", active: at("/decisions") },
+      { to: keep("/more"), label: "More", icon: "more", active: more },
+    ];
+    const root = at("/dashboard");
+    return (
+      <TitleCtx.Provider value={setPageTitle}>
+        <div className="min-h-screen bg-[#F4F6F7] text-[#263746]" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif" }}>
+          <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+            Skip to content
+          </a>
+          <MobileHeader
+            subtitle="Market Intelligence & Sales Enablement"
+            left={
+              root ? (
+                <HeaderIconButton icon="menu" label="Open navigation" onClick={() => setDrawer(true)} />
+              ) : (
+                <HeaderIconButton icon="arrow-left" label="Back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(keep("/dashboard")))} />
+              )
+            }
+          />
+          {drawer && (
+            <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Navigation">
+              <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close navigation" onClick={() => setDrawer(false)} />
+              <div className="absolute inset-y-0 left-0 flex w-[280px] flex-col bg-[#112535] p-4">
+                <div className="mb-4 flex items-center justify-between">
+                  <Wordmark size={24} />
+                  <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-white/10" aria-label="Close navigation" onClick={() => setDrawer(false)} autoFocus>
+                    <Icon name="close" tone="white" size={24} />
+                  </button>
+                </div>
+                <NavItems compact={false} onNavigate={() => setDrawer(false)} />
+                <div className="mt-4">{store}</div>
+              </div>
+            </div>
+          )}
+          <main id="main" className="min-w-0 pb-[96px]">
+            {children}
+          </main>
+          <MobileTabs items={tabs} note={DEALER_NOTE} label="auto(SPY) sections" />
+        </div>
+      </TitleCtx.Provider>
+    );
+  }
   return (
     <TitleCtx.Provider value={setPageTitle}>
       <div className="flex min-h-screen bg-[#F7F9FA] font-sans text-[#263746] lg:h-screen lg:overflow-hidden" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif" }}>
@@ -164,10 +217,13 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
 
 export function PageTitle({ title, sub, right, crumbs }: { title: string; sub?: ReactNode; right?: ReactNode; crumbs?: { to: string; label: string }[] }) {
   const setTitle = useContext(TitleCtx);
+  const isMobile = useIsMobile();
+  const { snapshot } = usePreview();
   useLayoutEffect(() => {
     setTitle(title);
     return () => setTitle(null);
   }, [setTitle, title]);
+  if (isMobile) return <MobileTitle store={snapshot.rooftopName} asOf={snapshot.asOf} title={title} sub={sub} />;
   if (!sub && !right && !crumbs) return null;
   return (
     <div className="mb-3 flex flex-wrap items-end justify-between gap-3">

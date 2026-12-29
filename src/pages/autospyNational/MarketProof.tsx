@@ -7,6 +7,7 @@ import { Btn, Card, CardHeader, DemoBadge, Icon, KV, Money, Notice, VehicleArt, 
 import { PriceLadder } from "@/components/autospyNational/charts";
 import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
 import { usePreview } from "@/pages/autospyNational/data";
+import { CUSTOMER_NOTE, HeaderIconButton, MButton, MCard, MobileHeader, MobileTabs, MobileTitle, useIsMobile } from "@/components/autospyNational/mobile";
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006B60]";
 const TEXT_LINK = `inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-[#006B60] underline underline-offset-2 ${FOCUS}`;
@@ -121,6 +122,277 @@ function unfavorablePosition(base: VehiclePosition): VehiclePosition {
   return positionVehicle(base.vehicle, observations, DEALERS, AS_OF);
 }
 
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = (n: number) => WORDS[n] ?? String(n);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const carName = (v: CustomerProjection["vehicle"]) => `${v.model} ${v.trim} ${v.drivetrain}`;
+const versusOurs = (c: Cents) => (c === 0 ? "Same as ours" : `${formatMoney(c, { signed: true })} vs. ours`);
+
+function PhoneScreen({ proj, title, sub, children }: { proj: CustomerProjection; title: string; sub?: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      <div className="-mt-2">
+        <MobileTitle store={SNAPSHOT.rooftopName} asOf={proj.capturedAt} title={title} sub={sub} />
+      </div>
+      <div className={`flex flex-col gap-3 px-4 pb-6 ${sub ? "pt-1.5" : "pt-3"}`}>{children}</div>
+    </>
+  );
+}
+
+const PHONE_NOTE = {
+  info: { bg: "bg-[#EAF1F7]", icon: "info", tone: "navy" },
+  success: { bg: "bg-[#E8F3EF]", icon: "check-circle", tone: "teal" },
+  warn: { bg: "bg-[#FBF3E1]", icon: "alert", tone: "navy" },
+} as const;
+
+function PhoneNote({ tone = "info", children }: { tone?: keyof typeof PHONE_NOTE; children: ReactNode }) {
+  const n = PHONE_NOTE[tone];
+  return (
+    <div className={`flex items-start gap-3 rounded-[10px] px-3 py-[10px] text-[13.5px] font-medium leading-[18px] text-[#112535] ${n.bg}`}>
+      <Icon name={n.icon} tone={n.tone} size={20} className="mt-0.5" />
+      <div className="min-w-0 py-px">{children}</div>
+    </div>
+  );
+}
+
+interface PhoneRow {
+  icon: string;
+  title: string;
+  sub: string;
+  to?: string;
+  detail?: ReactNode;
+}
+
+function PhoneList({ rows, label, tall = "min-h-[58px]" }: { rows: PhoneRow[]; label: string; tall?: string }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <MCard label={label} className="px-3">
+      <ul>
+        {rows.map((r, i) => {
+          const expanded = open === r.title;
+          const body = (
+            <>
+              <Icon name={r.icon} tone="teal" size={24} />
+              <span className={`flex min-w-0 flex-1 items-center gap-2 self-stretch py-1.5 ${i ? "border-t border-[#E4E7EC]" : ""}`}>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold leading-5 text-[#112535]">{r.title}</span>
+                  <span className="block text-[12px] leading-4 text-[#5B6676]">{r.sub}</span>
+                </span>
+                <Icon name={expanded ? "chevron-down" : "chevron"} tone="navy" size={20} />
+              </span>
+            </>
+          );
+          const cls = `flex w-full items-center gap-3 text-left ${tall} ${FOCUS}`;
+          return (
+            <li key={r.title}>
+              {r.to ? (
+                <Link to={r.to} className={cls}>
+                  {body}
+                </Link>
+              ) : (
+                <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : r.title)} className={cls}>
+                  {body}
+                </button>
+              )}
+              {expanded && <p className="pb-2 pl-9 text-[13px] leading-[18px] text-[#263746]">{r.detail}</p>}
+            </li>
+          );
+        })}
+      </ul>
+    </MCard>
+  );
+}
+
+function PhoneRows({ rows, label }: { rows: { k: string; v: string; vClass?: string }[]; label: string }) {
+  return (
+    <MCard label={label} className="px-3 py-[7px]">
+      <dl>
+        {rows.map((r, i) => (
+          <div key={r.k} className={`flex min-h-[44px] items-center justify-between gap-3 pb-1.5 ${i ? "border-t border-[#E4E7EC]" : ""}`}>
+            <dt className="text-[13px] leading-5 text-[#5B6676]">{r.k}</dt>
+            <dd className={`text-right text-[15.5px] font-semibold leading-5 tabular-nums ${r.vClass ?? "text-[#112535]"}`}>{r.v}</dd>
+          </div>
+        ))}
+      </dl>
+    </MCard>
+  );
+}
+
+function PhonePair({ items }: { items: { label: string; value: string; sub: string; valueClass?: string }[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {items.map((k) => (
+        <MCard key={k.label} className="px-3 pb-1.5 pt-2">
+          <p className="text-[13px] leading-5 text-[#5B6676]">{k.label}</p>
+          <p className={`mt-0.5 text-[30px] font-bold leading-9 tracking-[-0.01em] tabular-nums ${k.valueClass ?? "text-[#112535]"}`}>{k.value}</p>
+          <p className="mt-0.5 text-[11px] leading-4 text-[#5B6676]">{k.sub}</p>
+        </MCard>
+      ))}
+    </div>
+  );
+}
+
+function PhoneHero({ position, proj }: { position: VehiclePosition; proj: CustomerProjection }) {
+  const v = proj.vehicle;
+  return (
+    <MCard className="px-2 pb-[11px] text-center">
+      <div className="flex h-[123px] items-center justify-center overflow-hidden">
+        <VehicleArt art={v.art} size="mobile" label={`${v.year} ${v.oem} ${carName(v)}`} className="w-[198px] shrink-0 [&_img]:scale-[1.32] [&_img]:brightness-[1.04]" />
+      </div>
+      <p className="text-[18px] font-bold leading-6 text-[#112535]">
+        {v.year} {v.oem} {carName(v)}
+      </p>
+      <p className="mt-1 text-[13px] leading-[18px] text-[#5B6676]">
+        Stock {v.stock} · {position.vehicle.vinRef}
+      </p>
+    </MCard>
+  );
+}
+
+function PhoneVehicle({ proj }: { proj: CustomerProjection }) {
+  const v = proj.vehicle;
+  return (
+    <MCard className="flex min-h-[100px] items-center gap-4 px-2">
+      <div className="flex w-[130px] shrink-0 justify-center overflow-hidden">
+        <VehicleArt art={v.art} size="thumbnail" label={carName(v)} className="w-[130px] [&_img]:scale-[1.55] [&_img]:brightness-[1.04]" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-[13px] leading-5 text-[#5B6676]">
+          {v.year} {v.oem}
+        </p>
+        <p className="text-[18px] font-bold leading-6 text-[#112535]">{carName(v)}</p>
+        <p className="mt-0.5 text-[13px] leading-5 text-[#5B6676]">Stock {v.stock}</p>
+      </div>
+    </MCard>
+  );
+}
+
+function PhonePriceTable({ proj }: { proj: CustomerProjection }) {
+  return (
+    <MCard label="Qualifying prices" className="px-2 pb-0.5 pt-1.5">
+      <div className="flex justify-between px-1.5 pb-1 text-[11.5px] leading-5 text-[#5B6676]">
+        <span>Dealership</span>
+        <span>Comparable price</span>
+      </div>
+      <ol>
+        {priceRows(proj).map((r) => (
+          <li key={r.own ? "own" : r.offer.dealerName} className={`flex items-start justify-between gap-2 px-1.5 pt-1 ${r.own ? "min-h-[48px] rounded-lg bg-[#E8F3EF]" : "min-h-[51px]"}`}>
+            <span className={`text-[13.5px] font-semibold leading-5 ${r.own ? "text-[#006B60]" : "text-[#112535]"}`}>{r.own ? `${SNAPSHOT.rooftopName.replace(/ Hartford| \(synthetic\)/g, "")} (ours)` : r.offer.dealerName}</span>
+            <span className="shrink-0 text-right">
+              <span className={`block text-[17px] font-bold leading-5 tabular-nums ${r.own ? "text-[#006B60]" : "text-[#112535]"}`}>{formatMoney(r.price)}</span>
+              <span className="block text-[11.5px] font-medium leading-5 tabular-nums text-[#5B6676]">{r.own ? "Our vehicle" : versusOurs(r.offer.differenceFromOurs)}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </MCard>
+  );
+}
+
+function phoneTab(sub: string) {
+  if (sub.startsWith("/equipment")) return "Equipment";
+  if (sub.startsWith("/mobile") || sub.startsWith("/print")) return "Share";
+  if (sub === "" || sub === "/offer" || sub.startsWith("/room")) return "Vehicle";
+  return "Compare";
+}
+
+const PHONE_BACK: Record<string, string> = {
+  "/compare": "",
+  "/vehicles": "/compare",
+  "/equipment": "",
+  "/source": "/compare",
+  "/offer": "",
+  "/offer/new": "/compare",
+  "/offer/review": "/offer/new",
+  "/offer/result": "/offer/review",
+  "/room": "/offer",
+  "/mobile": "",
+  "/print": "/mobile",
+  "/status": "",
+};
+
+const PHONE_MENU: [string, string, string][] = [
+  ["", "Your vehicle", "car"],
+  ["/compare", "Market comparison", "scale"],
+  ["/vehicles", "Compare vehicles", "car"],
+  ["/equipment", "Equipment and value", "layers"],
+  ["/source", "How we compare", "info"],
+  ["/offer", "Your offer", "tag"],
+  ["/offer/new", "Compare an offer", "upload"],
+  ["/room", "Customer Room", "person"],
+];
+
+function PhoneMenu({ link, onClose }: { link: Proof["link"]; onClose: () => void }) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Menu"
+      className="fixed inset-0 z-40 flex items-end bg-[#061E2F]/60 print:hidden"
+      onClick={onClose}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
+    >
+      <div className="max-h-full w-full overflow-y-auto rounded-t-2xl bg-white px-4 pb-4 pt-2" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <p className="text-[17px] font-bold text-[#112535]">Menu</p>
+          <button type="button" autoFocus aria-label="Close menu" onClick={onClose} className={`flex h-11 w-11 items-center justify-center rounded-lg ${FOCUS}`}>
+            <Icon name="close" tone="navy" size={24} />
+          </button>
+        </div>
+        <ul>
+          {PHONE_MENU.map(([path, label, icon]) => (
+            <li key={label} className="border-t border-[#E4E7EC]">
+              <Link to={link(path)} onClick={onClose} className={`flex min-h-[48px] items-center gap-3 text-[15px] font-semibold text-[#112535] ${FOCUS}`}>
+                <Icon name={icon} tone="teal" size={22} />
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function PhoneFrame({ children, sub, link }: { children: ReactNode; sub: string; link: Proof["link"] | null }) {
+  const [menu, setMenu] = useState(false);
+  const tab = phoneTab(sub);
+  return (
+    <div className="min-h-screen bg-[#F5F7F8] text-[15px] leading-6 text-[#263746] print:bg-white" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif" }}>
+      <div className="contents print:hidden">
+        <MobileHeader
+          subtitle="MarketProof"
+          left={
+            !link ? (
+              <span className="w-2" />
+            ) : sub === "" ? (
+              <HeaderIconButton icon="menu" label="Open menu" onClick={() => setMenu(true)} />
+            ) : (
+              <HeaderIconButton icon="arrow-left" label="Back" to={link(PHONE_BACK[sub] ?? "")} />
+            )
+          }
+        />
+      </div>
+      <main className="pb-24 print:pb-0">{children}</main>
+      {link && (
+        <MobileTabs
+          label="Vehicle comparison"
+          note={CUSTOMER_NOTE}
+          items={[
+            { to: link(""), label: "Vehicle", icon: "car", active: tab === "Vehicle" },
+            { to: link("/compare"), label: "Compare", icon: "scale", active: tab === "Compare" },
+            { to: link("/equipment"), label: "Equipment", icon: "layers", active: tab === "Equipment" },
+            { to: link("/mobile"), label: "Share", icon: "share", active: tab === "Share" },
+          ]}
+        />
+      )}
+      {menu && link && <PhoneMenu link={link} onClose={() => setMenu(false)} />}
+    </div>
+  );
+}
+
 interface Meta {
   capturedAt: string;
   observed: number;
@@ -160,6 +432,7 @@ export function MarketProofRoutes() {
   const { token = "" } = useParams();
   const { positions, snapshot, params, keep } = usePreview();
   const { pathname } = useLocation();
+  const isMobile = useIsMobile();
   const known = positionByStock(token.replace(/^demo-/, "").toUpperCase());
   const valid = known !== null && token === tokenFor(known.vehicle.stock);
   const base = valid ? (positions.find((p) => p.vehicle.id === known.vehicle.id) ?? null) : null;
@@ -172,15 +445,24 @@ export function MarketProofRoutes() {
   }, [pathname]);
 
   if (!base) {
+    const gone = (
+      <div className="mx-auto max-w-lg px-4 py-10">
+        <Card className="p-6 text-center">
+          <Icon name="lock" tone="muted" size={32} className="mx-auto" />
+          <h1 className="mt-3 text-[24px] font-bold leading-8 text-[#112535]">This link is no longer available</h1>
+          <p className="mt-2">Please contact the dealership for current vehicle information.</p>
+        </Card>
+      </div>
+    );
+    if (isMobile)
+      return (
+        <PhoneFrame sub="" link={null}>
+          {gone}
+        </PhoneFrame>
+      );
     return (
       <Frame>
-        <main className="mx-auto max-w-lg px-4 py-10">
-          <Card className="p-6 text-center">
-            <Icon name="lock" tone="muted" size={32} className="mx-auto" />
-            <h1 className="mt-3 text-[24px] font-bold leading-8 text-[#112535]">This link is no longer available</h1>
-            <p className="mt-2">Please contact the dealership for current vehicle information.</p>
-          </Card>
-        </main>
+        <main>{gone}</main>
       </Frame>
     );
   }
@@ -203,26 +485,37 @@ export function MarketProofRoutes() {
   const inner = /^\/(compare|vehicles|equipment|source|offer|room|mobile|print|status)(\/|$)/.test(sub) && sub !== "/offer/result";
   const bespoke = sub === "/offer/result" || (!inner && !proof.stale && proof.proj.offers.length > 0);
 
+  const routes = (
+    <Routes>
+      <Route index element={comparison(<Overview {...proof} />)} />
+      <Route path="compare" element={comparison(<Compare {...proof} />)} />
+      <Route path="vehicles" element={comparison(<Vehicles {...proof} />)} />
+      <Route path="equipment" element={<Equipment {...proof} />} />
+      <Route path="source" element={<Source {...proof} />} />
+      <Route path="offer" element={<PersonalOffer {...proof} />} />
+      <Route path="offer/new" element={<OfferIntake {...proof} />} />
+      <Route path="offer/review" element={<OfferReview {...proof} />} />
+      <Route path="offer/result" element={<OfferResult {...proof} />} />
+      <Route path="room" element={<Room {...proof} />} />
+      <Route path="mobile" element={comparison(<MobileView {...proof} />)} />
+      <Route path="print" element={comparison(<PrintView {...proof} />)} />
+      <Route path="status" element={<StatusView {...proof} proj={staleProj} />} />
+      <Route path="*" element={comparison(<Overview {...proof} />)} />
+    </Routes>
+  );
+
+  if (isMobile)
+    return (
+      <PhoneFrame sub={sub} link={link}>
+        {routes}
+      </PhoneFrame>
+    );
+
   return (
     <Frame screen={sub === "/offer/result" ? "Competing Offer" : "MarketProof"} light={!inner && sub !== "/offer/result"} meta={{ capturedAt: proof.proj.capturedAt, observed: proof.proj.observedDealers, approved: proof.proj.approvedDealers }}>
       {!bespoke && <SubNav link={link} />}
       <main className={`mx-auto w-full print:max-w-none print:p-0 ${bespoke ? "max-w-[1440px]" : "max-w-6xl px-4 py-5"}`}>
-        <Routes>
-          <Route index element={comparison(<Overview {...proof} />)} />
-          <Route path="compare" element={comparison(<Compare {...proof} />)} />
-          <Route path="vehicles" element={comparison(<Vehicles {...proof} />)} />
-          <Route path="equipment" element={<Equipment {...proof} />} />
-          <Route path="source" element={<Source {...proof} />} />
-          <Route path="offer" element={<PersonalOffer {...proof} />} />
-          <Route path="offer/new" element={<OfferIntake {...proof} />} />
-          <Route path="offer/review" element={<OfferReview {...proof} />} />
-          <Route path="offer/result" element={<OfferResult {...proof} />} />
-          <Route path="room" element={<Room {...proof} />} />
-          <Route path="mobile" element={comparison(<MobileView {...proof} />)} />
-          <Route path="print" element={comparison(<PrintView {...proof} />)} />
-          <Route path="status" element={<StatusView {...proof} proj={staleProj} />} />
-          <Route path="*" element={comparison(<Overview {...proof} />)} />
-        </Routes>
+        {routes}
       </main>
     </Frame>
   );
@@ -355,6 +648,7 @@ function AccentTitle({ children, as: H, className }: { children: ReactNode; as: 
 }
 
 function Overview({ position, proj, link }: Proof) {
+  const isMobile = useIsMobile();
   const { kind, amount } = proj.claim;
   const good = kind === "lowest" || kind === "tied";
   const v = proj.vehicle;
@@ -373,6 +667,40 @@ function Overview({ position, proj, link }: Proof) {
     ["/offer", "Your offer"],
     ["/room", "Customer Room"],
   ];
+  if (isMobile)
+    return (
+      <PhoneScreen proj={proj} title="Your vehicle">
+        <PhoneHero position={position} proj={proj} />
+        <MCard className="px-3 pb-[18px] pt-2 text-center">
+          <p className="text-[14.5px] leading-5 text-[#5B6676]">Our advertised price</p>
+          <p className="text-[46px] font-bold leading-[64px] tracking-[-0.02em] tabular-nums text-[#006B60]">{formatMoney(proj.ourPrice)}</p>
+          <p className="mt-1 text-[13px] leading-5 text-[#5B6676]">
+            MSRP {formatMoney(position.vehicle.msrp)} <span className="px-1.5">·</span> Stock {v.stock}
+          </p>
+        </MCard>
+        <PhoneNote tone={good ? "success" : "warn"}>
+          {kind === "lowest" && amount !== null
+            ? `${formatMoney(amount)} below the next-lowest qualifying offer among ${word(proj.observedDealers)} compared dealers.`
+            : kind === "tied"
+              ? `Tied for lowest among ${word(proj.observedDealers)} compared dealers.`
+              : proj.claim.text}
+        </PhoneNote>
+        <PhoneList
+          label="Explore this vehicle"
+          tall="min-h-[60px]"
+          rows={[
+            { icon: "scale", title: "Compare market prices", sub: `See the ${word(proj.offers.length)} qualifying offers`, to: link("/compare") },
+            { icon: "layers", title: "Equipment & features", sub: "Understand what is included", to: link("/equipment") },
+          ]}
+        />
+        {kind === "higher" && (
+          <MButton to={link("/offer")} variant="secondary">
+            Ask us to review options
+          </MButton>
+        )}
+        <MButton to={link("/compare")}>View market comparison</MButton>
+      </PhoneScreen>
+    );
   return (
     <div>
       <section className="relative overflow-hidden px-4 pb-4 pt-4 xl:h-[445px] xl:p-0">
@@ -517,7 +845,41 @@ function PriceList({ proj, sources = true, detail = true }: { proj: CustomerProj
 const METHOD =
   "Each price is the advertised price plus mandatory dealer charges not already included, with rebates that not every buyer qualifies for removed. Tax, title and registration are excluded. Only new vehicles with the same model year, model, trim, drivetrain and factory equipment qualify.";
 
-function Compare({ proj, link }: Proof) {
+function Compare({ proj, link, unfavorable }: Proof) {
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    const low = proj.offers[0];
+    if (proj.claim.kind === "higher" && low)
+      return (
+        <PhoneScreen proj={proj} title="Another offer is lower" sub="A transparent comparison">
+          <PhoneVehicle proj={proj} />
+          <PhonePair
+            items={[
+              { label: "Our price", value: formatMoney(proj.ourPrice), sub: "Comparable price" },
+              { label: "Other price", value: formatMoney(low.comparablePrice), sub: "Comparable price" },
+            ]}
+          />
+          <PhoneNote tone="warn">
+            The other qualifying offer is {formatMoney(-low.differenceFromOurs)} lower{unfavorable ? " in this example" : ""}.
+          </PhoneNote>
+          <PhoneNote>Review the actual equipment, offer conditions and availability before deciding. We do not hide a cheaper qualifying offer.</PhoneNote>
+          <MButton to={link("/vehicles")}>Review offer details</MButton>
+          <MButton to={link("/offer")} variant="secondary">
+            Ask us to review options
+          </MButton>
+        </PhoneScreen>
+      );
+    return (
+      <PhoneScreen proj={proj} title="Market comparison" sub={`${cap(word(proj.offers.length))} qualifying dealers · same demo snapshot`}>
+        <PhoneVehicle proj={proj} />
+        <PhonePriceTable proj={proj} />
+        <PhoneNote tone={proj.claim.kind === "unavailable" ? "warn" : "success"}>
+          {proj.claim.kind === "lowest" && proj.claim.amount !== null ? `${formatMoney(proj.claim.amount)} below the next-lowest qualifying offer.` : proj.claim.text} Prices and availability may change.
+        </PhoneNote>
+        <MButton to={link("/equipment")}>View equipment comparison</MButton>
+      </PhoneScreen>
+    );
+  }
   return (
     <div className="grid gap-4">
       <div className="grid items-center gap-4 md:grid-cols-2">
@@ -553,7 +915,80 @@ function Compare({ proj, link }: Proof) {
   );
 }
 
-function Vehicles({ proj }: Proof) {
+function PhoneOfferCard({ art, label, name, price, note, own = false, to, detail }: { art: string | null; label: string; name: string; price: string; note: string; own?: boolean; to?: string; detail?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const body = (
+    <>
+      <VehicleArt art={art} size="mobile" label={label} className="w-[160px] shrink-0 [&_img]:scale-[1.3]" />
+      <span className="ml-1.5 min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold leading-5 text-[#112535]">{name}</span>
+        <span className={`mt-2 block text-[27px] font-bold leading-9 tracking-[-0.01em] tabular-nums ${own ? "text-[#006B60]" : "text-[#112535]"}`}>{price}</span>
+        <span className="mt-1.5 block text-[13px] leading-5 text-[#5B6676]">{note}</span>
+      </span>
+      <Icon name={open ? "chevron-down" : "chevron"} tone="navy" size={20} />
+    </>
+  );
+  const cls = `flex min-h-[138px] w-full items-center gap-3 px-3 text-left ${FOCUS}`;
+  return (
+    <MCard>
+      {to ? (
+        <Link to={to} className={cls}>
+          {body}
+        </Link>
+      ) : (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cls}>
+          {body}
+        </button>
+      )}
+      {open && <div className="border-t border-[#E4E7EC] px-3 py-2 text-[13px] leading-5 text-[#5B6676]">{detail}</div>}
+    </MCard>
+  );
+}
+
+function Vehicles({ proj, link }: Proof) {
+  const isMobile = useIsMobile();
+  const [all, setAll] = useState(false);
+  if (isMobile) {
+    const shown = all ? proj.offers : proj.offers.slice(0, 2);
+    const more = proj.offers.length - shown.length;
+    return (
+      <PhoneScreen proj={proj} title="Compare vehicles" sub="Choose a comparable offer">
+        <PhoneOfferCard own art={proj.vehicle.art} label={carName(proj.vehicle)} name={`Our ${proj.vehicle.model}`} price={formatMoney(proj.ourPrice)} note="Our offer" to={link("/offer")} />
+        {shown.map((o) => (
+          <PhoneOfferCard
+            key={o.dealerName}
+            art={null}
+            label={`${o.dealerName} vehicle`}
+            name={o.dealerName}
+            price={formatMoney(o.comparablePrice)}
+            note={versusOurs(o.differenceFromOurs)}
+            detail={
+              <>
+                <p>
+                  {proj.vehicle.year} {proj.vehicle.model} {o.matchSummary}
+                </p>
+                <p>
+                  {o.distanceMiles} miles · captured {stamp(o.capturedAt)}
+                </p>
+                <p>Availability as observed at capture; not confirmed now.</p>
+                <SourceLink offer={o} />
+              </>
+            }
+          />
+        ))}
+        <PhoneNote>
+          Illustrative artwork only.
+          {more > 0 && ` ${cap(word(more))} additional qualifying dealer ${more === 1 ? "offer is" : "offers are"} listed in Market comparison.`}
+        </PhoneNote>
+        <MButton to={link("/compare")}>{`See all ${word(proj.offers.length)} dealers`}</MButton>
+        {more > 0 && (
+          <MButton variant="secondary" onClick={() => setAll(true)}>
+            Show every vehicle here
+          </MButton>
+        )}
+      </PhoneScreen>
+    );
+  }
   return (
     <div>
       <Title icon="car" sub={`${proj.offers.length} qualifying offers, including any priced below ours. ${scopeLine(proj)}`}>Comparable vehicles</Title>
@@ -658,8 +1093,38 @@ function EquipmentVehicle({ art, label, tag, name, price, note, own = false }: {
   );
 }
 
-function Equipment({ position, proj }: Proof) {
+function Equipment({ position, proj, link }: Proof) {
   const leader = leaderOf(position);
+  const isMobile = useIsMobile();
+  const [list, setList] = useState(false);
+  if (isMobile)
+    return (
+      <PhoneScreen proj={proj} title="Equipment & value" sub="Compare known vehicle details">
+        <PhoneVehicle proj={proj} />
+        <PhoneRows
+          label="Vehicle details"
+          rows={[
+            { k: "Model", v: proj.vehicle.model },
+            { k: "Trim", v: proj.vehicle.trim },
+            { k: "Drivetrain", v: proj.vehicle.drivetrain },
+            { k: "Match status", v: proj.offers.length ? "Exact · demo" : "Unknown" },
+          ]}
+        />
+        <PhoneNote>The equipment match is simulated demo data. Window stickers are not available. Unknown equipment is never shown as absent.</PhoneNote>
+        <MButton to={link("/source")} variant="secondary">
+          View comparison sources
+        </MButton>
+        <MButton variant="secondary" onClick={() => setList(!list)}>
+          {list ? "Hide equipment list" : "Show equipment list"}
+        </MButton>
+        {list && (
+          <>
+            <EquipmentTable position={position} />
+            <p className="text-[13px] leading-[18px] text-[#5B6676]">Demo equipment. Price alone does not establish that two vehicles are of equal value, and no dollar value is assigned to any equipment.</p>
+          </>
+        )}
+      </PhoneScreen>
+    );
   return (
     <div className="grid gap-4">
       <Title center sub={leader ? `This vehicle and the lowest-priced qualifying offer, ${leader.dealer.name}.` : "No qualifying offer is available to compare against."}>Factory equipment</Title>
@@ -680,6 +1145,28 @@ function Equipment({ position, proj }: Proof) {
 }
 
 function Source({ proj, link }: Proof) {
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    const low = proj.offers[0];
+    const captured = new Date(proj.capturedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+    const time = new Date(proj.capturedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(":00", "");
+    return (
+      <PhoneScreen proj={proj} title="How we compare" sub="Source and methodology">
+        <PhoneRows
+          label="Comparison facts"
+          rows={[
+            { k: "Compared dealers", v: proj.observedDealers === proj.approvedDealers ? String(proj.observedDealers) : `${proj.observedDealers} of ${proj.approvedDealers}` },
+            { k: "Snapshot", v: `${captured} · ${time} ET` },
+            { k: "Our price", v: formatMoney(proj.ourPrice) },
+            { k: low && low.differenceFromOurs < 0 ? "Lowest other price" : "Next qualifying price", v: low ? formatMoney(low.comparablePrice) : "Unavailable" },
+          ]}
+        />
+        <PhoneNote>Prices are normalized for known mandatory charges and applicable incentive conditions. Comparisons are restricted to qualifying vehicles.</PhoneNote>
+        <PhoneNote>This is synthetic data, not a live dealer listing or out-the-door quote. Actual source links are unavailable.</PhoneNote>
+        <MButton to={link("")}>Back to MarketProof</MButton>
+      </PhoneScreen>
+    );
+  }
   return (
     <div className="grid gap-4">
       <Title icon="info">How we compare</Title>
@@ -751,8 +1238,10 @@ function fileError(file: File | null): string | null {
 
 const vinError = (vin: string) => (/^[A-HJ-NPR-Z0-9]{17}$/i.test(vin.trim()) ? null : "A VIN has 17 letters and numbers and never uses I, O or Q.");
 
-function OfferIntake({ link }: Proof) {
+function OfferIntake({ proj, link }: Proof) {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const [picked, setPicked] = useState<Method | null>(null);
   const [method, setMethod] = useState<Method>("url");
   const [url, setUrl] = useState("");
   const [vin, setVin] = useState("");
@@ -779,6 +1268,103 @@ function OfferIntake({ link }: Proof) {
     setTried(true);
     if (!inputError && consent) navigate(link("/offer/review"), { state: { method } });
   };
+
+  const fieldsBlock = (
+    <>
+      <div id="offer-panel" role={isMobile ? "group" : "tabpanel"} aria-labelledby={`offer-tab-${method}`}>
+        {method === "url" && (
+          <label className="block font-semibold text-[#112535]">
+            Listing address
+            <input type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" className={input} {...field} />
+            <span className="mt-1 block text-[13px] font-normal text-[#5B6676]">We do not fetch links in this preview.</span>
+          </label>
+        )}
+        {method === "vin" && (
+          <label className="block font-semibold text-[#112535]">
+            VIN of the other vehicle
+            <input value={vin} onChange={(e) => setVin(e.target.value)} maxLength={17} autoCapitalize="characters" autoComplete="off" className={`${input} uppercase`} {...field} />
+          </label>
+        )}
+        {method === "file" && (
+          <label className="block font-semibold text-[#112535]">
+            Offer or quote (PDF, JPG or PNG, up to 10 MB)
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={input} {...field} />
+            <span className="mt-1 block text-[13px] font-normal text-[#5B6676]">The file stays on your device in this preview.</span>
+          </label>
+        )}
+        {showError && (
+          <p id="offer-input-error" role="alert" className="mt-2 flex items-center gap-2 text-[14px] font-semibold text-[#8A1A2E]">
+            <Icon name="alert" tone="red" size={20} />
+            {inputError}
+          </p>
+        )}
+      </div>
+      <Notice icon="lock">Purpose: what you share is used only to compare that offer with this vehicle. Remove names, account numbers and other personal details first. Nothing is uploaded or fetched in this preview.</Notice>
+      <div>
+        <label className="flex min-h-[44px] items-start gap-3 py-2">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className={`mt-0.5 h-5 w-5 shrink-0 accent-[#006B60] ${FOCUS}`} />
+          <span>I have permission to share this offer and agree to its use for this comparison.</span>
+        </label>
+        {tried && !consent && (
+          <p role="alert" className="text-[14px] font-semibold text-[#8A1A2E]">
+            Please confirm permission before continuing.
+          </p>
+        )}
+      </div>
+    </>
+  );
+
+  if (isMobile) {
+    const choose: { value: Method; icon: string; title: string; sub: string }[] = [
+      { value: "url", icon: "link", title: "Paste a listing URL", sub: "Provide the competing vehicle listing" },
+      { value: "vin", icon: "barcode", title: "Enter a VIN", sub: "Identify the competing vehicle" },
+      { value: "file", icon: "upload", title: "Upload an offer", sub: "PDF or photo · review extracted details" },
+    ];
+    return (
+      <PhoneScreen proj={proj} title="Compare an offer" sub="Have a quote from another dealership?">
+        <PhoneNote>We compare the vehicle, known charges and incentive conditions, not just the advertised price.</PhoneNote>
+        <MCard label="How to share the offer" className="px-3">
+          <form noValidate onSubmit={submit}>
+            {choose.map((c, i) => {
+              const on = picked === c.value;
+              return (
+                <div key={c.value}>
+                  <button
+                    id={`offer-tab-${c.value}`}
+                    type="button"
+                    aria-expanded={on}
+                    onClick={() => {
+                      setPicked(on ? null : c.value);
+                      setMethod(c.value);
+                      setTried(false);
+                    }}
+                    className={`flex min-h-[57px] w-full items-center gap-3 text-left ${FOCUS}`}
+                  >
+                    <Icon name={c.icon} tone="teal" size={24} />
+                    <span className={`flex min-w-0 flex-1 items-center gap-2 self-stretch py-1.5 ${i ? "border-t border-[#E4E7EC]" : ""}`}>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-semibold leading-5 text-[#112535]">{c.title}</span>
+                        <span className="block text-[12px] leading-4 text-[#5B6676]">{c.sub}</span>
+                      </span>
+                      <Icon name={on ? "chevron-down" : "chevron"} tone="navy" size={20} />
+                    </span>
+                  </button>
+                  {on && (
+                    <div className="grid gap-3 pb-3 pt-1">
+                      {fieldsBlock}
+                      <MButton type="submit">Continue to review</MButton>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </form>
+        </MCard>
+        <MButton onClick={() => navigate(link("/offer/review"), { state: { method: "url" } })}>Review example offer</MButton>
+        <PhoneNote>Demo input only. No live website request or upload is performed.</PhoneNote>
+      </PhoneScreen>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -809,46 +1395,7 @@ function OfferIntake({ link }: Proof) {
               );
             })}
           </div>
-          <div id="offer-panel" role="tabpanel" aria-labelledby={`offer-tab-${method}`}>
-            {method === "url" && (
-              <label className="block font-semibold text-[#112535]">
-                Listing address
-                <input type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" className={input} {...field} />
-                <span className="mt-1 block text-[13px] font-normal text-[#5B6676]">We do not fetch links in this preview.</span>
-              </label>
-            )}
-            {method === "vin" && (
-              <label className="block font-semibold text-[#112535]">
-                VIN of the other vehicle
-                <input value={vin} onChange={(e) => setVin(e.target.value)} maxLength={17} autoCapitalize="characters" autoComplete="off" className={`${input} uppercase`} {...field} />
-              </label>
-            )}
-            {method === "file" && (
-              <label className="block font-semibold text-[#112535]">
-                Offer or quote (PDF, JPG or PNG, up to 10 MB)
-                <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={input} {...field} />
-                <span className="mt-1 block text-[13px] font-normal text-[#5B6676]">The file stays on your device in this preview.</span>
-              </label>
-            )}
-            {showError && (
-              <p id="offer-input-error" role="alert" className="mt-2 flex items-center gap-2 text-[14px] font-semibold text-[#8A1A2E]">
-                <Icon name="alert" tone="red" size={20} />
-                {inputError}
-              </p>
-            )}
-          </div>
-          <Notice icon="lock">Purpose: what you share is used only to compare that offer with this vehicle. Remove names, account numbers and other personal details first. Nothing is uploaded or fetched in this preview.</Notice>
-          <div>
-            <label className="flex min-h-[44px] items-start gap-3 py-2">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className={`mt-0.5 h-5 w-5 shrink-0 accent-[#006B60] ${FOCUS}`} />
-              <span>I have permission to share this offer and agree to its use for this comparison.</span>
-            </label>
-            {tried && !consent && (
-              <p role="alert" className="text-[14px] font-semibold text-[#8A1A2E]">
-                Please confirm permission before continuing.
-              </p>
-            )}
-          </div>
+          {fieldsBlock}
           <Btn type="submit" variant="primary">
             Continue to review
           </Btn>
@@ -878,8 +1425,10 @@ const parseMoney = (s: string): Cents | null => {
   return /^\d{1,7}(\.\d{1,2})?$/.test(clean) ? dollars(Number(clean)) : null;
 };
 
-function OfferReview({ link }: Proof) {
+function OfferReview({ proj, link }: Proof) {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const [editing, setEditing] = useState(false);
   const incoming = useLocation().state as { method?: Method } | null;
   const [values, setValues] = useState<OfferValues>(sampleOffer);
   const [edited, setEdited] = useState<Partial<Record<OfferKey, boolean>>>({});
@@ -901,43 +1450,93 @@ function OfferReview({ link }: Proof) {
     if (reviewed && !invalid) navigate(link("/offer/result"), { state: { values, edited: Object.keys(edited).length > 0 } });
   };
 
+  const inputs = (
+    <>
+      {fields.map((f) => {
+        const error = f.money && bad(f.key as "advertised" | "fee" | "rebate");
+        const unknown = values[f.key].trim() === "";
+        return (
+          <label key={f.key} className="block font-semibold text-[#112535]">
+            {f.label}
+            <input
+              value={values[f.key]}
+              inputMode={f.money ? "decimal" : "text"}
+              placeholder="Unknown"
+              aria-invalid={error}
+              onChange={(e) => {
+                setValues((v) => ({ ...v, [f.key]: e.target.value }));
+                setEdited((d) => ({ ...d, [f.key]: true }));
+                setReviewed(false);
+              }}
+              className={`mt-1 block min-h-[44px] w-full rounded-lg border border-[#98A2B3] px-3 text-[16px] font-normal tabular-nums ${FOCUS}`}
+            />
+            <span className="mt-1 block text-[13px] font-normal text-[#5B6676]">
+              Source: {edited[f.key] ? "entered by you" : source}
+              {f.money && " · US dollars"}
+              {unknown && " · Unknown"}
+            </span>
+            {error && (
+              <span role="alert" className="block text-[14px] text-[#8A1A2E]">
+                {f.key === "advertised" ? "Enter the advertised price as a dollar amount." : "Enter a dollar amount, 0 if none, or leave blank if unknown."}
+              </span>
+            )}
+          </label>
+        );
+      })}
+    </>
+  );
+
+  if (isMobile) {
+    const amount = (s: string) => formatMoney(s.trim() === "" ? null : parseMoney(s));
+    const known = (s: string) => (s.trim() === "" ? "Unknown" : amount(s));
+    const rebate = parseMoney(values.rebate);
+    const confirm = () => {
+      setTried(true);
+      if (invalid) return setEditing(true);
+      navigate(link("/offer/result"), { state: { values, edited: Object.keys(edited).length > 0 } });
+    };
+    return (
+      <PhoneScreen proj={proj} title="Review the offer" sub="Confirm the extracted terms">
+        {editing ? (
+          <MCard label="Edit offer details" className="grid gap-3 p-3">
+            {inputs}
+          </MCard>
+        ) : (
+          <PhoneRows
+            label="Extracted terms"
+            rows={[
+              { k: "Advertised price", v: amount(values.advertised) },
+              { k: "Mandatory charge", v: known(values.fee) },
+              { k: "Ineligible rebate", v: known(values.rebate) },
+              { k: "Equipment", v: "Unknown" },
+            ]}
+          />
+        )}
+        <PhoneNote>
+          {rebate === null
+            ? "The rebate condition is unknown, so the comparison cannot be completed until it is entered."
+            : rebate === 0
+              ? "No ineligible rebate is added back for this offer."
+              : `The ${formatMoney(rebate)} rebate is already reflected in the advertised price and is added back because this example customer is not eligible.`}
+        </PhoneNote>
+        <MButton onClick={confirm}>Confirm & compare</MButton>
+        <MButton variant="secondary" onClick={() => setEditing(!editing)}>
+          {editing ? "Done editing" : "Edit details"}
+        </MButton>
+        <p className="text-[12px] leading-4 text-[#5B6676]">
+          {Object.keys(edited).length ? "Includes values entered by you." : "Fixed sample extraction."} Nothing you provided was uploaded or read.
+        </p>
+      </PhoneScreen>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-2xl">
       <Title sub="Check each value and correct anything that is wrong.">Review the other offer</Title>
       <Notice icon="info">Demo: this is a fixed sample extraction. Nothing you provided was uploaded or read.</Notice>
       <Card className="mt-3 p-4">
         <form noValidate onSubmit={submit} className="grid gap-4">
-          {fields.map((f) => {
-            const error = f.money && bad(f.key as "advertised" | "fee" | "rebate");
-            const unknown = values[f.key].trim() === "";
-            return (
-              <label key={f.key} className="block font-semibold text-[#112535]">
-                {f.label}
-                <input
-                  value={values[f.key]}
-                  inputMode={f.money ? "decimal" : "text"}
-                  placeholder="Unknown"
-                  aria-invalid={error}
-                  onChange={(e) => {
-                    setValues((v) => ({ ...v, [f.key]: e.target.value }));
-                    setEdited((d) => ({ ...d, [f.key]: true }));
-                    setReviewed(false);
-                  }}
-                  className={`mt-1 block min-h-[44px] w-full rounded-lg border border-[#98A2B3] px-3 text-[16px] font-normal tabular-nums ${FOCUS}`}
-                />
-                <span className="mt-1 block text-[13px] font-normal text-[#5B6676]">
-                  Source: {edited[f.key] ? "entered by you" : source}
-                  {f.money && " · US dollars"}
-                  {unknown && " · Unknown"}
-                </span>
-                {error && (
-                  <span role="alert" className="block text-[14px] text-[#8A1A2E]">
-                    {f.key === "advertised" ? "Enter the advertised price as a dollar amount." : "Enter a dollar amount, 0 if none, or leave blank if unknown."}
-                  </span>
-                )}
-              </label>
-            );
-          })}
+          {inputs}
           <div>
             <p className="font-semibold text-[#112535]">Factory equipment</p>
             <p className="mt-1 flex items-center gap-2">
@@ -970,6 +1569,7 @@ const OFFER_ART = "relative h-[200px] overflow-hidden rounded-xl bg-gradient-to-
 
 function OfferResult({ proj, link }: Proof) {
   const incoming = useLocation().state as { values?: OfferValues; edited?: boolean } | null;
+  const isMobile = useIsMobile();
   const values = incoming?.values ?? sampleOffer();
   const advertised = parseMoney(values.advertised) ?? dollars(RAW.offer_case.other_advertised);
   const fee = parseMoney(values.fee);
@@ -991,6 +1591,45 @@ function OfferResult({ proj, link }: Proof) {
     ["/offer/review", "Correct values"],
     ["/compare", "Compare vehicles"],
   ];
+  if (isMobile)
+    return (
+      <PhoneScreen proj={proj} title="Your offer comparison" sub="Compare normalized prices">
+        <PhonePair
+          items={[
+            { label: "Our price", value: formatMoney(proj.ourPrice), sub: "Known charges included", valueClass: "text-[#006B60]" },
+            { label: "Other adjusted price", value: shown(result.adjusted), sub: "After known adjustments" },
+          ]}
+        />
+        <PhoneRows
+          label="Other offer adjustments"
+          rows={[
+            { k: "Other advertised price", v: formatMoney(advertised) },
+            { k: "Mandatory charge", v: plus(fee) },
+            { k: "Ineligible rebate", v: plus(rebate) },
+            { k: "Adjusted other price", v: shown(result.adjusted) },
+          ]}
+        />
+        <div role="status" className={`rounded-[10px] px-3 pb-[10px] pt-2 ${good ? "bg-[#E8F3EF]" : "bg-[#EAF1F7]"}`}>
+          <p className={`text-center text-[32px] font-bold leading-10 tracking-[-0.015em] ${good ? "text-[#006B60]" : "text-[#112535]"} ${d === null || d < 0 ? "!text-[22px] !leading-8" : ""}`}>{headline}</p>
+          <p className="mt-1 text-[13.5px] font-medium leading-[18px] text-[#112535]">Adjusted price difference only. Equipment is unknown; exact match not confirmed.</p>
+        </div>
+        {d !== null && d < 0 && (
+          <MButton to={link("/offer")} variant="secondary">
+            Ask us to review options
+          </MButton>
+        )}
+        <MButton to={link("/equipment")} variant="secondary">
+          Review equipment
+        </MButton>
+        <MButton to={link("")}>Return to your vehicle</MButton>
+        <p className="text-[12px] leading-4 text-[#5B6676]">
+          {incoming?.edited ? "Includes values entered by you." : "Sample offer."} Not verified by the dealership. Tax, title and registration excluded.
+        </p>
+        <Link to={link("/offer/review")} className={`${TEXT_LINK} self-center !text-[14px]`}>
+          Correct values
+        </Link>
+      </PhoneScreen>
+    );
   return (
     <div className="px-4 pt-4 xl:pl-[32px] xl:pr-[31px] xl:pt-[21px]">
       <AccentTitle as="h1" className="gap-4 text-[28px] leading-9 xl:ml-[11px] xl:h-[56px] xl:gap-[26px] xl:text-[47.5px] xl:leading-[56px]">
@@ -1089,6 +1728,34 @@ function Placeholder({ icon, title, image, children }: { icon: string; title: st
 
 function PersonalOffer({ position, proj, link, stale }: Proof) {
   const compared = !stale && proj.offers.length > 0;
+  const isMobile = useIsMobile();
+  if (isMobile)
+    return (
+      <PhoneScreen proj={proj} title="Your personalized offer" sub={`Stock ${proj.vehicle.stock}`}>
+        {stale && <PhoneNote tone="warn">The last capture was {stamp(proj.capturedAt)}. Confirm the price with the dealership.</PhoneNote>}
+        <PhoneHero position={position} proj={proj} />
+        <PhoneRows
+          label="Price"
+          rows={[
+            { k: "Advertised price", v: formatMoney(proj.ourPrice), vClass: "text-[#006B60]" },
+            { k: "MSRP", v: formatMoney(position.vehicle.msrp) },
+          ]}
+        />
+        <PhoneList
+          label="Your next steps"
+          rows={[
+            { icon: "calculator", title: "Payment options", sub: "Terms not supplied in demo", detail: "An estimate needs real terms, which are disclosed with it. Not provided in this preview." },
+            { icon: "swap", title: "Trade information", sub: "No trade value provided", detail: "Ask the dealership for a trade evaluation. Not provided in this preview." },
+            { icon: "document", title: "Window sticker", sub: "Factory evidence unavailable", to: link("/equipment") },
+          ]}
+        />
+        <MButton to={link("/room")}>Open Customer Room</MButton>
+        <p className="text-[12px] leading-4 text-[#5B6676]">Tax, title and registration are not included.</p>
+        <Link to={link("/offer/new")} className={`${TEXT_LINK} self-center !text-[14px]`}>
+          Compare an offer
+        </Link>
+      </PhoneScreen>
+    );
   return (
     <div className="grid gap-4">
       <Title icon="tag" sub={`${proj.vehicle.year} ${proj.vehicle.oem} ${modelLine(proj.vehicle)} · Stock ${proj.vehicle.stock}`}>Your offer</Title>
@@ -1150,6 +1817,29 @@ function RoomTile({ to, icon, label }: { to: string; icon: string; label: string
 
 function Room({ proj, link }: Proof) {
   const good = proj.claim.kind === "lowest" || proj.claim.kind === "tied";
+  const isMobile = useIsMobile();
+  if (isMobile)
+    return (
+      <PhoneScreen proj={proj} title="Your Customer Room" sub="Everything for your selected vehicle">
+        <PhoneVehicle proj={proj} />
+        <PhoneList
+          label="In your Customer Room"
+          tall="min-h-[55px]"
+          rows={[
+            { icon: "car", title: "MarketProof", sub: `Market comparison · ${formatMoney(proj.ourPrice)}`, to: link("/compare") },
+            { icon: "play", title: "Vehicle video", sub: "No video attached", detail: "No video has been attached for this vehicle in this preview." },
+            { icon: "document", title: "MarketPASS / window sticker", sub: "Factory evidence unavailable", to: link("/equipment") },
+            { icon: "calculator", title: "Payment estimator", sub: "No terms supplied", detail: "An estimate needs real terms, which are disclosed with it." },
+            { icon: "swap", title: "Trade evaluation", sub: "No trade provided", detail: "No trade information has been provided in this preview." },
+            { icon: "person", title: "Your salesperson", sub: "Contact details not provided", detail: "Please contact the dealership for current vehicle information." },
+          ]}
+        />
+        <PhoneNote>Shared customer access is a demo preview only.</PhoneNote>
+        <p className="text-[12px] leading-4 text-[#5B6676]">
+          The dealership's existing AutoFILM Customer Room is for you and this vehicle only, not a new account. The link is short-lived, can be revoked, and is shared only with your consent. It is not connected in this preview.
+        </p>
+      </PhoneScreen>
+    );
   return (
     <div className="mx-auto grid max-w-2xl gap-3">
       <h1 className="text-[28px] font-extrabold leading-9 tracking-tight text-[#112535] md:text-[34px] md:leading-10">Your Customer Room</h1>
@@ -1195,7 +1885,29 @@ function Room({ proj, link }: Proof) {
   );
 }
 
-function MobileView({ proj, link }: Proof) {
+function MobileView({ position, proj, link }: Proof) {
+  const isMobile = useIsMobile();
+  const { kind, amount, text } = proj.claim;
+  if (isMobile)
+    return (
+      <PhoneScreen proj={proj} title="Share MarketProof" sub="Take your comparison with you">
+        <PhoneHero position={position} proj={proj} />
+        <PhoneNote tone={kind === "lowest" || kind === "tied" ? "success" : "warn"}>
+          {formatMoney(proj.ourPrice)} advertised price · {kind === "lowest" && amount !== null ? `${formatMoney(amount)} below the next-lowest qualifying offer.` : text}
+        </PhoneNote>
+        <PhoneList
+          label="Ways to share"
+          rows={[
+            { icon: "share", title: "Share link", sub: "Authorized customer link required", detail: "Sharing creates a scoped link; it is disabled in this preview." },
+            { icon: "mail", title: "Email", sub: "No sending in demo", detail: "Nothing is emailed from this preview." },
+            { icon: "print", title: "Printable report", sub: "Preview comparison", to: link("/print") },
+          ]}
+        />
+        <MButton to={link("/print")} variant="secondary">
+          Preview report
+        </MButton>
+      </PhoneScreen>
+    );
   return (
     <div className="mx-auto grid max-w-[430px] gap-3">
       <div>
@@ -1232,13 +1944,14 @@ function MobileView({ proj, link }: Proof) {
 }
 
 function PrintView({ proj }: Proof) {
+  const isMobile = useIsMobile();
   const checked = [
     { icon: "car", title: "Dealers", text: `${proj.observedDealers} of ${proj.approvedDealers} approved dealers` },
     { icon: "layers", title: "Trim and equipment", text: "Matching factory equipment" },
     { icon: "tag", title: "Pricing", text: "Fees and conditions adjusted" },
     { icon: "calendar", title: "Date captured", text: stamp(proj.capturedAt) },
   ];
-  return (
+  const sheet = (
     <article className="mx-auto max-w-[8.5in] rounded-xl border border-[#D0D5DD] bg-white p-4 sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0">
       <style>{"@media print { @page { size: letter; margin: 0.5in; } }"}</style>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -1331,12 +2044,47 @@ function PrintView({ proj }: Proof) {
       </section>
     </article>
   );
+  if (!isMobile) return sheet;
+  return (
+    <>
+      <div className="print:hidden">
+        <PhoneScreen proj={proj} title="Printable MarketProof" sub="Print preview · synthetic snapshot">
+          <PhoneVehicle proj={proj} />
+          <PhonePriceTable proj={proj} />
+          <PhoneNote>Known charges and incentive conditions determine comparable price. Taxes, title and registration are not included in this demo.</PhoneNote>
+          <MButton variant="secondary" onClick={() => window.print()}>
+            Print preview
+          </MButton>
+        </PhoneScreen>
+      </div>
+      <div className="hidden print:block">{sheet}</div>
+    </>
+  );
 }
 
-function StatusView({ proj, link }: Proof) {
+function StatusView({ proj, link, stale }: Proof) {
+  const isMobile = useIsMobile();
   const reason = proj.offers.length
     ? "The last observations are too old to support a current price comparison."
     : "No qualifying matching offers were observed for this vehicle.";
+  if (isMobile)
+    return (
+      <PhoneScreen proj={proj} title="Comparison unavailable" sub="Stale / insufficient evidence state">
+        <MCard className="px-[25px] pb-6 pt-5">
+          <Icon name="shield" tone="navy" size={48} className="mx-auto" />
+          <h2 className="mt-4 text-center text-[21px] font-bold leading-7 text-[#112535]">We need current evidence</h2>
+          <p className="mt-2 text-[14px] leading-5 text-[#5B6676]">A pricing advantage cannot be confirmed.</p>
+          {!proj.offers.length && <p className="mt-1 text-[12px] leading-4 text-[#5B6676]">{reason}</p>}
+        </MCard>
+        <PhoneNote>If an observation is missing, stale or cannot establish a qualifying match, MarketProof suppresses the savings claim.</PhoneNote>
+        <MButton to={link(stale || !proj.offers.length ? "/offer" : "")} variant="secondary">
+          Return to vehicle
+        </MButton>
+        <MButton to={link("/source")} variant="secondary">
+          Check available evidence
+        </MButton>
+      </PhoneScreen>
+    );
   return (
     <div className="mx-auto max-w-2xl">
       <Card className="p-5">
