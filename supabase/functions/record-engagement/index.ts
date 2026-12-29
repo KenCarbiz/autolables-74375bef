@@ -181,7 +181,6 @@ const buildRow = (
     store_id: listing.store_id,
     vehicle_id: listing.id,
     vin: listing.vin,
-    stock: listing.stock_number,
     session_id: str(e.session_id, 200) || `srv_${crypto.randomUUID()}`,
     visitor_id: str(e.visitor_id, 200),
     source,
@@ -287,7 +286,7 @@ serve(async (req) => {
     if (vehicleIds.length > 0) {
       const { data: idRows, error } = await admin
         .from("vehicle_listings")
-        .select("id, tenant_id, store_id, vin, stock_number")
+        .select("id, tenant_id, store_id, vin")
         .in("id", vehicleIds)
         .eq("status", "published");
       if (error) { console.error("[record-engagement] listing lookup failed", error.message); return reply(RETRYABLE_REPLY); }
@@ -296,7 +295,7 @@ serve(async (req) => {
     if (vins.length > 0) {
       const { data: vinRows, error } = await admin
         .from("vehicle_listings")
-        .select("id, tenant_id, store_id, vin, stock_number")
+        .select("id, tenant_id, store_id, vin")
         .in("vin", vins)
         .eq("status", "published");
       if (error) { console.error("[record-engagement] listing lookup failed", error.message); return reply(RETRYABLE_REPLY); }
@@ -313,6 +312,12 @@ serve(async (req) => {
       const eventId = cleanEventId(e?.event_id);
       const meta = e?.metadata && typeof e.metadata === "object" ? e.metadata : {};
       if (e?.preview === true || meta.preview === true) {
+        results.push({ eventId, outcome: "suppressed_by_policy" });
+        continue;
+      }
+      // Preview pages show sample cars whose id is a word ("mock"); their VINs can match a real car.
+      const vid = typeof e?.vehicle_id === "string" ? e.vehicle_id.trim() : "";
+      if (vid && !UUID_RE.test(vid)) {
         results.push({ eventId, outcome: "suppressed_by_policy" });
         continue;
       }

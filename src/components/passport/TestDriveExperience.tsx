@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Phone, ChevronLeft, CheckCircle2, Car, MapPin } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { submitPassportLead } from "@/lib/passport/submitPassportLead";
 import { type VehicleListing } from "@/hooks/useVehicleListing";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
 import { trackLeadSubmitted, trackCustomerEngagement } from "@/lib/engagement/customerEngagement";
@@ -267,32 +267,12 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
         "via vehicle_passport_test_drive_page",
       ].filter(Boolean).join(" · ");
       const routing = (listing as unknown as { contact_routing?: Record<string, unknown> }).contact_routing || null;
-      const basePayload = {
-        store_id: listing.store_id, name: name.trim(), email: email.trim() || "", phone: phone.trim() || "",
+      await submitPassportLead({
+        slug: listing.slug, vin: listing.vin, intent: "test_drive", name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: "contact",
         vehicle_interest: `${listing.ymm || "Vehicle"} (Test Drive)`,
-        vehicle_vin: listing.vin, source: src, status: "new",
         notes: `[intent=test_drive] Passport V2 — Test Drive · ${extras}${message.trim() ? `: ${message.trim()}` : ""}${smsConsentNoteMarker(method)}`,
-      };
-      const routedPayload = {
-        ...basePayload,
-        sub_source: "contact",
-        routing: routing ? {
-          source: "customer_passport",
-          routingTargetType: routing.routingTargetType ?? null,
-          routingTargetId: routing.routingTargetId ?? null,
-          routingReason: routing.routingReason ?? null,
-          displayMode: routing.displayMode ?? null,
-          afterHours: routing.afterHours ?? false,
-        } : null,
-      };
-      type LeadsTable = { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
-      let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
-      if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
-      if (insErr) throw insErr;
+      });
       trackLeadSubmitted({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: src === "qr_scan" ? "window_sticker_qr" : "passport", metadata: { intent: "test_drive", event: "test_drive_form_submitted", requested_date: date || null, requested_window: window_ || null, contact_method: method, idempotency_key: idempotencyKey, routing_target_type: (routing?.routingTargetType as string) ?? null } });
-      supabase.functions.invoke("lead-alert", {
-        body: { slug: listing.slug, vin: listing.vin, intent: "test_drive", name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: "contact" },
-      }).catch(() => { /* alert failure never blocks the shopper */ });
       track(listing, "test_drive_form_success");
       setSent(true);
       window.scrollTo({ top: 0, behavior: "smooth" });

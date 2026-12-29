@@ -8,7 +8,6 @@ export interface ResolvedListing {
   tenant_id: string;
   store_id: string | null;
   vin: string | null;
-  stock_number: string | null;
 }
 
 export type Resolution =
@@ -102,7 +101,7 @@ export function summarizeBatch(results: EventResult[]): BatchReply {
 
 export const RETRYABLE_REPLY: BatchReply = {
   status: 503,
-  body: { ok: false, outcome: "retryable_failure", error: "not_stored", event_stored: false },
+  body: { ok: false, error: "not_stored" },
 };
 
 export const RATE_LIMITED_REPLY: BatchReply = {

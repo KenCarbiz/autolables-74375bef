@@ -4,7 +4,7 @@ import {
 } from "../../functions/record-engagement/receipt";
 
 const L = (id: string, tenant: string, store: string | null, vin = "1HGCM82633A004352"): ResolvedListing =>
-  ({ id, tenant_id: tenant, store_id: store, vin, stock_number: null });
+  ({ id, tenant_id: tenant, store_id: store, vin });
 
 describe("resolveVehicle", () => {
   const a = L("id-a", "t1", "s1");
