@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { DemoBadge, Icon, fmtDate, fmtTime } from "./ui";
 import { BASE, usePreview } from "@/pages/autospyNational/data";
@@ -35,7 +35,7 @@ function NavItems({ compact, onNavigate }: { compact: boolean; onNavigate?: () =
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         title={compact ? n.label : undefined}
-        className={`flex min-h-[48px] items-center gap-3 rounded-lg px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${compact ? "justify-center" : ""} ${active ? "bg-[#006B60] text-white" : "text-[#D6DEE6] hover:bg-white/10"} ${secondary ? "text-[15px]" : "text-[17px] font-semibold"}`}
+        className={`flex min-h-[48px] items-center gap-3 rounded-lg px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${compact ? "justify-center" : ""} ${active ? "bg-[#006B60] text-white" : "text-[#D6DEE6] hover:bg-white/10"} ${secondary ? "text-[16px] font-medium leading-5" : "text-[17px] font-semibold"}`}
       >
         <Icon name={n.icon} tone="white" size={secondary ? 22 : 26} />
         <span className={compact ? "sr-only" : ""}>{n.label}</span>
@@ -46,158 +46,138 @@ function NavItems({ compact, onNavigate }: { compact: boolean; onNavigate?: () =
     <nav aria-label="auto(SPY) preview" className="flex flex-1 flex-col gap-1">
       {PRIMARY.map((n) => item(n))}
       <div className="my-3 border-t border-white/15" role="separator" />
-      <p className={`px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8FA0B3] ${compact ? "sr-only" : ""}`}>Permission gated</p>
+      <p className="sr-only">Permission gated</p>
       {SECONDARY.map((n) => item(n, true))}
     </nav>
   );
 }
 
+const TitleCtx = createContext<(t: string | null) => void>(() => undefined);
+
 export function DealerShell({ children, title }: { children: ReactNode; title: string }) {
   const { snapshot, state } = usePreview();
   const [drawer, setDrawer] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const menuBtn = useRef<HTMLButtonElement>(null);
+  const [pageTitle, setPageTitle] = useState<string | null>(null);
   const drawerBtn = useRef<HTMLButtonElement>(null);
   const loc = useLocation();
+  const heading = pageTitle ?? title;
   useEffect(() => {
     document.title = `${title} | auto(SPY) preview`;
   }, [title]);
   useEffect(() => setDrawer(false), [loc.pathname]);
   useEffect(() => {
-    if (!drawer && !menu) return;
+    if (!drawer) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (drawer) {
-        setDrawer(false);
-        drawerBtn.current?.focus();
-      }
-      if (menu) {
-        setMenu(false);
-        menuBtn.current?.focus();
-      }
+      setDrawer(false);
+      drawerBtn.current?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [drawer, menu]);
+  }, [drawer]);
   const cov = snapshot.sourceCoverage;
   const covOk = cov.checked === cov.approved && state !== "stale";
+  const store = (
+    <label className="block">
+      <span className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#8FA0B3]">Store</span>
+      <select className="min-h-[44px] w-full truncate rounded-lg border border-white/20 bg-[#1B3346] px-2 text-[14px] font-semibold text-white" defaultValue={snapshot.rooftopId} aria-label="Store">
+        <option value={snapshot.rooftopId}>{snapshot.rooftopName}</option>
+        <option value="ROOFTOP-SYN-2" disabled>
+          Second rooftop (no preview access)
+        </option>
+      </select>
+    </label>
+  );
   return (
-    <div className="flex min-h-screen bg-[#F4F6F7] font-sans text-[#263746] lg:h-screen lg:overflow-hidden" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif" }}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
-        Skip to content
-      </a>
-      <aside className="hidden w-16 shrink-0 flex-col bg-[#112535] px-2 pb-4 md:flex xl:w-[216px] xl:px-2.5" aria-label="Primary">
-        <div className="flex h-16 items-center justify-center xl:hidden">
-          <Wordmark size={15} />
-        </div>
-        <div className="hidden px-2 pb-6 pt-4 xl:block">
-          <Wordmark size={34} />
-          <p className="mt-2 text-[15px] font-medium leading-5 text-[#E6ECF1]">Market Intelligence &amp; Sales Enablement</p>
-        </div>
-        <div className="flex flex-1 flex-col xl:hidden">
-          <NavItems compact />
-        </div>
-        <div className="hidden flex-1 flex-col xl:flex">
-          <NavItems compact={false} />
-        </div>
-        <p className="mt-4 hidden px-2 text-[12px] leading-4 text-[#8FA0B3] xl:block">Private preview. Synthetic records only. No live calls, sends or price writes.</p>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[#E4E7EC] bg-white px-3 text-[#112535] md:px-5">
-          <button
-            ref={drawerBtn}
-            type="button"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#F4F6F7] md:hidden"
-            aria-label="Open navigation"
-            aria-expanded={drawer}
-            onClick={() => setDrawer(true)}
-          >
-            <Icon name="menu" tone="navy" size={24} />
-          </button>
-          <span className="md:hidden">
-            <Wordmark dark={false} size={22} />
-          </span>
-          <label className="hidden min-w-0 items-center gap-2 sm:flex">
-            <span className="sr-only">Store</span>
-            <select
-              className="min-h-[44px] max-w-[480px] truncate rounded-md border-0 bg-transparent pr-8 text-[18px] font-bold text-[#112535] hover:bg-[#F4F6F7] lg:text-[22px]"
-              defaultValue={snapshot.rooftopId}
-              aria-label="Store"
+    <TitleCtx.Provider value={setPageTitle}>
+      <div className="flex min-h-screen bg-[#F7F9FA] font-sans text-[#263746] lg:h-screen lg:overflow-hidden" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif" }}>
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+          Skip to content
+        </a>
+        <aside className="hidden w-16 shrink-0 flex-col bg-[#112535] px-2 pb-4 md:flex xl:w-[216px] xl:px-2.5" aria-label="Primary">
+          <div className="flex h-16 items-center justify-center xl:hidden">
+            <Wordmark size={15} />
+          </div>
+          <div className="hidden px-2 pb-6 pt-5 xl:block">
+            <Wordmark size={34} />
+            <p className="mt-2 text-[16px] font-medium leading-5 text-[#E6ECF1]">Market Intelligence &amp; Sales Enablement</p>
+          </div>
+          <div className="flex flex-1 flex-col xl:hidden">
+            <NavItems compact />
+          </div>
+          <div className="hidden flex-1 flex-col xl:flex">
+            <NavItems compact={false} />
+          </div>
+          <div className="mt-4 hidden px-1 xl:block">{store}</div>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[#E4E7EC] bg-white px-3 text-[#112535] md:px-6">
+            <button
+              ref={drawerBtn}
+              type="button"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-[#F4F6F7] md:hidden"
+              aria-label="Open navigation"
+              aria-expanded={drawer}
+              onClick={() => setDrawer(true)}
             >
-              <option value={snapshot.rooftopId}>{snapshot.rooftopName}</option>
-              <option value="ROOFTOP-SYN-2" disabled>
-                Second rooftop (no preview access)
-              </option>
-            </select>
-          </label>
-          <div className="ml-auto flex items-center gap-2 md:gap-4">
-            <span className="hidden items-center gap-2 text-[15px] font-medium text-[#263746] xl:inline-flex">
-              <Icon name="calendar" tone="navy" size={22} />
-              {fmtDate(snapshot.asOf)} · {fmtTime(snapshot.asOf)}
-            </span>
-            <span
-              className={`hidden items-center gap-2 rounded-lg px-3.5 py-2 text-[15px] font-semibold md:inline-flex ${covOk ? "bg-[#E3F2EA] text-[#17603F]" : "bg-[#FDF6E7] text-[#5C4210]"}`}
-              aria-label={`Source coverage ${cov.checked} of ${cov.approved} approved competitors${state === "stale" ? ", stale snapshot" : ""}`}
-            >
-              <Icon name={covOk ? "check-circle" : "alert"} tone={covOk ? "green" : "gold"} size={22} />
-              {state === "stale" ? "Stale snapshot" : `${cov.checked} of ${cov.approved} Competitors Checked`}
-            </span>
-            <DemoBadge />
-            <div className="relative">
-              <button
-                ref={menuBtn}
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                onClick={() => setMenu((m) => !m)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#112535] text-[15px] font-bold text-white hover:bg-[#1B3346]"
-                aria-label="Account menu, demo manager"
-              >
-                DM
-              </button>
-              {menu && (
-                <div role="menu" className="absolute right-0 top-12 w-64 rounded-xl border border-[#D0D5DD] bg-white p-2 text-[#263746] shadow-lg">
-                  <p className="px-3 py-2 text-[13px] text-[#5B6676]">Demo manager · synthetic access to one rooftop</p>
-                  <button role="menuitem" type="button" disabled className="w-full cursor-not-allowed rounded-md px-3 py-2 text-left text-[14px] text-[#667085]">
-                    Sign out (disabled in preview)
+              <Icon name="menu" tone="navy" size={24} />
+            </button>
+            <span aria-hidden="true" className="hidden h-9 w-1.5 shrink-0 rounded-full bg-[#1F9E8C] sm:block" />
+            <h1 className="min-w-0 truncate text-[22px] font-extrabold tracking-tight text-[#112535] lg:text-[32px]">{heading}</h1>
+            <div className="ml-auto flex shrink-0 items-center gap-3">
+              <span className="hidden whitespace-nowrap text-[15px] text-[#263746] xl:inline">
+                {fmtDate(snapshot.asOf)} · {fmtTime(snapshot.asOf)} · Snapshot {snapshot.id} · Rev {String(snapshot.revision).padStart(2, "0")}
+              </span>
+              {!covOk && (
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#FDF6E7] px-2.5 py-1 text-[14px] font-semibold text-[#5C4210]" aria-label={`Source coverage ${cov.checked} of ${cov.approved} approved competitors${state === "stale" ? ", stale snapshot" : ""}`}>
+                  <Icon name="alert" tone="gold" size={20} />
+                  {state === "stale" ? "Stale snapshot" : `${cov.checked} of ${cov.approved} competitors`}
+                </span>
+              )}
+              <span aria-hidden="true" className="hidden h-9 w-px bg-[#D0D5DD] xl:block" />
+              <DemoBadge />
+            </div>
+          </header>
+          {drawer && (
+            <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+              <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close navigation" onClick={() => setDrawer(false)} />
+              <div className="absolute inset-y-0 left-0 flex w-[280px] flex-col bg-[#112535] p-4">
+                <div className="mb-4 flex items-center justify-between">
+                  <Wordmark size={24} />
+                  <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-white/10" aria-label="Close navigation" onClick={() => setDrawer(false)} autoFocus>
+                    <Icon name="close" tone="white" size={24} />
                   </button>
                 </div>
-              )}
-            </div>
-          </div>
-        </header>
-        {drawer && (
-          <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-            <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close navigation" onClick={() => setDrawer(false)} />
-            <div className="absolute inset-y-0 left-0 flex w-[280px] flex-col bg-[#112535] p-4">
-              <div className="mb-4 flex items-center justify-between">
-                <Wordmark size={24} />
-                <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-white/10" aria-label="Close navigation" onClick={() => setDrawer(false)} autoFocus>
-                  <Icon name="close" tone="white" size={24} />
-                </button>
+                <NavItems compact={false} onNavigate={() => setDrawer(false)} />
+                <div className="mt-4">{store}</div>
               </div>
-              <NavItems compact={false} onNavigate={() => setDrawer(false)} />
             </div>
-          </div>
-        )}
-        <main id="main" className="min-w-0 flex-1 lg:overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1680px] p-3 md:px-5 md:py-4">{children}</div>
-        </main>
+          )}
+          <main id="main" className="min-w-0 flex-1 lg:overflow-y-auto">
+            <div className="mx-auto w-full max-w-[1680px] p-3 md:px-5 md:py-4">{children}</div>
+          </main>
+        </div>
       </div>
-    </div>
+    </TitleCtx.Provider>
   );
 }
 
 export function PageTitle({ title, sub, right, crumbs }: { title: string; sub?: ReactNode; right?: ReactNode; crumbs?: { to: string; label: string }[] }) {
+  const setTitle = useContext(TitleCtx);
+  useLayoutEffect(() => {
+    setTitle(title);
+    return () => setTitle(null);
+  }, [setTitle, title]);
+  if (!sub && !right && !crumbs) return null;
   return (
-    <div className="mb-2.5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         {crumbs && (
-          <nav aria-label="Breadcrumb" className="mb-1 text-[13px] text-[#5B6676]">
+          <nav aria-label="Breadcrumb" className="mb-1 text-[14px] text-[#5B6676]">
             <ol className="flex flex-wrap items-center gap-1">
               {crumbs.map((c) => (
                 <li key={c.to} className="inline-flex items-center gap-1">
-                  <NavLink to={c.to} className="underline-offset-2 hover:text-[#006B60] hover:underline">
+                  <NavLink to={c.to} className="inline-flex min-h-[32px] items-center underline-offset-2 hover:text-[#006B60] hover:underline">
                     {c.label}
                   </NavLink>
                   <span aria-hidden="true">/</span>
@@ -206,8 +186,7 @@ export function PageTitle({ title, sub, right, crumbs }: { title: string; sub?: 
             </ol>
           </nav>
         )}
-        <h1 className="text-[26px] font-extrabold leading-8 tracking-tight text-[#112535] lg:text-[34px] lg:leading-10">{title}</h1>
-        {sub && <p className="text-[15px] leading-6 text-[#4A5565] lg:text-[18px] lg:leading-7">{sub}</p>}
+        {sub && <p className="text-[16px] leading-6 text-[#344054] lg:text-[20px] lg:leading-7">{sub}</p>}
       </div>
       {right}
     </div>

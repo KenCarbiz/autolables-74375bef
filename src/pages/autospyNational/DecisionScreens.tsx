@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { dollars, formatMoney, type VehiclePosition } from "@/lib/autospyNational/engine";
 import { FEATURES, positionByStock } from "@/lib/autospyNational/fixture";
-import { STATE_LABEL, policyCheck, type Actor, type DecisionState } from "@/lib/autospyNational/decisions";
+import { STATE_LABEL, policyCheck, type Action, type Actor, type DecisionState } from "@/lib/autospyNational/decisions";
 import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
 import { Btn, Card, CardHeader, Icon, Kpi, KV, Money, Notice, Segmented, VehicleArt, fmtTime } from "@/components/autospyNational/ui";
 import { ACTORS, ERROR_TEXT, actorName, store, useDecisions, type Entry } from "./decisionStore";
 import { usePreview } from "./data";
-import { VehicleHero } from "./VinScreens";
+import { DemoFooter, Tinted, VehicleHero } from "./VinScreens";
+import closeIcon from "@/assets/autospyNational/icons/close_navy.svg?url";
 
 const STATE_TONE: Record<DecisionState, string> = {
   recommended: "bg-[#EEF0F3] text-[#344054]",
@@ -313,76 +314,264 @@ function EvidencePanel({ e, p }: { e: Entry; p: VehiclePosition }) {
 
 const FRAME = "grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]";
 
-export function Recommendation() {
-  const { entry } = useEntry();
-  const { keep } = usePreview();
-  const { actor } = useViewAs();
+type Ask = "modify" | "hold" | "reject";
+
+const ASK_LABEL: Record<Ask, string> = { modify: "Modify", hold: "Hold", reject: "Reject" };
+
+const PANEL = "min-w-0 rounded-xl border border-[#D0D5DD] bg-white";
+
+function LadderChart({ d }: { d: Entry["decision"] }) {
+  const items = [
+    { label: "Current price", value: d.currentPrice, x: 17.75, w: 176, h: 73, dot: "#5A6B82", box: "border-[#D0D5DD] bg-white", text: "text-[#0E1C2B]" },
+    { label: "Proposed price", value: d.proposedPrice, x: 50, w: 189, h: 79, dot: "#9A6A00", box: "border-[#E8C171] bg-[#FDF3DC]", text: "text-[#9A6A00]" },
+    { label: "Lowest competitor price", value: d.competitorPrice, x: 82, w: 195, h: 88, dot: "#5A6B82", box: "border-[#D0D5DD] bg-white", text: "text-[#0E1C2B]" },
+  ];
+  const levels = [...new Set(items.map((i) => i.value))].sort((a, b) => a - b);
+  const y = (v: number) => [242, 190.5, 119.5][levels.indexOf(v)];
+  const [a, b, c] = items.map((i) => y(i.value));
   return (
-    <DecisionFrame entry={entry} title="Pricing recommendation">
-      {(e) => {
-        const d = e.decision;
-        const p = positionByStock(d.stock)!;
-        const delta = d.proposedPrice - d.currentPrice;
-        return (
-          <div className={FRAME}>
-            <div className="grid content-start gap-3">
-              <VehicleHero
-                p={p}
-                facts={[
-                  ["clock", `${p.vehicle.ageDays} days in stock`],
-                  ["tag", <>Price gap today <Money cents={p.priceGap} signed /></>],
-                  ["target", <>Discount gap today <Money cents={p.discountGap} signed /></>],
-                ]}
-              />
-              <Card className="p-4">
-                <CardHeader title={KIND_LABEL[e.kind]} sub={e.reason} right={<StateChip s={d.state} />} />
-                <div className="mt-3 grid gap-3 md:grid-cols-3">
-                  <PriceCard label="Current selling price" value={d.currentPrice} />
-                  <PriceCard label="Proposed selling price" value={d.proposedPrice} tone="gold" />
-                  <PriceCard label="Lowest competitor" value={d.competitorPrice} />
-                </div>
-                <div className="mt-3">
-                  <PriceBars e={e} candidate={d.proposedPrice} />
-                </div>
-                {e.kind === "raise" && (
-                  <div className="mt-3">
-                    <Advantage e={e} candidate={d.proposedPrice} />
-                  </div>
-                )}
-                <dl className="mt-3">
-                  <KV k="Change" v={formatMoney(delta, { signed: true })} />
-                  {e.kind === "raise" && <KV k="Advantage kept after change" v={formatMoney(d.competitorPrice - d.proposedPrice)} />}
-                  {e.kind === "raise" && <KV k="Potential incremental gross" v={`${formatMoney(delta)} if sold, costs unchanged`} />}
-                  <KV k="Policy" v="preview-policy-1 · gross floor, per-vehicle limit, keep $200 advantage" />
-                  <KV k="Evidence" v={`${p.qualifying.length} exact qualifying offers · snapshot rev ${d.snapshotRevision}`} />
-                </dl>
-                {e.error && <Notice tone="warn">{ERROR_TEXT[e.error] ?? e.error}</Notice>}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Btn to={keep(`/decisions/${d.stock}/simulator`)} variant="primary" icon="coins" className="min-h-[52px] flex-1 text-[17px]">
-                    Open simulator
-                  </Btn>
-                  {d.state === "recommended" && (
-                    <Btn onClick={() => store.act(d.stock, actor, { kind: "submit" })} icon="check" className="min-h-[52px]">
-                      Submit for review
-                    </Btn>
-                  )}
-                  {["submitted", "held"].includes(d.state) && (
-                    <Btn to={keep(`/decisions/${d.stock}/review`)} icon="shield" className="min-h-[52px]">
-                      Manager review
-                    </Btn>
-                  )}
-                  <Btn to={keep(`/inventory/${d.stock}/price`)} icon="document" className="min-h-[52px]">
-                    Evidence
-                  </Btn>
-                </div>
-                <p className="mt-3 text-[13px] text-[#5B6676]">The advertised price stays {formatMoney(d.currentPrice)} until an authorized person changes it in the source system. This preview has no price write.</p>
-              </Card>
+    <figure className="mt-3 xl:mt-0">
+      <figcaption className="sr-only">
+        Price comparison: current {formatMoney(d.currentPrice)}, proposed {formatMoney(d.proposedPrice)}, lowest qualifying competitor {formatMoney(d.competitorPrice)}
+      </figcaption>
+      <div className="relative hidden h-[262px] md:block" aria-hidden="true">
+        <svg viewBox="0 0 600 262" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" fill="none">
+          <path d={`M106.5 ${a}H208V${b}H402.5V${c}H491.5`} stroke="#5A6B82" strokeWidth="4.5" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {items.map((i) => (
+          <div key={i.label}>
+            <span className="absolute h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${i.x}%`, top: y(i.value), background: i.dot }} />
+            <div className={`absolute -translate-x-1/2 rounded-lg border text-center ${i.box}`} style={{ left: `${i.x}%`, top: y(i.value) - 23 - i.h, width: i.w, height: i.h }}>
+              <div className="flex h-full flex-col items-center justify-center px-2">
+                <span className="text-[16px] font-bold leading-[19px] tracking-[-0.02em]">{i.label}</span>
+                <span className={`mt-1 text-[29px] font-extrabold leading-9 tracking-[-0.02em] tabular-nums ${i.text}`}>{formatMoney(i.value)}</span>
+              </div>
             </div>
-            <EvidencePanel e={e} p={p} />
           </div>
-        );
-      }}
-    </DecisionFrame>
+        ))}
+      </div>
+      <dl className="md:hidden">
+        {items.map((i) => (
+          <KV key={i.label} k={i.label} v={formatMoney(i.value)} />
+        ))}
+      </dl>
+    </figure>
+  );
+}
+
+export function Recommendation() {
+  const { entry, revision } = useEntry();
+  const { keep, snapshot } = usePreview();
+  const { actor } = useViewAs();
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const [reason, setReason] = useState("");
+  const [price, setPrice] = useState("");
+  const [blocked, setBlocked] = useState<string | null>(null);
+  if (!entry)
+    return (
+      <DecisionFrame entry={null} title="Pricing Recommendation">
+        {() => null}
+      </DecisionFrame>
+    );
+  const e = entry;
+  const d = e.decision;
+  const p = positionByStock(d.stock)!;
+  const v = p.vehicle;
+  const delta = d.proposedPrice - d.currentPrice;
+  const kept = d.competitorPrice - d.proposedPrice;
+  const locked =
+    actor.role !== "manager"
+      ? `Only a manager can decide. Viewing as ${actor.name}.`
+      : !["recommended", "submitted", "held"].includes(d.state)
+        ? `Already ${STATE_LABEL[d.state].toLowerCase()}. No further decision here.`
+        : null;
+  const decide = (action: Action) => {
+    const problem =
+      d.snapshotRevision !== revision
+        ? "stale_revision"
+        : (action.kind === "modify" || action.kind === "hold" || action.kind === "reject") && !action.reason.trim()
+          ? "reason_required"
+          : action.kind === "approve"
+            ? policyCheck(d, d.proposedPrice)
+            : action.kind === "modify"
+              ? policyCheck(d, action.price)
+              : null;
+    setBlocked(problem);
+    if (problem) return;
+    if (d.state === "recommended") store.act(d.stock, actor, { kind: "submit" });
+    store.act(d.stock, actor, action);
+    setAsk(null);
+    setReason("");
+    setPrice("");
+  };
+  const open = (next: Ask) => {
+    setBlocked(null);
+    setAsk(ask === next ? null : next);
+  };
+  const confirm = () => {
+    if (ask === "modify") decide({ kind: "modify", revision, price: price ? dollars(Number(price)) : d.proposedPrice, reason });
+    else if (ask) decide({ kind: ask, reason });
+  };
+  const problem = blocked ?? e.error;
+  const chip = e.kind === "raise" ? "Gross-retention review" : KIND_LABEL[e.kind];
+  const headline =
+    e.kind === "raise"
+      ? `Recommendation: raise price by ${formatMoney(delta)} while remaining ${formatMoney(kept)} below the next-lowest qualifying competitor.`
+      : e.kind === "lower"
+        ? `Recommendation: review a price of ${formatMoney(d.proposedPrice)}. ${e.reason}`
+        : e.reason;
+  const signedTone = (n: number) => (n > 0 ? "text-[#0B7A45]" : n < 0 ? "text-[#8A1A2E]" : "text-[#0E1C2B]");
+  const tiles = [
+    { label: "Current price", value: formatMoney(d.currentPrice), tone: "" },
+    { label: "Proposed price", value: formatMoney(d.proposedPrice), tone: "text-[#9A6A00]" },
+    { label: "Lowest qualifying competitor", value: formatMoney(d.competitorPrice), tone: "" },
+    { label: "Potential gross effect", value: formatMoney(delta, { signed: true }), tone: signedTone(delta) },
+    { label: "Remaining advantage", value: formatMoney(kept, { signed: true }), tone: signedTone(kept) },
+  ];
+  const actionBtn = "inline-flex h-[60px] items-center justify-center gap-4 rounded-[10px] border-2 text-[22px] font-extrabold tracking-[-0.01em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2FB8A6] disabled:cursor-not-allowed disabled:opacity-50";
+  const link = "inline-flex min-h-[44px] items-center rounded-md px-2.5 text-[14px] font-semibold text-[#006B60] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]";
+  const why = locked ? "why-locked" : undefined;
+  return (
+    <DealerShell title="Pricing Recommendation">
+      <PageTitle title="Pricing Recommendation" />
+      <div className="text-[#0E1C2B] xl:-ml-1 xl:-mr-2 xl:pt-2">
+        <section aria-label="Vehicle and prices" className={`${PANEL} flex flex-col gap-3 py-2 xl:h-[186px] xl:flex-row xl:items-center xl:gap-0 xl:py-0`}>
+          <div className="flex items-center xl:w-[38.6%] xl:shrink-0">
+            <VehicleArt art={v.art} size="desktop" label={`${v.model} ${v.trim}`} className="ml-5 w-[15.4vw] min-w-[130px] max-w-[222px] shrink [&>img]:scale-[1.75]" />
+            <span aria-hidden="true" className="ml-[5px] h-[150px] w-px shrink-0 bg-[#D0D5DD]" />
+            <div className="min-w-0 pl-[14px]">
+              <div className="text-[27px] font-extrabold leading-8 tracking-[-0.01em]">{v.stock}</div>
+              <div className="whitespace-nowrap text-[19px] font-medium leading-[23px] tracking-[-0.02em]">
+                {v.modelYear} {v.oem}
+                <br />
+                {v.model} {v.trim} {v.drivetrain}
+              </div>
+              <div className="mt-2 text-[19px] font-medium leading-6 tracking-[-0.01em] text-[#2F4A6B]">MSRP {formatMoney(v.msrp)}</div>
+              <span className="mt-[9px] inline-flex min-h-[30px] items-center whitespace-nowrap rounded-lg border border-[#EFCB77] bg-[#FBE4A8] px-2.5 text-[15px] font-bold tracking-[-0.02em] text-[#4A3400]">{chip}</span>
+            </div>
+          </div>
+          <dl className="grid min-w-0 flex-1 grid-cols-2 gap-[10px] px-2.5 md:grid-cols-5 xl:h-[147px] xl:pl-0">
+            {tiles.map((t) => (
+              <div key={t.label} className="flex min-h-[120px] min-w-0 flex-col rounded-lg border border-[#D0D5DD] pb-[10px] pt-[15px]">
+                <dt className="pl-[17px] pr-2 text-[16px] font-bold leading-[18px] tracking-[-0.01em]">
+                  <span className="block max-w-[92px]">{t.label}</span>
+                </dt>
+                <dd className={`mt-auto whitespace-nowrap pb-2 text-center text-[clamp(22px,2.1vw,30px)] font-extrabold leading-10 tracking-[-0.025em] tabular-nums ${t.tone}`}>{t.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <div className="mt-[23px] grid gap-[17px] xl:h-[388px] xl:grid-cols-[600fr_580fr]">
+          <section className={`${PANEL} pt-[13px]`}>
+            <div className="px-[18px]">
+              <h2 className="text-[28px] font-extrabold leading-[38px] tracking-[-0.025em] lg:text-[31px]">Price ladder</h2>
+              <p className="text-[17px] leading-6 tracking-[-0.01em] text-[#2F4A6B] lg:text-[18px]">Current, proposed, and lowest competitor price</p>
+            </div>
+            <div className="max-md:px-4 max-md:pb-3 xl:pt-[24px]">
+              <LadderChart d={d} />
+            </div>
+          </section>
+          <section className={`${PANEL} px-4 pt-[13px]`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 pl-1.5">
+              <h2 className="text-[26px] font-extrabold leading-[38px] tracking-[-0.025em] lg:text-[30px]">Recommendation rationale</h2>
+              <StateChip s={d.state} />
+            </div>
+            <div className="mt-[9px] flex items-center gap-5 rounded-lg border border-[#BFE0CE] bg-[#E3F4EC] py-3 pl-[22px] pr-2 xl:h-[107px]">
+              <Icon name="target" tone="teal" size={48} />
+              <p className="text-[19px] font-extrabold leading-[27px] tracking-[-0.02em] lg:text-[21px]">{headline}</p>
+            </div>
+            <h3 className="mt-[14px] pl-2.5 text-[21px] font-extrabold leading-7 lg:text-[22px]">Evidence</h3>
+            <ul className="mt-0.5 pb-2">
+              {[`${p.qualifying.length} of ${snapshot.sourceCoverage.approved} approved competitors`, "Comparable price mode", "Shared synthetic snapshot", "No production write"].map((text) => (
+                <li key={text} className="flex h-[38.5px] items-stretch gap-[18px] pl-[14px]">
+                  <span className="my-auto inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded border-2 border-[#0B7A45]">
+                    <Icon name="check" tone="teal" size={16} />
+                  </span>
+                  <span className="flex flex-1 items-center border-b border-[#DDE1E6] text-[18px] tracking-[-0.015em]">{text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+        <div className="relative mt-[28px]">
+          {ask && !locked && (
+            <div role="group" aria-label={`${ASK_LABEL[ask]} recommendation`} className="mb-2 flex flex-wrap items-end gap-3 rounded-xl border border-[#D0D5DD] bg-white p-3 shadow-lg xl:absolute xl:bottom-full xl:right-0 xl:w-[760px]">
+              <label className="min-w-[220px] flex-1 text-[14px] font-semibold">
+                Reason (required)
+                <input autoFocus value={reason} onChange={(ev) => setReason(ev.target.value)} className="mt-1 block min-h-[44px] w-full rounded-lg border border-[#D0D5DD] px-3 text-[15px] font-normal" />
+              </label>
+              {ask === "modify" && (
+                <label className="text-[14px] font-semibold">
+                  Modified price
+                  <input inputMode="numeric" value={price} onChange={(ev) => setPrice(ev.target.value.replace(/[^0-9]/g, ""))} placeholder={String(d.proposedPrice / 100)} className="mt-1 block min-h-[44px] w-36 rounded-lg border border-[#D0D5DD] px-3 text-[15px] font-normal" />
+                </label>
+              )}
+              <Btn variant="primary" icon="check" onClick={confirm}>
+                Confirm {ASK_LABEL[ask].toLowerCase()}
+              </Btn>
+              <Btn onClick={() => setAsk(null)}>Cancel</Btn>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3 px-0.5 md:grid-cols-[303fr_284fr_283fr_283fr]">
+            <button type="button" disabled={!!locked} aria-describedby={why} onClick={() => (setAsk(null), decide({ kind: "approve", revision }))} className={`${actionBtn} border-[#056246] bg-[#056246] text-white`}>
+              <Icon name="check" tone="white" size={34} />
+              Approve
+            </button>
+            <button type="button" disabled={!!locked} aria-describedby={why} aria-expanded={ask === "modify"} onClick={() => open("modify")} className={`${actionBtn} border-[#B6BFCA] bg-white`}>
+              <Icon name="edit" tone="navy" size={32} />
+              Modify
+            </button>
+            <button type="button" disabled={!!locked} aria-describedby={why} aria-expanded={ask === "hold"} onClick={() => open("hold")} className={`${actionBtn} border-[#B6BFCA] bg-white`}>
+              <Icon name="pause" tone="navy" size={32} />
+              Hold
+            </button>
+            <button type="button" disabled={!!locked} aria-describedby={why} aria-expanded={ask === "reject"} onClick={() => open("reject")} className={`${actionBtn} border-[#D92D3A] bg-[#FDF1F2] text-[#C0101F]`}>
+              <Tinted url={closeIcon} color="#C0101F" size={34} />
+              Reject
+            </button>
+          </div>
+        </div>
+        <div role="note" className="mt-4 flex min-h-[44px] flex-wrap items-center gap-x-3 rounded-lg border border-[#D0D5DD] bg-[#EEF1F5] px-[18px] py-1.5">
+          <Icon name="info" tone="navy" size={26} />
+          <p className="min-w-0 flex-1 text-[15px] leading-6 tracking-[-0.01em] lg:text-[17px]">
+            Proposal only. Current price remains {formatMoney(d.currentPrice)} until separately approved and implemented.
+          </p>
+          <p role="status" className="text-[13px] font-semibold text-[#344054]">
+            {problem ? (
+              <span className="text-[#8A1A2E]">{ERROR_TEXT[problem] ?? problem}</span>
+            ) : locked ? (
+              <span id="why-locked">{locked}</span>
+            ) : d.state === "recommended" ? (
+              "A decision here also records the submission."
+            ) : null}
+          </p>
+          {d.snapshotRevision !== revision && (
+            <Btn variant="ghost" onClick={() => (setBlocked(null), store.reloadRevision())}>
+              Reload recommendation
+            </Btn>
+          )}
+        </div>
+        <DemoFooter className="mt-[9px] xl:-mb-2 xl:h-11">
+          <div className="flex flex-wrap items-center justify-end gap-x-1">
+            <Link to={keep(`/decisions/${d.stock}/simulator`)} className={link}>
+              Simulator
+            </Link>
+            <Link to={keep(`/inventory/${d.stock}/price`)} className={link}>
+              Evidence
+            </Link>
+            <Link to={keep(`/decisions/${d.stock}/review`)} className={link}>
+              Manager review
+            </Link>
+            {d.state === "recommended" && actor.role !== "salesperson" && (
+              <button type="button" className={link} onClick={() => store.act(d.stock, actor, { kind: "submit" })}>
+                Submit for review
+              </button>
+            )}
+            <ViewAsSwitch />
+          </div>
+        </DemoFooter>
+      </div>
+    </DealerShell>
   );
 }
 

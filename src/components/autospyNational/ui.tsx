@@ -93,7 +93,7 @@ export function Money({ cents, signed = false, className = "" }: { cents: Cents 
 export function DemoBadge({ dark = false }: { dark?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] ${dark ? "bg-white/10 text-white" : "bg-[#FFF4E5] text-[#7A4A00]"}`}
+      className={`inline-flex items-center rounded-lg px-3 py-1.5 text-[15px] font-bold ${dark ? "bg-white/10 text-white" : "bg-[#DDF3EC] text-[#112535]"}`}
     >
       Demo data
     </span>

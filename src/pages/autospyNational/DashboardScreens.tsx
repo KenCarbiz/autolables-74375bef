@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
-import { classify, formatMoney, gapFor, STATUS_LABEL, type GroupRow, type VehiclePosition } from "@/lib/autospyNational/engine";
+import { classify, formatMoney, gapFor, STATUS_LABEL, symmetricScale, type GroupRow, type PositionStatus, type VehiclePosition } from "@/lib/autospyNational/engine";
 import { dealerName } from "@/lib/autospyNational/fixture";
 import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
 import { DivergingChart, LedgerChart, StatusLegend, type DivergingRow } from "@/components/autospyNational/charts";
-import { Btn, Card, CardHeader, Icon, Kpi, Money, Notice, Segmented, StatusChip, VehicleArt, fmtDate, fmtTime } from "@/components/autospyNational/ui";
+import { Btn, Card, CardHeader, Icon, Kpi, Money, Notice, STATUS_COLOR, Segmented, StatusChip, VehicleArt, fmtDate, fmtTime } from "@/components/autospyNational/ui";
 import { MODE_LABEL, usePreview } from "./data";
 import { OfferTable } from "./VinScreens";
 
@@ -58,54 +58,157 @@ export function groupRowsToChart(groups: GroupRow[], href: (g: GroupRow) => stri
   }));
 }
 
-function KpiRow() {
-  const { summary, snapshot } = usePreview();
-  const pct = summary.competitiveShare === null ? null : Math.round(summary.competitiveShare * 100);
+const LEGEND: [PositionStatus, string, string][] = [
+  ["behind", "Behind", "(≤ -$300)"],
+  ["slight", "Slightly behind", "(-$299 to -$101)"],
+  ["inline", "In line", "(-$100 to +$100)"],
+  ["competitive", "Competitive", "(+$101 to +$299)"],
+  ["gross", "Gross review", "(≥ +$300)"],
+];
+
+function MasterLegend() {
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <Kpi icon="alert" iconTone="red" danger label="Vehicles to review" value={summary.material} valueClass="text-[#B4233C]" sub={`At or below -$300 · ${summary.mild} slightly behind`.replace(" · ", " · ")} />
-      <Kpi icon="coins" iconTone="gold" label="Gross-retention opportunity" value={formatMoney(summary.grossOpportunity)} valueClass="text-[#7A5713]" sub={`Estimate from ${summary.grossCount} proposals`} />
-      <Card as="div" className="relative flex items-center justify-between gap-2 overflow-hidden px-5 py-3.5">
-                        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <Icon name="chart" tone="green" size={28} />
-            <span className="text-[15px] font-bold leading-5 text-[#112535] 2xl:text-[17px]">Competitively positioned</span>
-          </div>
-          <div className="text-[34px] font-extrabold leading-[42px] tracking-tight tabular-nums text-[#17603F] lg:text-[40px] lg:leading-[46px] 2xl:text-[44px] 2xl:leading-[50px]">{pct === null ? "n/a" : `${pct}%`}</div>
-          <div className="text-[14px] text-[#344054] lg:text-[15px]">
-            {summary.competitive} of {summary.eligible} eligible in line or better
-          </div>
-        </div>
-      </Card>
-      <Card as="div" className="relative flex items-center justify-between gap-2 overflow-hidden px-5 py-3.5">
-                        <div>
-          <div className="flex items-center gap-2">
-            <Icon name="shield" tone="teal" size={28} />
-            <span className="text-[15px] font-bold leading-5 text-[#112535] 2xl:text-[17px]">Competitor coverage</span>
-          </div>
-          <div className="text-[34px] font-extrabold leading-[42px] tracking-tight tabular-nums text-[#112535] lg:text-[40px] lg:leading-[46px] 2xl:text-[44px] 2xl:leading-[50px]">
-            {snapshot.sourceCoverage.checked} / {snapshot.sourceCoverage.approved}
-          </div>
-          <div className="text-[14px] text-[#344054] lg:text-[15px]">Approved dealers checked</div>
-        </div>
-        <span className="hidden 2xl:block">
-          <Icon name="check-circle" tone="green" size={44} />
+    <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tracking-[-0.01em] text-[#263746]" aria-label="Status legend">
+      {LEGEND.map(([k, l, d]) => (
+        <li key={k} className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="inline-block h-[14px] w-[14px] rounded-full" style={{ background: STATUS_COLOR[k].bar }} />
+          <span>
+            {l} {d}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MasterBars({ rows, metric, rowClass }: { rows: DivergingRow[]; metric: string; rowClass: string }) {
+  const scale = symmetricScale(rows.map((r) => r.gap));
+  const pos = (c: number) => 50 + (c / scale.maxAbs) * 50;
+  return (
+    <div>
+      <ul aria-label={metric}>
+        {rows.map((r) => {
+          const g = r.gap;
+          const c = STATUS_COLOR[r.status];
+          const left = g === null ? 50 : Math.min(pos(g), 50);
+          const width = g === null ? 0 : Math.abs(pos(g) - 50);
+          const inside = width >= 16;
+          return (
+            <li key={r.key} className="border-b border-[#E4E7EC] last:border-b-0">
+              <Link
+                to={r.href}
+                title={r.tooltip}
+                aria-label={`${r.label}, ${r.sub}. ${metric} ${formatMoney(g, { signed: true })}. ${STATUS_LABEL[r.status]}. Open drilldown.`}
+                className={`grid ${rowClass} grid-cols-[minmax(120px,210px)_1fr] items-center gap-2 rounded-md hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]`}
+              >
+                <span className="truncate text-[15px] font-extrabold uppercase tracking-tight text-[#112535] lg:text-[17px]">
+                  {r.label}
+                  <span className="sr-only">, {STATUS_LABEL[r.status]}</span>
+                </span>
+                <span className="relative h-full" aria-hidden="true">
+                  <span className="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-[#263746]" />
+                  {g !== null && (
+                    <span className="absolute top-1/2 h-[27px] -translate-y-1/2 rounded-[3px]" style={{ left: `${left}%`, width: `${width}%`, background: c.bar, minWidth: 8 }} />
+                  )}
+                  {g !== null && (
+                    <span
+                      className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap px-2 text-[17px] font-bold tabular-nums lg:text-[19px]"
+                      style={
+                        g < 0
+                          ? inside
+                            ? { left: `${left}%`, color: "#FFFFFF" }
+                            : { right: `${100 - left}%`, color: r.status === "inline" ? "#263746" : "#B4233C" }
+                          : inside
+                            ? { right: `${100 - (left + width)}%`, color: "#FFFFFF" }
+                            : { left: `${left + width}%`, color: "#17603F" }
+                      }
+                    >
+                      {formatMoney(g, { signed: true })}
+                    </span>
+                  )}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="grid grid-cols-[minmax(120px,210px)_1fr] gap-2 pt-1" aria-hidden="true">
+        <span />
+        <span className="relative h-9 border-t border-[#263746]">
+          {scale.ticks.map((t) => (
+            <span key={t} className="absolute top-0 -translate-x-1/2 text-center" style={{ left: `${pos(t)}%` }}>
+              <span className="mx-auto block h-2 w-px bg-[#263746]" />
+              <span className="block whitespace-nowrap text-[14px] tabular-nums text-[#263746] lg:text-[16px]">{formatMoney(t, { signed: true })}</span>
+            </span>
+          ))}
         </span>
-      </Card>
+      </div>
+    </div>
+  );
+}
+
+function FooterNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-center gap-2 border-t border-[#D0D5DD] pt-3 text-[15px] text-[#263746]">
+      <Icon name="info" tone="navy" size={22} />
+      {children}
+    </p>
+  );
+}
+
+function KpiRow() {
+  const { summary, snapshot, keep } = usePreview();
+  const pct = summary.competitiveShare === null ? null : Math.round(summary.competitiveShare * 100);
+  const box = "flex h-full min-w-0 flex-col justify-center gap-2 rounded-xl border bg-white px-5 py-4";
+  const label = "flex items-center gap-3 whitespace-nowrap text-[15px] font-bold tracking-[-0.01em] text-[#112535] 2xl:text-[19px]";
+  const value = "whitespace-nowrap text-[34px] font-extrabold leading-none tracking-[-0.03em] tabular-nums lg:text-[42px] 2xl:text-[46px]";
+  return (
+    <div className="grid grid-cols-2 gap-4 lg:h-[125px] lg:grid-cols-4 lg:gap-5">
+      <Link to={keep("/decisions")} className={`${box} border-[#E57D8F] hover:bg-[#FFF8F9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]`} aria-label={`Vehicles to review: ${summary.material}. ${summary.mild} slightly behind. Open decisions.`}>
+        <span className={label}>
+          <Icon name="alert" tone="red" size={32} />
+          Vehicles to review
+        </span>
+        <span className={`${value} pl-1 text-[#C21F34]`}>{summary.material}</span>
+      </Link>
+      <div className={`${box} border-[#D0D5DD]`}>
+        <span className={label}>
+          <Icon name="coins" tone="gold" size={32} />
+          Gross opportunity
+        </span>
+        <span className={`${value} text-[#B98110]`}>{formatMoney(summary.grossOpportunity)}</span>
+      </div>
+      <div className={`${box} border-[#D0D5DD]`}>
+        <span className={label}>
+          <Icon name="chart" tone="green" size={32} />
+          Competitive
+        </span>
+        <span className={`${value} text-[#17734F]`}>
+          {summary.competitive} of {summary.eligible} <span className="text-[22px] lg:text-[28px]">{pct === null ? "" : `(${pct}%)`}</span>
+        </span>
+      </div>
+      <div className={`${box} border-[#D0D5DD]`}>
+        <span className={label}>
+          <Icon name="check" tone="navy" size={32} />
+          Competitor coverage
+        </span>
+        <span className={`${value} pl-1 text-[#112535]`}>
+          {snapshot.sourceCoverage.checked} of {snapshot.sourceCoverage.approved}
+        </span>
+      </div>
     </div>
   );
 }
 
 export function Dashboard() {
-  const { state, summary, groups, mode, setMode, keep, snapshot } = usePreview();
+  const { state, summary, groups, mode, keep, positions } = usePreview();
   if (state === "loading") return <Skeleton title="Dashboard" />;
-  const metric = MODE_LABEL[mode];
-  const pct = summary.competitiveShare === null ? null : Math.round(summary.competitiveShare * 100);
-  const priorities = [...groups.filter((g) => g.status === "behind").slice(0, 2), ...groups.filter((g) => g.status === "gross").slice(-1)];
+  const metric = mode === "price" ? "Comparable selling price" : "Advertised discount depth";
+  const behind = groups.filter((g) => g.status === "behind").slice(0, 2);
+  const grossVin = positions.find((p) => classify(gapFor(p, mode), p.proposal) === "gross") ?? null;
   return (
-    <DealerShell title="Dashboard">
-      <PageTitle title="Good morning" sub="Your daily competitive pricing position" right={<span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#5B6676]">Snapshot {snapshot.id} · rev {snapshot.revision}</span>} />
-      <div className="grid gap-3">
+    <DealerShell title="Good morning">
+      <div className="grid gap-4 lg:gap-[22px]">
         <StateBanner />
         {summary.total === 0 ? (
           <Card className="p-6">
@@ -113,63 +216,52 @@ export function Dashboard() {
           </Card>
         ) : (
           <>
-            <div className="flex items-center justify-center gap-4 rounded-xl border border-[#BFE3DD] bg-[#EAF6F4] px-4 py-3 lg:py-3">
-              <Icon name="target" tone="teal" size={40} />
-              <p className="text-[18px] font-bold leading-7 text-[#112535] lg:text-[26px] lg:leading-8">
-                <span className="text-[#006B60] lg:text-[32px]">{summary.material}</span> vehicles need pricing review today, with <span className="text-[#006B60] lg:text-[32px]">{formatMoney(summary.grossOpportunity)}</span> in potential gross retention.
+            <div className="-mb-1 flex min-h-[82px] items-center justify-center gap-4 rounded-xl border border-[#BFE3DD] bg-[#E8F6F2] px-4 py-3">
+              <Icon name="target" tone="teal" size={46} />
+              <p className="text-[19px] font-bold leading-7 tracking-[-0.02em] text-[#112535] lg:text-[25px] lg:leading-8">
+                <span className="text-[#0F7C68] lg:text-[31px]">{summary.material}</span> vehicles need pricing review. We&apos;ve identified <span className="text-[#0F7C68] lg:text-[31px]">{formatMoney(summary.grossOpportunity)}</span> in potential gross opportunity.
               </p>
             </div>
             <KpiRow />
-            <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
-              <Card className="p-4">
-                <CardHeader
-                  title="Where you stand today"
-                  sub="Worst eligible VIN by model / trim"
-                  right={<Segmented label="Metric" value={mode} onChange={setMode} options={[{ value: "price", label: "Comparable price" }, { value: "discount", label: "Discount depth" }]} />}
-                />
-                <p className="mt-1 text-[13px] leading-5 text-[#5B6676]" title={metric.help}>
-                  {metric.long}. Positive means we are {mode === "price" ? "lower priced" : "discounting deeper"}.
-                </p>
+            <div className="grid gap-5 xl:min-h-[492px] xl:grid-cols-[minmax(0,1fr)_422px]">
+              <section className="flex min-w-0 flex-col rounded-xl border border-[#D0D5DD] bg-white px-5 pb-3 pt-4">
+                <h2 className="text-[24px] font-extrabold leading-8 tracking-tight text-[#112535] lg:text-[30px]">Where your dealership stands</h2>
+                <p className="text-[15px] text-[#263746] lg:text-[17px]">Worst eligible VIN by model and trim · {metric}</p>
                 <div className="mt-2">
-                  <DivergingChart compact rows={groupRowsToChart(groups, (g) => keep(`/inventory/model/${encodeURIComponent(g.key)}`), metric.short)} metricLabel={metric.short} />
+                  <MasterBars rows={groupRowsToChart(groups, (g) => keep(`/inventory/model/${encodeURIComponent(g.key)}`), metric)} metric={metric} rowClass="h-[44px] lg:h-[41px]" />
                 </div>
-                <StatusLegend className="mt-3" />
-              </Card>
-              <Card className="flex flex-col p-4">
-                <CardHeader title="Today's priorities" sub="From this snapshot's policy results" />
-                <ul className="mt-3 grid gap-2 md:grid-cols-3 xl:grid-cols-1">
-                  {priorities.map((g) => (
-                    <li key={g.key}>
-                      <Link
-                        to={keep(`/inventory/model/${encodeURIComponent(g.key)}`)}
-                        className="grid min-h-[44px] grid-cols-[96px_1fr_auto] items-center gap-3 rounded-lg border border-[#D0D5DD] p-2.5 2xl:grid-cols-[120px_1fr_auto] hover:bg-[#F4F6F7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]"
-                      >
-                        <VehicleArt art={g.worst?.vehicle.art ?? null} size="thumbnail" label={g.key} className="w-[96px] 2xl:w-[120px]" />
-                        <span className="min-w-0">
-                          <span className="block text-[17px] font-extrabold leading-6 text-[#112535] 2xl:text-[18px]">{g.key}</span>
-                          <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[14px] text-[#344054]">
-                            <span className="rounded-md px-2 py-0.5 text-[15px] font-bold tabular-nums text-white" style={{ background: g.status === "gross" ? "#B7862B" : "#B4233C" }}>
-                              {formatMoney(g.worstGap, { signed: true })}
-                            </span>
-                            {g.total} in stock
-                          </span>
-                          <span className="block text-[14px] text-[#263746]">
-                            {g.status === "gross" ? "Room to protect gross" : "Trails the qualifying leader"}
-                          </span>
-                        </span>
-                        <Icon name="chevron" tone="muted" size={20} />
-                      </Link>
-                    </li>
+                <div className="mt-auto pt-2">
+                  <MasterLegend />
+                </div>
+              </section>
+              <section className="rounded-xl border border-[#D0D5DD] bg-white p-5">
+                <h2 className="text-[24px] font-extrabold leading-8 tracking-tight text-[#112535] lg:text-[30px]">Top priorities</h2>
+                <ul className="mt-5 grid gap-4 md:grid-cols-3 xl:grid-cols-1">
+                  {behind.map((g) => (
+                    <PriorityCard
+                      key={g.key}
+                      to={keep(`/inventory/model/${encodeURIComponent(g.key)}`)}
+                      art={g.worst?.vehicle.art ?? null}
+                      color={STATUS_COLOR[g.status].bar}
+                      title={g.key}
+                      line={`Worst group gap: ${formatMoney(g.worstGap, { signed: true })}`}
+                      status={STATUS_LABEL[g.status]}
+                    />
                   ))}
+                  {grossVin && (
+                    <PriorityCard
+                      to={keep(`/decisions/${grossVin.vehicle.stock}`)}
+                      art={grossVin.vehicle.art}
+                      color="#1F8A5B"
+                      title={`${grossVin.vehicle.stock} · ${grossVin.vehicle.model} ${grossVin.vehicle.trim} ${grossVin.vehicle.drivetrain}`}
+                      line={`Gross-retention review: ${formatMoney(gapFor(grossVin, mode), { signed: true })}`}
+                      status="Gross review"
+                    />
+                  )}
                 </ul>
-                <div className="mt-auto pt-3">
-                  <Btn to={keep("/decisions")} variant="primary" icon="check-circle" className="w-full">
-                    Review all {summary.material} vehicles
-                  </Btn>
-                  <p className="mt-2 text-[12px] leading-4 text-[#5B6676]">Synthetic demo data. Estimates are conditional on a sale and unchanged costs.</p>
-                </div>
-              </Card>
+              </section>
             </div>
+            <FooterNote>Demo data only. Figures based on authorized synthetic fixtures.</FooterNote>
           </>
         )}
       </div>
@@ -177,54 +269,84 @@ export function Dashboard() {
   );
 }
 
+function PriorityCard({ to, art, color, title, line, status }: { to: string; art: string | null; color: string; title: string; line: string; status: string }) {
+  return (
+    <li>
+      <Link to={to} aria-label={`${title}. ${status}. ${line}`} className="relative grid h-[115px] grid-cols-[110px_1fr] items-center gap-3 overflow-hidden rounded-xl border border-[#D0D5DD] pl-6 pr-3 hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]">
+        <span aria-hidden="true" className="absolute bottom-4 left-3 top-4 w-1.5 rounded-full" style={{ background: color }} />
+        <VehicleArt art={art} size="thumbnail" label={title} className="w-[110px]" />
+        <span className="min-w-0">
+          <span className="block truncate text-[18px] font-extrabold leading-7 tracking-[-0.02em] text-[#112535] 2xl:text-[21px]">{title}</span>
+          <span className="block text-[15px] leading-6 text-[#263746] 2xl:text-[17px]">{line}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
 export function MarketPositionScreen() {
-  const { state, groups, mode, setMode, keep, snapshot, summary } = usePreview();
-  const [sort, setSort] = useState<"worst" | "best" | "name">("worst");
+  const { state, groups, mode, setMode, keep, summary, snapshot } = usePreview();
   if (state === "loading") return <Skeleton title="Market Position" />;
-  const metric = MODE_LABEL[mode];
-  const sorted = [...groups].sort((a, b) =>
-    sort === "name" ? a.key.localeCompare(b.key) : sort === "best" ? (b.worstGap ?? -1e12) - (a.worstGap ?? -1e12) : 0,
+  const metric = mode === "price" ? "Comparable selling price" : "Advertised discount depth";
+  const pct = summary.competitiveShare === null ? null : Math.round(summary.competitiveShare * 100);
+  const pill = "inline-flex min-h-[56px] items-center gap-3 whitespace-nowrap rounded-xl border border-[#D0D5DD] bg-white px-4 text-[15px] font-bold tracking-[-0.01em] text-[#112535] 2xl:text-[18px]";
+  const insight = (icon: string, tone: "teal" | "red" | "green" | "navy", bar: string, text: string) => (
+    <li className="relative flex min-h-[100px] items-center gap-5 rounded-xl border border-[#D0D5DD] pl-10 pr-3">
+      <span aria-hidden="true" className="absolute bottom-3 left-3 top-3 w-1.5 rounded-full" style={{ background: bar }} />
+      <Icon name={icon} tone={tone} size={44} />
+      <span className="text-[18px] font-bold leading-7 tracking-[-0.02em] text-[#112535] lg:text-[22px] 2xl:text-[24px] 2xl:leading-8">{text}</span>
+    </li>
   );
   return (
     <DealerShell title="Market Position">
-      <h1 className="sr-only">Market Position</h1>
-      <div className="grid gap-3">
+      <div className="grid gap-4">
         <StateBanner />
-        <KpiRow />
-        <Card className="p-5">
-          <CardHeader
-            title="Where your dealership stands"
-            sub={`${metric.long} · Synthetic data`}
-            right={
-              <div className="flex flex-wrap items-center gap-2">
-                <Segmented label="Metric" value={mode} onChange={setMode} options={[{ value: "price", label: "Comparable price" }, { value: "discount", label: "Discount depth" }]} />
-                <label className="flex items-center gap-2 text-[15px]">
-                  <span className="text-[#344054]">Sort:</span>
-                  <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="min-h-[44px] rounded-lg border border-[#D0D5DD] bg-white px-3 font-semibold text-[#112535]">
-                    <option value="worst">Worst first</option>
-                    <option value="best">Best first</option>
-                    <option value="name">Model name</option>
-                  </select>
-                </label>
-              </div>
-            }
+        <p className="pt-1 text-[18px] text-[#263746] lg:text-[22px]">Worst eligible VIN by model and trim</p>
+        <div className="flex flex-wrap items-center gap-3 lg:gap-5">
+          <Segmented
+            label="Metric"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "discount", label: "Advertised discount depth" },
+              { value: "price", label: "Comparable selling price" },
+            ]}
           />
-          <StatusLegend className="mt-2" />
-          <div className="mt-3">
-            <LedgerChart rows={groupRowsToChart(sorted, (g) => keep(`/inventory/model/${encodeURIComponent(g.key)}`), metric.short).map((r) => ({ ...r, checked: fmtTime(snapshot.asOf).replace(" ET", "") }))} metricLabel={metric.short} />
-          </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#D0D5DD] px-4 py-3">
-            <p className="flex items-start gap-2 text-[15px] text-[#263746]">
-              <Icon name="info" tone="navy" size={22} />
-              <span>
-                <strong>Click any model</strong> to view trims and VINs. Each bar is the worst eligible VIN in the group ({summary.eligible} of {summary.total} VINs eligible).
-              </span>
-            </p>
-            <Btn to={keep("/inventory/vehicles")} icon="car">
-              All {summary.total} vehicles
-            </Btn>
-          </div>
-        </Card>
+          <span className="ml-auto" />
+          <span className={pill}>
+            <Icon name="coins" tone="teal" size={30} />
+            Competitors: {snapshot.sourceCoverage.checked} of {snapshot.sourceCoverage.approved}
+          </span>
+          <Link to={keep("/inventory/vehicles")} className={`${pill} hover:bg-[#F7F9FA]`}>
+            <Icon name="car" tone="teal" size={30} />
+            Inventory: {summary.total} vehicles
+          </Link>
+          <Link to={keep("/decisions")} className={`${pill} hover:bg-[#F7F9FA]`}>
+            <Icon name="alert" tone="red" size={30} />
+            To review: {summary.material}
+          </Link>
+        </div>
+        <div className="mt-1 grid gap-5 xl:min-h-[600px] xl:grid-cols-[minmax(0,1fr)_420px]">
+          <section className="flex min-w-0 flex-col rounded-xl border border-[#D0D5DD] bg-white px-5 pb-4 pt-9" aria-label={`${metric} by model and trim`}>
+            <MasterBars rows={groupRowsToChart(groups, (g) => keep(`/inventory/model/${encodeURIComponent(g.key)}`), metric)} metric={metric} rowClass="h-[46px] lg:h-[50px]" />
+            <div className="mt-3">
+              <MasterLegend />
+            </div>
+            <p className="mt-3 text-[15px] text-[#263746] lg:text-[17px]">Group bars show the worst eligible VIN in each model and trim.</p>
+          </section>
+          <section className="rounded-xl border border-[#D0D5DD] bg-white p-5">
+            <h2 className="text-[24px] font-extrabold leading-8 tracking-tight text-[#112535] lg:text-[32px]">Key insights</h2>
+            <ul className="mt-7 grid gap-5">
+              {insight("car", "teal", "#0F7C68", `${summary.total} authorized vehicles`)}
+              {insight("alert", "red", "#C21F34", `${summary.material} material pricing disadvantages`)}
+              {insight("chart", "green", "#17734F", `${summary.competitive} of ${summary.eligible} competitive (${pct ?? "n/a"}%)`)}
+              {insight("check", "navy", "#112535", `${snapshot.sourceCoverage.checked} of ${snapshot.sourceCoverage.approved} competitor coverage`)}
+            </ul>
+          </section>
+        </div>
+        <div className="mt-2">
+          <FooterNote>Demo data only. Shared synthetic snapshot.</FooterNote>
+        </div>
       </div>
     </DealerShell>
   );

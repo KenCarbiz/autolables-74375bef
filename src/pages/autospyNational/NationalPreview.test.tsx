@@ -15,9 +15,15 @@ const at = (path: string) =>
 describe("national preview screens", () => {
   it("D01 headline comes from computed records", () => {
     at("/dashboard");
-    expect(screen.getByText(/vehicles need pricing review today/).textContent).toBe("8 vehicles need pricing review today, with $8,750 in potential gross retention.");
-    expect(screen.getByText("32 of 42 eligible in line or better")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Comparable price" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/vehicles need pricing review\./).textContent).toBe("8 vehicles need pricing review. We've identified $8,750 in potential gross opportunity.");
+    expect(screen.getByText(/^32 of 42/).textContent).toBe("32 of 42 (76%)");
+    expect(screen.getByText("Worst group gap: -$1,150")).toBeTruthy();
+  });
+
+  it("D02 defaults to comparable selling price", () => {
+    at("/inventory/market-position");
+    expect(screen.getByRole("radio", { name: "Comparable selling price" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("32 of 42 competitive (76%)")).toBeTruthy();
   });
 
   it("D01 partial scan shows the denominator and failed dealers", () => {
@@ -40,8 +46,9 @@ describe("national preview screens", () => {
 
   it("C01 customer view shows the supported claim and no internal fields", () => {
     const { container } = at("/marketproof/demo-n8142");
-    expect(screen.getAllByText(/\$700 below the next-lowest of 5 qualifying/).length).toBeGreaterThan(0);
     const text = container.textContent ?? "";
+    expect(text).toContain("$700 lower among qualifying offers");
+    expect(text).toContain("Compared with 5 similar vehicles");
     for (const word of ["gross", "Gross", "proposal", "Decisions", "Assignment", "policy"]) expect(text).not.toContain(word);
   });
 
