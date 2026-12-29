@@ -338,14 +338,14 @@ export default function VehiclePassportGoverned() {
 
   // Engagement tracking mirrors the current passport exactly.
   useEffect(() => {
-    if (!listing) return;
+    if (!listing || isPreview) return;
     let viaQr = false;
     try { viaQr = sessionStorage.getItem("al_visit_src") === "qr"; } catch { /* ignore */ }
-    const base = { storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin };
+    const base = { storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, metadata: { passport_version: "v3" } };
     (viaQr ? trackWindowStickerScanned(base) : trackPassportOpened(base));
-  }, [listing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [listing?.id, isPreview]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  usePassportEngagement(listing?.slug || rawSlug, activePanel, true);
+  usePassportEngagement(listing?.slug || rawSlug, activePanel, !isPreview);
 
   // Published window sticker only: a draft or review-required record is
   // never surfaced to a shopper, and the card is simply absent. This must

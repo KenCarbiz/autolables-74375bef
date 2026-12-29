@@ -1,3 +1,5 @@
+import { staffBearer } from "./staffView";
+import { createEngagementSender, type EngagementOutcome } from "./engagementSender";
 import { getActivePassportExperiment } from "@/lib/experiments/passportExperiment";
 import { isGlobalPrivacyControlOn } from "@/lib/privacy/privacySignals";
 import {
@@ -109,14 +111,41 @@ const detectDeviceType = () => {
   return "desktop";
 };
 
-// Public write path. Anon has no RLS INSERT grant on
-// customer_engagement_events, so the old direct .insert() silently
-// dropped every event. record-engagement inserts via the service role
-// and re-derives ip/device/geo authoritatively; the device hint below
-// is advisory only. sendBeacon is preferred because it survives page
-// unload (exit/last events), and neither transport is ever awaited in
-// the UI path.
+// Public write path. Anon has no RLS INSERT grant on customer_engagement_events, so a direct insert
+// is silently dropped. record-engagement inserts via the service role and re-derives ip/device/geo
+// authoritatively; the device hint below is advisory only.
+//
+// While the page is on screen each send is a keepalive fetch whose reply is read, so a write the
+// server did not keep is seen and resent (same event_id, so the server keeps it once). sendBeacon is
+// used only when the page is going away; it cannot read a reply, so it is reported as
+// "queued_unconfirmed", never as stored. Customer-facing work never waits on or depends on this.
 const ENGAGEMENT_ENDPOINT = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/record-engagement`;
+
+const sender = createEngagementSender({
+  fetch: (url, init) => fetch(url, init),
+  beacon: (url, body) => typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function" && navigator.sendBeacon(url, body),
+  hidden: () => typeof document !== "undefined" && document.visibilityState === "hidden",
+  later: (fn, ms) => setTimeout(fn, ms),
+});
+
+export const getEngagementSendStats = () => ({ ...sender.stats, waiting: sender.waiting() });
+
+/** A preview or showcase view is the dealer's own look at the page, never a shopper. */
+export const isPreviewContext = () => {
+  if (typeof window === "undefined") return false;
+  const q = new URLSearchParams(window.location.search);
+  return q.get("preview") === "1" || q.has("showcase");
+};
+
+// The first path segment names the page family (v, v3, vehicle, scan, sign, deal, ...) and carries no token.
+const routeFamily = () => {
+  if (typeof window === "undefined") return null;
+  const seg = window.location.pathname.split("/").filter(Boolean)[0];
+  return seg ? seg.slice(0, 24) : null;
+};
+
+const newEventId = () =>
+  (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`);
 
 const cleanMetadata = (meta: Record<string, unknown> | undefined) => {
   const out: Record<string, unknown> = {};
@@ -127,8 +156,12 @@ const cleanMetadata = (meta: Record<string, unknown> | undefined) => {
 // A Global Privacy Control signal turns the tracker off entirely: none of these
 // events is needed to deliver a page, a form or a signing request, which each
 // persist through their own write path.
-export const trackCustomerEngagement = async (payload: CustomerEngagementPayload) => {
-  if (isGlobalPrivacyControlOn()) return;
+export const trackCustomerEngagement = async (
+  payload: CustomerEngagementPayload,
+  opts: { leaving?: boolean } = {},
+): Promise<EngagementOutcome | "skipped_privacy"> => {
+  if (isGlobalPrivacyControlOn()) return "skipped_privacy";
+  if (isPreviewContext()) return "suppressed_by_policy";
   try {
     // Ambient experiment tag — if this visitor is enrolled in the passport A/B,
     // stamp the variant on EVERY event (exposures and conversions alike) so the
@@ -148,6 +181,7 @@ export const trackCustomerEngagement = async (payload: CustomerEngagementPayload
       visitor_id: payload.visitorId || getEngagementVisitorId(),
       source: payload.source || "unknown",
       surface: payload.surface || "unknown",
+      event_id: newEventId(),
       event_type: payload.eventType,
       document_type: payload.documentType || null,
       document_id: payload.documentId || null,
@@ -159,36 +193,15 @@ export const trackCustomerEngagement = async (payload: CustomerEngagementPayload
         : null,
       landing_url: typeof window !== "undefined" ? redactPrivateUrl(window.location.href) : null,
       device_type: detectDeviceType(),
-      metadata: { ...(ambient || {}), ...cleanMetadata(payload.metadata) },
+      metadata: { route_family: routeFamily(), ...(ambient || {}), ...cleanMetadata(payload.metadata) },
     };
     const bodyText = JSON.stringify({ event });
 
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-      try {
-        // CRITICAL: the Blob type MUST be a CORS-safelisted content type
-        // ("text/plain"). An "application/json" beacon is a non-simple
-        // cross-origin request that requires a preflight, which sendBeacon
-        // cannot perform — the browser silently drops it while sendBeacon still
-        // returns true, so the fallback never fires and the event is lost.
-        // record-engagement parses the body with req.json() regardless of the
-        // Content-Type, so a text/plain JSON string is read correctly.
-        // (This was the cause of clickstream events not reaching the DB while
-        // per-module dwell — sent via the Supabase client — flowed normally.)
-        const ok = navigator.sendBeacon(ENGAGEMENT_ENDPOINT, new Blob([bodyText], { type: "text/plain" }));
-        if (ok) return;
-      } catch { /* fall through to fetch */ }
-    }
-    // sendBeacon unavailable or queue full — fall back to keepalive fetch. Use a
-    // safelisted content type here too so the request stays simple (no preflight
-    // needed during page unload); record-engagement reads the body as JSON.
-    void fetch(ENGAGEMENT_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain" },
-      body: bodyText,
-      keepalive: true,
-    }).catch(() => {});
+    const bearer = await staffBearer();
+    return await sender.send(ENGAGEMENT_ENDPOINT, bodyText, opts.leaving === true, bearer ? { Authorization: `Bearer ${bearer}` } : undefined);
   } catch (err) {
     console.warn("Customer engagement event was not recorded", err);
+    return "unknown";
   }
 };
 

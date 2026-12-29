@@ -37,7 +37,7 @@ export default function VehiclePassportRoute() {
   // engagement pipeline (engagement_ping is already an allowed event type).
   const emittedRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!listing) return;
+    if (!listing || preview) return;
     const l = listing as { id?: string; store_id?: string; tenant_id?: string; vin?: string | null };
     const key = l.id || "";
     if (emittedRef.current === key) return;
@@ -52,7 +52,7 @@ export default function VehiclePassportRoute() {
       source: "passport",
       metadata: { rendered_route: "/v/:slug", rendered_experience: showMarketPass ? "marketpass" : "v3" },
     });
-  }, [listing, showMarketPass]);
+  }, [listing, showMarketPass, preview]);
 
   return (
     <Suspense fallback={<Loader />}>

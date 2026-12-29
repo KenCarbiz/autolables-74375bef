@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { MarketPassPage, type MarketPassAction } from "@/components/marketpass/MarketPassPage";
@@ -6,7 +6,8 @@ import { MP_LAYOUTS, mpLayoutChoice, type MarketPassLayoutId } from "@/component
 import { AssessmentCard } from "@/components/marketpass/marketpass-layouts/report";
 import { usePublicListing } from "@/hooks/usePublicListing";
 import { usePublishedWindowSticker } from "@/hooks/usePublishedWindowSticker";
-import { trackCustomerCtaClicked } from "@/lib/engagement/customerEngagement";
+import { trackCustomerCtaClicked, trackPassportOpened, trackWindowStickerScanned } from "@/lib/engagement/customerEngagement";
+import { usePassportEngagement } from "@/lib/passportEngagement";
 import { toAutoFilmDisplay } from "@/components/marketpass/displayTypes";
 import { buildMarketPassPageView, type MarketPassPageView } from "@/lib/marketPass/pageView";
 import { previewMarketPassContract } from "@/lib/passport/marketPassPreview";
@@ -89,6 +90,21 @@ export default function VehiclePassportNext({ customer = false }: { customer?: b
   }, [listing, marketPassPage, fixture, assessment, sticker]);
 
   const displayAssessment = useMemo(() => toAutoFilmDisplay(assessment), [assessment]);
+  // The MarketPASS pilot is a shopper page like the Governed passport, so it reports the same open and
+  // the same per-module dwell, tagged with its own version. Never for a dealer's preview or fixture.
+  const countsAsShopper = customer && !fixture && !!listing;
+  useEffect(() => {
+    if (!countsAsShopper || !listing) return;
+    let viaQr = false;
+    try { viaQr = sessionStorage.getItem("al_visit_src") === "qr"; } catch { /* ignore */ }
+    const base = {
+      storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin,
+      metadata: { passport_version: "marketpass", marketpass_layout: layout ?? "classic" },
+    };
+    (viaQr ? trackWindowStickerScanned(base) : trackPassportOpened(base));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countsAsShopper, listing?.id]);
+  usePassportEngagement(listing?.slug || slug, null, countsAsShopper);
   const dealer = view?.header?.dealerName || "AutoLabels";
   const currentSlug = listing?.slug || slug;
   const legacyPath = `/v/${encodeURIComponent(currentSlug)}${fixture ? `?preview=1&scenario=${encodeURIComponent(scenario)}` : ""}`;

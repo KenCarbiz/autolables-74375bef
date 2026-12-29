@@ -506,7 +506,7 @@ const VehiclePassportV3 = () => {
     if (!listing || isPreview) return;
     let viaQr = false;
     try { viaQr = sessionStorage.getItem("al_visit_src") === "qr"; } catch { /* ignore */ }
-    const base = { storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin };
+    const base = { storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, metadata: { passport_version: "v3_legacy" } };
     (viaQr ? trackWindowStickerScanned(base) : trackPassportOpened(base));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listing?.id, isPreview]);
@@ -557,7 +557,7 @@ const VehiclePassportV3 = () => {
     const onHide = () => {
       if (closed) return;
       closed = true;
-      trackCustomerEngagement({ ...base, eventType: "time_on_page", metadata: { seconds: elapsed(), final: true } });
+      trackCustomerEngagement({ ...base, eventType: "time_on_page", metadata: { seconds: elapsed(), final: true } }, { leaving: true });
     };
     window.addEventListener("pagehide", onHide);
 
