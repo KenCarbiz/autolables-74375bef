@@ -29,4 +29,9 @@ describe("engagement event registry", () => {
   it("never lets the server accept a type the registry does not know", () => {
     for (const t of serverTypes()) expect(listed, t).toContain(t);
   });
+  it("keeps the table CHECK in step with what the server will insert", () => {
+    const sql = readFileSync("supabase/migrations/20261229140000_engagement_verification_event_types.sql", "utf8");
+    const checked = new Set([...sql.slice(sql.indexOf("CHECK")).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]));
+    for (const t of serverTypes()) expect(checked.has(t), t).toBe(true);
+  });
 });

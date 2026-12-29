@@ -121,59 +121,59 @@
   },
   "verification_report_viewed": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_exception_viewed": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_evidence_opened": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_source_viewed": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_contact_clicked": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_pdf_downloaded": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_report_shared": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_report_printed": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_methodology_opened": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_traceability_opened": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_report_verified": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_official_source_opened": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_bubble_opened": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   },
   "verification_bubble_action_clicked": {
    "group": "verification_report",
-   "stored_by_server": false
+   "stored_by_server": true
   }
  }
 }
