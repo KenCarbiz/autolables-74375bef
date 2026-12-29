@@ -43,6 +43,7 @@ export async function runCollectV2(req: Request): Promise<Response> {
     const tenantId = typeof wl?.tenant_id === "string" ? wl.tenant_id : null;
     const ledgerRpc = async (name: string, args: Record<string, unknown>) => await admin.rpc(name, args);
     const enforce = ledgerEnforced((k) => Deno.env.get(k));
+    const ledgerRun = invocation.dispatchId ?? `manual:${now.toISOString().slice(0, 10)}`;
     const transport: AutospyTransport = {
       async get(path, params) {
         if (path !== MC_DEALER_INVENTORY_PATH || !inventoryRateAuthorized(config, new Date()) || new Date().toISOString().slice(0,10) !== now.toISOString().slice(0,10) || !await dispatchAllowed("current")) {
@@ -53,7 +54,7 @@ export async function runCollectV2(req: Request): Promise<Response> {
         const url = "https://api.marketcheck.com" + path + "?" + new URLSearchParams(params).toString();
         let ticket: LedgerTicket | null = null;
         if (enforce) {
-          ticket = storeId && tenantId ? await ledgerReserve(ledgerRpc, { requestId: ledgerRequestId(invocation.dispatchId, path, params), tenantId, rooftopId: storeId, path, runId: invocation.dispatchId }) : null;
+          ticket = storeId && tenantId ? await ledgerReserve(ledgerRpc, { requestId: ledgerRequestId(ledgerRun, path, params), tenantId, rooftopId: storeId, path, runId: ledgerRun }) : null;
           if (!ticket) return { status: 403, body: null };
         }
         const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, autospyCompetitor: true, storeId,
