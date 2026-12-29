@@ -190,6 +190,14 @@ describe("listing facts", () => {
     expect(listingPowertrain({ trim: "Lariat" })).toBeNull();
   });
 
+  it("reads EPA's fuel spelling as an EV only when the decode names no powertrain", () => {
+    expect(listingPowertrain({ fuelType: "Electric" })).toBe("ev");
+    expect(listingPowertrain({ fuelType: "Electricity" })).toBe("ev");
+    expect(listingPowertrain({ powertrainType: "PHEV", fuelType: "Electricity" })).toBe("phev");
+    expect(listingPowertrain({ powertrainType: "Combustion", fuelType: "Electricity" })).toBe("gas");
+    expect(listingPowertrain({ fuelType: "Regular Gas and Electricity" })).toBeNull();
+  });
+
   it("reads liters and drive", () => {
     expect(litersOf("2.7L V6")).toBe("2.7");
     expect(litersOf("Auto 10-spd, 6 cyl, 2.7 L, Turbo")).toBe("2.7");

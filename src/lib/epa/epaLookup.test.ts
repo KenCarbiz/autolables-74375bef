@@ -66,4 +66,21 @@ describe("lookupEpa", () => {
     const broken: EpaClient = { models: async () => { throw new Error("down"); }, options: async () => [], vehicle: async () => null };
     expect(await lookupEpa({ ymm: "2018 INFINITI Q50", trim: null, mc: {} }, broken)).toEqual({ error: "timeout_or_network" });
   });
+
+  // Relevant fields of fueleconomy.gov vehicle 44785; the service returns strings.
+  const eqs = (v: Record<string, unknown>) => client({ "EQS 450 Plus": [{
+    option: "Automatic (A1)", id: "44785",
+    v: { atvType: "EV", fuelType: "Electricity", fuelType1: "Electricity", comb08: "97", range: "350", ...v },
+  }] });
+  const eqsListing = { ymm: "2022 Mercedes-Benz EQS 450 Plus", trim: "450 Plus", mc: { fuel_type: "Electricity" } };
+
+  it("matches an EV whose only powertrain evidence is EPA's fuel spelling, and saves its consumption and charge time", async () => {
+    const r = await lookupEpa(eqsListing, eqs({ combE: "35.0", charge240: "12.5" }));
+    expect(r).toMatchObject({ vehicleId: 44785, combinedMpge: 97, kwhPer100Miles: 35, chargeTimeHours: 12.5, rangeMiles: 350, matcherVersion: EPA_MATCHER_VERSION });
+  });
+
+  it("records unavailable EV metrics as null rather than printing zero or inventing values", async () => {
+    const r = await lookupEpa(eqsListing, eqs({ combE: "0.0", charge240: "" }));
+    expect(r).toMatchObject({ vehicleId: 44785, kwhPer100Miles: null, chargeTimeHours: null });
+  });
 });
