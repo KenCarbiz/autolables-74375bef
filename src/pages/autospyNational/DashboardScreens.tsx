@@ -7,8 +7,8 @@ import { DivergingChart, LedgerChart, StatusLegend, type DivergingRow } from "@/
 import { Btn, Card, CardHeader, Icon, Kpi, Money, Notice, STATUS_COLOR, Segmented, StatusChip, VehicleArt, fmtDate, fmtTime } from "@/components/autospyNational/ui";
 import { MODE_LABEL, usePreview } from "./data";
 import { OfferTable } from "./VinScreens";
-import { MButton, MStack, useIsMobile } from "@/components/autospyNational/mobile";
-import { MBars, MFacts, MHeroCard, MInfo, MLinkList, MSection, MStats, MTitle, MToggle, MVehicleList, gapText } from "@/components/autospyNational/mobileDealer";
+import { useIsMobile } from "@/components/autospyNational/mobile";
+import { MBars, MFacts, MHeroCard, MInfo, MLinkList, MSection, MStats, MTitle, MToggle, MVehicleList, gapText, MStack, MButton, mMoney } from "@/components/autospyNational/mobileDealer";
 
 export function StateBanner() {
   const { state, snapshot, failed } = usePreview();
@@ -504,15 +504,15 @@ export function ModelDrill() {
     const focus = list.find((p) => p.proposal > 0) ?? list[list.length - 1];
     return (
       <DealerShell title={key}>
-        <MTitle title={key} sub={g ? `${g.eligible} eligible VINs · worst gap ${formatMoney(g.worstGap, { signed: true })}` : "Group not in this snapshot"} />
+        <MTitle title={key} sub={g ? `${g.eligible} eligible VINs · worst gap ${mMoney(g.worstGap)}` : "Group not in this snapshot"} />
         <MStack>
           <StateBanner />
           {g && focus && (
             <>
               <MStats
                 items={[
-                  { label: "Worst group gap", value: formatMoney(g.worstGap, { signed: true }), sub: "Minimum VIN gap", valueClass: gapText(g.worstGap) },
-                  { label: `Stock ${focus.vehicle.stock}`, value: formatMoney(gapFor(focus, mode), { signed: true }), sub: "Individual VIN gap", valueClass: gapText(gapFor(focus, mode)), to: keep(`/inventory/${focus.vehicle.stock}/price`) },
+                  { label: "Worst group gap", value: mMoney(g.worstGap), sub: "Minimum VIN gap", valueClass: gapText(g.worstGap) },
+                  { label: `Stock ${focus.vehicle.stock}`, value: mMoney(gapFor(focus, mode)), sub: "Individual VIN gap", valueClass: gapText(gapFor(focus, mode)), to: keep(`/inventory/${focus.vehicle.stock}/price`) },
                 ]}
               />
               <MSection title="Individual vehicles" />
@@ -634,7 +634,7 @@ export function InventoryList() {
               {
                 key: "filter",
                 icon: "filter",
-                title: views.map((v) => `${v.label} ${v.n}`).join("  /  "),
+                title: views.map((v) => `${v.label} ${v.n}`).join("\u00a0 / \u00a0"),
                 sub: view.value === "all" ? "Sort by market gap" : `Showing ${view.label.toLowerCase()} · sorted by market gap`,
                 onClick: () => setPanel(panel === "filter" ? null : "filter"),
                 expanded: panel === "filter",
@@ -806,7 +806,7 @@ export function Lookup() {
                   rows={[
                     { k: "MSRP", v: formatMoney(own.vehicle.msrp) },
                     { k: "Advertised price", v: formatMoney(own.vehicle.advertised), vClass: "text-[#006B60]" },
-                    { k: "Market gap", v: formatMoney(own.priceGap, { signed: true }), vClass: gapText(own.priceGap) },
+                    { k: "Market gap", v: mMoney(own.priceGap), vClass: gapText(own.priceGap) },
                   ]}
                 />
                 <MButton to={keep(`/inventory/${own.vehicle.stock}/price`)}>Open VIN intelligence</MButton>

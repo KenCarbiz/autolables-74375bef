@@ -7,8 +7,8 @@ import { StepLine } from "@/components/autospyNational/charts";
 import { Btn, Card, CardHeader, Icon, KV, Money, Notice, STATUS_COLOR, StatusChip, VehicleArt, fmtTime, stateUrl } from "@/components/autospyNational/ui";
 import { StateBanner } from "./DashboardScreens";
 import { usePreview } from "./data";
-import { M_FOCUS, MButton, MCard, MStack, useIsMobile } from "@/components/autospyNational/mobile";
-import { MCarCard, MFacts, MHeroCard, MInfo, MTitle, MToggle } from "@/components/autospyNational/mobileDealer";
+import { M_FOCUS, MCard, useIsMobile } from "@/components/autospyNational/mobile";
+import { MCarCard, MFacts, MHeroCard, MInfo, MTitle, MToggle, MStack, MButton, mMoney } from "@/components/autospyNational/mobileDealer";
 import coinsIcon from "@/assets/autospyNational/icons/coins_navy.svg?url";
 import infoIcon from "@/assets/autospyNational/icons/info_navy.svg?url";
 
@@ -315,7 +315,7 @@ function OfferCompare({ p, kind }: { p: VehiclePosition; kind: "price" | "discou
       key: o.obs.id,
       name: shortName(o.dealer.name),
       value: price ? o.comparable : o.discount,
-      note: `${formatMoney(o.priceDifference, { signed: true })} vs. ours`,
+      note: `${mMoney(o.priceDifference)} vs. ours`,
       to: keep(`/inventory/${v.stock}/evidence/${o.obs.id}`),
     })),
   ];
@@ -339,8 +339,8 @@ function OfferCompare({ p, kind }: { p: VehiclePosition; kind: "price" | "discou
           { value: "price", label: "Comparable price" },
         ]}
       />
-      <MCard label={price ? "Comparable price by dealer" : "Discount from MSRP by dealer"} className="px-2 pt-2">
-        <div className="flex h-5 justify-between px-[5px] text-[11.5px] leading-4 text-[#5B6676]">
+      <MCard label={price ? "Comparable price by dealer" : "Discount from MSRP by dealer"} className="px-2 pb-px pt-2">
+        <div className="flex h-[21px] justify-between px-[5px] text-[11.5px] leading-4 text-[#5B6676]">
           <span>Dealership</span>
           <span>{price ? "Comparable price" : "Discount"}</span>
         </div>
@@ -351,10 +351,10 @@ function OfferCompare({ p, kind }: { p: VehiclePosition; kind: "price" | "discou
               <>
                 <span className="flex items-start justify-between gap-2">
                   <span className={`truncate text-[13.5px] leading-5 ${own ? "font-semibold text-[#006B60]" : "text-[#112535]"}`}>{r.name}</span>
-                  <span className={`text-[16.5px] font-bold leading-5 tabular-nums ${own ? "text-[#006B60]" : "text-[#112535]"}`}>{formatMoney(r.value)}</span>
+                  <span className={`text-[16.2px] font-bold leading-5 ${own ? "text-[#006B60]" : "text-[#112535]"}`}>{formatMoney(r.value)}</span>
                 </span>
                 {price ? (
-                  <span className="mt-0.5 block text-right text-[11.5px] leading-4 text-[#5B6676]">{r.note}</span>
+                  <span className="mt-1.5 block text-right text-[11.5px] leading-4 text-[#5B6676]">{r.note}</span>
                 ) : (
                   <span className="relative mt-[7px] block h-2 rounded-full bg-[#E8EBEF]" aria-hidden="true">
                     {r.value !== null && <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(Math.max(r.value, 0) / max) * 100}%`, background: own ? "#006B60" : "#98A2B3" }} />}
@@ -362,7 +362,7 @@ function OfferCompare({ p, kind }: { p: VehiclePosition; kind: "price" | "discou
                 )}
               </>
             );
-            const cls = `block px-[7px] pt-[3px] ${own ? "mb-1 h-[47px] rounded-lg bg-[#E8F3F0]" : "h-[51px]"}`;
+            const cls = `block px-[7px] pt-1 ${own ? "mb-1 h-[47px] rounded-md bg-[#E8F3F0]" : "h-[51px]"}`;
             return (
               <li key={r.key}>
                 {r.to ? (

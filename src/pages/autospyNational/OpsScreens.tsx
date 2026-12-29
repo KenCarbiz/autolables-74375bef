@@ -9,8 +9,8 @@ import { classify } from "@/lib/autospyNational/engine";
 import { StateBanner } from "./DashboardScreens";
 import { useDecisions } from "./decisionStore";
 import { usePreview } from "./data";
-import { MButton, MCard, MNavList, MNote, MStack, useIsMobile } from "@/components/autospyNational/mobile";
-import { MFacts, MInfo, MLinkList, MStats, MTitle, MVehicleList } from "@/components/autospyNational/mobileDealer";
+import { MCard, useIsMobile, MButton as DeskButton, MNavList, MNote, MStack as DeskStack } from "@/components/autospyNational/mobile";
+import { MFacts, MInfo, MLinkList, MStats, MTitle, MVehicleList, MStack, MButton } from "@/components/autospyNational/mobileDealer";
 
 const HEAD = "bg-[#F0F2F5] text-[15px] text-[#112535]";
 
@@ -450,7 +450,6 @@ export function CompetitorConfig() {
         <MStack>
           <MLinkList
             label="Approved competitors"
-            height={54}
             rows={approved.map((d) => ({
               key: d.id,
               icon: "check-circle",
@@ -641,10 +640,33 @@ export function CollectionSettings() {
 
 export function MoreScreen() {
   const { keep } = usePreview();
+  const isMobile = useIsMobile();
+  if (isMobile)
+    return (
+      <DealerShell title="More">
+        <MTitle title="More" sub="Authorized staff destinations" />
+        <MStack>
+          <MLinkList
+            label="Staff destinations"
+            rows={[
+              { key: "Market Position", icon: "chart", title: "Market Position", sub: "Discount and comparable-price views", to: keep("/inventory/market-position") },
+              { key: "MarketProof", icon: "layers", title: "MarketProof", sub: "Customer-facing vehicle presentation", to: keep("/marketproof") },
+              { key: "Executive Intelligence", icon: "chart", title: "Executive Intelligence", sub: "Authorized rooftops", to: keep("/executive") },
+              { key: "Administration", icon: "settings", title: "Administration", sub: "Competitors and collection health", to: keep("/admin/competitors") },
+              { key: "Monthly impact", icon: "document", title: "Monthly impact", sub: "Verified outcomes and estimates", to: keep("/executive/impact") },
+            ]}
+          />
+          <MInfo>Customer views open in a separate presentation shell.</MInfo>
+          <MButton variant="secondary" to={keep("/dashboard")}>
+            Return to dashboard
+          </MButton>
+        </MStack>
+      </DealerShell>
+    );
   return (
     <DealerShell title="More">
       <PageTitle title="More" sub="Authorized staff destinations" />
-      <MStack>
+      <DeskStack>
         <MNavList
           label="Staff destinations"
           rows={[
@@ -656,10 +678,10 @@ export function MoreScreen() {
           ]}
         />
         <MNote>Customer views open in a separate presentation shell.</MNote>
-        <MButton variant="secondary" to={keep("/dashboard")}>
+        <DeskButton variant="secondary" to={keep("/dashboard")}>
           Return to dashboard
-        </MButton>
-      </MStack>
+        </DeskButton>
+      </DeskStack>
     </DealerShell>
   );
 }
