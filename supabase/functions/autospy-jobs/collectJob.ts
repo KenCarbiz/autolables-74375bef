@@ -18,6 +18,7 @@ import { DEFAULT_SETTINGS, type MonitoringSettings } from "./lib/settings.ts";
 import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import type { AutospyTransport } from "./lib/provider.ts";
 import { collectionArchitecture } from "./lib/scopedCollectionV2.ts";
+import { ledgerDispatch, ledgerEnforced, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerTicket } from "./rolloutLedger.ts";
 import { FIXTURE_PROVIDER, fixtureTransport } from "./lib/fixtureTransport.ts";
 import type { Observation } from "./lib/diff.ts";
 import type { PriceChange } from "./lib/contracts.ts";
@@ -27,15 +28,29 @@ const MC_BASE = "https://api.marketcheck.com";
 const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
 const on = (k: string) => (Deno.env.get(k) || "").trim().toLowerCase() === "true";
 
-function liveTransport(admin: ReturnType<typeof adminClient>, storeId: string | null): AutospyTransport {
+function liveTransport(admin: ReturnType<typeof adminClient>, storeId: string | null, tenantId: string | null): AutospyTransport {
+  const rpc = async (name: string, args: Record<string, unknown>) => await admin.rpc(name, args);
+  const enforce = ledgerEnforced((k) => Deno.env.get(k)), runId = `v1:${new Date().toISOString().slice(0, 10)}`;
   return {
     async get(path, params) {
       const url = `${MC_BASE}${path}?${new URLSearchParams(params).toString()}`;
+      let ticket: LedgerTicket | null = null;
+      if (enforce) {
+        ticket = storeId && tenantId ? await ledgerReserve(rpc, { requestId: ledgerRequestId(runId, path, params), tenantId, rooftopId: storeId, path, runId }) : null;
+        if (!ticket) return { status: 0, body: { refused: "spend_ledger" } };
+      }
       const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, purpose: "autospy_competitor_inventory", autospyCompetitor: true, storeId });
-      if (!gate.admitted) return { status: 0, body: { refused: gate.reason } };
-      const res = await fetch(`${url}&api_key=${encodeURIComponent(MC_KEY)}`, { signal: AbortSignal.timeout(30_000) });
+      if (!gate.admitted || (ticket && !await ledgerDispatch(rpc, ticket))) {
+        if (gate.admitted) await recordProviderCall(admin, gate.eventId, null, null, "spend ledger closed before transport");
+        if (ticket) await ledgerSettle(rpc, ticket, "never_sent");
+        return { status: 0, body: { refused: gate.admitted ? "spend_ledger" : gate.reason } };
+      }
+      let res: Response;
+      try { res = await fetch(`${url}&api_key=${encodeURIComponent(MC_KEY)}`, { signal: AbortSignal.timeout(30_000) }); }
+      catch (e) { if (ticket) await ledgerSettle(rpc, ticket, "no_answer"); throw e; }
       const text = await res.text();
       await recordProviderCall(admin, gate.eventId, res.status, text, null, res.headers);
+      if (ticket) await ledgerSettle(rpc, ticket, res.ok ? "answered" : "no_answer");
       let body: unknown = null;
       try { body = JSON.parse(text); } catch { body = null; }
       return { status: res.status, body };
@@ -103,7 +118,7 @@ export async function runCollect(req: Request): Promise<Response> {
       })
       // Provider quota is reserved against one entitled store; with more than
       // one live watchlist the shared run has no single sponsor and refuses.
-      : liveTransport(admin, live.length === 1 ? live[0].rooftop_id : null),
+      : liveTransport(admin, live.length === 1 ? live[0].rooftop_id : null, live.length === 1 ? live[0].tenant_id : null),
     provider: PROVIDER === "fixture" ? FIXTURE_PROVIDER : "marketcheck",
     admit: async () => true,
     previous: async (dealerId) => {
