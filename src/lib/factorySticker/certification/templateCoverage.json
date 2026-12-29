@@ -4,7 +4,7 @@
   "versions": {
     "renderer": "1.10.0",
     "catalog": "1.0.0",
-    "templatesRevision": "1.10.0+ad819ce0dc5e"
+    "templatesRevision": "1.10.0+bc7e494b5afc"
   },
   "authenticReferenceImagesInRepository": 0,
   "method": "complete synthetic record (certification/__fixtures__/completeRecord.ts) with the instant disclosure first in its disclaimers, rendered per template through buildRenderLayout: catalog templates and masters by automatic routing, generic brand layouts through the authorized template override (oem-<brand>); text fields read back from drawnStrings, scale/star/EPA figures by differential SVG rendering; routing by composeInstantVin on synthetic decodes",
@@ -10823,7 +10823,7 @@
         "make": "Cadillac",
         "model": "Escalade IQL",
         "fuel": "ev",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2025 catalog_brand:cadillac_2026_escalade_iql_premium_sport; 2026 catalog_exact:cadillac_2026_escalade_iql_premium_sport; 2027-2028 catalog_brand:cadillac_2026_escalade_iql_premium_sport"
+        "byYear": "2010-2025 REFUSED no_approved_template; 2026 catalog_exact:cadillac_2026_escalade_iql_premium_sport; 2027-2028 REFUSED no_approved_template"
       },
       {
         "make": "Cadillac",
@@ -10853,13 +10853,13 @@
         "make": "Cadillac",
         "model": "other model",
         "fuel": "ev",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2028 catalog_brand:cadillac_2026_escalade_iql_premium_sport"
+        "byYear": "2010-2028 REFUSED no_approved_template"
       },
       {
         "make": "Chevrolet",
         "model": "Silverado 2500",
         "fuel": "diesel",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2025 catalog_brand:chevrolet_2026_silverado_2500_high_country; 2026 catalog_exact:chevrolet_2026_silverado_2500_high_country; 2027-2028 catalog_brand:chevrolet_2026_silverado_2500_high_country"
+        "byYear": "2010-2025 REFUSED no_approved_template; 2026 catalog_exact:chevrolet_2026_silverado_2500_high_country; 2027-2028 REFUSED no_approved_template"
       },
       {
         "make": "Chevrolet",
@@ -10871,7 +10871,7 @@
         "make": "Chevrolet",
         "model": "other model",
         "fuel": "diesel",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2028 catalog_brand:chevrolet_2026_silverado_2500_high_country"
+        "byYear": "2010-2028 REFUSED no_approved_template"
       },
       {
         "make": "Chevrolet",
@@ -11003,7 +11003,7 @@
         "make": "Ford",
         "model": "F-250",
         "fuel": "diesel",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2025 catalog_brand:ford_2026_f250; 2026 catalog_exact:ford_2026_f250; 2027-2028 catalog_brand:ford_2026_f250"
+        "byYear": "2010-2025 REFUSED no_approved_template; 2026 catalog_exact:ford_2026_f250; 2027-2028 REFUSED no_approved_template"
       },
       {
         "make": "Ford",
@@ -11015,7 +11015,7 @@
         "make": "Ford",
         "model": "other model",
         "fuel": "diesel",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2028 catalog_brand:ford_2026_f250"
+        "byYear": "2010-2028 REFUSED no_approved_template"
       },
       {
         "make": "Ford",
@@ -11075,7 +11075,7 @@
         "make": "GMC",
         "model": "Sierra 3500",
         "fuel": "diesel",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2025 catalog_brand:gmc_2026_sierra_3500_denali_ultimate; 2026 catalog_exact:gmc_2026_sierra_3500_denali_ultimate; 2027-2028 catalog_brand:gmc_2026_sierra_3500_denali_ultimate"
+        "byYear": "2010-2025 REFUSED no_approved_template; 2026 catalog_exact:gmc_2026_sierra_3500_denali_ultimate; 2027-2028 REFUSED no_approved_template"
       },
       {
         "make": "GMC",
@@ -11087,7 +11087,7 @@
         "make": "GMC",
         "model": "other model",
         "fuel": "diesel",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2028 catalog_brand:gmc_2026_sierra_3500_denali_ultimate"
+        "byYear": "2010-2028 REFUSED no_approved_template"
       },
       {
         "make": "GMC",
@@ -11639,25 +11639,25 @@
         "make": "Ram",
         "model": "2500",
         "fuel": "diesel",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2025 catalog_brand:ram_2026_2500_limited; 2026 catalog_exact:ram_2026_2500_limited; 2027-2028 catalog_brand:ram_2026_2500_limited"
+        "byYear": "2010-2025 REFUSED no_approved_template; 2026 catalog_exact:ram_2026_2500_limited; 2027-2028 REFUSED no_approved_template"
       },
       {
         "make": "Ram",
         "model": "2500",
         "fuel": "gasoline",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2025 catalog_brand:ram_2026_2500_gas; 2026 catalog_exact:ram_2026_2500_gas; 2027-2028 catalog_brand:ram_2026_2500_gas"
+        "byYear": "2010-2025 REFUSED no_approved_template; 2026 catalog_exact:ram_2026_2500_gas; 2027-2028 REFUSED no_approved_template"
       },
       {
         "make": "Ram",
         "model": "other model",
         "fuel": "gasoline",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2028 catalog_brand:ram_2026_2500_gas"
+        "byYear": "2010-2028 REFUSED no_approved_template"
       },
       {
         "make": "Ram",
         "model": "other model",
         "fuel": "diesel",
-        "byYear": "2010-2012 REFUSED no_approved_template; 2013-2028 catalog_brand:ram_2026_2500_limited"
+        "byYear": "2010-2028 REFUSED no_approved_template"
       },
       {
         "make": "Ram",
