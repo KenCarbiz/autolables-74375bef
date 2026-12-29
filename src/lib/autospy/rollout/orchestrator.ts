@@ -1,0 +1,205 @@
+import type { CollectionPlan, CollectionReceipt } from "./collection.ts";
+import { stableHash } from "./collection.ts";
+import { evidenceRevision, summarizeByModelTrim, summarizeDealership, type PositionPolicy, type VinPosition } from "./marketPosition.ts";
+import type { Cents } from "./types.ts";
+
+// Daily orchestration: one claimed cycle per rooftop and business day, durable
+// step records, and resume-from-evidence. A failed publication or report never
+// repeats the paid collection; a second scheduler call for the same cycle is a
+// no-op. Provider refresh runs on UTC; reporting uses the rooftop's IANA zone.
+
+export type Step = "preflight" | "collect" | "enrich" | "position" | "qa" | "publish" | "report";
+export const STEPS: Step[] = ["preflight", "collect", "enrich", "position", "qa", "publish", "report"];
+
+export interface StepRecord<T = unknown> { cycleId: string; step: Step; status: "done" | "failed"; output: T | null; error: string | null; attempts: number }
+
+export interface CycleStore {
+  claim(cycleId: string, worker: string, nowMs: number, leaseMs: number): boolean;
+  release(cycleId: string, worker: string): void;
+  getStep(cycleId: string, step: Step): StepRecord | undefined;
+  putStep(r: StepRecord): void;
+  putSnapshot(s: Snapshot): Snapshot;
+  getSnapshot(id: string): Snapshot | undefined;
+}
+
+export function memoryCycleStore(): CycleStore & { steps: Map<string, StepRecord>; snapshots: Map<string, Snapshot> } {
+  const leases = new Map<string, { worker: string; until: number }>();
+  const steps = new Map<string, StepRecord>();
+  const snapshots = new Map<string, Snapshot>();
+  return {
+    steps, snapshots,
+    claim(id, worker, now, lease) {
+      const l = leases.get(id);
+      if (l && l.worker !== worker && l.until > now) return false;
+      leases.set(id, { worker, until: now + lease });
+      return true;
+    },
+    release(id, worker) { if (leases.get(id)?.worker === worker) leases.delete(id); },
+    getStep: (id, step) => steps.get(`${id}:${step}`),
+    putStep: (r) => void steps.set(`${r.cycleId}:${r.step}`, { ...r }),
+    putSnapshot(s) { const prior = snapshots.get(s.snapshotId); if (prior) return prior; snapshots.set(s.snapshotId, s); return s; },
+    getSnapshot: (id) => snapshots.get(id),
+  };
+}
+
+export interface Preflight { ok: boolean; reasons: string[]; plan: CollectionPlan | null; ownFeedFresh: boolean }
+export interface QaResult { quality: "complete" | "partial" | "stale"; checks: Record<string, boolean>; issues: string[] }
+
+export interface Snapshot {
+  snapshotId: string;
+  cycleId: string;
+  rooftopId: string;
+  businessDate: string;
+  timezone: string;
+  asOf: string;
+  policyVersion: string;
+  evidenceRevision: string;
+  quality: QaResult["quality"];
+  coverage: Record<string, "complete" | "incomplete" | "reused">;
+  vins: VinPosition[];
+  modelTrimByPrice: ReturnType<typeof summarizeByModelTrim>;
+  modelTrimByDiscount: ReturnType<typeof summarizeByModelTrim>;
+  dealership: ReturnType<typeof summarizeDealership>;
+  collection: { planId: string | null; pagesDispatched: number; billingUncertain: number };
+}
+
+export interface CycleDeps {
+  store: CycleStore;
+  worker: string;
+  nowMs: number;
+  leaseMs?: number;
+  rooftopId: string;
+  businessDate: string;
+  timezone: string;
+  asOf: string;
+  policy: PositionPolicy;
+  preflight(): Promise<Preflight>;
+  collect(plan: CollectionPlan): Promise<CollectionReceipt>;
+  enrich(receipt: CollectionReceipt): Promise<{ reused: number; queued: number; decoded: number }>;
+  position(receipt: CollectionReceipt): VinPosition[];
+  publish(s: Snapshot): Promise<void>;
+  report(s: Snapshot): Promise<void>;
+}
+
+export const cycleIdFor = (rooftopId: string, businessDate: string) => `cycle:${rooftopId}:${businessDate}`;
+
+export function qualityAssurance(receipt: CollectionReceipt, vins: VinPosition[], watchlist: ReadonlySet<string>): QaResult {
+  const issues: string[] = [];
+  const scope = receipt.observations.every((o) => watchlist.has(o.rooftopId));
+  if (!scope) issues.push("out_of_scope_observation");
+  const arithmetic = vins.every((v) =>
+    (v.priceAdvantageCents === null || (v.lowestComparableCents !== null && v.ownComparableCents !== null && v.priceAdvantageCents === v.lowestComparableCents - v.ownComparableCents)) &&
+    (v.discountAdvantageCents === null || (v.deepestDiscountCents !== null && v.ownDiscountCents !== null && v.discountAdvantageCents === v.ownDiscountCents - v.deepestDiscountCents)));
+  if (!arithmetic) issues.push("arithmetic_mismatch");
+  const coverage = Object.values(receipt.coverage);
+  const complete = coverage.length > 0 && coverage.every((c) => c !== "incomplete");
+  const anyFresh = coverage.some((c) => c === "complete");
+  const spend = receipt.billingUncertain === 0;
+  if (!spend) issues.push("billing_uncertain_open");
+  const quality: QaResult["quality"] = !anyFresh && !coverage.includes("reused") ? "stale" : complete && scope && arithmetic ? "complete" : "partial";
+  return { quality, checks: { scope, arithmetic, coverage: complete, spendReconciled: spend }, issues };
+}
+
+export async function runDailyCycle(d: CycleDeps, watchlist: ReadonlySet<string>): Promise<{ status: "published" | "busy" | "halted" | "already_published"; executed: Step[]; snapshot: Snapshot | null; haltedAt: Step | null }> {
+  const cycleId = cycleIdFor(d.rooftopId, d.businessDate);
+  if (!d.store.claim(cycleId, d.worker, d.nowMs, d.leaseMs ?? 30 * 60_000)) return { status: "busy", executed: [], snapshot: null, haltedAt: null };
+  const executed: Step[] = [];
+  try {
+    if (d.store.getStep(cycleId, "report")?.status === "done") {
+      const id = d.store.getStep(cycleId, "publish")?.output as string;
+      return { status: "already_published", executed, snapshot: d.store.getSnapshot(id) ?? null, haltedAt: null };
+    }
+    const run = async <T>(step: Step, fn: () => Promise<T>): Promise<T> => {
+      const prior = d.store.getStep(cycleId, step) as StepRecord<T> | undefined;
+      if (prior?.status === "done") return prior.output as T;
+      try {
+        const output = await fn();
+        d.store.putStep({ cycleId, step, status: "done", output, error: null, attempts: (prior?.attempts ?? 0) + 1 });
+        executed.push(step);
+        return output;
+      } catch (e) {
+        d.store.putStep({ cycleId, step, status: "failed", output: null, error: e instanceof Error ? e.message : "failed", attempts: (prior?.attempts ?? 0) + 1 });
+        throw new HaltError(step);
+      }
+    };
+    const pre = await run("preflight", () => d.preflight());
+    if (!pre.ok || !pre.plan) throw new HaltError("preflight");
+    const receipt = await run("collect", () => d.collect(pre.plan as CollectionPlan));
+    await run("enrich", () => d.enrich(receipt));
+    const vins = await run("position", async () => d.position(receipt));
+    const qa = await run("qa", async () => qualityAssurance(receipt, vins, watchlist));
+    const ev = evidenceRevision(vins, d.policy);
+    const snapshot: Snapshot = {
+      snapshotId: `snap:${d.rooftopId}:${d.businessDate}:${stableHash(ev)}`,
+      cycleId, rooftopId: d.rooftopId, businessDate: d.businessDate, timezone: d.timezone, asOf: d.asOf,
+      policyVersion: d.policy.version, evidenceRevision: ev, quality: qa.quality, coverage: receipt.coverage, vins,
+      modelTrimByPrice: summarizeByModelTrim(vins, "price", d.policy),
+      modelTrimByDiscount: summarizeByModelTrim(vins, "discount", d.policy),
+      dealership: summarizeDealership(vins, "price"),
+      collection: { planId: pre.plan?.planId ?? null, pagesDispatched: receipt.pagesDispatched, billingUncertain: receipt.billingUncertain },
+    };
+    const stored = d.store.putSnapshot(snapshot);
+    await run("publish", async () => { await d.publish(stored); return stored.snapshotId; });
+    await run("report", async () => { await d.report(stored); return true; });
+    return { status: "published", executed, snapshot: stored, haltedAt: null };
+  } catch (e) {
+    if (e instanceof HaltError) return { status: "halted", executed, snapshot: null, haltedAt: e.step };
+    throw e;
+  } finally {
+    d.store.release(cycleId, d.worker);
+  }
+}
+
+class HaltError extends Error { constructor(public step: Step) { super(step); } }
+
+/** UTC instant of a local wall-clock time in an IANA zone (handles daylight-saving changes). */
+export function zonedInstant(date: string, hhmm: string, timeZone: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const guess = Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), h, m);
+  const offsetAt = (ms: number) => {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
+    return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute) - ms;
+  };
+  let t = guess - offsetAt(guess);
+  t = guess - offsetAt(t);
+  return new Date(t).toISOString();
+}
+
+export function dailySchedule(businessDate: string, timeZone: string) {
+  return { preflightAt: zonedInstant(businessDate, "04:30", timeZone), reportTargetAt: zonedInstant(businessDate, "07:00", timeZone) };
+}
+
+/** The report waits for provider freshness; it is late, never filled with stale data. */
+export function reportReadiness(latestProviderObservedAt: string | null, businessDate: string, timeZone: string, nowIso: string) {
+  const { reportTargetAt } = dailySchedule(businessDate, timeZone);
+  const dayStart = zonedInstant(businessDate, "00:00", timeZone);
+  const fresh = !!latestProviderObservedAt && Date.parse(latestProviderObservedAt) >= Date.parse(dayStart) - 24 * 3_600_000;
+  const late = Date.parse(nowIso) > Date.parse(reportTargetAt);
+  return { fresh, state: fresh ? (late ? "late_but_fresh" : "on_time") : late ? "late_waiting_for_provider" : "waiting_for_provider", reportTargetAt };
+}
+
+export interface CustomerSafeComparison { comparableCents: Cents; observedAt: string | null; label: string }
+export interface CustomerSafeView {
+  snapshotId: string;
+  vin: string;
+  stock: string | null;
+  model: string | null;
+  trim: string | null;
+  ourAdvertisedCents: Cents | null;
+  comparisons: CustomerSafeComparison[];
+  capturedAt: string;
+  claim: { kind: "lowest" | "not_lowest" | "unavailable"; amountCents: Cents | null };
+}
+
+/** MarketProof reads the same snapshot; no cost, proposal, colour, assignment, note or tenant data leaves. */
+export function customerSafeView(s: Snapshot, vin: string, labelFor: (rooftopId: string) => string): CustomerSafeView | null {
+  const v = s.vins.find((x) => x.vin === vin);
+  if (!v) return null;
+  const comparisons = v.matches.filter((m) => m.cls === "A_exact" && m.comparableCents !== null)
+    .map((m) => ({ comparableCents: m.comparableCents as number, observedAt: m.observedAt, label: labelFor(m.rooftopId) }))
+    .sort((a, b) => a.comparableCents - b.comparableCents || a.label.localeCompare(b.label));
+  const fresh = s.quality === "complete" && comparisons.length > 0 && v.priceAdvantageCents !== null;
+  const claim: CustomerSafeView["claim"] = !fresh ? { kind: "unavailable", amountCents: null }
+    : (v.priceAdvantageCents as number) >= 0 ? { kind: "lowest", amountCents: v.priceAdvantageCents } : { kind: "not_lowest", amountCents: null };
+  return { snapshotId: s.snapshotId, vin: v.vin, stock: v.stock, model: v.model, trim: v.trim, ourAdvertisedCents: v.ownAdvertisedCents, comparisons, capturedAt: s.asOf, claim };
+}
