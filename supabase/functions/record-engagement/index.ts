@@ -1,6 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { redactPrivatePathsInText, redactPrivateUrl, redactReferrer } from "./privateUrlRedaction.ts";
+import {
+  cleanEventId, ingestKey, RATE_LIMITED_REPLY, RETRYABLE_REPLY, resolveVehicle, summarizeBatch,
+  type EventResult, type ResolvedListing,
+} from "./receipt.ts";
 
 // ──────────────────────────────────────────────────────────────
 // record-engagement
@@ -23,12 +27,14 @@ import { redactPrivatePathsInText, redactPrivateUrl, redactReferrer } from "./pr
 //   POST /functions/v1/record-engagement
 //   Body: { events: EngagementEvent[] }  (or { event: EngagementEvent })
 //   - up to 20 events per request; extras are ignored.
-//   Returns: 200 { ok: true, inserted: n } — always, even on a
-//   validation miss or DB error, so the shopper UI never sees a
-//   failure. 429 { ok: false, error: "rate_limited" } when an IP
-//   exceeds 300 events / 5 min.
+//   Each event may carry `event_id` (client-generated once, reused on every resend). The server keys
+//   it to the resolved tenant + vehicle + session, so a resend after a lost response is a verified
+//   duplicate, never a second row.
+//   Replies say what happened (see receipt.ts): 200 outcome stored | duplicate_confirmed |
+//   suppressed_by_policy | partial (event_stored:false); 422 rejected; 429 / 503 retryable_failure.
+//   A reply that did not keep the event never claims it did.
 //
-// Never throws to the client. Fire-and-forget from the browser.
+// The page never waits on this: analytics failure must not affect the shopper.
 // ──────────────────────────────────────────────────────────────
 
 const corsHeaders = {
@@ -124,13 +130,6 @@ const str = (v: unknown, max = 500): string | null => {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 
-interface ResolvedListing {
-  id: string;
-  tenant_id: string;
-  store_id: string | null;
-  vin: string | null;
-  stock_number: string | null;
-}
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>;
@@ -219,14 +218,20 @@ const buildRow = (
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json(405, { ok: false, error: "method not allowed" });
+  const reply = (r: { status: number; body: unknown }) => json(r.status, r.body);
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceKey) return json(200, { ok: true, inserted: 0 });
+    if (!supabaseUrl || !serviceKey) {
+      console.error("[record-engagement] missing service configuration");
+      return reply(RETRYABLE_REPLY);
+    }
 
     // Global Privacy Control: honor the header even if a client sent events anyway.
-    if (req.headers.get("sec-gpc") === "1") return json(200, { ok: true, inserted: 0 });
+    if (req.headers.get("sec-gpc") === "1") {
+      return reply(summarizeBatch([{ eventId: null, outcome: "suppressed_by_policy" }]));
+    }
 
     const body = await req.json().catch(() => ({}));
     // deno-lint-ignore no-explicit-any
@@ -235,7 +240,7 @@ serve(async (req) => {
       : body?.event
         ? [body.event]
         : [];
-    if (!incoming.length) return json(200, { ok: true, inserted: 0 });
+    if (!incoming.length) return reply(summarizeBatch([]));
 
     const rawIp = clientIp(req);
     const ip = asInet(rawIp);
@@ -254,18 +259,16 @@ serve(async (req) => {
     // real address; without one we can't attribute, so we let it through.
     if (ip) {
       const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
-      const { count } = await admin
+      const { count, error } = await admin
         .from("customer_engagement_events")
         .select("id", { head: true, count: "exact" })
         .eq("ip_address", ip)
         .gte("created_at", fiveMinAgo);
-      if ((count ?? 0) >= 300) {
-        // Dropped silently: the reply must not reveal how busy an address is.
-        return json(200, { ok: true, inserted: 0 });
-      }
+      if (!error && (count ?? 0) >= 300) return reply(RATE_LIMITED_REPLY);
     }
 
     const batch = incoming.slice(0, 20);
+    const overflow = incoming.length - batch.length;
     const vehicleIds = [...new Set(
       batch.map((e) => (typeof e?.vehicle_id === "string" ? e.vehicle_id.trim() : "")).filter((id) => UUID_RE.test(id)),
     )];
@@ -274,46 +277,98 @@ serve(async (req) => {
     )];
 
     const byId = new Map<string, ResolvedListing>();
-    const byVin = new Map<string, ResolvedListing>();
+    const byVin = new Map<string, ResolvedListing[]>();
     if (vehicleIds.length > 0) {
-      const { data: idRows } = await admin
+      const { data: idRows, error } = await admin
         .from("vehicle_listings")
         .select("id, tenant_id, store_id, vin, stock_number")
         .in("id", vehicleIds)
         .eq("status", "published");
-      for (const r of (idRows || []) as ResolvedListing[]) {
-        if (r.id && r.tenant_id) byId.set(r.id, r);
-      }
+      if (error) { console.error("[record-engagement] listing lookup failed", error.message); return reply(RETRYABLE_REPLY); }
+      for (const r of (idRows || []) as ResolvedListing[]) if (r.id && r.tenant_id) byId.set(r.id, r);
     }
     if (vins.length > 0) {
-      const { data: vinRows } = await admin
+      const { data: vinRows, error } = await admin
         .from("vehicle_listings")
         .select("id, tenant_id, store_id, vin, stock_number")
         .in("vin", vins)
         .eq("status", "published");
+      if (error) { console.error("[record-engagement] listing lookup failed", error.message); return reply(RETRYABLE_REPLY); }
       for (const r of (vinRows || []) as ResolvedListing[]) {
         const key = String(r.vin || "").toUpperCase();
-        if (key && r.tenant_id && !byVin.has(key)) byVin.set(key, r);
+        if (key && r.tenant_id) byVin.set(key, [...(byVin.get(key) ?? []), r]);
       }
     }
 
-    const rows: Row[] = [];
+    const results: EventResult[] = [];
+    const pending: { row: Row; key: string | null; eventId: string | null }[] = [];
+    const seenKeys = new Set<string>();
     for (const e of batch) {
-      const vid = typeof e?.vehicle_id === "string" ? e.vehicle_id.trim() : "";
-      const vin = typeof e?.vin === "string" ? e.vin.trim().toUpperCase() : "";
-      const resolved = (vid ? byId.get(vid) : undefined) ?? (vin ? byVin.get(vin) : undefined);
-      if (!resolved) continue;
-      const built = buildRow(e, resolved, ip, ua, geo);
-      if (built) rows.push(built);
+      const eventId = cleanEventId(e?.event_id);
+      const meta = e?.metadata && typeof e.metadata === "object" ? e.metadata : {};
+      if (e?.preview === true || meta.preview === true) {
+        results.push({ eventId, outcome: "suppressed_by_policy" });
+        continue;
+      }
+      const res = resolveVehicle(e ?? {}, byId, byVin);
+      if (!res.ok) {
+        if (res.reason === "ambiguous_vehicle") console.warn("[record-engagement] ambiguous VIN across rooftops, event refused");
+        results.push({ eventId, outcome: "rejected", reason: "vehicle_not_resolved" });
+        continue;
+      }
+      const built = buildRow(e, res.listing, ip, ua, geo);
+      if (!built) { results.push({ eventId, outcome: "rejected", reason: "invalid_event" }); continue; }
+      const key = eventId ? ingestKey(res.listing, String(built.session_id), eventId) : null;
+      if (key) {
+        if (seenKeys.has(key)) { results.push({ eventId, outcome: "duplicate_confirmed" }); continue; }
+        seenKeys.add(key);
+        built.metadata = { ...built.metadata, ingest_key: key };
+      }
+      pending.push({ row: built, key, eventId });
     }
-    if (!rows.length) return json(200, { ok: true, inserted: 0 });
+    for (let i = 0; i < overflow; i++) results.push({ eventId: null, outcome: "rejected", reason: "batch_too_large" });
 
-    const { error } = await admin.from("customer_engagement_events").insert(rows);
-    if (error) return json(200, { ok: true, inserted: 0 });
+    // The keys already kept. A duplicate is only ever reported for a key found here, so the claim is
+    // checked against the exact identity, not against "something similar exists".
+    const keptKeys = async (keys: string[]): Promise<Set<string> | null> => {
+      if (!keys.length) return new Set();
+      const { data, error } = await admin
+        .from("customer_engagement_events")
+        .select("ingest_key:metadata->>ingest_key")
+        .in("metadata->>ingest_key", keys);
+      if (error) { console.error("[record-engagement] duplicate check failed", error.message); return null; }
+      return new Set((data || []).map((r: Row) => String(r.ingest_key)));
+    };
 
-    return json(200, { ok: true, inserted: rows.length });
-  } catch (_err) {
-    // Never surface an error to the shopper — engagement is best-effort.
-    return json(200, { ok: true, inserted: 0 });
+    const keyed = pending.filter((p) => p.key).map((p) => p.key as string);
+    const already = await keptKeys(keyed);
+    if (already === null) return reply(RETRYABLE_REPLY);
+    const fresh = pending.filter((p) => {
+      if (p.key && already.has(p.key)) { results.push({ eventId: p.eventId, outcome: "duplicate_confirmed" }); return false; }
+      return true;
+    });
+
+    if (fresh.length) {
+      const { error } = await admin.from("customer_engagement_events").insert(fresh.map((p) => p.row));
+      if (!error) {
+        for (const p of fresh) results.push({ eventId: p.eventId, outcome: "stored" });
+      } else if (error.code === "23505") {
+        // A concurrent send of the same event won the unique index. Re-read and settle each row on
+        // the exact key; anything not found is not claimed as kept.
+        const after = await keptKeys(fresh.filter((p) => p.key).map((p) => p.key as string));
+        if (after === null) return reply(RETRYABLE_REPLY);
+        const missing = fresh.filter((p) => !p.key || !after.has(p.key));
+        if (missing.length) { console.error("[record-engagement] insert conflict left rows unstored", error.message); return reply(RETRYABLE_REPLY); }
+        for (const p of fresh) results.push({ eventId: p.eventId, outcome: "duplicate_confirmed" });
+      } else {
+        console.error("[record-engagement] insert failed", error.message);
+        return reply(RETRYABLE_REPLY);
+      }
+    }
+
+    return reply(summarizeBatch(results));
+  } catch (err) {
+    console.error("[record-engagement] unhandled", err instanceof Error ? err.message : err);
+    return reply(RETRYABLE_REPLY);
   }
 });

@@ -60,11 +60,17 @@ export function usePassportEngagement(slug: string | undefined, activePanel: str
       const keys = Object.keys(payload);
       if (!keys.length) return;
       acc.current = {};
-      // deno-lint-ignore no-explicit-any
-      (supabase as any).rpc("record_passport_engagement", { _slug: slug, _session: sid, _modules: payload }).then(() => {}, () => {
-        // restore on failure so the next flush retries
+      const restore = () => {
         Object.entries(payload).forEach(([k, v]) => { acc.current[k] = (acc.current[k] || 0) + (v as number); });
-      });
+      };
+      // supabase-js resolves with { error } rather than rejecting, so both paths must put the seconds
+      // back or a refused write is lost without a trace. A lost REPLY after a kept write would count
+      // the seconds twice on resend; the RPC has no request key yet (see the analytics notes).
+      // deno-lint-ignore no-explicit-any
+      (supabase as any).rpc("record_passport_engagement", { _slug: slug, _session: sid, _modules: payload }).then(
+        (res: { error?: unknown } | undefined) => { if (res?.error) restore(); },
+        restore,
+      );
     };
     const flushTimer = window.setInterval(flush, 15000);
     const onVis = () => { if (document.hidden) flush(); };
