@@ -25,6 +25,9 @@ for style, weight in (("Regular", 400), ("Bold", 700)):
     options.hinting = False
     options.name_IDs = ["*"]
     options.name_languages = [0x409]
+    # Neither output kerns and nothing turns the fraction forms on: only the ligatures the renderer measures stay.
+    options.layout_features = ["liga"]
+    options.drop_tables += ["GPOS", "GDEF", "STAT", "gasp"]
     sub = subset.Subsetter(options=options)
     sub.populate(unicodes=set(unicodes))
     sub.subset(font)

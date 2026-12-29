@@ -6,7 +6,7 @@ The exact approved MY2026 Ram 2500 gasoline and diesel layouts (`ram_2026_2500_g
 
 The font is a renamed and limited Latin subset of Roboto under the accompanying SIL Open Font License 1.1 (`Roboto-OFL.txt`). Original family sources: [Google Fonts Roboto](https://github.com/google/fonts/tree/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/roboto). No font data was extracted from an OEM PDF. The copyright and license notices stay in the font's own name table.
 
-`scripts/build-oem-ram-fonts.py` checks the pinned upstream file, cuts the regular and bold instances, subsets and renames them, and prints the WOFF payloads and advance widths held in `src/lib/factorySticker/render/oemFontAssets.ts`. The shipped payloads are the subset first built on 2 December 2026, re-wrapped as WOFF with every font table unchanged. WOFF is what both readers take as is: the browser from the SVG's data URI and fontkit for the PDF, so nothing is decompressed at render time and no font service or per-document lookup is needed.
+`scripts/build-oem-ram-fonts.py` checks the pinned upstream file, cuts the regular and bold instances, subsets and renames them, and prints the WOFF payloads and advance widths held in `src/lib/factorySticker/render/oemFontAssets.ts`. The shipped payloads are the subset first built on 2 December 2026 with its kerning table and unreachable fraction glyphs removed, wrapped as WOFF; every printable character, the four ligatures and all advance widths are unchanged. WOFF is what both readers take as is: the browser from the SVG's data URI and fontkit for the PDF, so nothing is decompressed at render time and no font service or per-document lookup is needed.
 
 ## How a line is set
 
