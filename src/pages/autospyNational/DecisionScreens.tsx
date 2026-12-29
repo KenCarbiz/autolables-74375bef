@@ -7,8 +7,8 @@ import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
 import { Btn, Card, CardHeader, Icon, Kpi, KV, Money, Notice, Segmented, VehicleArt, fmtTime } from "@/components/autospyNational/ui";
 import { ACTORS, ERROR_TEXT, actorName, store, useDecisions, type Entry } from "./decisionStore";
 import { usePreview } from "./data";
-import { M_FOCUS, MButton, MCard, MStack, useIsMobile } from "@/components/autospyNational/mobile";
-import { MCarCard, MFacts, MInfo, MLinkList, MStats, MTitle, MToggle } from "@/components/autospyNational/mobileDealer";
+import { M_FOCUS, MCard, useIsMobile } from "@/components/autospyNational/mobile";
+import { MCarCard, MFacts, MInfo, MLinkList, MStats, MTitle, MToggle, MStack, MButton, mMoney } from "@/components/autospyNational/mobileDealer";
 import { DemoFooter, Tinted, VehicleHero } from "./VinScreens";
 import closeIcon from "@/assets/autospyNational/icons/close_navy.svg?url";
 
@@ -562,7 +562,7 @@ export function Recommendation() {
             items={[
               { label: "Current price", value: formatMoney(d.currentPrice), sub: "Advertised" },
               { label: "Proposed price", value: formatMoney(d.proposedPrice), sub: delta > 0 ? `Increase ${formatMoney(delta)}` : delta < 0 ? `Decrease ${formatMoney(-delta)}` : "No change", valueClass: "text-[#006B60]" },
-              { label: "Potential gross", value: formatMoney(delta, { signed: true }), sub: "Per sale, estimated", valueClass: "text-[#8A6418]" },
+              { label: "Potential gross", value: mMoney(delta), sub: "Per sale, estimated", valueClass: "text-[#8A6418]" },
               { label: "Remaining edge", value: formatMoney(kept), sub: kept >= 0 ? "Below competitor" : "Above competitor", valueClass: kept >= 0 ? "text-[#006B60]" : "text-[#B4233C]" },
             ]}
           />
@@ -591,7 +591,7 @@ export function Recommendation() {
   return (
     <DealerShell title="Pricing Recommendation">
       <PageTitle title="Pricing Recommendation" />
-      <div className="text-[#0E1C2B] xl:-ml-1 xl:-mr-2 xl:pt-2">
+      <div className="text-[#0E1C2B] xl:-mr-1 xl:-mt-[5px]">
         <section aria-label="Vehicle and prices" className={`${PANEL} flex flex-col gap-3 py-2 xl:h-[186px] xl:flex-row xl:items-center xl:gap-0 xl:py-0`}>
           <div className="flex items-center xl:w-[38.6%] xl:shrink-0">
             <VehicleArt art={v.art} size="desktop" label={`${v.model} ${v.trim}`} className="ml-5 w-[15.4vw] min-w-[130px] max-w-[222px] shrink [&>img]:scale-[1.75]" />
@@ -613,27 +613,27 @@ export function Recommendation() {
                 <dt className="pl-[17px] pr-2 text-[16px] font-bold leading-[18px] tracking-[-0.01em]">
                   <span className="block max-w-[92px]">{t.label}</span>
                 </dt>
-                <dd className={`mt-auto whitespace-nowrap pb-2 text-center text-[clamp(22px,2.1vw,30px)] font-extrabold leading-10 tracking-[-0.025em] tabular-nums ${t.tone}`}>{t.value}</dd>
+                <dd className={`mt-auto whitespace-nowrap pb-[20px] text-center text-[clamp(22px,2.1vw,30px)] font-extrabold leading-10 tracking-[-0.025em] tabular-nums ${t.tone}`}>{t.value}</dd>
               </div>
             ))}
           </dl>
         </section>
-        <div className="mt-[23px] grid gap-[17px] xl:h-[388px] xl:grid-cols-[600fr_580fr]">
-          <section className={`${PANEL} pt-[13px]`}>
+        <div className="mt-[23px] grid gap-[17px] xl:min-h-[388px] xl:grid-cols-[600fr_580fr]">
+          <section className={`${PANEL} pt-[8px]`}>
             <div className="px-[18px]">
               <h2 className="text-[28px] font-extrabold leading-[38px] tracking-[-0.025em] lg:text-[31px]">Price ladder</h2>
               <p className="text-[17px] leading-6 tracking-[-0.01em] text-[#2F4A6B] lg:text-[18px]">Current, proposed, and lowest competitor price</p>
             </div>
-            <div className="max-md:px-4 max-md:pb-3 xl:pt-[24px]">
+            <div className="max-md:px-4 max-md:pb-3 xl:pt-[29px]">
               <LadderChart d={d} />
             </div>
           </section>
           <section className={`${PANEL} px-4 pt-[13px]`}>
             <div className="flex flex-wrap items-center justify-between gap-2 pl-1.5">
-              <h2 className="text-[26px] font-extrabold leading-[38px] tracking-[-0.025em] lg:text-[30px]">Recommendation rationale</h2>
+              <h2 className="relative -top-[5px] text-[26px] font-extrabold leading-[38px] tracking-[-0.025em] lg:text-[30px]">Recommendation rationale</h2>
               <StateChip s={d.state} />
             </div>
-            <div className="mt-[9px] flex items-center gap-5 rounded-lg border border-[#BFE0CE] bg-[#E3F4EC] py-3 pl-[22px] pr-2 xl:h-[107px]">
+            <div className="mt-[9px] flex items-center gap-5 rounded-lg border border-[#BFE0CE] bg-[#E3F4EC] py-3 pl-[22px] pr-2 xl:min-h-[107px]">
               <Icon name="target" tone="teal" size={48} />
               <p className="text-[19px] font-extrabold leading-[27px] tracking-[-0.02em] lg:text-[21px]">{headline}</p>
             </div>
@@ -650,7 +650,7 @@ export function Recommendation() {
             </ul>
           </section>
         </div>
-        <div className="relative mt-[28px]">
+        <div className="relative mt-[25px]">
           {ask && !locked && (
             <div role="group" aria-label={`${ASK_LABEL[ask]} recommendation`} className="mb-2 flex flex-wrap items-end gap-3 rounded-xl border border-[#D0D5DD] bg-white p-3 shadow-lg xl:absolute xl:bottom-full xl:right-0 xl:w-[760px]">
               <label className="min-w-[220px] flex-1 text-[14px] font-semibold">
@@ -708,7 +708,7 @@ export function Recommendation() {
             </Btn>
           )}
         </div>
-        <DemoFooter className="mt-[9px] xl:-mb-2 xl:h-11">
+        <DemoFooter className="mt-[11px] xl:-mb-2 xl:h-11">
           <div className="flex flex-wrap items-center justify-end gap-x-1">
             <Link to={keep(`/decisions/${d.stock}/simulator`)} className={link}>
               Simulator
@@ -754,12 +754,12 @@ export function Simulator() {
         <MTitle title="Gross-retention simulator" sub={`Stock ${d.stock} · no production price change`} />
         <MStack>
           <DecisionCar d={d} />
-          <MCard className="h-[188px] px-[13px] pt-3">
+          <MCard className="h-[189px] px-[13px] pt-[11px]">
             <label htmlFor="sim-m" className="block text-[13.3px] leading-4 text-[#5B6676]">
               Proposed price {inc < 0 ? "decrease" : "increase"}
             </label>
-            <p className="mt-2.5 text-[33px] font-bold leading-10 tabular-nums text-[#8A6418]">{formatMoney(inc, { signed: true })}</p>
-            <div className="relative mt-1.5 h-11">
+            <p className="mt-2 text-[33px] font-bold leading-10 text-[#8A6418]">{mMoney(inc)}</p>
+            <div className="relative -mt-0.5 h-11">
               <input
                 id="sim-m"
                 type="range"
@@ -779,9 +779,9 @@ export function Simulator() {
               </span>
               <span aria-hidden="true" className="absolute top-[13px] h-[18px] w-[18px] -translate-x-1/2 rounded-full bg-[#006B60] peer-focus-visible:ring-4 peer-focus-visible:ring-[#2FB8A6]" style={{ left: `${at}%` }} />
             </div>
-            <div className="-mt-1 flex justify-between text-[11.5px] leading-4 text-[#5B6676]">
+            <div className="-mt-[7px] flex justify-between text-[11.5px] leading-4 text-[#5B6676]">
               <span>{formatMoney(span[0], { signed: span[0] !== 0 })}</span>
-              <span>{formatMoney(span[1], { signed: true })}</span>
+              <span>{mMoney(span[1])}</span>
             </div>
             <p className="mt-[17px] text-[11.5px] leading-4 text-[#5B6676]">Illustrative slider range</p>
           </MCard>
@@ -789,7 +789,7 @@ export function Simulator() {
             label="Proposal effect"
             rows={[
               { k: "Proposed price", v: formatMoney(cand) },
-              { k: "Potential gross effect", v: formatMoney(inc, { signed: true }), vClass: "text-[#8A6418]" },
+              { k: "Potential gross effect", v: mMoney(inc), vClass: "text-[#8A6418]" },
               { k: "Remaining advantage", v: formatMoney(remaining), vClass: remaining > 0 ? "text-[#006B60]" : "text-[#B4233C]" },
             ]}
           />
@@ -1016,7 +1016,7 @@ function PhoneReview({ e }: { e: Entry }) {
           rows={[
             { k: "Current price", v: formatMoney(d.currentPrice) },
             { k: "Proposed price", v: formatMoney(d.proposedPrice) },
-            { k: "Potential gross effect", v: formatMoney(delta, { signed: true }), vClass: "text-[#8A6418]" },
+            { k: "Potential gross effect", v: mMoney(delta), vClass: "text-[#8A6418]" },
             { k: "Comparable competitor", v: formatMoney(d.competitorPrice) },
           ]}
         />
@@ -1077,7 +1077,7 @@ function PhoneAssignment({ e }: { e: Entry }) {
         <MInfo>
           Demo record {d.stock}: {formatMoney(d.currentPrice)} to {formatMoney(d.approvedPrice)}. Synthetic, not a completed transaction.
         </MInfo>
-        <MCard label="Lifecycle" className="px-[15px] py-[15px]">
+        <MCard label="Lifecycle" className="px-[15px] pb-[3px] pt-[14px]">
           <ol>
             {LIFECYCLE.map((s, i) => {
               const events = e.decision.events;
@@ -1111,12 +1111,12 @@ function PhoneAssignment({ e }: { e: Entry }) {
         <MInfo>Completion is not verification. The approved VIN, price, rooftop and later observation must match.</MInfo>
         {e.error && <MInfo tone="warn">{ERROR_TEXT[e.error] ?? e.error}</MInfo>}
         {d.state === "assigned" && actor.id === d.assigneeId && <MButton onClick={() => store.act(d.stock, actor, { kind: "complete" })}>Report completed</MButton>}
-        {d.state === "exception" && actor.role === "manager" && (
-          <MButton onClick={() => store.act(d.stock, actor, { kind: "assign", assignee: ACTORS.sales2, dueAt: "2027-01-12T17:00:00-05:00", reason: "Price still not updated at source" })}>Reassign to {ACTORS.sales2.name}</MButton>
-        )}
         <MButton variant="secondary" to={keep("/decisions/assignments")}>
           Back to assignments
         </MButton>
+        {d.state === "exception" && actor.role === "manager" && (
+          <MButton onClick={() => store.act(d.stock, actor, { kind: "assign", assignee: ACTORS.sales2, dueAt: "2027-01-12T17:00:00-05:00", reason: "Price still not updated at source" })}>Reassign to {ACTORS.sales2.name}</MButton>
+        )}
         {(d.state === "assigned" || d.state === "completed") && (
           <>
             <button type="button" aria-expanded={check} className={PHONE_LINK} onClick={() => setCheck(!check)}>
@@ -1180,7 +1180,6 @@ export function AssignmentQueue() {
           <MInfo>Assignments here are seeded synthetic demo records. Recommendations are not assignments.</MInfo>
           <MLinkList
             label="Assignment stages"
-            height={58}
             rows={[
               { key: "rec", icon: "clipboard", title: "Recommended", sub: "Review eligible pricing recommendations", to: keep("/decisions") },
               { key: "asg", icon: "person", title: "Assigned", sub: "Await authorized assignment", onClick: () => setTab("open") },
@@ -1191,7 +1190,6 @@ export function AssignmentQueue() {
           {shown.length ? (
             <MLinkList
               label={tab === "open" ? "Open assignments" : "Verification assignments"}
-              height={58}
               rows={shown.map((e) => ({
                 key: e.decision.id,
                 icon: "car",

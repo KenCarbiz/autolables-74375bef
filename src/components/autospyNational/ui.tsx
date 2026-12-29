@@ -183,9 +183,9 @@ export function Notice({ tone = "info", children, icon = "info" }: { tone?: "inf
   );
 }
 
-export function Segmented<V extends string>({ value, options, onChange, label }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; label: string }) {
+export function Segmented<V extends string>({ value, options, onChange, label, large = false }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; label: string; large?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-[#D0D5DD] bg-[#F4F6F7] p-1">
+    <div role="radiogroup" aria-label={label} className={`inline-flex rounded-lg border border-[#D0D5DD] ${large ? "bg-white" : "bg-[#F4F6F7] p-1"}`}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -193,7 +193,7 @@ export function Segmented<V extends string>({ value, options, onChange, label }:
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-[44px] rounded-md px-3 text-[14px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${value === o.value ? "bg-[#006B60] text-white" : "text-[#263746] hover:bg-white"}`}
+          className={`min-h-[44px] rounded-md font-semibold ${large ? "px-3 text-[14px] min-[1400px]:px-[25px] min-[1400px]:text-[16px]" : "px-3 text-[14px]"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${value === o.value ? "bg-[#006B60] text-white" : "text-[#263746] hover:bg-white"}`}
         >
           {o.label}
         </button>

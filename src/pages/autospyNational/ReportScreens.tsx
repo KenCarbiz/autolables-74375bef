@@ -5,8 +5,8 @@ import { DivergingChart, StatusLegend } from "@/components/autospyNational/chart
 import { Btn, Card, CardHeader, Icon, Kpi, Money, Notice, StatusChip, VehicleArt, fmtDate, fmtTime } from "@/components/autospyNational/ui";
 import { StateBanner, groupRowsToChart } from "./DashboardScreens";
 import { MODE_LABEL, usePreview } from "./data";
-import { M_FOCUS, MButton, MCard, MStack, useIsMobile } from "@/components/autospyNational/mobile";
-import { MInfo, MLinkList, MSection, MStats, MTitle, MVehicleList } from "@/components/autospyNational/mobileDealer";
+import { M_FOCUS, MCard, useIsMobile } from "@/components/autospyNational/mobile";
+import { MInfo, MLinkList, MSection, MStats, MTitle, MVehicleList, MStack, MButton } from "@/components/autospyNational/mobileDealer";
 
 const HISTORY = [
   { id: "RPT-20270112-r1", date: "2027-01-12T07:00:00-05:00", material: null as number | null, note: "This snapshot" },
@@ -34,7 +34,6 @@ export function Reports() {
           />
           <MLinkList
             label="Reports"
-            height={58}
             rows={[
               { key: "report", icon: "report", title: "Morning pricing report", sub: `Current snapshot · ${summary.total} vehicles`, to: mobileUrl },
               { key: "history", icon: "history", title: "Report history", sub: "No earlier snapshots in demo" },

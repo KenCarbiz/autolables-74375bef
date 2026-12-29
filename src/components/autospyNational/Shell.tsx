@@ -1,18 +1,18 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { DemoBadge, Icon, fmtDate, fmtTime } from "./ui";
 import { BASE, usePreview } from "@/pages/autospyNational/data";
 import { DEALER_NOTE, HeaderIconButton, MobileHeader, MobileTabs, MobileTitle, useIsMobile } from "./mobile";
 
 const PRIMARY = [
-  { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
+  { to: "/dashboard", label: "Dashboard", icon: "home" },
   { to: "/inventory", label: "Inventory", icon: "car" },
-  { to: "/reports", label: "Daily Reports", icon: "report" },
+  { to: "/reports", label: "Daily Reports", icon: "bars" },
   { to: "/decisions", label: "Decisions", icon: "clipboard" },
   { to: "/marketproof", label: "MarketProof", icon: "layers" },
 ];
 const SECONDARY = [
-  { to: "/executive", label: "Executive Intelligence", icon: "chart" },
+  { to: "/executive", label: "Executive Intelligence", icon: "bars" },
   { to: "/admin/competitors", label: "Administration", icon: "settings" },
 ];
 
@@ -28,7 +28,8 @@ function NavItems({ compact, onNavigate }: { compact: boolean; onNavigate?: () =
   const { keep } = usePreview();
   const loc = useLocation();
   const item = (n: { to: string; label: string; icon: string }, secondary = false) => {
-    const active = loc.pathname.startsWith(`${BASE}${n.to.split("/").slice(0, 2).join("/")}`);
+    const onPosition = loc.pathname.startsWith(`${BASE}/inventory/market-position`);
+    const active = onPosition ? n.to === "/dashboard" : loc.pathname.startsWith(`${BASE}${n.to.split("/").slice(0, 2).join("/")}`);
     return (
       <NavLink
         key={n.to}
@@ -36,17 +37,17 @@ function NavItems({ compact, onNavigate }: { compact: boolean; onNavigate?: () =
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         title={compact ? n.label : undefined}
-        className={`flex min-h-[48px] items-center gap-3 rounded-lg px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${compact ? "justify-center" : ""} ${active ? "bg-[#006B60] text-white" : "text-[#D6DEE6] hover:bg-white/10"} ${secondary ? "text-[16px] font-medium leading-5" : "text-[17px] font-semibold"}`}
+        className={`flex min-h-[48px] items-center gap-3 rounded-lg px-3 ${compact ? "" : "xl:min-h-[51px] xl:pl-5 xl:pr-2"} ${compact ? "" : secondary ? "xl:gap-[22px]" : n.to === "/dashboard" ? "xl:mb-[7px] xl:gap-4" : "xl:gap-[19px]"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${compact ? "justify-center" : ""} ${active ? "bg-[#006B60] text-white" : "text-[#D6DEE6] hover:bg-white/10"} ${secondary ? "text-[16px] font-medium leading-5" : "text-[17px] font-semibold"}`}
       >
-        <Icon name={n.icon} tone="white" size={secondary ? 22 : 26} />
+        <Icon name={n.icon} tone="white" size={secondary ? 26 : 28} />
         <span className={compact ? "sr-only" : ""}>{n.label}</span>
       </NavLink>
     );
   };
   return (
-    <nav aria-label="auto(SPY) preview" className="flex flex-1 flex-col gap-1">
+    <nav aria-label="auto(SPY) preview" className={`flex flex-1 flex-col ${compact ? "gap-1" : "gap-px"}`}>
       {PRIMARY.map((n) => item(n))}
-      <div className="my-3 border-t border-white/15" role="separator" />
+      <div className="mx-2 mb-[10px] mt-4 border-t border-white/50" role="separator" />
       <p className="sr-only">Permission gated</p>
       {SECONDARY.map((n) => item(n, true))}
     </nav>
@@ -83,7 +84,7 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
   const store = (
     <label className="block">
       <span className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#8FA0B3]">Store</span>
-      <select className="min-h-[44px] w-full truncate rounded-lg border border-white/20 bg-[#1B3346] px-2 text-[14px] font-semibold text-white" defaultValue={snapshot.rooftopId} aria-label="Store">
+      <select className="min-h-[44px] w-full truncate rounded-lg border border-white/10 bg-transparent px-2 text-[13px] font-medium text-[#D6DEE6] [&>option]:bg-[#112535]" defaultValue={snapshot.rooftopId} aria-label="Store">
         <option value={snapshot.rooftopId}>{snapshot.rooftopName}</option>
         <option value="ROOFTOP-SYN-2" disabled>
           Second rooftop (no preview access)
@@ -143,16 +144,16 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
   }
   return (
     <TitleCtx.Provider value={setPageTitle}>
-      <div className="flex min-h-screen bg-[#F7F9FA] font-sans text-[#263746] lg:h-screen lg:overflow-hidden" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif" }}>
+      <div className="flex min-h-screen bg-[#F7F9FA] font-sans text-[#263746] lg:h-screen lg:overflow-hidden" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif", "--al-r-xl": "10px" } as CSSProperties}>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
           Skip to content
         </a>
-        <aside className="hidden w-16 shrink-0 flex-col bg-[#112535] px-2 pb-4 md:flex xl:w-[216px] xl:px-2.5" aria-label="Primary">
+        <aside className="hidden w-16 shrink-0 flex-col bg-[#112535] px-2 pb-4 md:flex xl:w-[214px] xl:px-2.5" aria-label="Primary">
           <div className="flex h-16 items-center justify-center xl:hidden">
             <Wordmark size={15} />
           </div>
-          <div className="hidden px-2 pb-6 pt-5 xl:block">
-            <Wordmark size={34} />
+          <div className="hidden pb-[24px] pl-[18px] pr-1 pt-[23px] xl:block">
+            <Wordmark size={33} />
             <p className="mt-2 text-[16px] font-medium leading-5 text-[#E6ECF1]">Market Intelligence &amp; Sales Enablement</p>
           </div>
           <div className="flex flex-1 flex-col xl:hidden">
@@ -164,7 +165,7 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
           <div className="mt-4 hidden px-1 xl:block">{store}</div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[#E4E7EC] bg-white px-3 text-[#112535] md:px-6">
+          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[#D0D5DD] bg-white px-3 text-[#112535] md:px-6 xl:h-[73px] xl:pl-[27px] xl:pr-[15px]">
             <button
               ref={drawerBtn}
               type="button"
@@ -175,11 +176,11 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
             >
               <Icon name="menu" tone="navy" size={24} />
             </button>
-            <span aria-hidden="true" className="hidden h-9 w-1.5 shrink-0 rounded-full bg-[#1F9E8C] sm:block" />
-            <h1 className="min-w-0 truncate text-[22px] font-extrabold tracking-tight text-[#112535] lg:text-[32px]">{heading}</h1>
+            <span aria-hidden="true" className="hidden h-9 w-1.5 shrink-0 rounded-full bg-[#1F9E8C] sm:block xl:h-[42px]" />
+            <h1 className={`min-w-0 truncate text-[22px] font-bold tracking-[-0.02em] text-[#112535] lg:text-[28px] xl:-mt-[13px] xl:ml-[9px] xl:leading-[52px] ${heading.length > 26 ? "min-[1400px]:text-[30px]" : heading.length > 22 ? "min-[1400px]:text-[36px]" : heading.length > 20 ? "min-[1400px]:text-[39px]" : "min-[1400px]:text-[41px]"}`}>{heading}</h1>
             <div className="ml-auto flex shrink-0 items-center gap-3">
-              <span className="hidden whitespace-nowrap text-[15px] text-[#263746] xl:inline">
-                {fmtDate(snapshot.asOf)} · {fmtTime(snapshot.asOf)} · Snapshot {snapshot.id} · Rev {String(snapshot.revision).padStart(2, "0")}
+              <span className="hidden whitespace-nowrap text-[12px] text-[#263746] xl:inline min-[1400px]:text-[15px]">
+                {fmtDate(snapshot.asOf).replace(",", "")} • {fmtTime(snapshot.asOf)} • Snapshot {snapshot.id} • Rev {String(snapshot.revision).padStart(2, "0")}
               </span>
               {!covOk && (
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#FDF6E7] px-2.5 py-1 text-[14px] font-semibold text-[#5C4210]" aria-label={`Source coverage ${cov.checked} of ${cov.approved} approved competitors${state === "stale" ? ", stale snapshot" : ""}`}>
@@ -207,7 +208,7 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
             </div>
           )}
           <main id="main" className="min-w-0 flex-1 lg:overflow-y-auto">
-            <div className="mx-auto w-full max-w-[1680px] p-3 md:px-5 md:py-4">{children}</div>
+            <div className="mx-auto w-full max-w-[1680px] p-3 md:px-5 md:py-4 xl:pl-[18px] xl:pr-[15px] xl:pt-[19px]">{children}</div>
           </main>
         </div>
       </div>
