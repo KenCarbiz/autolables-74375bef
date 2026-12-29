@@ -6,7 +6,7 @@ import { Btn, Card, CardHeader, Icon, Kpi, Money, Notice, StatusChip, VehicleArt
 import { StateBanner, groupRowsToChart } from "./DashboardScreens";
 import { MODE_LABEL, usePreview } from "./data";
 import { M_FOCUS, MCard, useIsMobile } from "@/components/autospyNational/mobile";
-import { MInfo, MLinkList, MSection, MStats, MTitle, MVehicleList, MStack, MButton } from "@/components/autospyNational/mobileDealer";
+import { MInfo, MLinkList, MSection, MStats, MTitle, MVehicleList, MStack, MButton, mMoney } from "@/components/autospyNational/mobileDealer";
 
 const HISTORY = [
   { id: "RPT-20270112-r1", date: "2027-01-12T07:00:00-05:00", material: null as number | null, note: "This snapshot" },
@@ -138,12 +138,12 @@ export function MobileEmail() {
             .map((g) => (
               <MCard key={g.key} className="overflow-hidden">
                 <Link to={keep(`/inventory/model/${encodeURIComponent(g.key)}`)} className={`relative block h-[92px] px-3.5 pt-[9px] ${M_FOCUS}`}>
-                  <span aria-hidden="true" className="absolute bottom-[9px] left-0 top-[9px] w-1 rounded-r-full bg-[#B4233C]" />
+                  <span aria-hidden="true" className="absolute bottom-2 left-0 top-[9px] w-[5px] rounded-r-full bg-[#B4233C]" />
                   <span className="flex justify-between gap-2">
                     <span className="text-[14.5px] font-bold leading-5 text-[#112535]">{g.key}</span>
-                    <Money cents={g.worstGap} signed className="text-[16px] font-bold leading-5 text-[#B4233C]" />
+                    <span className="text-[16px] font-bold leading-5 tabular-nums text-[#B4233C]">{mMoney(g.worstGap)}</span>
                   </span>
-                  <span className="mt-1 block pr-6 text-[12.5px] leading-[17px] text-[#5B6676]">
+                  <span className="mt-1 block pr-6 text-[12.2px] leading-[17px] text-[#5B6676]">
                     Worst eligible VIN is behind. Review {g.total} vehicles in this group and compare source evidence.
                   </span>
                 </Link>

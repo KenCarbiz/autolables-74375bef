@@ -440,9 +440,9 @@ const PHONE_LINK = `inline-flex min-h-[44px] min-w-[44px] items-center justify-c
 
 function LadderChart({ d }: { d: Entry["decision"] }) {
   const items = [
-    { label: "Current price", value: d.currentPrice, x: 17.75, w: 176, h: 73, dot: "#5A6B82", box: "border-[#D0D5DD] bg-white", text: "text-[#0E1C2B]" },
-    { label: "Proposed price", value: d.proposedPrice, x: 50, w: 189, h: 79, dot: "#9A6A00", box: "border-[#E8C171] bg-[#FDF3DC]", text: "text-[#9A6A00]" },
-    { label: "Lowest competitor price", value: d.competitorPrice, x: 82, w: 195, h: 88, dot: "#5A6B82", box: "border-[#D0D5DD] bg-white", text: "text-[#0E1C2B]" },
+    { label: "Current price", value: d.currentPrice, x: 17.75, w: 160, h: 73, dot: "#5A6B82", box: "border-[#D0D5DD] bg-[#F7F9FB]", text: "text-[#041020]" },
+    { label: "Proposed price", value: d.proposedPrice, x: 50, w: 172, h: 78, dot: "#9A6A00", box: "border-[#E8C171] bg-[#FDF2D7] text-[#02080F]", text: "text-[#9A6A00]" },
+    { label: "Lowest competitor price", value: d.competitorPrice, x: 82, w: 177, h: 88, dot: "#5A6B82", box: "border-[#D0D5DD] bg-[#F7F9FB]", text: "text-[#041020]" },
   ];
   const levels = [...new Set(items.map((i) => i.value))].sort((a, b) => a - b);
   const y = (v: number) => [242, 190.5, 119.5][levels.indexOf(v)];
@@ -541,7 +541,7 @@ export function Recommendation() {
       : e.kind === "lower"
         ? `Recommendation: review a price of ${formatMoney(d.proposedPrice)}. ${e.reason}`
         : e.reason;
-  const signedTone = (n: number) => (n > 0 ? "text-[#0B7A45]" : n < 0 ? "text-[#8A1A2E]" : "text-[#0E1C2B]");
+  const signedTone = (n: number) => (n > 0 ? "text-[#0B7A45]" : n < 0 ? "text-[#8A1A2E]" : "text-[#041020]");
   const tiles = [
     { label: "Current price", value: formatMoney(d.currentPrice), tone: "" },
     { label: "Proposed price", value: formatMoney(d.proposedPrice), tone: "text-[#9A6A00]" },
@@ -549,7 +549,7 @@ export function Recommendation() {
     { label: "Potential gross effect", value: formatMoney(delta, { signed: true }), tone: signedTone(delta) },
     { label: "Remaining advantage", value: formatMoney(kept, { signed: true }), tone: signedTone(kept) },
   ];
-  const actionBtn = "inline-flex h-[60px] items-center justify-center gap-4 rounded-[10px] border-2 text-[22px] font-extrabold tracking-[-0.01em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2FB8A6] disabled:cursor-not-allowed disabled:opacity-50";
+  const actionBtn = "inline-flex h-[58px] items-center justify-center gap-4 rounded-[10px] border-2 text-[22px] font-extrabold tracking-[-0.01em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2FB8A6] disabled:cursor-not-allowed disabled:opacity-50";
   const link = "inline-flex min-h-[44px] items-center rounded-md px-2.5 text-[14px] font-semibold text-[#006B60] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]";
   const why = locked ? "why-locked" : undefined;
   if (isMobile)
@@ -591,7 +591,7 @@ export function Recommendation() {
   return (
     <DealerShell title="Pricing Recommendation">
       <PageTitle title="Pricing Recommendation" />
-      <div className="text-[#0E1C2B] xl:-mr-1 xl:-mt-[5px]">
+      <div className="text-[#041020] xl:-mr-1 xl:-mt-[5px]">
         <section aria-label="Vehicle and prices" className={`${PANEL} flex flex-col gap-3 py-2 xl:h-[186px] xl:flex-row xl:items-center xl:gap-0 xl:py-0`}>
           <div className="flex items-center xl:w-[38.6%] xl:shrink-0">
             <VehicleArt art={v.art} size="desktop" label={`${v.model} ${v.trim}`} className="ml-5 w-[15.4vw] min-w-[130px] max-w-[222px] shrink [&>img]:scale-[1.75]" />
@@ -650,7 +650,7 @@ export function Recommendation() {
             </ul>
           </section>
         </div>
-        <div className="relative mt-[25px]">
+        <div className="relative mt-[28px]">
           {ask && !locked && (
             <div role="group" aria-label={`${ASK_LABEL[ask]} recommendation`} className="mb-2 flex flex-wrap items-end gap-3 rounded-xl border border-[#D0D5DD] bg-white p-3 shadow-lg xl:absolute xl:bottom-full xl:right-0 xl:w-[760px]">
               <label className="min-w-[220px] flex-1 text-[14px] font-semibold">
@@ -669,16 +669,16 @@ export function Recommendation() {
               <Btn onClick={() => setAsk(null)}>Cancel</Btn>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3 px-0.5 md:grid-cols-[303fr_284fr_283fr_283fr]">
-            <button type="button" disabled={!!locked} aria-describedby={why} onClick={() => (setAsk(null), decide({ kind: "approve", revision }))} className={`${actionBtn} border-[#056246] bg-[#056246] text-white`}>
+          <div className="grid grid-cols-2 gap-3 px-0.5 md:grid-cols-[299fr_285fr_284fr_284fr]">
+            <button type="button" disabled={!!locked} aria-describedby={why} onClick={() => (setAsk(null), decide({ kind: "approve", revision }))} className={`${actionBtn} border-[#016450] bg-[#016450] text-white`}>
               <Icon name="check" tone="white" size={34} />
               Approve
             </button>
-            <button type="button" disabled={!!locked} aria-describedby={why} aria-expanded={ask === "modify"} onClick={() => open("modify")} className={`${actionBtn} border-[#B6BFCA] bg-white`}>
+            <button type="button" disabled={!!locked} aria-describedby={why} aria-expanded={ask === "modify"} onClick={() => open("modify")} className={`${actionBtn} border-[#B6BFCA] bg-[#F5F7FB]`}>
               <Icon name="edit" tone="navy" size={32} />
               Modify
             </button>
-            <button type="button" disabled={!!locked} aria-describedby={why} aria-expanded={ask === "hold"} onClick={() => open("hold")} className={`${actionBtn} border-[#B6BFCA] bg-white`}>
+            <button type="button" disabled={!!locked} aria-describedby={why} aria-expanded={ask === "hold"} onClick={() => open("hold")} className={`${actionBtn} border-[#B6BFCA] bg-[#F5F7FB]`}>
               <Icon name="pause" tone="navy" size={32} />
               Hold
             </button>
@@ -688,7 +688,7 @@ export function Recommendation() {
             </button>
           </div>
         </div>
-        <div role="note" className="mt-4 flex min-h-[44px] flex-wrap items-center gap-x-3 rounded-lg border border-[#D0D5DD] bg-[#EEF1F5] px-[18px] py-1.5">
+        <div role="note" className="mt-[17px] flex min-h-[44px] flex-wrap items-center gap-x-3 rounded-lg border border-[#D0D5DD] bg-[#EEF1F5] px-[18px] py-1.5">
           <Icon name="info" tone="navy" size={26} />
           <p className="min-w-0 flex-1 text-[15px] leading-6 tracking-[-0.01em] lg:text-[17px]">
             Proposal only. Current price remains {formatMoney(d.currentPrice)} until separately approved and implemented.
@@ -1077,7 +1077,7 @@ function PhoneAssignment({ e }: { e: Entry }) {
         <MInfo>
           Demo record {d.stock}: {formatMoney(d.currentPrice)} to {formatMoney(d.approvedPrice)}. Synthetic, not a completed transaction.
         </MInfo>
-        <MCard label="Lifecycle" className="px-[15px] pb-[3px] pt-[14px]">
+        <MCard label="Lifecycle" className="mt-px px-[15px] pb-[2px] pt-[13px]">
           <ol>
             {LIFECYCLE.map((s, i) => {
               const events = e.decision.events;
@@ -1096,12 +1096,12 @@ function PhoneAssignment({ e }: { e: Entry }) {
               return (
                 <li key={s} className="relative flex h-[58px] gap-3.5">
                   {i < LIFECYCLE.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[11px] top-[22px] w-px bg-[#D4D9E0]" />}
-                  <span aria-hidden="true" className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${failed ? "bg-[#F8E1E6] text-[#8A1A2E]" : done ? "bg-[#E5F2EF] text-[#006B60]" : "bg-[#E4E7EC] text-[#5B6676]"}`}>
+                  <span aria-hidden="true" className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full pb-2 text-[11px] font-semibold ${failed ? "bg-[#F8E1E6] text-[#8A1A2E]" : done ? "bg-[#E5F2EF] text-[#006B60]" : "bg-[#E4E7EC] text-[#5B6676]"}`}>
                     {i + 1}
                   </span>
                   <span className="min-w-0 pt-px">
                     <span className="block text-[15px] font-semibold leading-5 text-[#112535]">{STATE_LABEL[s]}</span>
-                    <span className={`block truncate text-[11.5px] leading-4 ${failed ? "text-[#8A1A2E]" : "text-[#5B6676]"}`}>{note}</span>
+                    <span className={`block truncate text-[11.5px] leading-4 ${failed ? "text-[#8A1A2E]" : "text-[#667788]"}`}>{note}</span>
                   </span>
                 </li>
               );

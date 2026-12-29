@@ -103,7 +103,7 @@ function MasterBars({ rows, metric, rowClass, axisClass = "pt-3" }: { rows: Dive
                 aria-label={`${r.label}, ${r.sub}. ${metric} ${formatMoney(g, { signed: true })}. ${STATUS_LABEL[r.status]}. Open drilldown.`}
                 className={`grid ${rowClass} grid-cols-[minmax(120px,210px)_1fr] xl:grid-cols-[187px_1fr] items-center gap-2 rounded-md hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]`}
               >
-                <span className="truncate text-[15px] font-extrabold uppercase tracking-tight text-[#112535] lg:text-[17px]">
+                <span className="truncate text-[15px] font-extrabold uppercase tracking-tight text-[#041020] lg:text-[17px]">
                   {r.label}
                   <span className="sr-only">, {STATUS_LABEL[r.status]}</span>
                 </span>
@@ -162,7 +162,7 @@ function KpiRow() {
   const { summary, snapshot, keep } = usePreview();
   const pct = summary.competitiveShare === null ? null : Math.round(summary.competitiveShare * 100);
   const box = "flex h-full min-w-0 flex-col rounded-xl border bg-white px-4 pb-[7px] pt-[8px] min-[1400px]:px-[22px]";
-  const label = "flex min-h-[36px] items-center gap-3 whitespace-nowrap text-[15px] font-bold tracking-[-0.02em] text-[#112535] min-[1400px]:text-[18px]";
+  const label = "flex min-h-[36px] items-center gap-3 whitespace-nowrap text-[15px] font-bold tracking-[-0.02em] text-[#041020] min-[1400px]:text-[18px]";
   const value = "mt-[6px] whitespace-nowrap font-extrabold leading-[50px] tracking-[-0.025em] tabular-nums";
   return (
     <div className="grid grid-cols-2 gap-4 lg:h-[127px] lg:grid-cols-[278fr_281fr_293fr_293fr]">
@@ -194,7 +194,7 @@ function KpiRow() {
           <Icon name="check-box" tone="navy" size={36} />
           Competitor coverage
         </span>
-        <span className={`${value} pl-[47px] text-[34px] text-[#112535] min-[1400px]:text-[48px]`}>
+        <span className={`${value} pl-[47px] text-[34px] text-[#041020] min-[1400px]:text-[48px]`}>
           {snapshot.sourceCoverage.checked} of {snapshot.sourceCoverage.approved}
         </span>
       </div>
@@ -251,14 +251,14 @@ export function Dashboard() {
           <>
             <div className="flex min-h-[82px] items-center justify-center gap-4 rounded-xl xl:gap-6 border border-[#BFE3DD] bg-[#E8F6F2] px-4 py-3 xl:pb-[18px] xl:pl-[30px]">
               <Icon name="target-arrow" tone="teal" size={50} />
-              <p className="text-[19px] font-bold leading-7 tracking-[-0.02em] text-[#112535] lg:text-[25.75px] lg:leading-8 lg:tracking-[-0.025em]">
+              <p className="text-[19px] font-bold leading-7 tracking-[-0.02em] text-[#041020] lg:text-[25.75px] lg:leading-8 lg:tracking-[-0.025em]">
                 <span className="text-[#0F7C68] lg:text-[31px]">{summary.material}</span> vehicles need pricing review. We&apos;ve identified <span className="text-[#0F7C68] lg:text-[31px]">{formatMoney(summary.grossOpportunity)}</span> in potential gross opportunity.
               </p>
             </div>
             <KpiRow />
             <div className="grid gap-[18px] xl:min-h-[495px] xl:grid-cols-[minmax(0,1fr)_424px]">
               <section className="flex min-w-0 flex-col rounded-xl border border-[#D0D5DD] bg-white px-[19px] pb-3 pt-[13px]">
-                <h2 className="text-[24px] font-extrabold leading-8 tracking-tight text-[#112535] lg:text-[30.6px]">Where your dealership stands</h2>
+                <h2 className="text-[24px] font-extrabold leading-8 tracking-tight text-[#041020] lg:text-[30.6px]">Where your dealership stands</h2>
                 <p className="text-[15px] leading-[26px] text-[#263746] lg:text-[16.6px]">Worst eligible VIN by model and trim • {metric}</p>
                 <div className="mt-[17px] xl:pr-5">
                   <MasterBars rows={groupRowsToChart(groups, (g) => keep(`/inventory/model/${encodeURIComponent(g.key)}`), metric)} metric={metric} rowClass="h-[44px] lg:h-[37.6px]" axisClass="pt-1" />
@@ -268,7 +268,7 @@ export function Dashboard() {
                 </div>
               </section>
               <section className="rounded-xl border border-[#D0D5DD] bg-white px-5 pb-4 pt-4">
-                <h2 className="pl-[2px] text-[24px] font-extrabold leading-8 tracking-tight text-[#112535] lg:text-[30.6px]">Top priorities</h2>
+                <h2 className="pl-[2px] text-[24px] font-extrabold leading-8 tracking-tight text-[#041020] lg:text-[30.6px]">Top priorities</h2>
                 <ul className="-mx-[10px] mt-6 grid gap-[13px] md:grid-cols-3 xl:grid-cols-1">
                   {behind.map((g) => (
                     <PriorityCard
@@ -313,7 +313,7 @@ function PriorityCard({ to, art, color, title, line, status }: { to: string; art
           <VehicleArt art={art} size="thumbnail" label={title} className="-ml-[37px] w-[188px]" />
         </span>
         <span className="min-w-0 pb-[9px]">
-          <span className="block truncate text-[20px] font-extrabold leading-7 tracking-[-0.035em] text-[#112535]">{title}</span>
+          <span className="block truncate text-[20px] font-extrabold leading-7 tracking-[-0.035em] text-[#041020]">{title}</span>
           <span className="block text-[15px] leading-6 text-[#263746] min-[1400px]:text-[16.3px] min-[1400px]:tracking-[-0.01em]">{line}</span>
         </span>
       </Link>
@@ -351,12 +351,12 @@ export function MarketPositionScreen() {
     );
   }
   const pct = summary.competitiveShare === null ? null : Math.round(summary.competitiveShare * 100);
-  const pill = "inline-flex min-h-[54px] items-center justify-center gap-3 whitespace-nowrap rounded-xl border border-[#D0D5DD] bg-white px-3 text-[15px] font-bold tracking-[-0.02em] text-[#112535] min-[1400px]:text-[16.5px]";
+  const pill = "inline-flex min-h-[54px] items-center justify-center gap-3 whitespace-nowrap rounded-xl border border-[#D0D5DD] bg-white px-3 text-[15px] font-bold tracking-[-0.02em] text-[#041020] min-[1400px]:text-[16.5px]";
   const insight = (icon: string, tone: "teal" | "red" | "green" | "navy", bar: string, lead: string, text: string) => (
     <li className="relative flex min-h-[90px] items-center gap-[22px] rounded-xl border border-[#D0D5DD] pb-[10px] pl-[34px] pr-1">
       <span aria-hidden="true" className="absolute bottom-3 left-[10px] top-3 w-[7px] rounded-full" style={{ background: bar }} />
       <Icon name={icon} tone={tone} size={44} />
-      <span className="text-[18px] font-bold leading-[30px] tracking-[-0.03em] text-[#112535] lg:text-[21.5px]">
+      <span className="text-[18px] font-bold leading-[30px] tracking-[-0.03em] text-[#041020] lg:text-[21.5px]">
         <span className="sr-only">{`${lead} ${text}`}</span>
         <span aria-hidden="true">
           <span className="text-[25px]">{lead}</span> {text}
@@ -404,7 +404,7 @@ export function MarketPositionScreen() {
             <p className="mt-2.5 text-[15px] text-[#263746] lg:text-[17px]">Group bars show the worst eligible VIN in each model and trim.</p>
           </section>
           <section className="rounded-xl border border-[#D0D5DD] bg-white px-4 pb-4 pt-[10px]">
-            <h2 className="text-[24px] font-extrabold leading-8 tracking-tight text-[#112535] lg:text-[30px]">Key insights</h2>
+            <h2 className="text-[24px] font-extrabold leading-8 tracking-tight text-[#041020] lg:text-[30px]">Key insights</h2>
             <ul className="-mx-[3px] mt-[37px] grid gap-[15px]">
               {insight("car", "teal", "#0F7C68", `${summary.total}`, "authorized vehicles")}
               {insight("alert", "red", "#C21F34", `${summary.material}`, "material pricing disadvantages")}

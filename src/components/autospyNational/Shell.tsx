@@ -37,7 +37,7 @@ function NavItems({ compact, onNavigate }: { compact: boolean; onNavigate?: () =
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         title={compact ? n.label : undefined}
-        className={`flex min-h-[48px] items-center gap-3 rounded-lg px-3 ${compact ? "" : "xl:min-h-[51px] xl:pl-5 xl:pr-2"} ${compact ? "" : secondary ? "xl:gap-[22px]" : n.to === "/dashboard" ? "xl:mb-[7px] xl:gap-4" : "xl:gap-[19px]"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${compact ? "justify-center" : ""} ${active ? "bg-[#006B60] text-white" : "text-[#D6DEE6] hover:bg-white/10"} ${secondary ? "text-[16px] font-medium leading-5" : "text-[17px] font-semibold"}`}
+        className={`flex min-h-[48px] items-center gap-3 rounded-lg px-3 ${compact ? "" : "xl:min-h-[51px] xl:pl-5 xl:pr-2"} ${compact ? "" : secondary ? "xl:gap-[22px]" : n.to === "/dashboard" ? "xl:mb-[7px] xl:gap-4" : "xl:gap-[19px]"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${compact ? "justify-center" : ""} ${active ? `bg-[#006B60] text-white ${compact ? "" : "md:bg-[#019280]"}` : "text-[#D6DEE6] hover:bg-white/10"} ${secondary ? "text-[16px] font-medium leading-5" : "text-[17px] font-semibold"}`}
       >
         <Icon name={n.icon} tone="white" size={secondary ? 26 : 28} />
         <span className={compact ? "sr-only" : ""}>{n.label}</span>
@@ -144,11 +144,11 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
   }
   return (
     <TitleCtx.Provider value={setPageTitle}>
-      <div className="flex min-h-screen bg-[#F7F9FA] font-sans text-[#263746] lg:h-screen lg:overflow-hidden" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif", "--al-r-xl": "10px" } as CSSProperties}>
+      <div className="flex min-h-screen bg-[#FDFDFE] font-sans text-[#263746] lg:h-screen lg:overflow-hidden" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif", "--al-r-xl": "10px" } as CSSProperties}>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
           Skip to content
         </a>
-        <aside className="hidden w-16 shrink-0 flex-col bg-[#112535] px-2 pb-4 md:flex xl:w-[214px] xl:px-2.5" aria-label="Primary">
+        <aside className="hidden w-16 shrink-0 flex-col bg-[#081C2A] px-2 pb-4 md:flex xl:w-[214px] xl:px-2.5" aria-label="Primary">
           <div className="flex h-16 items-center justify-center xl:hidden">
             <Wordmark size={15} />
           </div>
@@ -165,7 +165,7 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
           <div className="mt-4 hidden px-1 xl:block">{store}</div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[#D0D5DD] bg-white px-3 text-[#112535] md:px-6 xl:h-[73px] xl:pl-[27px] xl:pr-[15px]">
+          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[#D0D5DD] bg-white px-3 text-[#041020] md:px-6 xl:h-[73px] xl:pl-[27px] xl:pr-[15px]">
             <button
               ref={drawerBtn}
               type="button"
@@ -177,7 +177,7 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
               <Icon name="menu" tone="navy" size={24} />
             </button>
             <span aria-hidden="true" className="hidden h-9 w-1.5 shrink-0 rounded-full bg-[#1F9E8C] sm:block xl:h-[42px]" />
-            <h1 className={`min-w-0 truncate text-[22px] font-bold tracking-[-0.02em] text-[#112535] lg:text-[28px] xl:-mt-[13px] xl:ml-[9px] xl:leading-[52px] ${heading.length > 26 ? "min-[1400px]:text-[30px]" : heading.length > 22 ? "min-[1400px]:text-[36px]" : heading.length > 20 ? "min-[1400px]:text-[39px]" : "min-[1400px]:text-[41px]"}`}>{heading}</h1>
+            <h1 className={`min-w-0 truncate text-[22px] font-bold tracking-[-0.02em] text-[#041020] lg:text-[28px] xl:-mt-[13px] xl:ml-[9px] xl:leading-[52px] ${heading.length > 26 ? "min-[1400px]:text-[30px]" : heading.length > 22 ? "min-[1400px]:text-[36px]" : heading.length > 20 ? "min-[1400px]:text-[39px]" : "min-[1400px]:text-[41px]"}`}>{heading}</h1>
             <div className="ml-auto flex shrink-0 items-center gap-3">
               <span className="hidden whitespace-nowrap text-[12px] text-[#263746] xl:inline min-[1400px]:text-[15px]">
                 {fmtDate(snapshot.asOf).replace(",", "")} • {fmtTime(snapshot.asOf)} • Snapshot {snapshot.id} • Rev {String(snapshot.revision).padStart(2, "0")}
