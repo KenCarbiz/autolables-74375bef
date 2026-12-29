@@ -159,6 +159,8 @@ export function checkRenderedCompleteness(
 ): CompletenessReport {
   const drawn = model.drawnStrings.map(clean);
   const haystack = drawn.join(" ");
+  // A brand label that prints option names in capitals (the INFINITI Letter master) still prints them.
+  const upperHaystack = haystack.toUpperCase();
   const scope = model.fit.ok ? model.fit.equipmentScope ?? "full" : "full";
   const lineCount = model.fit.ok ? model.fit.equipmentCounts?.lines ?? 0 : 0;
   const manifest = buildContentManifest(data, scope, !(model.fit.ok && model.fit.figmaMaster), lineCount);
@@ -172,12 +174,15 @@ export function checkRenderedCompleteness(
     if (drawn.includes(item.expected)) return false;
     // Some values are drawn as part of a composed line (a leader row, a
     // spec cell), so a substring hit is a legitimate presence.
+    if (item.category === "option" && upperHaystack.includes(item.expected.toUpperCase())) return false;
     return !haystack.includes(item.expected);
   });
 
   const miscounted: CompletenessReport["miscounted"] = [];
   for (const expectation of buildSingletonExpectations(data)) {
-    const actualCount = drawn.filter((s) => s === expectation.expected).length;
+    const exact = drawn.filter((s) => s === expectation.expected || s === expectation.expected.toUpperCase()).length;
+    // A long name wraps onto a second line: count it in the joined text instead.
+    const actualCount = exact || upperHaystack.split(expectation.expected.toUpperCase()).length - 1;
     if (actualCount !== expectation.expectedCount) {
       miscounted.push({ ...expectation, actualCount });
     }

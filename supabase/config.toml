@@ -35,6 +35,15 @@ verify_jwt = false
 [functions.autofilm-feed]
 verify_jwt = false
 
+# instant-vin is called by AutoFilm with the same shared secret header
+# (x-lookup-secret) and no Supabase JWT, so the gateway default would 401 every
+# sister-app call before the handler ran. The function is not public: it
+# verifies the secret in constant time, or a signed-in member of the tenant
+# with an active plan, before any inventory read, pull authorization or
+# provider call.
+[functions.instant-vin]
+verify_jwt = false
+
 # public-document-asset mints a short-lived signed URL for one asset of one
 # currently PUBLISHED vehicle document. Shoppers on /v/:slug are anonymous,
 # so JWT verification is off; the function guards itself (slug is the only
@@ -94,6 +103,15 @@ verify_jwt = true
 [functions.market-valuation-write]
 verify_jwt = false
 
+# RooftopOS integration spine: one function, routed /ingest, /apply, /dispatch,
+# /health. Every route returns 503 integrations_disabled unless
+# ROOFTOP_INTEGRATIONS_ENABLED is "true" and authenticates in code, so the gateway
+# JWT check is off. /ingest verifies an HMAC signature over the raw body (the
+# sender is another app and mints no Supabase JWT); /apply and /dispatch accept
+# only the service role or the cron secret; /health requires a platform-admin JWT.
+[functions.rooftop-integrations]
+verify_jwt = false
+
 # files-inventory-notify receives Files.com folder webhooks, which carry no
 # Supabase JWT. Authentication is the X-Files-Signature-V2 HMAC in the handler.
 [functions.files-inventory-notify]
@@ -122,6 +140,22 @@ verify_jwt = false
 
 [functions.autofilm-ownership-ingest]
 verify_jwt = false
+
+# autospy authenticates every route itself: staff ops resolve the bearer and
+# answer 404 without paid access, staff-projection needs x-lookup-secret, and
+# billing-event needs the AUTOSPY_BILLING_SECRET HMAC from AutoCurb.
+[functions.autospy]
+verify_jwt = false
+
+# Morning publications are read only through authenticated staff requests.
+# Keep gateway verification on in addition to the scoped server authority check.
+[functions.autospy-morning-reports]
+verify_jwt = true
+
+# In-app inbox reads and explicit acknowledgements require a user JWT and
+# independently re-check current recipient and delivery authority.
+[functions.autospy-morning-notifications]
+verify_jwt = true
 
 # autospy-studio serves the private prospect demo site with no JWT. Its admin
 # routes re-check has_role admin inside the function; /site checks the link.

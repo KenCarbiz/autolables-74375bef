@@ -23,6 +23,7 @@ const RULES: { prefix: string; cap: DealerCapability }[] = [
   { prefix: "/service", cap: "can_view_get_ready" },
   { prefix: "/ready-board", cap: "can_view_get_ready" },
   { prefix: "/add-inventory", cap: "can_edit_inventory" },
+  { prefix: "/lot-addendums", cap: "can_view_print_queue" },
   { prefix: "/queue", cap: "can_view_work_queue" },
   { prefix: "/leads", cap: "can_view_leads" },
   // /customers is the renamed /leads: same <Leads /> component, same customer

@@ -1,6 +1,6 @@
 // Shared server-only candidate. No HTTP route, storage, credentials, provider,
 // customer tokens or publication authority. Separate keys from snapshot signing.
-import {validateCrossPlatformArtwork} from "./cross-platform-artwork.mjs";
+import {validateCrossPlatformArtwork,isNativeCustomerRoomProfile} from "./cross-platform-artwork.mjs";
 export const ARTWORK_TRANSPORT="mp-artwork-exchange-v1";
 const LIMIT=16384, WINDOW=15000;
 const exact=(o,ks)=>!!o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.prototype.hasOwnProperty.call(o,k));
@@ -23,7 +23,7 @@ const verify=async(k,direction,id,body,sig)=>hex(sig)&&await crypto.subtle.verif
 const clock=now=>{const n=now();if(!Number.isSafeInteger(n)||n<1000000000000||n>9999999999999)throw Error("clock");return n;};
 const validScope=s=>exact(s,scopeKeys)&&scopeKeys.slice(0,3).every(k=>uuid(s[k]))&&typeof s.vin==="string"&&/^[A-HJ-NPR-Z0-9]{17}$/.test(s.vin);
 const sameScope=(a,b)=>validScope(a)&&validScope(b)&&scopeKeys.every(k=>a[k]===b[k]);
-const validTarget=t=>t&&validScope(t.scope)&&["marketpass","customer-room"].includes(t.channel)&&profiles.includes(t.profile)&&uuid(t.grantId)&&token(t.grantRevision)&&token(t.mappingRevision);
+const validTarget=t=>t&&validScope(t.scope)&&["marketpass","customer-room"].includes(t.channel)&&(profiles.includes(t.profile)||(t.channel==="customer-room"&&isNativeCustomerRoomProfile(t.profile)))&&uuid(t.grantId)&&token(t.grantRevision)&&token(t.mappingRevision);
 const sameTarget=(a,b)=>validTarget(a)&&validTarget(b)&&sameScope(a.scope,b.scope)&&["channel","profile","grantId","grantRevision","mappingRevision"].every(k=>a[k]===b[k]);
 const claimsValid=(c,n)=>exact(c,claimKeys)&&c.protocol===ARTWORK_TRANSPORT&&c.issuer==="autofilm-server"&&c.audience==="autolabels-server"&&c.method==="POST"&&validTarget(c)&&uuid(c.nonce)&&Number.isSafeInteger(c.issuedMs)&&Number.isSafeInteger(c.expiresMs)&&c.issuedMs>=n-WINDOW&&c.issuedMs<=n&&c.expiresMs>n&&c.expiresMs-c.issuedMs<=WINDOW;
 const canonical=c=>JSON.stringify(Object.fromEntries(claimKeys.map(k=>[k,k==="scope"?Object.fromEntries(scopeKeys.map(x=>[x,c.scope[x]])):c[k]])));

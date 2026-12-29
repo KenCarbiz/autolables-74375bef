@@ -1,10 +1,11 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useVinDecode } from "@/hooks/useVinDecode";
 import { useFactoryData, NhtsaMsrpData } from "@/hooks/useFactoryData";
 import { useVinQueue } from "@/hooks/useVinQueue";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import { useAudit } from "@/contexts/AuditContext";
 import { useGpsTracking } from "@/hooks/useGpsTracking";
 import { usePhotoCapture } from "@/hooks/usePhotoCapture";
@@ -27,10 +28,21 @@ import {
   Camera,
 } from "lucide-react";
 import VinBarcodeScanner from "@/components/scan/VinBarcodeScanner";
+import InstantVinPanel from "@/components/scan/InstantVinPanel";
+import { useScanStore } from "@/components/instantSticker/flow/useScanStore";
+import type { InstantVinView } from "@/lib/instantVin";
+import { scanLookup } from "@/lib/instantSticker/flow";
+import { instantVinLookupsOn } from "@/lib/instantSticker/flags";
+import { liveStores } from "@/lib/instantSticker/liveAdapters";
+import { localStorePreference, storeIdOf } from "@/lib/instantSticker/store";
+import { lazyVinOcr } from "@/lib/instantSticker/vinOcr";
+import { supabase } from "@/integrations/supabase/client";
+import Seo from "@/components/Seo";
 
 const ScanPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { member } = useEntitlements();
   const { currentStore } = useTenant();
   const { log } = useAudit();
   const { decode, decoding, error: vinError } = useVinDecode();
@@ -40,6 +52,22 @@ const ScanPage = () => {
   const { addPhoto } = usePhotoCapture();
   const { addVideo } = useVideoWalkaround();
   const { createJacket } = useDealJacket();
+  // The instant panel is a paid lookup: it runs only when this build's Instant Sticker flags are on
+  // (both off today), and then instant-vin's own switches decide. Off, not even the stores are read.
+  const instantOn = instantVinLookupsOn();
+  const preference = useMemo(() => localStorePreference(), []);
+  const { choice: storeChoice } = useScanStore({
+    port: instantOn ? liveStores : null,
+    userId: user?.id ?? null,
+    tenantId: member?.tenant_id ?? null,
+    contextStoreId: currentStore?.id ?? null,
+    preference,
+  });
+  const instantStoreId = storeIdOf(storeChoice);
+  const instantStoreName = storeChoice && (storeChoice.status === "single" || storeChoice.status === "chosen") ? storeChoice.store.name : null;
+  // Reading the printed VIN starts nothing on its own: a read is used only after the person confirms it.
+  const ocr = useMemo(() => lazyVinOcr(), []);
+  useEffect(() => () => { void ocr.dispose(); }, [ocr]);
 
   const vinRef = useRef<HTMLInputElement>(null);
   const [vin, setVin] = useState("");
@@ -71,6 +99,8 @@ const ScanPage = () => {
   const [factoryData, setFactoryData] = useState<NhtsaMsrpData | null>(null);
   const [showEquipment, setShowEquipment] = useState(false);
   const [added, setAdded] = useState(false);
+  const [instant, setInstant] = useState<InstantVinView | null>(null);
+  const decodeRun = useRef(0);
 
   // Focus the VIN field whenever the camera isn't up (no camera, or the user
   // closed the scanner) so manual entry is ready without an extra tap.
@@ -93,6 +123,9 @@ const ScanPage = () => {
       return;
     }
 
+    const run = ++decodeRun.current;
+    setInstant(null);
+
     // Decode basic YMM
     const result = await decode(v);
     if (!result) return;
@@ -105,6 +138,21 @@ const ScanPage = () => {
     if (factory) {
       setFactoryData(factory);
     }
+
+    // The function checks this dealer's inventory and its own switches, and
+    // answers with a result only for a VIN it confirmed is not in inventory.
+    // It acts only for the tenant and store named in the request, so the
+    // signed-in member's own tenant and the store being scanned for go with it;
+    // a dealer group whose store is not known yet is not asked.
+    if (!user || !instantOn || instantStoreId === undefined) return;
+    // Through the page's own lookups, so the decode bought here opens on the Instant Sticker screen with no second one.
+    const view = await scanLookup({ userId: user.id, tenantId: member?.tenant_id, storeId: instantStoreId }, v, async (body) => {
+      const { data, error } = await supabase.functions.invoke("instant-vin", { body });
+      if (!error) return { data, status: 200 };
+      const refused = "context" in error && error.context instanceof Response ? error.context : null;
+      return { data: refused ? await refused.json().catch(() => null) : null, status: refused ? refused.status : null };
+    });
+    if (run === decodeRun.current) setInstant(view);
   };
 
   const handleAddToQueue = async () => {
@@ -170,6 +218,8 @@ const ScanPage = () => {
     setNotes("");
     setDecoded(null);
     setFactoryData(null);
+    decodeRun.current += 1;
+    setInstant(null);
     setShowEquipment(false);
     setAdded(false);
     setCondition(null);
@@ -180,12 +230,14 @@ const ScanPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Seo title="Scan a VIN — AutoLabels.io" description="Scan or type a VIN to decode a vehicle in AutoLabels.io." path="/scan" noindex />
       <h1 className="sr-only">Scan a VIN</h1>
       {/* Camera scanner overlay — mounts on top of the whole page when
           the user taps Open camera. Closes itself on a valid 17-char
           VIN detection and auto-decodes via the input's existing effect. */}
       {scannerOpen && (
         <VinBarcodeScanner
+          ocr={ocr}
           onClose={() => setScannerOpen(false)}
           onDetected={(detected) => {
             setScannerOpen(false);
@@ -221,6 +273,7 @@ const ScanPage = () => {
             <button
               onClick={() => navigate("/dashboard")}
               className="p-2 rounded-md hover:bg-white/10"
+              aria-label="Close scanner"
             >
               <X className="w-4 h-4" />
             </button>
@@ -343,6 +396,8 @@ const ScanPage = () => {
                     )}
                   </div>
                 )}
+
+                {instant && <InstantVinPanel view={instant} storeName={instantStoreName} />}
 
                 {/* Step 1 — required condition gate. The rest of the
                     form stays hidden until the user picks New or

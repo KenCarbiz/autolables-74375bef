@@ -1,0 +1,534 @@
+{
+ "count": 14,
+ "inventory_blocker": "none of the seven shows an INFINITI vehicle at an INFINITI Inventory dealership: INFINITI frontal and off-angle Inventory references, each with a Signature straight-wheel and a Sport turned-wheel vehicle, are still required",
+ "items": [
+  {
+   "currently_bound_reference": [
+    {
+     "composition": "MP-01",
+     "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+     "measurement": "mp-daylight",
+     "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+     "status": "pinned-illustration-not-an-original"
+    },
+    {
+     "composition": "MP-02",
+     "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+     "measurement": "mp-daylight",
+     "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+     "status": "pinned-illustration-not-an-original"
+    }
+   ],
+   "destination": "marketpass",
+   "evidence_still_needed": "an original photograph or a measured scene of an INFINITI vehicle at this dealership background, with the camera data needed to measure it",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "camera_height",
+    "vehicle_yaw_pitch",
+    "lens",
+    "building_perspective",
+    "architectural_proportions",
+    "vehicle_distance_scale",
+    "horizon_vanishing_points",
+    "vehicle_placement",
+    "lighting"
+   ],
+   "id": "MP-G01:geometry-original",
+   "layout": "MP-G01",
+   "reference_kind": "geometry-original",
+   "required_original_filename": "originals/marketpass-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/mp-g01-dusk-dealership-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G1",
+    "G7"
+   ]
+  },
+  {
+   "destination": "marketpass",
+   "evidence_still_needed": "an original photograph (or measured scene) that shows the shadows, reflections and ground plane, for the independent shadow, reflection and ground-plane measurements",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "shadows_reflections",
+    "ground_plane_geometry"
+   ],
+   "id": "MP-G01:shadow-reflection-ground-original",
+   "layout": "MP-G01",
+   "may_be_the_same_file_as": "MP-G01:geometry-original",
+   "note": "a photograph that shows shadows, reflections and the ground; if it is the geometry original, supply the same file and digest once",
+   "reference_kind": "shadow-reflection-ground-original",
+   "required_original_filename": "originals/marketpass-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/mp-g01-shadow-reflection-ground-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G5"
+   ]
+  },
+  {
+   "currently_bound_reference": [
+    {
+     "composition": "MP-03",
+     "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+     "measurement": "mp-daylight",
+     "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+     "status": "pinned-illustration-not-an-original"
+    },
+    {
+     "composition": "MP-04",
+     "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+     "measurement": "mp-daylight",
+     "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+     "status": "pinned-illustration-not-an-original"
+    }
+   ],
+   "destination": "marketpass",
+   "evidence_still_needed": "an original photograph or a measured scene of an INFINITI vehicle at this dealership background, with the camera data needed to measure it",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "camera_height",
+    "vehicle_yaw_pitch",
+    "lens",
+    "building_perspective",
+    "architectural_proportions",
+    "vehicle_distance_scale",
+    "horizon_vanishing_points",
+    "vehicle_placement",
+    "lighting"
+   ],
+   "id": "MP-G02:geometry-original",
+   "layout": "MP-G02",
+   "reference_kind": "geometry-original",
+   "required_original_filename": "originals/marketpass-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/mp-g02-daylight-dealership-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G1",
+    "G7"
+   ]
+  },
+  {
+   "destination": "marketpass",
+   "evidence_still_needed": "an original photograph (or measured scene) that shows the shadows, reflections and ground plane, for the independent shadow, reflection and ground-plane measurements",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "shadows_reflections",
+    "ground_plane_geometry"
+   ],
+   "id": "MP-G02:shadow-reflection-ground-original",
+   "layout": "MP-G02",
+   "may_be_the_same_file_as": "MP-G02:geometry-original",
+   "note": "a photograph that shows shadows, reflections and the ground; if it is the geometry original, supply the same file and digest once",
+   "reference_kind": "shadow-reflection-ground-original",
+   "required_original_filename": "originals/marketpass-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/mp-g02-shadow-reflection-ground-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G5"
+   ]
+  },
+  {
+   "currently_bound_reference": [
+    {
+     "composition": "RI-01",
+     "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+     "measurement": "ri-frontal",
+     "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+     "status": "pinned-illustration-not-an-original"
+    },
+    {
+     "composition": "RI-02",
+     "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+     "measurement": "ri-frontal",
+     "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+     "status": "pinned-illustration-not-an-original"
+    }
+   ],
+   "destination": "inventory",
+   "evidence_still_needed": "an original photograph or a measured scene of an INFINITI vehicle at this dealership background, with the camera data needed to measure it",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "INFINITI Inventory calibration slot inv-infiniti-frontal-signature-straight",
+    "camera_height",
+    "vehicle_yaw",
+    "lens",
+    "distance",
+    "horizon",
+    "wheel_steering",
+    "building_perspective"
+   ],
+   "id": "RI-G01:geometry-original:signature-straight",
+   "layout": "RI-G01",
+   "note": "A straight-wheel INFINITI vehicle at the INFINITI dealership; the current binding is a Hyundai Tucson illustration and may not be reused",
+   "reference_kind": "geometry-original:signature-straight",
+   "required_original_filename": "originals/inventory-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/ri-g01-signature-straight-dealership-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G1",
+    "G3",
+    "G4",
+    "G7",
+    "G8"
+   ]
+  },
+  {
+   "currently_bound_reference": [
+    {
+     "composition": "RI-01",
+     "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+     "measurement": "ri-frontal",
+     "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+     "status": "pinned-illustration-not-an-original"
+    },
+    {
+     "composition": "RI-02",
+     "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+     "measurement": "ri-frontal",
+     "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+     "status": "pinned-illustration-not-an-original"
+    }
+   ],
+   "destination": "inventory",
+   "evidence_still_needed": "an original photograph or a measured scene of an INFINITI vehicle at this dealership background, with the camera data needed to measure it",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "INFINITI Inventory calibration slot inv-infiniti-frontal-sport-turned",
+    "camera_height",
+    "vehicle_yaw",
+    "lens",
+    "distance",
+    "horizon",
+    "wheel_steering",
+    "building_perspective"
+   ],
+   "id": "RI-G01:geometry-original:sport-turned",
+   "layout": "RI-G01",
+   "note": "A turned-wheel INFINITI vehicle at the INFINITI dealership; the current binding is a Hyundai Tucson illustration and may not be reused",
+   "reference_kind": "geometry-original:sport-turned",
+   "required_original_filename": "originals/inventory-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/ri-g01-sport-turned-dealership-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G1",
+    "G3",
+    "G4",
+    "G7",
+    "G8"
+   ]
+  },
+  {
+   "destination": "inventory",
+   "evidence_still_needed": "an original photograph (or measured scene) that shows the shadows, reflections and ground plane, for the independent shadow, reflection and ground-plane measurements",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "shadows_reflections",
+    "ground_plane_geometry"
+   ],
+   "id": "RI-G01:shadow-reflection-ground-original",
+   "layout": "RI-G01",
+   "note": "a photograph that shows shadows, reflections and the ground; if it is the geometry original, supply the same file and digest once",
+   "reference_kind": "shadow-reflection-ground-original",
+   "required_original_filename": "originals/inventory-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/ri-g01-shadow-reflection-ground-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G5"
+   ]
+  },
+  {
+   "currently_bound_reference": [
+    {
+     "composition": "RI-03",
+     "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+     "measurement": "ri-offangle",
+     "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+     "status": "pinned-illustration-not-an-original"
+    },
+    {
+     "composition": "RI-04",
+     "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+     "measurement": "ri-offangle",
+     "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+     "status": "pinned-illustration-not-an-original"
+    }
+   ],
+   "destination": "inventory",
+   "evidence_still_needed": "an original photograph or a measured scene of an INFINITI vehicle at this dealership background, with the camera data needed to measure it",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "INFINITI Inventory calibration slot inv-infiniti-off-angle-signature-straight",
+    "camera_height",
+    "vehicle_yaw",
+    "lens",
+    "distance",
+    "horizon",
+    "wheel_steering",
+    "building_perspective"
+   ],
+   "id": "RI-G02:geometry-original:signature-straight",
+   "layout": "RI-G02",
+   "note": "A straight-wheel INFINITI vehicle at the INFINITI dealership; the current binding is a Hyundai Tucson illustration and may not be reused",
+   "reference_kind": "geometry-original:signature-straight",
+   "required_original_filename": "originals/inventory-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/ri-g02-signature-straight-dealership-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G1",
+    "G3",
+    "G4",
+    "G7",
+    "G8"
+   ]
+  },
+  {
+   "currently_bound_reference": [
+    {
+     "composition": "RI-03",
+     "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+     "measurement": "ri-offangle",
+     "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+     "status": "pinned-illustration-not-an-original"
+    },
+    {
+     "composition": "RI-04",
+     "file": "Dealership_Camera_Geometry_Spec_Sheet-1.png",
+     "measurement": "ri-offangle",
+     "sha256": "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc",
+     "status": "pinned-illustration-not-an-original"
+    }
+   ],
+   "destination": "inventory",
+   "evidence_still_needed": "an original photograph or a measured scene of an INFINITI vehicle at this dealership background, with the camera data needed to measure it",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "INFINITI Inventory calibration slot inv-infiniti-off-angle-sport-turned",
+    "camera_height",
+    "vehicle_yaw",
+    "lens",
+    "distance",
+    "horizon",
+    "wheel_steering",
+    "building_perspective"
+   ],
+   "id": "RI-G02:geometry-original:sport-turned",
+   "layout": "RI-G02",
+   "note": "A turned-wheel INFINITI vehicle at the INFINITI dealership; the current binding is a Hyundai Tucson illustration and may not be reused",
+   "reference_kind": "geometry-original:sport-turned",
+   "required_original_filename": "originals/inventory-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/ri-g02-sport-turned-dealership-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G1",
+    "G3",
+    "G4",
+    "G7",
+    "G8"
+   ]
+  },
+  {
+   "destination": "inventory",
+   "evidence_still_needed": "an original photograph (or measured scene) that shows the shadows, reflections and ground plane, for the independent shadow, reflection and ground-plane measurements",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "shadows_reflections",
+    "ground_plane_geometry"
+   ],
+   "id": "RI-G02:shadow-reflection-ground-original",
+   "layout": "RI-G02",
+   "note": "a photograph that shows shadows, reflections and the ground; if it is the geometry original, supply the same file and digest once",
+   "reference_kind": "shadow-reflection-ground-original",
+   "required_original_filename": "originals/inventory-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/ri-g02-shadow-reflection-ground-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G5"
+   ]
+  },
+  {
+   "currently_bound_reference": [
+    {
+     "composition": "CR-01",
+     "file": "originals/customer-room-signature/infiniti/unknown/qx60/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx60-white-dealership.webp",
+     "measurement": "m-orig-cr-qx60-white-dealership",
+     "sha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f",
+     "status": "pinned-historical-original-measurement-reference-only"
+    }
+   ],
+   "destination": "customer-room",
+   "evidence_still_needed": "an original photograph or a measured scene of an INFINITI vehicle at this dealership background, with the camera data needed to measure it",
+   "expected_sha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f",
+   "governs": [
+    "camera_height",
+    "vehicle_yaw_pitch",
+    "lens",
+    "building_perspective",
+    "architectural_proportions",
+    "vehicle_distance_scale",
+    "horizon_vanishing_points",
+    "vehicle_placement",
+    "lighting"
+   ],
+   "id": "CR-G01:geometry-original",
+   "layout": "CR-G01",
+   "note": "pinned in the registry; measurement reference only; still needs the native 3x1 canvas decision and an independent review",
+   "reference_kind": "geometry-original",
+   "required_original_filename": "originals/customer-room-signature/infiniti/unknown/qx60/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx60-white-dealership.webp",
+   "status": "pinned-historical-original-measurement-reference-only",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G1",
+    "G7",
+    "G8"
+   ]
+  },
+  {
+   "destination": "customer-room",
+   "evidence_still_needed": "an original photograph (or measured scene) that shows the shadows, reflections and ground plane, for the independent shadow, reflection and ground-plane measurements",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "shadows_reflections",
+    "ground_plane_geometry"
+   ],
+   "id": "CR-G01:shadow-reflection-ground-original",
+   "layout": "CR-G01",
+   "may_be_the_same_file_as": "CR-G01:geometry-original",
+   "note": "a photograph that shows shadows, reflections and the ground; if it is the geometry original, supply the same file and digest once",
+   "reference_kind": "shadow-reflection-ground-original",
+   "required_original_filename": "originals/customer-room-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/cr-g01-shadow-reflection-ground-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G5"
+   ]
+  },
+  {
+   "candidate_distinct_reference": {
+    "filename": "originals/customer-room-signature/infiniti/unknown/qx80/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx80-white-dealership.webp",
+    "measurement": "m-orig-cr-qx80-white-dealership",
+    "sha256": "9cfb1f58ec3f67cb73b0e6fea84dca6c16952efc3510aa79f9656b7907a77458"
+   },
+   "currently_bound_reference": [
+    {
+     "composition": "CR-02",
+     "file": "originals/customer-room-signature/infiniti/unknown/qx60/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx60-white-dealership.webp",
+     "measurement": "m-orig-cr-qx60-white-dealership",
+     "sha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f",
+     "status": "pinned-historical-original-measurement-reference-only"
+    }
+   ],
+   "destination": "customer-room",
+   "evidence_still_needed": "an original photograph or a measured scene of an INFINITI vehicle at this dealership background, with the camera data needed to measure it",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "camera_height",
+    "vehicle_yaw_pitch",
+    "lens",
+    "building_perspective",
+    "architectural_proportions",
+    "vehicle_distance_scale",
+    "horizon_vanishing_points",
+    "vehicle_placement",
+    "lighting"
+   ],
+   "id": "CR-G02:geometry-original",
+   "layout": "CR-G02",
+   "note": "CR-G02 currently shares CR-G01's reference at the measurement level; its distinct VISUAL reference is the INFINITI daylight Customer Room tile of ref-grid-a. A distinct historical original already exists in the registry (originals/customer-room-signature/infiniti/unknown/qx80/unknown/pearl-white/unknown/unknown/dealership/composite-master/white-master-qx80-white-dealership.webp, sha256 9cfb1f58ec3f67cb73b0e6fea84dca6c16952efc3510aa79f9656b7907a77458, with its own measurement record); the owner must designate it, or supply another, as CR-G02's own reference. It is not bound by this checklist.",
+   "reference_kind": "geometry-original",
+   "required_original_filename": "originals/customer-room-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/cr-g02-daylight-dealership-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G1",
+    "G7",
+    "G8"
+   ]
+  },
+  {
+   "destination": "customer-room",
+   "evidence_still_needed": "an original photograph (or measured scene) that shows the shadows, reflections and ground plane, for the independent shadow, reflection and ground-plane measurements",
+   "expected_sha256": "not yet supplied",
+   "governs": [
+    "shadows_reflections",
+    "ground_plane_geometry"
+   ],
+   "id": "CR-G02:shadow-reflection-ground-original",
+   "layout": "CR-G02",
+   "may_be_the_same_file_as": "CR-G02:geometry-original",
+   "note": "a photograph that shows shadows, reflections and the ground; if it is the geometry original, supply the same file and digest once",
+   "reference_kind": "shadow-reflection-ground-original",
+   "required_original_filename": "originals/customer-room-signature/infiniti/unknown/unknown/unknown/unknown/unknown/unknown/dealership/composite-master/cr-g02-shadow-reflection-ground-original.webp",
+   "status": "missing-original",
+   "supplied_png_status": "the supplied PNGs are authenticated design illustrations: visual authority only; they cannot satisfy G7 or surface certification",
+   "unblocks": [
+    "G5"
+   ]
+  }
+ ],
+ "missing_count": 13,
+ "rule": "digests are never invented; 'not yet supplied' means the repository pins none",
+ "schema": "mp-missing-reference-checklist-v1",
+ "standing": "checklist only; nothing supplied, measured, approved or generated",
+ "supplied_design_illustrations": [
+  {
+   "authenticated": true,
+   "blocker": null,
+   "bound": true,
+   "evidence_class": "visual-direction",
+   "file": "AutoFilm_MarketPASS_Calibration_Grid-2.png",
+   "image": "ref-grid-a#CR-G01",
+   "layout": "CR-G01",
+   "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca"
+  },
+  {
+   "authenticated": true,
+   "blocker": null,
+   "bound": true,
+   "evidence_class": "visual-direction",
+   "file": "AutoFilm_MarketPASS_Calibration_Grid-2.png",
+   "image": "ref-grid-a#CR-G02",
+   "layout": "CR-G02",
+   "sha256": "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca"
+  },
+  {
+   "authenticated": true,
+   "blocker": null,
+   "bound": true,
+   "evidence_class": "visual-direction",
+   "file": "MarketPASS_Dealership_Geometry_Calibration-1.png",
+   "image": "ref-mp-dusk#whole",
+   "layout": "MP-G01",
+   "sha256": "4109e2ca24fccd76b038d5c45ddef2139c86b975c8dc650c96a2df4fa104db9e"
+  },
+  {
+   "authenticated": true,
+   "blocker": null,
+   "bound": true,
+   "evidence_class": "visual-direction",
+   "file": "MarketPASS_Dealership_Geometry_Calibration-2.png",
+   "image": "ref-mp-daylight#whole",
+   "layout": "MP-G02",
+   "sha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
+  },
+  {
+   "authenticated": false,
+   "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory frontal dealership",
+   "bound": false,
+   "evidence_class": "visual-direction",
+   "file": null,
+   "image": null,
+   "layout": "RI-G01",
+   "sha256": null
+  },
+  {
+   "authenticated": false,
+   "blocker": "none of the seven images shows an INFINITI vehicle at an INFINITI Inventory off-angle dealership",
+   "bound": false,
+   "evidence_class": "visual-direction",
+   "file": null,
+   "image": null,
+   "layout": "RI-G02",
+   "sha256": null
+  }
+ ],
+ "supplied_design_illustrations_note": "seven PNGs authenticated against the registry; they are rendered illustrations with annotation overlays, not photographs; none is an original for measurement"
+}

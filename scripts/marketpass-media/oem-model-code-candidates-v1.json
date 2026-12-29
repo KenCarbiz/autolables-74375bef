@@ -1,0 +1,3003 @@
+{
+ "schema": "mp-oem-model-code-candidates-v1",
+ "revision": "2026-12-15-r2",
+ "certified": false,
+ "production_eligible": false,
+ "rule": "Research candidates only. Nothing here enters a model code catalog, the configuration scope or a generation identity; only a catalog transcribed from the OEM order guide and pinned after independent review does. Window sticker evidence moves a code to oem-evidence-received, never further, without a reviewer.",
+ "status_ladder": [
+  "researched-candidate",
+  "oem-evidence-received",
+  "evidence-verified",
+  "independently-certified",
+  "approved-for-runtime",
+  "suspended",
+  "superseded"
+ ],
+ "oems": [
+  {
+   "oem": "infiniti",
+   "market": "US",
+   "model_codes": [
+    {
+     "code": "84017",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX60",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "PURE",
+     "drivetrain": "AWD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "84117",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX60",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "PURE",
+     "drivetrain": "FWD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "84217",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX60",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "LUXE",
+     "drivetrain": "AWD",
+     "status": "oem-evidence-received",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": [
+      {
+       "vin": "5N1AL1F83VC332112",
+       "kind": "oem-window-sticker-print",
+       "document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+       "printed": "2027 INFINITI QX60 LUXE AWD; MDL 84217-332112 QBE-G",
+       "reviewed_by": null
+      }
+     ]
+    },
+    {
+     "code": "84317",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX60",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "LUXE",
+     "drivetrain": "FWD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "84417",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX60",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "SPORT",
+     "drivetrain": "AWD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "84617",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX60",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "AUTOGRAPH",
+     "drivetrain": "AWD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "85017",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX65",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "LUXE",
+     "drivetrain": "AWD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": [
+      {
+       "vin": "5N1AC0EX8VC610764",
+       "kind": "oem-window-sticker-print",
+       "document_sha256": null,
+       "printed": "2027 QX65 LUXE AWD",
+       "reviewed_by": null,
+       "note": "reported in the handoff; document not supplied to this workstream"
+      }
+     ]
+    },
+    {
+     "code": "85117",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX65",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "SPORT",
+     "drivetrain": "AWD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "85217",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX65",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "AUTOGRAPH",
+     "drivetrain": "AWD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": [
+      {
+       "vin": "5N1AC0JY4VC613899",
+       "kind": "oem-window-sticker-print",
+       "document_sha256": null,
+       "printed": "2027 QX65 AUTOGRAPH AWD",
+       "reviewed_by": null,
+       "note": "reported in the handoff; document not supplied to this workstream"
+      }
+     ]
+    },
+    {
+     "code": "83017",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "PURE",
+     "drivetrain": "4WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "83117",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "PURE",
+     "drivetrain": "2WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "83217",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "LUXE",
+     "drivetrain": "4WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": [
+      {
+       "vin": "JN8AZ3BE9V9730002",
+       "kind": "oem-window-sticker-print",
+       "document_sha256": null,
+       "printed": "2027 QX80 LUXE 4WD",
+       "reviewed_by": null,
+       "note": "reported in the handoff; document not supplied to this workstream"
+      }
+     ]
+    },
+    {
+     "code": "83317",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "LUXE",
+     "drivetrain": "2WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "83417",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "SPORT",
+     "drivetrain": "4WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "83617",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027",
+     "trim": "AUTOGRAPH",
+     "drivetrain": "4WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "86017",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027.5",
+     "trim": "PURE",
+     "drivetrain": "4WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "86117",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027.5",
+     "trim": "PURE",
+     "drivetrain": "2WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "86217",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027.5",
+     "trim": "LUXE",
+     "drivetrain": "4WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "86317",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027.5",
+     "trim": "LUXE",
+     "drivetrain": "2WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "86417",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027.5",
+     "trim": "SPORT",
+     "drivetrain": "4WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": [
+      {
+       "vin": "JN8AZ3DB4V9470496",
+       "kind": "oem-window-sticker-print",
+       "document_sha256": null,
+       "printed": "2027.5 QX80 SPORT 4WD",
+       "reviewed_by": null,
+       "note": "reported in the handoff; document not supplied to this workstream"
+      }
+     ]
+    },
+    {
+     "code": "86617",
+     "identifier_type": "infiniti-5-digit-model-code",
+     "model": "QX80",
+     "legal_model_year": 2027,
+     "production_revision": "2027.5",
+     "trim": "AUTOGRAPH",
+     "drivetrain": "4WD",
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:infiniti-2027-model-code-intelligence-2026-12-15"
+     ],
+     "evidence": [
+      {
+       "vin": "JN8AZ3CC9V9660093",
+       "kind": "oem-window-sticker-print",
+       "document_sha256": null,
+       "printed": "2027.5 QX80 AUTOGRAPH 4WD",
+       "reviewed_by": null,
+       "note": "reported in the handoff; document not supplied to this workstream"
+      }
+     ]
+    }
+   ],
+   "paints": [
+    {
+     "code": "QBE",
+     "name": "Radiant White",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "GAT",
+     "name": "Mineral Black",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "KH3",
+     "name": "Black Obsidian",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "KAD",
+     "name": "Graphite Shadow",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "KBY",
+     "name": "Harbor Gray",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "DAT",
+     "name": "Deep Emerald",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "KCG",
+     "name": "Moonbow Blue",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "RCJ",
+     "name": "Grand Blue",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "KCF",
+     "name": "Warm Titanium",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "NCJ",
+     "name": "Sunfire Red",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "KNC",
+     "name": "Dynamic Metal",
+     "roof_name": null,
+     "two_tone": false,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "XKJ",
+     "name": "Radiant White",
+     "roof_name": "Black Obsidian",
+     "two_tone": true,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "GAQ",
+     "name": "Graphite Shadow",
+     "roof_name": "Black Obsidian",
+     "two_tone": true,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "XKD",
+     "name": "Mineral Black",
+     "roof_name": "Graphite Shadow",
+     "two_tone": true,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "XHU",
+     "name": "Warm Titanium",
+     "roof_name": "Black Obsidian",
+     "two_tone": true,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "XJU",
+     "name": "Moonbow Blue",
+     "roof_name": "Black Obsidian",
+     "two_tone": true,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "XHQ",
+     "name": "Grand Blue",
+     "roof_name": "Black Obsidian",
+     "two_tone": true,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "YCF",
+     "name": "Deep Emerald",
+     "roof_name": "Black Obsidian",
+     "two_tone": true,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "XEX",
+     "name": "Harbor Gray",
+     "roof_name": "Black Obsidian",
+     "two_tone": true,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "YCT",
+     "name": "Sunfire Red",
+     "roof_name": "Black Obsidian",
+     "two_tone": true,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    },
+    {
+     "code": "XLF",
+     "name": "Dynamic Metal",
+     "roof_name": "Black Obsidian",
+     "two_tone": true,
+     "status": "researched-candidate",
+     "eligibility": "unscoped: model, trim and revision availability not established"
+    }
+   ],
+   "options": [
+    {
+     "code": "E06",
+     "observed_description": "Two-tone paint",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "E07",
+     "observed_description": "Two-tone super-premium paint",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "E08",
+     "observed_description": "Two-tone premium paint",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "E09",
+     "observed_description": "Super-premium paint",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "E10",
+     "observed_description": "Premium paint",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "F01",
+     "observed_description": "Technology package",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "P01",
+     "observed_description": "Premium package",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "T01",
+     "observed_description": "Tow package",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "X01",
+     "observed_description": "SPORT bench-seat package",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "M92",
+     "observed_description": "Cargo package",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "M93",
+     "observed_description": "Dark cargo package",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "M94",
+     "observed_description": "Family package",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "B10",
+     "observed_description": "Splash guards",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "B92",
+     "observed_description": "Black roof rail crossbars",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "B93",
+     "observed_description": "Silver roof rail crossbars",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "B94",
+     "observed_description": "Black roof rail crossbars",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "C03",
+     "observed_description": "50-state emissions",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    },
+    {
+     "code": "N94",
+     "observed_description": "Black illuminated kick plates",
+     "status": "researched-candidate",
+     "scope": "observed; description, price and eligibility may differ by model and revision"
+    }
+   ],
+   "interior_observations": [
+    {
+     "model_code": "84217",
+     "production_revision": "2027",
+     "interior_code": "G",
+     "printed_name": "GRAPHITE",
+     "source_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+     "status": "oem-evidence-received"
+    }
+   ],
+   "interior_rule": "interior codes are scoped to model code and revision; no universal interior lookup",
+   "conflicts": [
+    {
+     "id": "infiniti-e09-description",
+     "detail": "handoff lists E09 as super-premium paint; the 5N1AL1F83VC332112 sticker prints the line PREMIUM PAINT $900.00 and its OPT string carries E09 (not E10); the hosted provider decode lists E10 Premium Paint $695",
+     "resolution": "hold for the 2027 QX60 order guide"
+    },
+    {
+     "id": "infiniti-kby-name",
+     "detail": "KBY is Harbor Gray in the QX60 swatch file names and in the handoff, but Moonbow Blue in a QX65 press image file name",
+     "resolution": "hold for order guide"
+    },
+    {
+     "id": "infiniti-qx60-pure",
+     "detail": "the infinitiusa.com QX60 page names LUXE, SPORT and AUTOGRAPH; the handoff lists PURE 84017 and 84117",
+     "resolution": "hold for order guide"
+    },
+    {
+     "id": "infiniti-interior-g",
+     "detail": "G prints GRAPHITE on the 84217 sticker; the handoff also associates G with Dusk Blue listings",
+     "resolution": "interior codes stay scoped to model code"
+    }
+   ],
+   "unknown_codes_seen": [
+    {
+     "code": "L11",
+     "vin": "5N1AL1F83VC332112"
+    },
+    {
+     "code": "S55",
+     "vin": "5N1AL1F83VC332112"
+    }
+   ]
+  },
+  {
+   "oem": "hyundai",
+   "market": "US",
+   "identifier_rule": "the full alphanumeric MODEL field is kept verbatim; no character position is given a meaning; short dealer identifiers (for example J1482A65) are a separate identifier type and never matched to a MODEL field",
+   "model_codes": [
+    {
+     "code": "VNAAFD56W5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Venue",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "VNBAFD56W5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Venue",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "VNCAFD56W5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Venue",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "FWD",
+     "seating": null,
+     "roof": "two-tone",
+     "status": "researched-candidate",
+     "sources": [
+      "owner-paint-registry-2026-12-15"
+     ],
+     "evidence": [],
+     "note": "Venue SEL with two-tone roof; owner directive 2026-12-15"
+    },
+    {
+     "code": "KN0AF2J6W5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Kona",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "KN0AA2J6W5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Kona",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "KNJAF2J6W5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Kona",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Sport",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "KNJAA2J6W5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Kona",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Sport",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "KNLAFD5GW5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Kona",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Premium",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "KNLAAD5GW5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Kona",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Premium",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "KNNAFD5GW5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Kona",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "KNNAAD5GW5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Kona",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SC0AFL9AP5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Cruz",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SC0AAL9AP5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Cruz",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SC9AFL9AP5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Cruz",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Activity",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SC9AAL9AP5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Cruz",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Activity",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SC6AAL9GP5A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Cruz",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "XRT",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SF0AFL9GW7A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SF3AAL9GW7A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SF6AAL9GW7A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "XRT",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SF9AAL9GW6A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "AWD",
+     "seating": 6,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SFAAAL9GW7A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "AWD",
+     "seating": 7,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SFCAAL9GW6A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Calligraphy",
+     "drivetrain": "AWD",
+     "seating": 6,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SFEAAD5GW7AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SFFAFD5GW7AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SFFAAD5GW7AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SFJAFD5GW6AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": [],
+     "note": "candidate configuration"
+    },
+    {
+     "code": "SFJAAD5GW6AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": [],
+     "note": "candidate configuration"
+    },
+    {
+     "code": "SFKAAD5GW7AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": [
+      {
+       "vin": "5NMP3DG11VH150475",
+       "kind": "oem-window-sticker-print",
+       "document_sha256": null,
+       "printed": "2027 Santa Fe Hybrid Limited AWD; MODEL SFKAAD5GW7AS; Phantom Black; Brown/Brown",
+       "reviewed_by": null,
+       "note": "reported in the handoff from a dealer-hosted label; document not supplied to this workstream"
+      }
+     ],
+     "note": "bench seating"
+    },
+    {
+     "code": "SFMAFD5GW6AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Calligraphy",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SFMAAD5GW6AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Santa Fe Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Calligraphy",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLLAAJ9AW8A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLMAFJ9AW7A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "FWD",
+     "seating": 7,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLMAAJ9AW7A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "AWD",
+     "seating": 7,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLNAAJ9AW8A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "AWD",
+     "seating": 8,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLOAAJ9AW7A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Premium",
+     "drivetrain": "AWD",
+     "seating": 7,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLPAAJ9AW8A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Premium",
+     "drivetrain": "AWD",
+     "seating": 8,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLQAAJ9AW7A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "XRT PRO",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLRAAJ9AW7A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "AWD",
+     "seating": 7,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLSAFJ9AW8A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "FWD",
+     "seating": 8,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLSAAJ9AW8A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "AWD",
+     "seating": 8,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLTAAJ9AW7A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Calligraphy",
+     "drivetrain": "AWD",
+     "seating": 7,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLAAAL9GW7AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "AWD",
+     "seating": 7,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLBAAL9GW8AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "AWD",
+     "seating": 8,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLCAAL9GW7AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Premium",
+     "drivetrain": "AWD",
+     "seating": 7,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLDAAL9GW8AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Premium",
+     "drivetrain": "AWD",
+     "seating": 8,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLFAAL9GW8AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "AWD",
+     "seating": 8,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLHAAL9GW7AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Calligraphy",
+     "drivetrain": "AWD",
+     "seating": 7,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "PLJAAL9GW7AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Palisade Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Calligraphy Black Ink",
+     "drivetrain": "AWD",
+     "seating": 7,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SN1AFL9AS4AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Sonata",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SN4AFL9AS4AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Sonata",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Sport",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SN4AAL9AS4AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Sonata",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL Sport",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SN7AFL9GS4A5",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Sonata",
+     "powertrain": "gasoline",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "N Line",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SNCAF2JAS4AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Sonata Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Blue",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SNDAF2JAS4AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Sonata Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "SNGAF2JAS4AS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Sonata Hybrid",
+     "powertrain": "hybrid",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "FWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I50ARZHZW5AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 5",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE Standard Range",
+     "drivetrain": "RWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I51ARZHZW5AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 5",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE Long Range",
+     "drivetrain": "RWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I51AAYCZW5AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 5",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SE Long Range",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I54ARZHZW5AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 5",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "RWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I54AAYCZW5AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 5",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I55AAYCZW5AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 5",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "XRT",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I56AAYCZW5AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 5",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I95AAYCZW7AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 9",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "SEL",
+     "drivetrain": null,
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I97AAYBZW6AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 9",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Performance Limited",
+     "drivetrain": null,
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I99AAYBZW6AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 9",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Performance Calligraphy",
+     "drivetrain": null,
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "I9CAAYBZW6AZ",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "IONIQ 9",
+     "powertrain": "bev",
+     "legal_model_year": 2027,
+     "production_revision": null,
+     "trim": "Performance Calligraphy Black Ink",
+     "drivetrain": null,
+     "seating": null,
+     "status": "researched-candidate",
+     "sources": [
+      "handoff:hyundai-2027-build-intelligence-2026-12-15"
+     ],
+     "evidence": []
+    },
+    {
+     "code": "TC7AAL9AWDAS",
+     "identifier_type": "hyundai-model-field",
+     "model_family": "Tucson",
+     "powertrain": "gasoline",
+     "legal_model_year": 2026,
+     "production_revision": null,
+     "trim": "Limited",
+     "drivetrain": "AWD",
+     "seating": null,
+     "status": "oem-evidence-received",
+     "sources": [
+      "window-sticker:5NMJECDE8TH818500"
+     ],
+     "evidence": [
+      {
+       "vin": "5NMJECDE8TH818500",
+       "kind": "oem-window-sticker-print",
+       "document_sha256": "58706813faf9f317132dcf9934783902384a8aa72d373747cb81eaa617c968b1",
+       "printed": "2026 TUCSON LIMITED AWD; MODEL TC7AAL9AWDAS; PHANTOM BLACK; BLACK/BLACK",
+       "reviewed_by": null
+      }
+     ]
+    }
+   ],
+   "alternative_identifiers": [
+    {
+     "identifier": "J1482A65",
+     "identifier_type": "dealer-inventory-short-id",
+     "reported_for": "2027 Palisade XRT PRO",
+     "status": "researched-candidate",
+     "reconciled_model_field": null
+    }
+   ],
+   "paints": [
+    {
+     "code": "A2B",
+     "paint_kind": "single-color",
+     "color_family": "Black",
+     "descriptions": [
+      {
+       "description": "Abyss Black",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Onyx Black",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Abyss Black Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5",
+      "Kona",
+      "Palisade"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "S3B",
+     "paint_kind": "single-color",
+     "color_family": "Black",
+     "descriptions": [
+      {
+       "description": "Phantom Black",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Santa Cruz",
+      "Santa Fe",
+      "Santa Fe Hybrid"
+     ],
+     "trim_eligibility": "unestablished",
+     "model_family_note": "owner directive 2026-12-15: Phantom Black for the researched 2027 Santa Fe, Santa Fe Hybrid and Santa Cruz"
+    },
+    {
+     "code": "SAW",
+     "paint_kind": "single-color",
+     "color_family": "White",
+     "descriptions": [
+      {
+       "description": "Atlas White",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Lunar White",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": false,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5",
+      "Kona",
+      "Santa Cruz"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "TW3",
+     "paint_kind": "single-color",
+     "color_family": "White",
+     "descriptions": [
+      {
+       "description": "Creamy White",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Creamy White Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Palisade"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "W6H",
+     "paint_kind": "single-color",
+     "color_family": "White",
+     "descriptions": [
+      {
+       "description": "Serenity White",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Serenity White Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Santa Fe"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "WAM",
+     "paint_kind": "single-color",
+     "color_family": "White",
+     "descriptions": [
+      {
+       "description": "Atlas White Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "C5G",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Cyber Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Cyber Gray Metallic",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:metallic",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5",
+      "Kona"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "PE2",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Ecotronic Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Kona",
+      "Palisade",
+      "Santa Fe"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "NET",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Ecotronic Gray Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5",
+      "Santa Fe"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "NT2",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Hampton Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Hampton Gray Metallic",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:metallic",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Santa Cruz",
+      "Santa Fe"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "T2G",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Portofino Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Nocturne Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": false,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "T9M",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Nocturne Gray Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "SY9",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Sage Gray",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Sage Gray Metallic",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:metallic",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Santa Cruz"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "Y2G",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Celadon Gray Metallic",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": true,
+     "finish": "metallic",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "Y2T",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Celadon Gray Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "RAF",
+     "paint_kind": "single-color",
+     "color_family": "Gray",
+     "descriptions": [
+      {
+       "description": "Raptor Gray Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "R2T",
+     "paint_kind": "single-color",
+     "color_family": "Silver",
+     "descriptions": [
+      {
+       "description": "Shimmering Silver",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Shimmering Silver Metallic",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:metallic",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Palisade",
+      "Santa Fe"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "T4A",
+     "paint_kind": "single-color",
+     "color_family": "Silver",
+     "descriptions": [
+      {
+       "description": "Aero Silver",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "QGP",
+     "paint_kind": "single-color",
+     "color_family": "Silver",
+     "descriptions": [
+      {
+       "description": "Quantum Silver Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "CBP",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Pacific Sapphire",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Classy Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Pacific Sapphire Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Palisade"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "TB2",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Atlantis Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Santa Fe"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "TN6",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Denim Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Denim Blue Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Kona"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "MC5",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Cosmic Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Cosmic Blue Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "U3P",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Lucid Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "RU9",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Blue Stone",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Blue Stone Metallic",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "metallic"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:metallic",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Santa Cruz"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "XB9",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Carbon Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "NY9",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Transmission Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "K2P",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Kodiak Blue Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "KKP",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Kodiak Blue Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "XFB",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Performance Blue",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "XGE",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Performance Blue Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "WFB",
+     "paint_kind": "single-color",
+     "color_family": "Blue",
+     "descriptions": [
+      {
+       "description": "Performance Blue Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "R8N",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Robust Emerald",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Robust Emerald Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Palisade"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "TCP",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Titan Green",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Palisade"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "RRR",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Mirage Green",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Kona"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "M9U",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Digital Teal",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "NH5",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Ionosphere Green Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "G2H",
+     "paint_kind": "single-color",
+     "color_family": "Green",
+     "descriptions": [
+      {
+       "description": "Graphene Green Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "unverified",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "R2P",
+     "paint_kind": "single-color",
+     "color_family": "Red",
+     "descriptions": [
+      {
+       "description": "Ultimate Red",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "IONIQ 5",
+      "Kona",
+      "Santa Fe"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "V2R",
+     "paint_kind": "single-color",
+     "color_family": "Red",
+     "descriptions": [
+      {
+       "description": "Volcanic Red Pearl",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": true,
+     "finish": "pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "GMP",
+     "paint_kind": "single-color",
+     "color_family": "Red",
+     "descriptions": [
+      {
+       "description": "Galaxy Maroon",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Galaxy Maroon Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Palisade"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "YYY",
+     "paint_kind": "single-color",
+     "color_family": "Yellow",
+     "descriptions": [
+      {
+       "description": "Neoteric Yellow",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Kona"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "SOP",
+     "paint_kind": "single-color",
+     "color_family": "Orange",
+     "descriptions": [
+      {
+       "description": "Soultronic Orange",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      },
+      {
+       "description": "Soultronic Orange Pearl",
+       "source": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+       "finish": "pearl"
+      }
+     ],
+     "universal_description": false,
+     "finish": "stated-by-some:pearl",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Kona"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "YBM",
+     "paint_kind": "single-color",
+     "color_family": "Bronze",
+     "descriptions": [
+      {
+       "description": "Earthy Brass Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [
+      "Palisade",
+      "Santa Fe"
+     ],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "W3T",
+     "paint_kind": "single-color",
+     "color_family": "Bronze",
+     "descriptions": [
+      {
+       "description": "Gravity Gold Matte",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "matte"
+      }
+     ],
+     "universal_description": true,
+     "finish": "matte",
+     "roof_treatment": null,
+     "market_scope": "international-only",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "SA0",
+     "paint_kind": "two-tone-combination",
+     "color_family": null,
+     "descriptions": [
+      {
+       "description": "Lunar White / Black Roof",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": {
+      "body": "Lunar White",
+      "roof": "Black Roof",
+      "roof_paint_code": null
+     },
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "PE0",
+     "paint_kind": "two-tone-combination",
+     "color_family": null,
+     "descriptions": [
+      {
+       "description": "Ecotronic Gray / Black Roof",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": {
+      "body": "Ecotronic Gray",
+      "roof": "Black Roof",
+      "roof_paint_code": null
+     },
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    },
+    {
+     "code": "RR0",
+     "paint_kind": "two-tone-combination",
+     "color_family": null,
+     "descriptions": [
+      {
+       "description": "Mirage Green / Black Roof",
+       "source": "owner-paint-registry-2026-12-15",
+       "finish": "unspecified"
+      }
+     ],
+     "universal_description": true,
+     "finish": "unspecified",
+     "roof_treatment": {
+      "body": "Mirage Green",
+      "roof": "Black Roof",
+      "roof_paint_code": null
+     },
+     "market_scope": "us-research",
+     "us_production_authorized": false,
+     "status": "researched-candidate",
+     "model_family_candidates": [],
+     "trim_eligibility": "unestablished"
+    }
+   ],
+   "conflicts": [
+    {
+     "id": "hyundai-black-aliases",
+     "detail": "BN, MJB and NKA are grouped under related black names including Phantom Black in third-party catalogs; the owner list gives S3B for Phantom Black on the researched 2027 Santa Fe, Santa Fe Hybrid and Santa Cruz; the 2026 Tucson sticker 5NMJECDE8TH818500 prints PHANTOM BLACK with no code",
+     "resolution": "S3B is the research candidate for those three families only; other models and the 2026 Tucson stay unresolved until OEM evidence"
+    },
+    {
+     "id": "hyundai-a2b-descriptions",
+     "detail": "A2B is described as Abyss Black, Onyx Black and Abyss Black Pearl",
+     "resolution": "no universal description; the model's OEM document decides"
+    },
+    {
+     "id": "hyundai-cbp-descriptions",
+     "detail": "CBP is described as Pacific Sapphire, Classy Blue and Pacific Sapphire Pearl",
+     "resolution": "no universal description; the model's OEM document decides"
+    },
+    {
+     "id": "hyundai-t2g-descriptions",
+     "detail": "T2G is described as Portofino Gray and Nocturne Gray",
+     "resolution": "no universal description; the model's OEM document decides"
+    },
+    {
+     "id": "hyundai-saw-descriptions",
+     "detail": "SAW is described as Atlas White and Lunar White",
+     "resolution": "no universal description; the model's OEM document decides"
+    },
+    {
+     "id": "hyundai-finish-from-name",
+     "detail": "finish is read only from words in the description (Matte, Pearl, Metallic); a name without one is unspecified, never assumed gloss",
+     "resolution": "order guide decides"
+    }
+   ],
+   "families_without_codes": [
+    "Tucson (2027 redesign)",
+    "Tucson Hybrid",
+    "Tucson Plug-in Hybrid",
+    "Elantra",
+    "Elantra Hybrid",
+    "Elantra N",
+    "Kona Electric",
+    "IONIQ 5 N",
+    "IONIQ 6",
+    "IONIQ 6 N",
+    "NEXO",
+    "Palisade Calligraphy Black Ink (gasoline)"
+   ],
+   "paint_sources": [
+    {
+     "id": "owner-paint-registry-2026-12-15",
+     "kind": "owner-supplied research list",
+     "sha256_of_csv_rows": "09dc37d3bf9b4d47d0c97d57bdbf153823013feed8da22e7c8a6b43b5460ed78",
+     "rows": 48
+    },
+    {
+     "id": "handoff:hyundai-2027-build-intelligence-2026-12-15 (autopaintusa.com)",
+     "kind": "third-party paint catalogs"
+    }
+   ],
+   "paint_rules": [
+    "single-color codes and factory two-tone combination codes are separate kinds; a two-tone code never resolves to its body color code",
+    "a code with several descriptions has no universal marketing name; the OEM document for the model decides",
+    "finish (matte, pearl, metallic, gloss) is part of the paint identity; codes differing only in finish are different artwork identities",
+    "eligibility per trim is unestablished until a reviewed order-guide catalog lists the code for that trim; only that catalog admits a paint into generation",
+    "international-only and unverified codes are research evidence only and never U.S. production authorized"
+   ]
+  }
+ ]
+}

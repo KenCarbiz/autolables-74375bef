@@ -1,0 +1,138 @@
+{
+ "vin": "1C4RJYB60R8900004",
+ "condition": "used",
+ "title": "Factory Window Sticker",
+ "identity": {
+  "year": "2026",
+  "make": "Jeep",
+  "model": "Grand Cherokee",
+  "trim": "TRAILHAWK 4xe"
+ },
+ "pricing": {
+  "baseMsrp": 65480,
+  "destinationCharge": 1995,
+  "optionsTotal": 5475,
+  "totalMsrp": 72950
+ },
+ "packages": [],
+ "options": [
+  {
+   "name": "Advanced ProTech Group IV",
+   "code": "AJY",
+   "msrp": 2385
+  },
+  {
+   "name": "Rear Seat Entertainment Group",
+   "code": "AXN",
+   "msrp": 2090
+  },
+  {
+   "name": "Trailer Tow Package",
+   "code": "AHX",
+   "msrp": 1000
+  }
+ ],
+ "standardEquipment": {
+  "functional": [
+   "2.0L Turbocharged I4 PHEV Powertrain",
+   "Dual Electric Motor Generators",
+   "17.3 kWh Lithium-Ion Battery Pack",
+   "8-Speed TorqueFlite Automatic Transmission",
+   "Quadra-Trac II 4x4 w/ 2-Speed Transfer Case",
+   "Quadra-Lift Air Suspension",
+   "Selec-Terrain Drive Modes - Auto/Sport/Rock/Snow/Mud-Sand",
+   "Electric Limited-Slip Rear Differential",
+   "Skid Plates - Underbody Protection Group",
+   "7.2 kW Onboard Charger"
+  ],
+  "exterior": [
+   "18-Inch Off-Road Wheels w/ All-Terrain Tires",
+   "Anti-Glare Hood Decal",
+   "Red Front Tow Hooks",
+   "LED Headlights w/ Auto High Beam",
+   "Power Liftgate"
+  ],
+  "interior": [
+   "Ventilated Front Seats w/ Suede Inserts",
+   "10.1-Inch Uconnect 5 NAV Display",
+   "Digital Cluster w/ Off-Road Pages",
+   "Heated Steering Wheel",
+   "Wireless Charging Pad"
+  ],
+  "safety_security": [
+   "Automatic Emergency Braking w/ Pedestrian Detection",
+   "Active Lane Management",
+   "Adaptive Cruise Control w/ Stop & Go",
+   "Blind Spot Monitoring",
+   "Surround View Camera",
+   "Intersection Collision Assist"
+  ]
+ },
+ "keyFeatures": {},
+ "colors": {
+  "exterior": {
+   "name": "Hydro Blue",
+   "code": "PBJ"
+  },
+  "interior": {
+   "name": "Global Black",
+   "code": "X7"
+  }
+ },
+ "assembly": {
+  "plant": "Toledo",
+  "city": "Toledo",
+  "country": "OH USA"
+ },
+ "mechanical": {
+  "engine": "2.0L I4 PHEV",
+  "transmission": "8-SPEED A/T",
+  "drivetrain": "4x4"
+ },
+ "stockNumber": "26GC4XE3421",
+ "transportMethod": "Truck",
+ "factoryCodes": {
+  "location": "USA",
+  "emissions": "50 STATE",
+  "sequence": "012345",
+  "order": "000123",
+  "dealer": "12345"
+ },
+ "epa": {
+  "city": null,
+  "highway": null,
+  "combined": 56,
+  "annualFuelCost": 2700,
+  "ghgScore": 7,
+  "rangeMiles": 26,
+  "fuelType": "PHEV Gasoline-Electric",
+  "smogScore": 5,
+  "gallonsPer100Miles": null,
+  "fiveYearCostDifference": -250,
+  "classNote": null,
+  "gasCombinedMpg": 23
+ },
+ "safety": {
+  "overall": null,
+  "frontalDriver": null,
+  "frontalPassenger": null,
+  "sideFront": null,
+  "sideRear": null,
+  "rollover": null
+ },
+ "dealerRole": "original_delivery",
+ "dealer": {
+  "name": "Harte INFINITI",
+  "address": "1 Weston Park Ave",
+  "city": "Hartford",
+  "state": "CT",
+  "zip": "06103",
+  "phone": "860-555-0140"
+ },
+ "passportUrl": "",
+ "barcodePayload": "1C4RJYB60R8900004",
+ "generic": false,
+ "disclaimers": [
+  "AutoLabels-generated Factory Build & Original MSRP Record created from VIN-specific vehicle data. This is not the original manufacturer Monroney label and is not a replacement for any federally required label on a new motor vehicle."
+ ]
+}

@@ -1,0 +1,378 @@
+{
+ "schema": "mp-image-qc-tolerances-v1",
+ "version": 1,
+ "provenance": "initial proposals, untuned; tightening only until certified renders",
+ "tolerances": [
+  {
+   "name": "PAINT_DE_MAX",
+   "value": 3.0,
+   "unit": "deltaE2000",
+   "direction": "max",
+   "meaning": "Largest mean CIEDE2000 between rendered body paint and the reference patches"
+  },
+  {
+   "name": "PAINT_REF_SPREAD_MAX",
+   "value": 3.0,
+   "unit": "deltaE2000",
+   "direction": "max",
+   "meaning": "Largest allowed spread between the reference paint patches"
+  },
+  {
+   "name": "PAINT_MIN_PIXELS",
+   "value": 2000,
+   "unit": "pixels",
+   "direction": "min",
+   "meaning": "Fewest body-paint pixels needed to measure paint or luminance"
+  },
+  {
+   "name": "PAINT_MIN_PATCHES",
+   "value": 2,
+   "unit": "count",
+   "direction": "min",
+   "meaning": "Fewest reference paint patches required"
+  },
+  {
+   "name": "PAINT_BLACK_L",
+   "value": 15.0,
+   "unit": "Lab L",
+   "direction": "min",
+   "meaning": "Reference lightness below which the paint counts as near black and the stricter lightness check applies"
+  },
+  {
+   "name": "PAINT_BLACK_DL_MAX",
+   "value": 1.5,
+   "unit": "Lab L",
+   "direction": "max",
+   "meaning": "Largest lightness difference allowed on near-black paint"
+  },
+  {
+   "name": "COMPOSITE_MAX_ABS",
+   "value": 2,
+   "unit": "8-bit levels",
+   "direction": "max",
+   "meaning": "Largest per-channel difference between the composite and the re-composited layers"
+  },
+  {
+   "name": "REGION_TRANSPARENT_MAX",
+   "value": 0.02,
+   "unit": "fraction",
+   "direction": "max",
+   "meaning": "Largest transparent fraction of the approved body-panel region"
+  },
+  {
+   "name": "PAINT_OUTLIER_LAB",
+   "value": 20.0,
+   "unit": "Lab distance",
+   "direction": "max",
+   "meaning": "Lab distance from the reference beyond which a paint pixel is a far outlier"
+  },
+  {
+   "name": "PAINT_HIGHLIGHT_FRAC",
+   "value": 0.05,
+   "unit": "fraction",
+   "direction": "max",
+   "meaning": "Largest fraction of far-outlier pixels that may be specular highlights"
+  },
+  {
+   "name": "PAINT_DEFECT_FRAC",
+   "value": 0.01,
+   "unit": "fraction",
+   "direction": "max",
+   "meaning": "Largest fraction of far-outlier pixels that may be non-highlight paint defects"
+  },
+  {
+   "name": "PAINT_HIGHLIGHT_CHROMA_RATIO",
+   "value": 0.5,
+   "unit": "ratio",
+   "direction": "max",
+   "meaning": "Chroma ratio up to which a lighter same-hue pixel is classed as a highlight"
+  },
+  {
+   "name": "PAINT_HIGHLIGHT_NEUTRAL_C",
+   "value": 12.0,
+   "unit": "Lab chroma",
+   "direction": "max",
+   "meaning": "Chroma below which a lighter pixel is classed as a neutral highlight"
+  },
+  {
+   "name": "PAINT_HIGHLIGHT_HUE_DEG",
+   "value": 25.0,
+   "unit": "degrees",
+   "direction": "max",
+   "meaning": "Hue gap up to which a lighter pixel is classed as a same-hue highlight"
+  },
+  {
+   "name": "TYRE_OPAQUE_MIN",
+   "value": 0.9,
+   "unit": "fraction",
+   "direction": "min",
+   "meaning": "Smallest opaque fraction of each tyre annulus"
+  },
+  {
+   "name": "TYRE_L_P25_CAP",
+   "value": 35.0,
+   "unit": "Lab L",
+   "direction": "max",
+   "meaning": "Highest 25th-percentile lightness allowed in the tyre annulus"
+  },
+  {
+   "name": "TYRE_RIM_CONTRAST_MIN",
+   "value": 25.0,
+   "unit": "luma levels",
+   "direction": "min",
+   "meaning": "Smallest rim-disc to tyre-band luma contrast"
+  },
+  {
+   "name": "RIM_RATIO_MIN",
+   "value": 0.4,
+   "unit": "ratio",
+   "direction": "min",
+   "meaning": "Lower bound (exclusive) of the accepted spec rim-to-tyre ratio"
+  },
+  {
+   "name": "RIM_RATIO_MAX",
+   "value": 0.9,
+   "unit": "ratio",
+   "direction": "max",
+   "meaning": "Upper bound (exclusive) of the accepted spec rim-to-tyre ratio"
+  },
+  {
+   "name": "PAINT_PATCH_DISTINCT_MIN",
+   "value": 0.1,
+   "unit": "Lab distance",
+   "direction": "min",
+   "meaning": "Smallest distance between distinct reference paint patches"
+  },
+  {
+   "name": "BBOX_TOL_PX",
+   "value": 4.0,
+   "unit": "pixels",
+   "direction": "max",
+   "meaning": "Largest bounding-box side error against the projected spec box"
+  },
+  {
+   "name": "SCALE_TOL",
+   "value": 0.02,
+   "unit": "fraction",
+   "direction": "max",
+   "meaning": "Largest relative scale error against the projected spec box"
+  },
+  {
+   "name": "CONTACT_Y_TOL_PX",
+   "value": 3.0,
+   "unit": "pixels",
+   "direction": "max",
+   "meaning": "Largest vertical wheel-contact error"
+  },
+  {
+   "name": "CONTACT_X_TOL_PX",
+   "value": 12.0,
+   "unit": "pixels",
+   "direction": "max",
+   "meaning": "Largest horizontal wheel-contact error"
+  },
+  {
+   "name": "STEER_TOL_DEG",
+   "value": 2.0,
+   "unit": "degrees",
+   "direction": "max",
+   "meaning": "Largest steering-angle error against the spec"
+  },
+  {
+   "name": "STEER_IOU_MIN",
+   "value": 0.85,
+   "unit": "fraction",
+   "direction": "min",
+   "meaning": "Smallest tyre mask overlap with the fitted annulus"
+  },
+  {
+   "name": "GROUND_PX_TOL",
+   "value": 3.0,
+   "unit": "pixels",
+   "direction": "max",
+   "meaning": "Largest vertical offset for a wheel to count as grounded"
+  },
+  {
+   "name": "GROUND_M_TOL",
+   "value": 0.15,
+   "unit": "metres",
+   "direction": "max",
+   "meaning": "Largest ground-plane error in world units"
+  },
+  {
+   "name": "ANGLE_TOL_DEG",
+   "value": 4.0,
+   "unit": "degrees",
+   "direction": "max",
+   "meaning": "Largest edge-angle error against the building perspective"
+  },
+  {
+   "name": "ORIENT_FRACTION_MIN",
+   "value": 0.75,
+   "unit": "fraction",
+   "direction": "min",
+   "meaning": "Smallest fraction of edges aligned to the building perspective"
+  },
+  {
+   "name": "FAMILY_SHARE_MIN",
+   "value": 0.15,
+   "unit": "fraction",
+   "direction": "min",
+   "meaning": "Smallest share of each edge family"
+  },
+  {
+   "name": "EDGE_MIN_PIXELS",
+   "value": 200,
+   "unit": "pixels",
+   "direction": "min",
+   "meaning": "Fewest edge pixels required to judge building perspective"
+  },
+  {
+   "name": "SHADOW_MIN_PX",
+   "value": 2000,
+   "unit": "pixels",
+   "direction": "min",
+   "meaning": "Fewest shadow pixels required to judge the shadow"
+  },
+  {
+   "name": "SHADOW_DIR_TOL_DEG",
+   "value": 35.0,
+   "unit": "degrees",
+   "direction": "max",
+   "meaning": "Largest shadow-direction error against the sun azimuth"
+  },
+  {
+   "name": "SHADOW_LEN_RATIO_MIN",
+   "value": 0.4,
+   "unit": "ratio",
+   "direction": "min",
+   "meaning": "Smallest shadow length ratio against the sun elevation"
+  },
+  {
+   "name": "SHADOW_LEN_RATIO_MAX",
+   "value": 2.5,
+   "unit": "ratio",
+   "direction": "max",
+   "meaning": "Largest shadow length ratio against the sun elevation"
+  },
+  {
+   "name": "SHADOW_UNDER_MIN",
+   "value": 0.6,
+   "unit": "fraction",
+   "direction": "min",
+   "meaning": "Smallest share of shadow under the vehicle"
+  },
+  {
+   "name": "LUM_REL_TOL",
+   "value": 0.3,
+   "unit": "fraction",
+   "direction": "max",
+   "meaning": "Largest relative error of the vehicle-to-plate luminance ratio"
+  },
+  {
+   "name": "PHASH_HAMMING_MAX",
+   "value": 6,
+   "unit": "bits",
+   "direction": "min",
+   "meaning": "Hamming distance at or below which an output counts as a duplicate of history"
+  }
+ ],
+ "fixed_parameters": [
+  {
+   "name": "STEER_WINDOW_MARGIN_PX",
+   "value": 40,
+   "unit": "pixels",
+   "meaning": "Wheel search window margin for the steering fit"
+  },
+  {
+   "name": "RIM_BAND_RATIO",
+   "value": 1.35,
+   "unit": "ratio",
+   "meaning": "Outer radius of the rim comparison band relative to the rim"
+  },
+  {
+   "name": "CONTACT_BAND_PX",
+   "value": 30,
+   "unit": "pixels",
+   "meaning": "Half-width of the wheel contact search band"
+  },
+  {
+   "name": "FRAME_EXPANSION",
+   "value": 1.0,
+   "unit": "frame widths",
+   "meaning": "Frame expansion allowed for projected building points"
+  },
+  {
+   "name": "MASK_THRESHOLD",
+   "value": 128,
+   "unit": "8-bit levels",
+   "meaning": "Mask level at or above which a pixel is body panel"
+  },
+  {
+   "name": "ALPHA_OPAQUE",
+   "value": 128,
+   "unit": "8-bit levels",
+   "meaning": "Alpha level counted as opaque"
+  },
+  {
+   "name": "ALPHA_BODY",
+   "value": 250,
+   "unit": "8-bit levels",
+   "meaning": "Alpha level counted as opaque body paint"
+  },
+  {
+   "name": "WHEEL_WINDOW_MARGIN_PX",
+   "value": 12,
+   "unit": "pixels",
+   "meaning": "Default wheel window margin"
+  },
+  {
+   "name": "STEER_COARSE_DEG",
+   "value": 2.0,
+   "unit": "degrees",
+   "meaning": "Coarse steering search step"
+  },
+  {
+   "name": "EDGE_MAG_FRACTION",
+   "value": 0.25,
+   "unit": "fraction",
+   "meaning": "Gradient magnitude fraction that selects edge pixels"
+  },
+  {
+   "name": "FACADE_INSET",
+   "value": 0.9,
+   "unit": "fraction",
+   "meaning": "Facade inset used for the perspective edge region"
+  },
+  {
+   "name": "MAX_PIXELS",
+   "value": 40000000,
+   "unit": "pixels",
+   "meaning": "Largest decoded image area"
+  },
+  {
+   "name": "MAX_BYTES",
+   "value": 52428800,
+   "unit": "bytes",
+   "meaning": "Largest image file size"
+  },
+  {
+   "name": "STEER_GRID_LO_DEG",
+   "value": -35.0,
+   "unit": "degrees",
+   "meaning": "Lowest steering angle searched"
+  },
+  {
+   "name": "STEER_GRID_HI_DEG",
+   "value": 35.0,
+   "unit": "degrees",
+   "meaning": "Highest steering angle searched"
+  },
+  {
+   "name": "STEER_GRID_STEP_DEG",
+   "value": 0.5,
+   "unit": "degrees",
+   "meaning": "Steering search step"
+  }
+ ]
+}

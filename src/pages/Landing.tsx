@@ -2124,7 +2124,7 @@ const Footer = ({ waitTo }: { waitTo: string }) => (
         ))}
       </div>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-6">
-        <p className="text-xs text-slate-500">© {new Date().getFullYear()} AutoLabels.io · Clear. Compliant. Consistent.</p>
+        <p className="text-xs text-slate-500">© {new Date().getFullYear()} AutoLabels.io · Clear. Consistent. Compliant.</p>
         <p className="text-xs text-slate-500">FTC-aligned · Tamper-evident · 50-state disclosure engine</p>
       </div>
     </div>

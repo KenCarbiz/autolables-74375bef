@@ -56,7 +56,7 @@ import {
   AUTOMATIC_REASONS, blockerText, stickerOutcome, type StickerBlockerCode, type StepVerdict,
 } from "../_shared/factorySticker/lib/autoGeneration.ts";
 import { approvedTemplateRoute, templateBlocker } from "../_shared/factorySticker/lib/render/contract.ts";
-import { isMarketpassBrandingId } from "../_shared/factorySticker/lib/render/marketpassBranding/paint.ts";
+import { resolveMarketpassBranding } from "../_shared/factorySticker/lib/render/marketpassBranding/resolve.ts";
 import { resolveFactoryData } from "../_shared/factoryDataResolver.ts";
 import { enrichEpaRecord, epaEnrichmentDue, epaLookupDue, lookupEpa, verifiedEpaRecord } from "../_shared/epaLookup.ts";
 import { lookupNhtsaSafety, nhtsaLookupDue } from "../_shared/nhtsaSafety.ts";
@@ -163,19 +163,18 @@ async function sha256Hex(input: Uint8Array | string): Promise<string> {
 type Admin = any;
 
 /**
- * Effective MarketPASS Branding design for a dealership: its override, else
- * the system default. A read failure (for example before the settings table
- * exists) keeps every template's own panel rather than guessing.
+ * Effective MarketPASS Branding design for one vehicle: its rooftop's choice,
+ * else the dealer group's, else the platform default. A read failure (for
+ * example before the settings table exists) keeps every template's own panel
+ * rather than guessing. select("*") so the read works before and after the
+ * store_id column is added.
  */
-async function effectiveMarketpassBranding(admin: Admin, tenantId: string): Promise<string | null> {
+async function effectiveMarketpassBranding(admin: Admin, tenantId: string, storeId: string | null): Promise<string | null> {
   const { data, error } = await admin.from("marketpass_branding_settings")
-    .select("tenant_id, variant_id")
+    .select("*")
     .or(`tenant_id.eq.${tenantId},tenant_id.is.null`);
   if (error || !Array.isArray(data)) return null;
-  const tenantRow = data.find((r: { tenant_id: string | null }) => r.tenant_id === tenantId);
-  const systemRow = data.find((r: { tenant_id: string | null }) => r.tenant_id === null);
-  const id = (tenantRow?.variant_id ?? systemRow?.variant_id ?? null) as string | null;
-  return id && isMarketpassBrandingId(id) ? id : null;
+  return resolveMarketpassBranding(data, tenantId, storeId).variantId;
 }
 
 async function audit(admin: Admin, tenantId: string, action: string, recordId: string, details: Record<string, unknown>) {
@@ -638,10 +637,11 @@ async function orchestrateVehicle(
       : "Original Factory Build & MSRP Record";
 
     const normalized = normalizeForSticker(listing, dealerSettings, canonicalPassportUrl || "", title);
-    // MarketPASS Branding: the dealership override, else the system default.
-    // Set only when a catalog design is in force, so a sticker without one
-    // keeps its existing fingerprint and is not regenerated.
-    const brandingVariant = await effectiveMarketpassBranding(admin, tenantId);
+    // MarketPASS Branding: the rooftop's choice, else the dealer group's, else
+    // the system default. Set only when a catalog design is in force, so a
+    // sticker without one keeps its existing fingerprint and is not regenerated.
+    const listingStore = String(listing.owning_store_id || listing.store_id || "").trim() || null;
+    const brandingVariant = await effectiveMarketpassBranding(admin, tenantId, listingStore);
     if (brandingVariant) {
       normalized.data.marketpassBranding = {
         variantId: brandingVariant,

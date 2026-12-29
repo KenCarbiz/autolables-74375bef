@@ -141,8 +141,10 @@ const getHeader = (h: HeaderLike, name: string): string | null => {
 const int = (v: string | null) => (v != null && /^\s*\d+\s*$/.test(v) ? Number(v) : null);
 
 /**
- * Header names are candidates until confirmed against a real MarketCheck
- * answer for this account; unknown names are ignored, never guessed.
+ * Only explicit quota headers describe the account. MarketCheck's
+ * x-ratelimit-* headers are its per-second rate limit (a real answer on
+ * 14 Dec 2026 carried limit 5, remaining 4 on the 5,000-call plan), so they
+ * are never read as quota. Unknown names are ignored, never guessed.
  */
 export function readQuotaHeaders(h: HeaderLike, now: Date): QuotaReading {
   const source: string[] = [];
@@ -150,19 +152,15 @@ export function readQuotaHeaders(h: HeaderLike, now: Date): QuotaReading {
     for (const n of names) { const v = getHeader(h, n); if (v != null) { source.push(n); return v; } }
     return null;
   };
-  const limit = int(pick(["x-ratelimit-limit", "x-quota-limit", "ratelimit-limit"]));
-  const remaining = int(pick(["x-ratelimit-remaining", "x-quota-remaining", "ratelimit-remaining"]));
-  const used = int(pick(["x-ratelimit-used", "x-quota-used"]));
+  const limit = int(pick(["x-quota-limit"]));
+  const remaining = int(pick(["x-quota-remaining"]));
+  const used = int(pick(["x-quota-used"]));
   let resetAt: string | null = null;
-  const absolute = pick(["x-ratelimit-reset", "x-quota-reset"]);
+  const absolute = pick(["x-quota-reset"]);
   if (absolute != null) {
     const n = int(absolute);
     if (n != null && n > 1_000_000_000) resetAt = new Date(n * 1000).toISOString();
     else if (n == null && /\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/.test(absolute.trim())) resetAt = new Date(absolute.trim()).toISOString();
-  }
-  if (resetAt == null) {
-    const delta = int(pick(["ratelimit-reset"]));
-    if (delta != null && delta < 40 * 86400) resetAt = new Date(now.getTime() + delta * 1000).toISOString();
   }
   return { limit, remaining, used, resetAt, source };
 }

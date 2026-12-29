@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 260" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b8c7ad"/><stop offset="1" stop-color="#8ba58c"/></linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#52735d"/><stop offset="1" stop-color="#123f2a"/></linearGradient>
+    <g id="fir"><path d="M0 0 12 26 6 24 19 44 10 41 26 64 5 60 5 72-5 72-5 60-26 64-10 41-19 44-6 24-12 26Z"/></g>
+  </defs>
+  <path fill="url(#far)" d="M0 172C150 133 207 111 320 142S518 219 690 199 881 158 1000 153 1220 85 1390 53 1540 45 1600 60V260H0Z"/>
+  <path fill="#8da68e" d="M0 210C143 176 249 194 375 207S572 150 696 168 877 231 1040 178 1271 111 1414 142 1540 112 1600 100V260H0Z"/>
+  <path fill="#678670" d="M0 188C160 212 248 163 386 188S567 249 744 226 1000 161 1138 165 1404 209 1600 124V260H0Z"/>
+  <path fill="url(#near)" d="M0 218C192 202 276 238 420 239S618 204 783 231 1014 230 1190 212 1450 175 1600 121V260H0Z"/>
+  <g fill="#234f37"><use href="#fir" transform="translate(1450 139) scale(.9)"/><use href="#fir" transform="translate(1503 108) scale(1.35)"/><use href="#fir" transform="translate(1563 55) scale(2.1)"/><use href="#fir" transform="translate(1600 83) scale(1.8)"/></g>
+  <g fill="#123f2a"><use href="#fir" transform="translate(1387 185) scale(.85)"/><use href="#fir" transform="translate(1469 157) scale(1.25)"/><use href="#fir" transform="translate(1531 130) scale(1.6)"/><use href="#fir" transform="translate(1592 86) scale(2.2)"/></g>
+</svg>

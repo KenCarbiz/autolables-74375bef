@@ -1,0 +1,17 @@
+name: AutoSpy sales objective display candidate
+on:
+  push:
+    branches: [autospy/sales-objective-display]
+permissions:
+  contents: read
+jobs:
+  objective-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run test src/lib/autospyDealer/salesObjectives.test.ts src/components/autospyDealer/SalesObjectivesPanel.test.tsx src/components/autospyDealer/SampleRankControls.test.tsx src/lib/autospyDealer/grossRecovery.test.ts

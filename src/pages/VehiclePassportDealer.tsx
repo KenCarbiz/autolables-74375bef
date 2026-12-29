@@ -6,7 +6,8 @@ import { Helmet } from "react-helmet-async";
 import { type VehicleListing } from "@/hooks/useVehicleListing";
 import Logo from "@/components/brand/Logo";
 import { derivePassport } from "@/lib/passportV2Data";
-import { MOCK_LISTING } from "./VehiclePassportV3";
+import { previewFixtureFor } from "./passportPreviewFixtures";
+import { previewQuery, previewScenarioFrom } from "@/lib/passport/previewScenario";
 import { usePublicListing } from "@/hooks/usePublicListing";
 import PassportCtaDock from "@/components/passport/PassportCtaDock";
 import { CARD } from "@/lib/passportTokens";
@@ -109,7 +110,7 @@ const VehiclePassportDealer = () => {
   const navigate = useNavigate();
 
   const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview");
-  const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData: MOCK_LISTING as unknown as VehicleListing });
+  const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData: previewFixtureFor(previewScenarioFrom(window.location.search)) });
 
   const d = useMemo(() => (listing ? derivePassport(listing) : null), [listing]);
 
@@ -119,8 +120,8 @@ const VehiclePassportDealer = () => {
   );
 
   const slug = listing.slug || vehicleSlug;
-  const go = (section: string) => navigate(`/v/${slug}/${section}${isPreview ? "?preview=1" : ""}`);
-  const back = () => navigate(`/v/${slug}${isPreview ? "?preview=1" : ""}`);
+  const go = (section: string) => navigate(`/v/${slug}/${section}${previewQuery(window.location.search, "?")}`);
+  const back = () => navigate(`/v/${slug}${previewQuery(window.location.search, "?")}`);
 
   const t = d.dealerTrust;
   const dealer = d.dealer;

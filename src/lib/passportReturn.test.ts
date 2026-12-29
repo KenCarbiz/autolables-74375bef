@@ -75,3 +75,20 @@ describe("resolvePassportBack", () => {
     expect(resolvePassportBack("", "qx50", true)).toBe("/v/qx50?preview=1");
   });
 });
+
+describe("preview scenario carry-through", () => {
+  it("action links keep a known scenario only in preview", () => {
+    expect(buildPassportActionPath("demo", "documents", "/v/demo", true, "new2026")).toBe("/v/demo/documents?returnTo=%2Fv%2Fdemo&preview=1&scenario=new2026");
+    expect(buildPassportActionPath("demo", "documents", "/v/demo", false, "new2026")).toBe("/v/demo/documents?returnTo=%2Fv%2Fdemo");
+    expect(buildPassportActionPath("demo", "documents", "/v/demo", true, "bogus")).toBe("/v/demo/documents?returnTo=%2Fv%2Fdemo&preview=1");
+  });
+  it("forward links keep the scenario from the current URL", () => {
+    expect(passportForwardPath("demo", "trade", "?returnTo=%2Fv%2Fdemo&preview=1&scenario=usedfee", true)).toBe("/v/demo/trade?returnTo=%2Fv%2Fdemo&preview=1&scenario=usedfee");
+    expect(passportForwardPath("demo", "trade", "?scenario=usedfee", false)).toBe("/v/demo/trade");
+  });
+  it("back links return to the same scenario", () => {
+    expect(resolvePassportBack("?returnTo=%2Fv%2Fdemo&preview=1&scenario=new2026", "demo", true)).toBe("/v/demo?preview=1&scenario=new2026");
+    expect(resolvePassportBack("?preview=1&scenario=new2026", "demo", true)).toBe("/v/demo?preview=1&scenario=new2026");
+    expect(resolvePassportBack("?scenario=new2026", "demo", false)).toBe("/v/demo");
+  });
+});

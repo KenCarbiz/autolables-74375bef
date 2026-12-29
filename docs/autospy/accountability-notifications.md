@@ -1,0 +1,9 @@
+# AutoSpy internal notification intent candidate
+
+This proposed SQL is outside the production migration chain. It derives internal in-app notification intents from the current authoritative assignment event history, pinned deadline policy and explicitly authorized rooftop recipients. No destination addresses, message sending, email/SMS provider, scheduled worker, public route, migration or feature activation is included.
+
+Approval and assignment notices require management read authority plus the relevant action grant. Assigned employees require both assigned-read and implementation permission. Verification-pending and overdue implementation/verification notifications go only to authorized management. The current urgency replaces less urgent notices; an unconfigured deadline allows a normal stage notice but no timed escalation. No discrepancy or verified notification can be generated until independently admitted feed evidence exists.
+
+Deduplication uses tenant, rooftop, assignment, recipient, stage, kind and initiating event revision. Reassignment creates a distinct employee notice but does not restart the management episode. Stored intents are immutable; a current read re-evaluates stage, ownership, authority, release controls and urgency and suppresses obsolete intents. The candidate is an intent and visibility model, not a delivery receipt or acknowledgment system.
+
+Remaining: explicit recipient preferences and escalation hierarchy, authenticated policy/recipient administration, permanent grant revocation, transactional authorization locks, durable scheduler and delivery/acknowledgment state, retry/backoff and rate limits, real schema validation, retention and group reporting authorization. No actual employee messaging or production change has been made. PostgreSQL 16/17 disposable certification includes inherited authority, ledger and deadline checks.

@@ -41,6 +41,12 @@ async function runAdapterCases(assert) {
     await assert.rejects(()=>adapter.readPrivate(key,{maxBytes:4},{signal:caller.signal}));assert.equal(requests,before);
   });
   await check(async()=>{const before=requests;await assert.rejects(()=>adapter.readPrivate(key,{maxBytes:4},{signal:{aborted:false}}));assert.equal(requests,before)});
+  const bucketReply=(record,status=200,type="application/json")=>({status,redirected:false,headers:{get:k=>k==="content-type"?type:null},text:async()=>typeof record==="string"?record:JSON.stringify(record),body:{cancel:async()=>{}}});
+  await check(async()=>{next=()=>bucketReply({id:"marketpass-private-media",name:"marketpass-private-media",public:false,file_size_limit:2097152});assert.equal(await adapter.assertPrivateBucket(),true);assert.equal(last.url,config.origin+"/storage/v1/bucket/marketpass-private-media");assert.equal(last.options.method,"GET")});
+  for(const reply of [bucketReply({id:"marketpass-private-media",public:true}),bucketReply({id:"marketpass-private-media"}),bucketReply({id:"other",public:false}),
+    bucketReply({id:"marketpass-private-media",public:false,file_size_limit:104857600}),bucketReply({id:"marketpass-private-media",public:false},404),
+    bucketReply({id:"marketpass-private-media",public:false},200,"text/html"),bucketReply("x".repeat(20000)),bucketReply("not json")])
+    await check(async()=>{next=()=>reply;await assert.rejects(()=>adapter.assertPrivateBucket(),/private storage request failed/)});
   return passed;
 }
 console.log(`${await runAdapterCases(assert)} private storage adapter cases passed`);

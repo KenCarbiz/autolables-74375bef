@@ -105,6 +105,7 @@ export function buildSingletonExpectations(data: FactoryStickerRenderData): Arra
 export function checkRenderedCompleteness(data: FactoryStickerRenderData, model: LayoutModel): CompletenessReport {
     const drawn = model.drawnStrings.map(clean);
     const haystack = drawn.join(" ");
+    const upperHaystack = haystack.toUpperCase();
     const scope = model.fit.ok ? model.fit.equipmentScope ?? "full" : "full";
     const lineCount = model.fit.ok ? model.fit.equipmentCounts?.lines ?? 0 : 0;
     const manifest = buildContentManifest(data, scope, !(model.fit.ok && model.fit.figmaMaster), lineCount);
@@ -117,11 +118,14 @@ export function checkRenderedCompleteness(data: FactoryStickerRenderData, model:
             return true;
         if (drawn.includes(item.expected))
             return false;
+        if (item.category === "option" && upperHaystack.includes(item.expected.toUpperCase()))
+            return false;
         return !haystack.includes(item.expected);
     });
     const miscounted: CompletenessReport["miscounted"] = [];
     for (const expectation of buildSingletonExpectations(data)) {
-        const actualCount = drawn.filter((s) => s === expectation.expected).length;
+        const exact = drawn.filter((s) => s === expectation.expected || s === expectation.expected.toUpperCase()).length;
+        const actualCount = exact || upperHaystack.split(expectation.expected.toUpperCase()).length - 1;
         if (actualCount !== expectation.expectedCount) {
             miscounted.push({ ...expectation, actualCount });
         }

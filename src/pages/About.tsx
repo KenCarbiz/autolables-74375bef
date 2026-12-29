@@ -273,7 +273,7 @@ const About = () => {
             <Logo variant="full" size={24} />
           </div>
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} AutoLabels.io · Clear. Compliant. Consistent.
+            © {new Date().getFullYear()} AutoLabels.io · Clear. Consistent. Compliant.
           </p>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <button onClick={() => navigate("/brand")} className="hover:text-foreground">Brand</button>

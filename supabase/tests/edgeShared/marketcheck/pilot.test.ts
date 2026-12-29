@@ -124,8 +124,10 @@ describe("response semantics", () => {
   });
   it("reads quota headers only when present and never guesses a reset zone", () => {
     const now = new Date("2026-10-31T12:00:00Z");
-    expect(readQuotaHeaders({ "X-RateLimit-Limit": "5000", "X-RateLimit-Remaining": "4200", "X-RateLimit-Reset": "1793491200" }, now)).toMatchObject({ limit: 5000, remaining: 4200, resetAt: "2026-11-01T00:00:00.000Z" });
-    expect(readQuotaHeaders({ "X-RateLimit-Reset": "2026-11-01 00:00" }, now).resetAt).toBeNull();
+    expect(readQuotaHeaders({ "X-Quota-Limit": "5000", "X-Quota-Remaining": "4200", "X-Quota-Reset": "1793491200" }, now)).toMatchObject({ limit: 5000, remaining: 4200, resetAt: "2026-11-01T00:00:00.000Z" });
+    expect(readQuotaHeaders({ "X-Quota-Reset": "2026-11-01 00:00" }, now).resetAt).toBeNull();
+    expect(readQuotaHeaders({ "X-RateLimit-Limit": "5", "X-RateLimit-Remaining": "4", "X-RateLimit-Reset": "1793491200", "RateLimit-Reset": "1" }, now))
+      .toMatchObject({ limit: null, remaining: null, used: null, resetAt: null, source: [] });
     expect(readQuotaHeaders({}, now)).toMatchObject({ limit: null, remaining: null, resetAt: null, source: [] });
   });
   it("maps price endpoints to their own catalog products", () => {
@@ -178,8 +180,49 @@ describe("account coordinator in the shared gate", () => {
     expect(settlementForAnswer(429)).toBe("no_charge");
     expect(settlementForAnswer(404)).toBe("consumed");
     const a = admin({});
-    await recordProviderCall(a, 9, null, null, null, new Headers({ "x-ratelimit-remaining": "4100", "x-ratelimit-limit": "5000" }));
+    await recordProviderCall(a, 9, null, null, null, new Headers({ "x-quota-remaining": "4100", "x-quota-limit": "5000" }));
     expect(a.rpc).toHaveBeenCalledWith("provider_settle_event", expect.objectContaining({ p_event_id: 9, p_outcome: "billing_uncertain" }));
     expect(a.rpc).toHaveBeenCalledWith("provider_reconcile_account", expect.objectContaining({ p_limit: 5000, p_remaining: 4100 }));
+    const b = admin({});
+    await recordProviderCall(b, 10, 200, "{}", null, new Headers({ "x-ratelimit-limit": "5", "x-ratelimit-remaining": "4" }));
+    expect(b.rpc).not.toHaveBeenCalledWith("provider_reconcile_account", expect.anything());
   });
+});
+
+describe("AutoSpy competitor calls reserve atomically for their store", () => {
+  const URL = "https://api.marketcheck.com/v2/dealerships/inventory?mc_rooftop_id=1";
+  const env = { MARKETCHECK_MODE: "primary_only", AUTOSPY_MARKETCHECK_MONTHLY_LIMIT: "5" };
+  const admin = (reserve: unknown) => {
+    const q: Record<string, unknown> = {};
+    for (const m of ["select", "eq", "in", "gte"]) q[m] = () => q;
+    q.then = (res: (v: unknown) => void) => res({ count: 0, error: null });
+    return {
+      from: () => q,
+      rpc: vi.fn(async (fn: string) => {
+        if (fn === "autospy_competitor_reserve") return reserve instanceof Error ? { data: null, error: { message: "missing", code: "PGRST202" } } : { data: reserve, error: null };
+        if (fn === "provider_reserve") return { data: { reserved: true, request_id: "wrong-path" }, error: null };
+        return { data: [{ admitted: true, event_id: 9, month_calls: 0, monthly_call_cap: 100, reason: "admitted" }], error: null };
+      }),
+    };
+  };
+  const call = (a: ReturnType<typeof admin>, caller = "autospy-collect") =>
+    admitProviderCall(a, { url: URL, caller, priority: 4, autospyCompetitor: true, storeId: "store-1", estimatedCostUsd: 0.002 });
+  const withEnv = async <T>(fn: () => Promise<T>) => {
+    const saved = { ...process.env };
+    Object.assign(process.env, env);
+    try { return await fn(); } finally { process.env = saved; }
+  };
+  it("reserves through autospy_competitor_reserve with the allowance and sponsoring store", () => withEnv(async () => {
+    const a = admin({ reserved: true, request_id: "r9" });
+    expect(await call(a)).toMatchObject({ admitted: true, accountRequestId: "r9" });
+    expect(a.rpc).toHaveBeenCalledWith("autospy_competitor_reserve", expect.objectContaining({ p_limit: 5, p_store_id: "store-1", p_provider_event_id: 9 }));
+    expect(a.rpc.mock.calls.some((c) => c[0] === "provider_reserve")).toBe(false);
+  }));
+  it("fails closed when the reservation function is missing, instead of admitting without a reservation", () => withEnv(async () => {
+    expect(await call(admin(new Error("missing")))).toMatchObject({ admitted: false, reason: "account_quota", accountReason: "coordinator_unavailable" });
+  }));
+  it("refuses the AutoSpy allowance refusal and a reservation without a request id", () => withEnv(async () => {
+    expect(await call(admin({ reserved: false, reason: "autospy_monthly_limit" }))).toMatchObject({ admitted: false, accountReason: "autospy_monthly_limit" });
+    expect(await call(admin({ reserved: true }))).toMatchObject({ admitted: false });
+  }));
 });

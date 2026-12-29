@@ -1,0 +1,61 @@
+name: AutoSpy Studio fixture visual capture
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/components/autospyDealer/**"
+      - "src/pages/autospyDealer/**"
+      - "src/lib/autospyDealer/**"
+      - "public/autospy/dealer/**"
+      - "src/App.tsx"
+      - "src/components/autospyStudio/**"
+      - "src/components/autospy/**"
+      - "src/pages/autospyStudio/**"
+      - "src/lib/autospyStudio/**"
+      - "scripts/autospy-studio-matrix.mjs"
+      - ".github/workflows/autospy-studio-visual.yml"
+permissions:
+  contents: read
+concurrency:
+  group: autospy-studio-visual-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fixture-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AUTOSPY_FIXTURE_OFFLINE: "1"
+      VITE_SUPABASE_URL: "http://127.0.0.1:54321"
+      VITE_SUPABASE_PUBLISHABLE_KEY: "fixture-only-not-a-real-key"
+      VITE_GOOGLE_MAPS_BROWSER_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/autospy-browser" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/autospy-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Start local fixture
+        run: |
+          bun run dev --host 127.0.0.1 --port 5199 > "$RUNNER_TEMP/autospy-vite.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:5199/autospy-studio-fixture > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/autospy-vite.log"
+          exit 1
+      - name: Capture fixture matrix and check rendering
+        env:
+          NODE_PATH: ${{ runner.temp }}/autospy-browser/node_modules
+        run: node scripts/autospy-studio-matrix.mjs http://127.0.0.1:5199 "$RUNNER_TEMP/autospy-captures"
+      - name: Retain captures for visual review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autospy-fixture-captures-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/autospy-captures
+          if-no-files-found: warn
+          retention-days: 7

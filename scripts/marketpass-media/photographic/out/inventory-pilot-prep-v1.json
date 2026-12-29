@@ -1,0 +1,2894 @@
+{
+ "schema": "mp-inventory-pilot-prep-v1",
+ "directive": "owner 2026-12-15 14:21",
+ "standing": "preparation only: no artwork generated, no provider dispatched, nothing spent, nothing deployed or activated",
+ "specification": {
+  "yaw_deg_from_head_on": 25.5,
+  "camera_height_m": 1.24,
+  "lens_equivalent_mm": 70,
+  "signature_steering_deg": 0,
+  "sport": {
+   "outer_deg": 15,
+   "rule": "Ackermann for a right turn: outer (driver side) at the stated angle, inner steeper, rears aligned, body yaw unchanged",
+   "per_vehicle": {
+    "qx60": {
+     "inner_deg": 17.6315,
+     "wheelbase_m": 2.901,
+     "track_m": 1.699
+    },
+    "tucson": {
+     "inner_deg": 17.6447,
+     "wheelbase_m": 2.756,
+     "track_m": 1.621
+    }
+   }
+  }
+ },
+ "1_catalog_request": {
+  "models": {
+   "infiniti-2027-QX60": {
+    "oem": "INFINITI",
+    "model_year": 2027,
+    "model": "QX60",
+    "authoritative_documents": [
+     "2027 INFINITI QX60 retailer order guide (Harte INFINITI retailer access), original file",
+     "or the INFINITI dealer configuration data feed export covering the 2027 QX60"
+    ],
+    "grades_to_cover": "every grade in the guide; hosted provider decodes show PURE, LUXE, SPORT and AUTOGRAPH",
+    "cross_check_only": {
+     "DAT": "Deep Emerald",
+     "GAQ": "Graphite Shadow/Black Roof",
+     "GAT": "Mineral Black",
+     "KAD": "Graphite Shadow",
+     "KBY": "Harbor Gray",
+     "KCG": "Moonbow Blue",
+     "QBE": "Radiant White",
+     "RCI": "Grand Blue",
+     "XKJ": "Radiant White/Black Roof"
+    },
+    "known_inconsistency": "the provider decode reports the same grade as AWD on some VINs and 4WD on others; the order guide settles drivetrain naming",
+    "fields": [
+     {
+      "field": "model_code",
+      "required": "OEM model code for every grade and drivetrain",
+      "drives": "binds a VIN to one configuration; selects body and wheelbase geometry"
+     },
+     {
+      "field": "grade",
+      "required": "trim/grade names and grade codes",
+      "drives": "grade-specific exterior trim (grille, badging, lower fascia, window surround)"
+     },
+     {
+      "field": "drivetrain_code",
+      "required": "drivetrain codes (FWD/AWD as printed)",
+      "drives": "badging and ride height where they differ"
+     },
+     {
+      "field": "exterior_paint",
+      "required": "every exterior paint code with its printed name and the grades it is valid on",
+      "drives": "body colour of the generated vehicle"
+     },
+     {
+      "field": "roof_two_tone",
+      "required": "two-tone/roof paint codes and the grades they are valid on",
+      "drives": "roof colour; two-tone combinations are separate codes"
+     },
+     {
+      "field": "wheel",
+      "required": "wheel codes with size, design name and finish per grade",
+      "drives": "wheel design, diameter and finish"
+     },
+     {
+      "field": "tire",
+      "required": "tire size per wheel code",
+      "drives": "sidewall height in the render"
+     },
+     {
+      "field": "appearance_packages",
+      "required": "packages and options that change the exterior, with codes",
+      "drives": "dark/chrome trim, roof rails, illuminated emblems, running boards"
+     },
+     {
+      "field": "exterior_accessories",
+      "required": "port- and dealer-installed exterior accessories with codes (splash guards, rails, crossbars)",
+      "drives": "visible accessories; interior-only items are excluded"
+     },
+     {
+      "field": "visibility_flag",
+      "required": "for every option: exterior-visible or not",
+      "drives": "only exterior-visible codes enter the configuration digest"
+     },
+     {
+      "field": "orderability",
+      "required": "valid and invalid combinations (paint x grade x package)",
+      "drives": "refuses impossible configurations"
+     },
+     {
+      "field": "wmi_and_vin_pattern",
+      "required": "world manufacturer identifiers and model-year/plant characters printed in the guide",
+      "drives": "cross-checks the per-VIN document"
+     },
+     {
+      "field": "revision",
+      "required": "order guide revision and valid-through date",
+      "drives": "pins the catalog; a later revision is a new catalog"
+     }
+    ]
+   },
+   "hyundai-2026-Tucson": {
+    "oem": "Hyundai",
+    "model_year": 2026,
+    "model": "Tucson",
+    "authoritative_documents": [
+     "2026 Hyundai Tucson dealer order guide (from a Hyundai retailer), original file",
+     "or a licensed vehicle configuration data feed covering the 2026 Tucson with OEM option codes"
+    ],
+    "grades_to_cover": "every grade in the guide, gasoline and hybrid separately; hosted provider decodes show SEL and XRT",
+    "cross_check_only": {
+     "NT2": "Hampton Gray Metallic",
+     "PE2": "Ecotronic Gray Metallic",
+     "TB2": "Atlantis Blue Metallic"
+    },
+    "open_items_from_research": [
+     "model code 85432A4S (seen on one dealer-hosted sticker) is unverified",
+     "option group 010 (third-party label) is unverified",
+     "Hampton Gray NT2 is corroborated by a parts catalog and one provider decode, not by an OEM document"
+    ],
+    "fields": [
+     {
+      "field": "model_code",
+      "required": "OEM model code for every grade and drivetrain",
+      "drives": "binds a VIN to one configuration; selects body and wheelbase geometry"
+     },
+     {
+      "field": "grade",
+      "required": "trim/grade names and grade codes",
+      "drives": "grade-specific exterior trim (grille, badging, lower fascia, window surround)"
+     },
+     {
+      "field": "drivetrain_code",
+      "required": "drivetrain codes (FWD/AWD as printed)",
+      "drives": "badging and ride height where they differ"
+     },
+     {
+      "field": "exterior_paint",
+      "required": "every exterior paint code with its printed name and the grades it is valid on",
+      "drives": "body colour of the generated vehicle"
+     },
+     {
+      "field": "roof_two_tone",
+      "required": "two-tone/roof paint codes and the grades they are valid on",
+      "drives": "roof colour; two-tone combinations are separate codes"
+     },
+     {
+      "field": "wheel",
+      "required": "wheel codes with size, design name and finish per grade",
+      "drives": "wheel design, diameter and finish"
+     },
+     {
+      "field": "tire",
+      "required": "tire size per wheel code",
+      "drives": "sidewall height in the render"
+     },
+     {
+      "field": "appearance_packages",
+      "required": "packages and options that change the exterior, with codes",
+      "drives": "dark/chrome trim, roof rails, illuminated emblems, running boards"
+     },
+     {
+      "field": "exterior_accessories",
+      "required": "port- and dealer-installed exterior accessories with codes (splash guards, rails, crossbars)",
+      "drives": "visible accessories; interior-only items are excluded"
+     },
+     {
+      "field": "visibility_flag",
+      "required": "for every option: exterior-visible or not",
+      "drives": "only exterior-visible codes enter the configuration digest"
+     },
+     {
+      "field": "orderability",
+      "required": "valid and invalid combinations (paint x grade x package)",
+      "drives": "refuses impossible configurations"
+     },
+     {
+      "field": "wmi_and_vin_pattern",
+      "required": "world manufacturer identifiers and model-year/plant characters printed in the guide",
+      "drives": "cross-checks the per-VIN document"
+     },
+     {
+      "field": "revision",
+      "required": "order guide revision and valid-through date",
+      "drives": "pins the catalog; a later revision is a new catalog"
+     }
+    ]
+   }
+  },
+  "per_vehicle": {
+   "document": "OEM window sticker (Monroney) as the original PDF or a full-resolution scan; OEM build record only where the sticker is unavailable",
+   "pilot_vehicles": {
+    "infiniti": {
+     "count": 1,
+     "selected": {
+      "vin": "5N1AL1F83VC332112",
+      "grade": "LUXE",
+      "paint": "QBE Radiant White (provider decode, to be confirmed)",
+      "by": "owner 2026-12-15 15:08",
+      "subject_to": "its OEM window sticker and the 2027 QX60 order guide"
+     },
+     "alternatives_from_active_inventory": [
+      {
+       "vin": "5N1AL1F96VC330170",
+       "grade": "SPORT",
+       "paint": "KAD Graphite Shadow",
+       "why": "SPORT dark exterior trim exercises grade-specific appearance"
+      },
+      {
+       "vin": "5N1AL1HZ6VC346379",
+       "grade": "AUTOGRAPH",
+       "paint": "XKJ Radiant White/Black Roof",
+       "why": "two-tone roof exercises the roof paint code"
+      }
+     ]
+    },
+    "hyundai": {
+     "count": 1,
+     "selected": {
+      "vin": null,
+      "grade": "Limited",
+      "by": "owner 2026-12-15 15:08",
+      "subject_to": "a VIN with its OEM window sticker and the 2026 Tucson order guide; no active Tucson in the hosted inventory"
+     }
+    }
+   },
+   "must_show": [
+    "full VIN",
+    "model code",
+    "exterior paint code and name",
+    "interior code",
+    "every installed option and package with code",
+    "wheel and tire description",
+    "assembly plant",
+    "the printed date or document number"
+   ]
+  },
+  "acceptance": [
+   "original file kept; SHA-256 recorded at intake",
+   "one person transcribes into the import_oem_evidence.py catalog format; a different person reviews every row against the original",
+   "the reviewed catalog's canonical SHA-256 is pinned in oem-configuration-scope-v1.json and mp_generation_oem_catalogs",
+   "provider decodes, dealer listings and third-party labels are cross-checks only and never a source"
+  ],
+  "send_to": "Ken (INFINITI order guide via Harte INFINITI); Hyundai order guide and Tucson sticker from a Hyundai retailer contact of Ken's choosing"
+ },
+ "2_supplied_evidence": {
+  "repository": {
+   "oem_window_stickers_or_build_records_for_pilot_models": [],
+   "related": [
+    "data/window-sticker-reference/binding-crosswalk.json: Figma layout handoff of a 2026 QX60 SPORT AWD window sticker; sample text deliberately excluded, so it carries no codes",
+    "scripts/marketpass-media/hyundai-tucson-sel-reference-v2.json: public research for a 2026 Tucson SEL (NT2, candidate 85432A4S, candidate 010), all unverified",
+    "scripts/marketpass-media/infiniti-2027-catalog-intake-v1.json: intake structure; every authoritative source not supplied"
+   ]
+  },
+  "pinned_artwork_repository": {
+   "commit": "48be5ade",
+   "oem_documents": [],
+   "note": "9 INFINITI OEM exterior reference images (2027 QX65 and QX80, no QX60); their file names carry model codes and paint codes that are not a catalog"
+  },
+  "uploads_this_session": {
+   "oem_documents": [],
+   "content": "7 annotated design illustrations (camera geometry references), no OEM documents"
+  },
+  "hosted_records": {
+   "schema": "mp-hosted-oem-evidence-snapshot-v1",
+   "captured": "2026-12-15T19:40Z",
+   "method": "read-only SELECT aggregates on the hosted AutoLabels project (vehicle_listings, factory_sticker_records, storage.objects bucket oem-stickers); nothing written",
+   "by_model": {
+    "infiniti-2027-QX60": {
+     "new_listings": 65,
+     "active_listings": 41,
+     "provider_decoded_vins": 29,
+     "record_kind": "REGENERATED_RECORD from neovin, verification_status PROVIDER_DECODED",
+     "oem_sticker_objects_in_storage": 0,
+     "oem_sticker_url_on_listing": 0,
+     "provider_decoded_grades": {
+      "AUTOGRAPH": 7,
+      "LUXE": 12,
+      "PURE": 1,
+      "SPORT": 9
+     },
+     "provider_decoded_paints": {
+      "DAT": "Deep Emerald",
+      "GAQ": "Graphite Shadow/Black Roof",
+      "GAT": "Mineral Black",
+      "KAD": "Graphite Shadow",
+      "KBY": "Harbor Gray",
+      "KCG": "Moonbow Blue",
+      "QBE": "Radiant White",
+      "RCI": "Grand Blue",
+      "XKJ": "Radiant White/Black Roof"
+     },
+     "pilot_candidates": [
+      {
+       "vin": "5N1AL1F83VC332112",
+       "grade": "LUXE",
+       "paint": "QBE Radiant White",
+       "why": "single-tone; matches the paint of the historical QX60 references"
+      },
+      {
+       "vin": "5N1AL1F96VC330170",
+       "grade": "SPORT",
+       "paint": "KAD Graphite Shadow",
+       "why": "SPORT dark exterior trim exercises grade-specific appearance"
+      },
+      {
+       "vin": "5N1AL1HZ6VC346379",
+       "grade": "AUTOGRAPH",
+       "paint": "XKJ Radiant White/Black Roof",
+       "why": "two-tone roof exercises the roof paint code"
+      }
+     ],
+     "note": "the decoder reports the same grades as AWD on some VINs and 4WD on others"
+    },
+    "hyundai-2026-Tucson": {
+     "new_listings": 14,
+     "active_listings": 0,
+     "provider_decoded_vins": 3,
+     "record_kind": "REGENERATED_RECORD from neovin, verification_status PROVIDER_DECODED",
+     "oem_sticker_objects_in_storage": 0,
+     "oem_sticker_url_on_listing": 0,
+     "provider_decoded_grades": {
+      "SEL": 2,
+      "XRT": 1
+     },
+     "provider_decoded_paints": {
+      "NT2": "Hampton Gray Metallic",
+      "PE2": "Ecotronic Gray Metallic",
+      "TB2": "Atlantis Blue Metallic"
+     },
+     "pilot_candidates": []
+    }
+   }
+  },
+  "conclusion": [
+   "no OEM window sticker, build record or order guide for the 2027 QX60 or the 2026 Tucson has been supplied anywhere; nothing is requested twice",
+   "the hosted stickers are regenerated records decoded by a VIN provider (verification_status PROVIDER_DECODED), not OEM documents; they are useful to choose pilot VINs and to cross-check codes",
+   "the hosted oem-stickers storage bucket holds no object for any of these VINs"
+  ]
+ },
+ "3_camera_calibration": {
+  "packages": {
+   "ri-signature-straight": {
+    "composition": "RI-01",
+    "evidence_sha256": "6055555bed7cf815c8215ab2adfcbc5ab1618d4e685dcf9779603891f04e4484",
+    "captures": {
+     "inventory-oem-classic-3x2": {
+      "scene_sha256": "efa6be107f19510e12ae44fbdada9199e4fa95b3c55f181122790f1a20a52922",
+      "capture_sha256": "b2cb64e7bb8d9d141d495b128aa875f11e6fedcc2b7eecb59ffc3bcc4b2fd490",
+      "values": {
+       "camera_height_m": 1.24,
+       "camera_yaw_deg": 25.5,
+       "camera_pitch_deg": 0.0,
+       "focal_length_mm": 70.0,
+       "vehicle_yaw_deg": 64.5,
+       "steering_deg": 0.0,
+       "vehicle_anchor_x": 0.517,
+       "vehicle_ground_y": 0.7087,
+       "vehicle_length_fraction": 0.4271,
+       "ground_plane": [
+        0.000845256,
+        -0.0241482,
+        21.0227,
+        -0.00177212,
+        -0.0115181,
+        12.2002,
+        -4.77069e-20,
+        -0.00158337,
+        1.0
+       ],
+       "horizon_y": 0.4934,
+       "shadow": {
+        "azimuth_deg": 70.0,
+        "elevation_deg": 55.0,
+        "softness_px": 0.5
+       },
+       "reflection": {
+        "reflectance": 0.05,
+        "falloff_px": 107.8
+       }
+      },
+      "safe_area": {
+       "vehicle_box": [
+        0.2865,
+        0.4073,
+        0.4271,
+        0.3369
+       ],
+       "text_overlay_box": [
+        0.0,
+        0.0,
+        1.0,
+        0.08
+       ],
+       "crop_guard_box": [
+        0.2665,
+        0.3873,
+        0.4671,
+        0.3769
+       ],
+       "logo_exclusion_box": [
+        0.3714,
+        0.2852,
+        0.2522,
+        0.0825
+       ]
+      },
+      "independent_resolve": {
+       "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
+       "recovered": {
+        "azimuth_deg": 25.5,
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000002,
+        "pitch_deg": -0.00032
+       },
+       "abs_error": {
+        "azimuth_deg": 3.185e-08,
+        "camera_height_m": 1.489e-07,
+        "focal_mm": 1.77e-06,
+        "pitch_deg": 0.0003196
+       },
+       "rms_px": 0.0003925,
+       "reproduces": true,
+       "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
+      },
+      "image_x_axis": [
+       -0.430511,
+       0.902585,
+       0.0
+      ],
+      "scene_points": 105
+     },
+     "inventory-oem-classic-4x3": {
+      "scene_sha256": "710191d2037a68240df2bdfb06338cee2c218c6ab3f4cc3967fe16965d46da72",
+      "capture_sha256": "fe5004ac5f26e66fb3d2ff0eaa09dbdd478d357c14fdcbb6dddcd2fb384248ab",
+      "values": {
+       "camera_height_m": 1.24,
+       "camera_yaw_deg": 25.5,
+       "camera_pitch_deg": 0.0,
+       "focal_length_mm": 70.0,
+       "vehicle_yaw_deg": 64.5,
+       "steering_deg": 0.0,
+       "vehicle_anchor_x": 0.517,
+       "vehicle_ground_y": 0.6848,
+       "vehicle_length_fraction": 0.4271,
+       "ground_plane": [
+        0.000751338,
+        -0.0214651,
+        20.3815,
+        -0.00157521,
+        -0.0102383,
+        11.6529,
+        1.938e-20,
+        -0.00140744,
+        1.0
+       ],
+       "horizon_y": 0.4934,
+       "shadow": {
+        "azimuth_deg": 70.0,
+        "elevation_deg": 55.0,
+        "softness_px": 0.5
+       },
+       "reflection": {
+        "reflectance": 0.05,
+        "falloff_px": 107.8
+       }
+      },
+      "safe_area": {
+       "vehicle_box": [
+        0.2865,
+        0.4168,
+        0.4271,
+        0.2995
+       ],
+       "text_overlay_box": [
+        0.0,
+        0.0,
+        1.0,
+        0.08
+       ],
+       "crop_guard_box": [
+        0.2665,
+        0.3968,
+        0.4671,
+        0.3395
+       ],
+       "logo_exclusion_box": [
+        0.3714,
+        0.3084,
+        0.2522,
+        0.0733
+       ]
+      },
+      "independent_resolve": {
+       "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
+       "recovered": {
+        "azimuth_deg": 25.5,
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000001,
+        "pitch_deg": -0.000135
+       },
+       "abs_error": {
+        "azimuth_deg": 1.882e-07,
+        "camera_height_m": 2.734e-08,
+        "focal_mm": 5.729e-07,
+        "pitch_deg": 0.0001347
+       },
+       "rms_px": 0.000402,
+       "reproduces": true,
+       "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
+      },
+      "image_x_axis": [
+       -0.430511,
+       0.902585,
+       0.0
+      ],
+      "scene_points": 105
+     },
+     "inventory-oem-signature-3x2": {
+      "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+      "capture_sha256": "c533daefeaf86771f3831c419466749d7834aa37f2cc3c5cb17147b8be456f6d",
+      "values": {
+       "camera_height_m": 1.24,
+       "camera_yaw_deg": 25.5,
+       "camera_pitch_deg": 0.0,
+       "focal_length_mm": 70.0,
+       "vehicle_yaw_deg": 64.5,
+       "steering_deg": 0.0,
+       "vehicle_anchor_x": 0.517,
+       "vehicle_ground_y": 0.7087,
+       "vehicle_length_fraction": 0.4271,
+       "ground_plane": [
+        0.000845256,
+        -0.0241482,
+        21.0227,
+        -0.00177212,
+        -0.0115181,
+        12.2002,
+        -4.77069e-20,
+        -0.00158337,
+        1.0
+       ],
+       "horizon_y": 0.4934,
+       "shadow": {
+        "azimuth_deg": 70.0,
+        "elevation_deg": 55.0,
+        "softness_px": 0.5
+       },
+       "reflection": {
+        "reflectance": 0.05,
+        "falloff_px": 107.8
+       }
+      },
+      "safe_area": {
+       "vehicle_box": [
+        0.2865,
+        0.4073,
+        0.4271,
+        0.3369
+       ],
+       "text_overlay_box": [
+        0.0,
+        0.0,
+        1.0,
+        0.08
+       ],
+       "crop_guard_box": [
+        0.2665,
+        0.3873,
+        0.4671,
+        0.3769
+       ],
+       "logo_exclusion_box": [
+        0.3714,
+        0.2852,
+        0.2522,
+        0.0825
+       ]
+      },
+      "independent_resolve": {
+       "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
+       "recovered": {
+        "azimuth_deg": 25.5,
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000002,
+        "pitch_deg": -0.00032
+       },
+       "abs_error": {
+        "azimuth_deg": 3.185e-08,
+        "camera_height_m": 1.489e-07,
+        "focal_mm": 1.77e-06,
+        "pitch_deg": 0.0003196
+       },
+       "rms_px": 0.0003925,
+       "reproduces": true,
+       "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
+      },
+      "image_x_axis": [
+       -0.430511,
+       0.902585,
+       0.0
+      ],
+      "scene_points": 105
+     },
+     "inventory-oem-signature-4x3": {
+      "scene_sha256": "489a9277286e3594a3d4179fa76040752f29bcc48ee6a8bd1c78678cf6050e0d",
+      "capture_sha256": "23190ea5471115450acb4f29f2575b3eb3a2a9914f7cd68338cc3d09a53306e7",
+      "values": {
+       "camera_height_m": 1.24,
+       "camera_yaw_deg": 25.5,
+       "camera_pitch_deg": 0.0,
+       "focal_length_mm": 70.0,
+       "vehicle_yaw_deg": 64.5,
+       "steering_deg": 0.0,
+       "vehicle_anchor_x": 0.517,
+       "vehicle_ground_y": 0.6848,
+       "vehicle_length_fraction": 0.4271,
+       "ground_plane": [
+        0.000751338,
+        -0.0214651,
+        20.3815,
+        -0.00157521,
+        -0.0102383,
+        11.6529,
+        1.938e-20,
+        -0.00140744,
+        1.0
+       ],
+       "horizon_y": 0.4934,
+       "shadow": {
+        "azimuth_deg": 70.0,
+        "elevation_deg": 55.0,
+        "softness_px": 0.5
+       },
+       "reflection": {
+        "reflectance": 0.05,
+        "falloff_px": 107.8
+       }
+      },
+      "safe_area": {
+       "vehicle_box": [
+        0.2865,
+        0.4168,
+        0.4271,
+        0.2995
+       ],
+       "text_overlay_box": [
+        0.0,
+        0.0,
+        1.0,
+        0.08
+       ],
+       "crop_guard_box": [
+        0.2665,
+        0.3968,
+        0.4671,
+        0.3395
+       ],
+       "logo_exclusion_box": [
+        0.3714,
+        0.3084,
+        0.2522,
+        0.0733
+       ]
+      },
+      "independent_resolve": {
+       "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
+       "recovered": {
+        "azimuth_deg": 25.5,
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000001,
+        "pitch_deg": -0.000135
+       },
+       "abs_error": {
+        "azimuth_deg": 1.882e-07,
+        "camera_height_m": 2.734e-08,
+        "focal_mm": 5.729e-07,
+        "pitch_deg": 0.0001347
+       },
+       "rms_px": 0.000402,
+       "reproduces": true,
+       "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
+      },
+      "image_x_axis": [
+       -0.430511,
+       0.902585,
+       0.0
+      ],
+      "scene_points": 105
+     }
+    },
+    "all_reproduce": true,
+    "status": "complete package; every value estimated until a reviewer other than the measurer re-runs this module, compares the evidence digest and signs",
+    "to_verify": [
+     "re-run python3 scripts/marketpass-media/photographic/inventory_pilot_prep.py and confirm evidence_sha256 6055555bed7cf815c8215ab2adfcbc5ab1618d4e685dcf9779603891f04e4484",
+     "flip each measurement to status verified with evidence_sha256, reviewed_by (not the measurer) and reviewed_on",
+     "camera-calibration.mjs registration() then emits mp_generation_record_calibration; the geometry lock accepts only the certified 25.5 / 1.24 / 70 targets"
+    ]
+   },
+   "ri-sport-turned": {
+    "composition": "RI-02",
+    "evidence_sha256": "e2b890452b59e3209a3afbd66823580111da15809b523a1dc064f9ffd5fed741",
+    "captures": {
+     "inventory-oem-classic-3x2": {
+      "scene_sha256": "1322cde2846cf97f6530fd4b69b4a707acefc12e595a7766c5474f4e702af349",
+      "capture_sha256": "ee222d3b8be444c5e1b34b47eae2bc790399f8605337372ae502c81073fb4c93",
+      "values": {
+       "camera_height_m": 1.24,
+       "camera_yaw_deg": 25.5,
+       "camera_pitch_deg": 0.0,
+       "focal_length_mm": 70.0,
+       "vehicle_yaw_deg": 64.5,
+       "steering_deg": 15.0,
+       "vehicle_anchor_x": 0.517,
+       "vehicle_ground_y": 0.7087,
+       "vehicle_length_fraction": 0.4271,
+       "ground_plane": [
+        0.000845256,
+        -0.0241482,
+        21.0227,
+        -0.00177212,
+        -0.0115181,
+        12.2002,
+        -4.77069e-20,
+        -0.00158337,
+        1.0
+       ],
+       "horizon_y": 0.4934,
+       "shadow": {
+        "azimuth_deg": 70.0,
+        "elevation_deg": 55.0,
+        "softness_px": 0.5
+       },
+       "reflection": {
+        "reflectance": 0.05,
+        "falloff_px": 107.8
+       }
+      },
+      "safe_area": {
+       "vehicle_box": [
+        0.2865,
+        0.4073,
+        0.4271,
+        0.3369
+       ],
+       "text_overlay_box": [
+        0.0,
+        0.0,
+        1.0,
+        0.08
+       ],
+       "crop_guard_box": [
+        0.2665,
+        0.3873,
+        0.4671,
+        0.3769
+       ],
+       "logo_exclusion_box": [
+        0.3714,
+        0.2852,
+        0.2522,
+        0.0825
+       ]
+      },
+      "independent_resolve": {
+       "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
+       "recovered": {
+        "azimuth_deg": 25.5,
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000002,
+        "pitch_deg": -0.000344
+       },
+       "abs_error": {
+        "azimuth_deg": 6.456e-08,
+        "camera_height_m": 1.358e-07,
+        "focal_mm": 2.089e-06,
+        "pitch_deg": 0.0003437
+       },
+       "rms_px": 0.0003946,
+       "reproduces": true,
+       "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
+      },
+      "image_x_axis": [
+       -0.430511,
+       0.902585,
+       0.0
+      ],
+      "scene_points": 105
+     },
+     "inventory-oem-classic-4x3": {
+      "scene_sha256": "af0bedb0b8d238a133d1e22233f79e42ece345c18b8b7f900befface6ea372d5",
+      "capture_sha256": "e094e83ff4737e482b3ac9d1a6ec4af0397dd2f649542776d2c0e242672dda0b",
+      "values": {
+       "camera_height_m": 1.24,
+       "camera_yaw_deg": 25.5,
+       "camera_pitch_deg": 0.0,
+       "focal_length_mm": 70.0,
+       "vehicle_yaw_deg": 64.5,
+       "steering_deg": 15.0,
+       "vehicle_anchor_x": 0.517,
+       "vehicle_ground_y": 0.6848,
+       "vehicle_length_fraction": 0.4271,
+       "ground_plane": [
+        0.000751338,
+        -0.0214651,
+        20.3815,
+        -0.00157521,
+        -0.0102383,
+        11.6529,
+        1.938e-20,
+        -0.00140744,
+        1.0
+       ],
+       "horizon_y": 0.4934,
+       "shadow": {
+        "azimuth_deg": 70.0,
+        "elevation_deg": 55.0,
+        "softness_px": 0.5
+       },
+       "reflection": {
+        "reflectance": 0.05,
+        "falloff_px": 107.8
+       }
+      },
+      "safe_area": {
+       "vehicle_box": [
+        0.2865,
+        0.4168,
+        0.4271,
+        0.2995
+       ],
+       "text_overlay_box": [
+        0.0,
+        0.0,
+        1.0,
+        0.08
+       ],
+       "crop_guard_box": [
+        0.2665,
+        0.3968,
+        0.4671,
+        0.3395
+       ],
+       "logo_exclusion_box": [
+        0.3714,
+        0.3084,
+        0.2522,
+        0.0733
+       ]
+      },
+      "independent_resolve": {
+       "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
+       "recovered": {
+        "azimuth_deg": 25.5,
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000001,
+        "pitch_deg": -0.000216
+       },
+       "abs_error": {
+        "azimuth_deg": 1.246e-07,
+        "camera_height_m": 2.906e-08,
+        "focal_mm": 8.797e-07,
+        "pitch_deg": 0.0002165
+       },
+       "rms_px": 0.0003983,
+       "reproduces": true,
+       "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
+      },
+      "image_x_axis": [
+       -0.430511,
+       0.902585,
+       0.0
+      ],
+      "scene_points": 105
+     },
+     "inventory-oem-signature-3x2": {
+      "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+      "capture_sha256": "51bc67238dae77e7209b63fee01e788e8d2d7cdf73eb74e3bbfb467c7cf2c346",
+      "values": {
+       "camera_height_m": 1.24,
+       "camera_yaw_deg": 25.5,
+       "camera_pitch_deg": 0.0,
+       "focal_length_mm": 70.0,
+       "vehicle_yaw_deg": 64.5,
+       "steering_deg": 15.0,
+       "vehicle_anchor_x": 0.517,
+       "vehicle_ground_y": 0.7087,
+       "vehicle_length_fraction": 0.4271,
+       "ground_plane": [
+        0.000845256,
+        -0.0241482,
+        21.0227,
+        -0.00177212,
+        -0.0115181,
+        12.2002,
+        -4.77069e-20,
+        -0.00158337,
+        1.0
+       ],
+       "horizon_y": 0.4934,
+       "shadow": {
+        "azimuth_deg": 70.0,
+        "elevation_deg": 55.0,
+        "softness_px": 0.5
+       },
+       "reflection": {
+        "reflectance": 0.05,
+        "falloff_px": 107.8
+       }
+      },
+      "safe_area": {
+       "vehicle_box": [
+        0.2865,
+        0.4073,
+        0.4271,
+        0.3369
+       ],
+       "text_overlay_box": [
+        0.0,
+        0.0,
+        1.0,
+        0.08
+       ],
+       "crop_guard_box": [
+        0.2665,
+        0.3873,
+        0.4671,
+        0.3769
+       ],
+       "logo_exclusion_box": [
+        0.3714,
+        0.2852,
+        0.2522,
+        0.0825
+       ]
+      },
+      "independent_resolve": {
+       "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
+       "recovered": {
+        "azimuth_deg": 25.5,
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000002,
+        "pitch_deg": -0.000344
+       },
+       "abs_error": {
+        "azimuth_deg": 6.456e-08,
+        "camera_height_m": 1.358e-07,
+        "focal_mm": 2.089e-06,
+        "pitch_deg": 0.0003437
+       },
+       "rms_px": 0.0003946,
+       "reproduces": true,
+       "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
+      },
+      "image_x_axis": [
+       -0.430511,
+       0.902585,
+       0.0
+      ],
+      "scene_points": 105
+     },
+     "inventory-oem-signature-4x3": {
+      "scene_sha256": "aca0f6416f1ea9e019f0016c67f223a01295a22a0baf96776d5cf0d158dd7823",
+      "capture_sha256": "63bb20baa559858b62f731d77795c49ea937986f28899f904ccef79985902cbe",
+      "values": {
+       "camera_height_m": 1.24,
+       "camera_yaw_deg": 25.5,
+       "camera_pitch_deg": 0.0,
+       "focal_length_mm": 70.0,
+       "vehicle_yaw_deg": 64.5,
+       "steering_deg": 15.0,
+       "vehicle_anchor_x": 0.517,
+       "vehicle_ground_y": 0.6848,
+       "vehicle_length_fraction": 0.4271,
+       "ground_plane": [
+        0.000751338,
+        -0.0214651,
+        20.3815,
+        -0.00157521,
+        -0.0102383,
+        11.6529,
+        1.938e-20,
+        -0.00140744,
+        1.0
+       ],
+       "horizon_y": 0.4934,
+       "shadow": {
+        "azimuth_deg": 70.0,
+        "elevation_deg": 55.0,
+        "softness_px": 0.5
+       },
+       "reflection": {
+        "reflectance": 0.05,
+        "falloff_px": 107.8
+       }
+      },
+      "safe_area": {
+       "vehicle_box": [
+        0.2865,
+        0.4168,
+        0.4271,
+        0.2995
+       ],
+       "text_overlay_box": [
+        0.0,
+        0.0,
+        1.0,
+        0.08
+       ],
+       "crop_guard_box": [
+        0.2665,
+        0.3968,
+        0.4671,
+        0.3395
+       ],
+       "logo_exclusion_box": [
+        0.3714,
+        0.3084,
+        0.2522,
+        0.0733
+       ]
+      },
+      "independent_resolve": {
+       "method": "Levenberg-Marquardt from a far start (35 deg, 0.9 m, 12 m, 50 mm) then Gauss-Newton polish, all seven camera parameters free",
+       "recovered": {
+        "azimuth_deg": 25.5,
+        "camera_height_m": 1.24,
+        "focal_mm": 70.000001,
+        "pitch_deg": -0.000216
+       },
+       "abs_error": {
+        "azimuth_deg": 1.246e-07,
+        "camera_height_m": 2.906e-08,
+        "focal_mm": 8.797e-07,
+        "pitch_deg": 0.0002165
+       },
+       "rms_px": 0.0003983,
+       "reproduces": true,
+       "tolerance": "within 0.001 deg / m / mm and 0.01 px RMS; the capture is published at 0.001 px"
+      },
+      "image_x_axis": [
+       -0.430511,
+       0.902585,
+       0.0
+      ],
+      "scene_points": 105
+     }
+    },
+    "all_reproduce": true,
+    "status": "complete package; every value estimated until a reviewer other than the measurer re-runs this module, compares the evidence digest and signs",
+    "to_verify": [
+     "re-run python3 scripts/marketpass-media/photographic/inventory_pilot_prep.py and confirm evidence_sha256 e2b890452b59e3209a3afbd66823580111da15809b523a1dc064f9ffd5fed741",
+     "flip each measurement to status verified with evidence_sha256, reviewed_by (not the measurer) and reviewed_on",
+     "camera-calibration.mjs registration() then emits mp_generation_record_calibration; the geometry lock accepts only the certified 25.5 / 1.24 / 70 targets"
+    ]
+   }
+  },
+  "measurements": [
+   {
+    "camera": "ri-signature-straight",
+    "field": "camera_height_m",
+    "value": 1.24,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "camera_yaw_deg",
+    "value": 25.5,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "camera_pitch_deg",
+    "value": 0.0,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "focal_length_mm",
+    "value": 70.0,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "vehicle_yaw_deg",
+    "value": 64.5,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "steering_deg",
+    "value": 0.0,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "vehicle_anchor_x",
+    "value": 0.517,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "vehicle_ground_y",
+    "value": 0.7087,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "vehicle_length_fraction",
+    "value": 0.4271,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "ground_plane",
+    "value": [
+     0.000845256,
+     -0.0241482,
+     21.0227,
+     -0.00177212,
+     -0.0115181,
+     12.2002,
+     -4.77069e-20,
+     -0.00158337,
+     1.0
+    ],
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "horizon_y",
+    "value": 0.4934,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "shadow",
+    "value": {
+     "azimuth_deg": 70.0,
+     "elevation_deg": 55.0,
+     "softness_px": 0.5
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "reflection",
+    "value": {
+     "reflectance": 0.05,
+     "falloff_px": 107.8
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "safe_area",
+    "native_profile": "inventory-oem-classic-3x2",
+    "value": {
+     "vehicle_box": [
+      0.2865,
+      0.4073,
+      0.4271,
+      0.3369
+     ],
+     "text_overlay_box": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ],
+     "crop_guard_box": [
+      0.2665,
+      0.3873,
+      0.4671,
+      0.3769
+     ],
+     "logo_exclusion_box": [
+      0.3714,
+      0.2852,
+      0.2522,
+      0.0825
+     ]
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "efa6be107f19510e12ae44fbdada9199e4fa95b3c55f181122790f1a20a52922",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "safe_area",
+    "native_profile": "inventory-oem-classic-4x3",
+    "value": {
+     "vehicle_box": [
+      0.2865,
+      0.4168,
+      0.4271,
+      0.2995
+     ],
+     "text_overlay_box": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ],
+     "crop_guard_box": [
+      0.2665,
+      0.3968,
+      0.4671,
+      0.3395
+     ],
+     "logo_exclusion_box": [
+      0.3714,
+      0.3084,
+      0.2522,
+      0.0733
+     ]
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "710191d2037a68240df2bdfb06338cee2c218c6ab3f4cc3967fe16965d46da72",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "safe_area",
+    "native_profile": "inventory-oem-signature-3x2",
+    "value": {
+     "vehicle_box": [
+      0.2865,
+      0.4073,
+      0.4271,
+      0.3369
+     ],
+     "text_overlay_box": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ],
+     "crop_guard_box": [
+      0.2665,
+      0.3873,
+      0.4671,
+      0.3769
+     ],
+     "logo_exclusion_box": [
+      0.3714,
+      0.2852,
+      0.2522,
+      0.0825
+     ]
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "54d706df1ad61961ef36f1e7494c424d7af4beaa0e8d9d477ac8fbbec726bf55",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-signature-straight",
+    "field": "safe_area",
+    "native_profile": "inventory-oem-signature-4x3",
+    "value": {
+     "vehicle_box": [
+      0.2865,
+      0.4168,
+      0.4271,
+      0.2995
+     ],
+     "text_overlay_box": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ],
+     "crop_guard_box": [
+      0.2665,
+      0.3968,
+      0.4671,
+      0.3395
+     ],
+     "logo_exclusion_box": [
+      0.3714,
+      0.3084,
+      0.2522,
+      0.0733
+     ]
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "489a9277286e3594a3d4179fa76040752f29bcc48ee6a8bd1c78678cf6050e0d",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-01 at 25.5 deg / 1.24 m / 70 mm (straight wheels); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "camera_height_m",
+    "value": 1.24,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "camera_yaw_deg",
+    "value": 25.5,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "camera_pitch_deg",
+    "value": 0.0,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "focal_length_mm",
+    "value": 70.0,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "vehicle_yaw_deg",
+    "value": 64.5,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "steering_deg",
+    "value": 15.0,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "vehicle_anchor_x",
+    "value": 0.517,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "vehicle_ground_y",
+    "value": 0.7087,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "vehicle_length_fraction",
+    "value": 0.4271,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "ground_plane",
+    "value": [
+     0.000845256,
+     -0.0241482,
+     21.0227,
+     -0.00177212,
+     -0.0115181,
+     12.2002,
+     -4.77069e-20,
+     -0.00158337,
+     1.0
+    ],
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "horizon_y",
+    "value": 0.4934,
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "shadow",
+    "value": {
+     "azimuth_deg": 70.0,
+     "elevation_deg": 55.0,
+     "softness_px": 0.5
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "reflection",
+    "value": {
+     "reflectance": 0.05,
+     "falloff_px": 107.8
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "safe_area",
+    "native_profile": "inventory-oem-classic-3x2",
+    "value": {
+     "vehicle_box": [
+      0.2865,
+      0.4073,
+      0.4271,
+      0.3369
+     ],
+     "text_overlay_box": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ],
+     "crop_guard_box": [
+      0.2665,
+      0.3873,
+      0.4671,
+      0.3769
+     ],
+     "logo_exclusion_box": [
+      0.3714,
+      0.2852,
+      0.2522,
+      0.0825
+     ]
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "1322cde2846cf97f6530fd4b69b4a707acefc12e595a7766c5474f4e702af349",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "safe_area",
+    "native_profile": "inventory-oem-classic-4x3",
+    "value": {
+     "vehicle_box": [
+      0.2865,
+      0.4168,
+      0.4271,
+      0.2995
+     ],
+     "text_overlay_box": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ],
+     "crop_guard_box": [
+      0.2665,
+      0.3968,
+      0.4671,
+      0.3395
+     ],
+     "logo_exclusion_box": [
+      0.3714,
+      0.3084,
+      0.2522,
+      0.0733
+     ]
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "af0bedb0b8d238a133d1e22233f79e42ece345c18b8b7f900befface6ea372d5",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "safe_area",
+    "native_profile": "inventory-oem-signature-3x2",
+    "value": {
+     "vehicle_box": [
+      0.2865,
+      0.4073,
+      0.4271,
+      0.3369
+     ],
+     "text_overlay_box": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ],
+     "crop_guard_box": [
+      0.2665,
+      0.3873,
+      0.4671,
+      0.3769
+     ],
+     "logo_exclusion_box": [
+      0.3714,
+      0.2852,
+      0.2522,
+      0.0825
+     ]
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "6eaacb10e48eb2837b01059ecdee6662733e30cbafaa64a9f4d07aa27da00fca",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   },
+   {
+    "camera": "ri-sport-turned",
+    "field": "safe_area",
+    "native_profile": "inventory-oem-signature-4x3",
+    "value": {
+     "vehicle_box": [
+      0.2865,
+      0.4168,
+      0.4271,
+      0.2995
+     ],
+     "text_overlay_box": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ],
+     "crop_guard_box": [
+      0.2665,
+      0.3968,
+      0.4671,
+      0.3395
+     ],
+     "logo_exclusion_box": [
+      0.3714,
+      0.3084,
+      0.2522,
+      0.0733
+     ]
+    },
+    "status": "estimated",
+    "method_kind": "virtual-reference-capture",
+    "scene_sha256": "aca0f6416f1ea9e019f0016c67f223a01295a22a0baf96776d5cf0d158dd7823",
+    "measured_by": "claude-photographic-engine",
+    "method": "virtual-reference-capture of RI-02 at 25.5 deg / 1.24 m / 70 mm (Ackermann 15 deg outer); values set exactly in the published scene and re-derived by an independent solver"
+   }
+  ],
+  "tool_evaluation": {
+   "errors": [],
+   "cameras": [
+    {
+     "id": "ri-signature-straight",
+     "complete": false,
+     "missing": [
+      "camera_height_m",
+      "camera_yaw_deg",
+      "camera_pitch_deg",
+      "focal_length_mm",
+      "vehicle_yaw_deg",
+      "steering_deg",
+      "vehicle_anchor_x",
+      "vehicle_ground_y",
+      "vehicle_length_fraction",
+      "ground_plane",
+      "horizon_y",
+      "shadow",
+      "reflection",
+      "safe_area@inventory-oem-classic-3x2",
+      "safe_area@inventory-oem-classic-4x3",
+      "safe_area@inventory-oem-signature-3x2",
+      "safe_area@inventory-oem-signature-4x3"
+     ],
+     "states": [
+      "estimated"
+     ]
+    },
+    {
+     "id": "ri-sport-turned",
+     "complete": false,
+     "missing": [
+      "camera_height_m",
+      "camera_yaw_deg",
+      "camera_pitch_deg",
+      "focal_length_mm",
+      "vehicle_yaw_deg",
+      "steering_deg",
+      "vehicle_anchor_x",
+      "vehicle_ground_y",
+      "vehicle_length_fraction",
+      "ground_plane",
+      "horizon_y",
+      "shadow",
+      "reflection",
+      "safe_area@inventory-oem-classic-3x2",
+      "safe_area@inventory-oem-classic-4x3",
+      "safe_area@inventory-oem-signature-3x2",
+      "safe_area@inventory-oem-signature-4x3"
+     ],
+     "states": [
+      "estimated"
+     ]
+    }
+   ]
+  }
+ },
+ "4_architecture_validation": {
+  "what_exists": {
+   "inventory_architecture_originals_in_pinned_repository": 0,
+   "annotated_illustrations": [
+    "ref-grid-b RI-G01 frontal and RI-G02 off-angle tiles (Hyundai GDSI)"
+   ],
+   "hyundai_gdsi_plate_and_composite_originals": {
+    "sha256": [
+     "d294495a42c2f339346fbb9ef2cf19b5bd7c9f2c96ca24b185c3c53b1672c8ee",
+     "3c79ede48e34cc0f20df883665c0872adbf2a9ce2a1f113d97621c9ab65fd39c"
+    ],
+    "state": "hashes recorded in hyundai-gdsi-pilot-evidence-01.json; bytes not present in this session or any repository"
+   },
+   "infiniti_inventory_originals": "none; the INFINITI MarketPASS originals show a different (MarketPASS) building and are not reused for Inventory",
+   "public_dimensioned_elevations": "Rockwall SP2022-003 elevation sheet covers only the oil-change building; two other municipal packets were unreachable"
+  },
+  "signage_scale_check": {
+   "ri-frontal": {
+    "emblem_height_px": 22.5,
+    "facade_height_px": 162.0,
+    "height_implied_by_emblem_m": 5.85,
+    "height_at_spec_camera_on_reference_m": 4.82,
+    "ratio_to_spec_camera_fit": 1.214,
+    "height_in_proposed_building_m": 4.7,
+    "ratio_to_proposed_building": 1.245,
+    "proposed_building_within_5_percent": false
+   },
+   "ri-offangle": {
+    "emblem_height_px": 25.75,
+    "facade_height_px": 168.5,
+    "height_implied_by_emblem_m": 5.32,
+    "height_at_spec_camera_on_reference_m": 4.75,
+    "ratio_to_spec_camera_fit": 1.12,
+    "height_in_proposed_building_m": 5.29,
+    "ratio_to_proposed_building": 1.005,
+    "proposed_building_within_5_percent": true
+   }
+  },
+  "findings": [
+   "off-angle: the emblem implies 5.32 m; the proposed off-angle building is 5.29 m (+0 %), so its scale agrees with a real GDSI sign size",
+   "frontal: the emblem implies 5.85 m; the proposed frontal building is 4.7 m (+25 %). The frontal fit is exactly determined (four marks, four unknowns), so it had no test until now, and it fails this one",
+   "refitting each tile with the 25.5 deg / 1.24 m camera fixed gives 4.82 m and 4.75 m, below both emblem-implied heights (+21 % and +12 %): the illustrations draw signage relatively large, and the frontal tile more so",
+   "consequence: both Hyundai masters take the signage-consistent facade height (about 5.3 m) as the target, the frontal pose and the off-angle pose kept from their tiles",
+   "the off-angle roof corners keep a 22 px residual with the camera free, so that tile's roofline is not reproducible exactly; the master constrains corner height, not the drawn roofline",
+   "none of this verifies factory dimensions: a dimensioned GDSI 2.0 showroom elevation and an INFINITI retail elevation remain required"
+  ],
+  "validated_scale_m": {
+   "hyundai_facade_height": 5.32,
+   "basis": "emblem-implied height on the off-angle view, matching the proposed off-angle building; the 32 in emblem is one project's specification"
+  }
+ },
+ "5_master_specs": [
+  {
+   "id": "infiniti-inventory-straight-on-inventory-oem-signature-3x2",
+   "oem": "infiniti",
+   "background_version": "straight-on",
+   "device_profile": "inventory-oem-signature-3x2",
+   "canvas": [
+    1920,
+    1280
+   ],
+   "deliverable": {
+    "format": "PNG, 8-bit sRGB, lossless, exactly the canvas size, no resampling",
+    "contains": "building, ground plane, sky, landscaping; no vehicle, no dealer name, no generated lettering",
+    "signage": "flat blank fascia panel in the sign zone; authorized OEM vector signage is composited later"
+   },
+   "camera": {
+    "yaw_deg_from_head_on": 25.5,
+    "camera_height_m": 1.24,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "distance_m": 16.8972,
+    "shift": [
+     0.02026,
+     -0.00659
+    ],
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane"
+   },
+   "horizon_y_fraction": 0.49341,
+   "ground_plane_image_to_ground": [
+    0.000845256,
+    -0.0241483,
+    21.0228,
+    -0.00177212,
+    -0.0115181,
+    12.2002,
+    -4.77069e-20,
+    -0.00158337,
+    1.0
+   ],
+   "building": {
+    "pose": "frontal: facade parallel to the image plane, verticals vertical, roofline level",
+    "facade_yaw_to_image_plane_deg": 0.0,
+    "projected_roofline_deg": -0.0,
+    "facade_bbox_fraction": [
+     0.1823,
+     0.2598,
+     0.8128,
+     0.5771
+    ],
+    "facade_height_m": {
+     "geometry_drawn": 4.7,
+     "target": null,
+     "standing": "pending: INFINITI retail elevation required; geometry is the Inventory pose only, scale and architecture must come from INFINITI's own program"
+    }
+   },
+   "vehicle_reserve_box_fraction": [
+    0.2865,
+    0.4073,
+    0.7135,
+    0.7297
+   ],
+   "keep_clear": {
+    "card_badges": [
+     0.0,
+     0.0,
+     1.0,
+     0.08
+    ],
+    "rule": "no architectural detail that must be read sits under the vehicle reserve box or the badge strip"
+   },
+   "lighting": {
+    "profile": "inventory-neutral-daylight",
+    "destination": "inventory",
+    "timeOfDay": "neutral-daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05,
+    "sky": "clear to light scattered cloud, no dramatic colour"
+   },
+   "architecture": {
+    "program": "Infiniti Retail Environmental Design Initiative (IREDI)",
+    "must_include": [
+     "reference-specific architecture for the selected facility generation",
+     "refreshed design: deep horizontal eave, extensive glazing, minimalist natural materials",
+     "existing IREDI: match authorized rooftop elevation rather than blend generations"
+    ],
+    "reject": [
+     "substitution of Hyundai bronze patterned fascia or VW White Frame",
+     "unverified blend of existing and refreshed INFINITI architecture"
+    ],
+    "independence": "Inventory architecture of this OEM only; never the MarketPASS rear-right building, never another OEM's facade"
+   },
+   "acceptance": {
+    "horizon_y_tolerance": 0.02,
+    "roofline_tolerance_deg": 1.5,
+    "facade_bbox_tolerance": 0.02,
+    "verticals_max_lean_deg": 0.3,
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
+   },
+   "status": "specification; no plate exists and none may be generated without separate authorization",
+   "spec_sha256": "d24c4660f158d1c939413487e99fba1dbfad0807618f9b703334373c7b4ebfc6"
+  },
+  {
+   "id": "infiniti-inventory-straight-on-inventory-oem-signature-4x3",
+   "oem": "infiniti",
+   "background_version": "straight-on",
+   "device_profile": "inventory-oem-signature-4x3",
+   "canvas": [
+    1920,
+    1440
+   ],
+   "deliverable": {
+    "format": "PNG, 8-bit sRGB, lossless, exactly the canvas size, no resampling",
+    "contains": "building, ground plane, sky, landscaping; no vehicle, no dealer name, no generated lettering",
+    "signage": "flat blank fascia panel in the sign zone; authorized OEM vector signage is composited later"
+   },
+   "camera": {
+    "yaw_deg_from_head_on": 25.5,
+    "camera_height_m": 1.24,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "distance_m": 16.8972,
+    "shift": [
+     0.02026,
+     -0.00659
+    ],
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane"
+   },
+   "horizon_y_fraction": 0.49341,
+   "ground_plane_image_to_ground": [
+    0.000751338,
+    -0.0214651,
+    20.3815,
+    -0.00157521,
+    -0.0102383,
+    11.6529,
+    1.938e-20,
+    -0.00140744,
+    1.0
+   ],
+   "building": {
+    "pose": "frontal: facade parallel to the image plane, verticals vertical, roofline level",
+    "facade_yaw_to_image_plane_deg": 0.0,
+    "projected_roofline_deg": -0.0,
+    "facade_bbox_fraction": [
+     0.1823,
+     0.2858,
+     0.8128,
+     0.5678
+    ],
+    "facade_height_m": {
+     "geometry_drawn": 4.7,
+     "target": null,
+     "standing": "pending: INFINITI retail elevation required; geometry is the Inventory pose only, scale and architecture must come from INFINITI's own program"
+    }
+   },
+   "vehicle_reserve_box_fraction": [
+    0.2865,
+    0.4168,
+    0.7135,
+    0.7035
+   ],
+   "keep_clear": {
+    "card_badges": [
+     0.0,
+     0.0,
+     1.0,
+     0.08
+    ],
+    "rule": "no architectural detail that must be read sits under the vehicle reserve box or the badge strip"
+   },
+   "lighting": {
+    "profile": "inventory-neutral-daylight",
+    "destination": "inventory",
+    "timeOfDay": "neutral-daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05,
+    "sky": "clear to light scattered cloud, no dramatic colour"
+   },
+   "architecture": {
+    "program": "Infiniti Retail Environmental Design Initiative (IREDI)",
+    "must_include": [
+     "reference-specific architecture for the selected facility generation",
+     "refreshed design: deep horizontal eave, extensive glazing, minimalist natural materials",
+     "existing IREDI: match authorized rooftop elevation rather than blend generations"
+    ],
+    "reject": [
+     "substitution of Hyundai bronze patterned fascia or VW White Frame",
+     "unverified blend of existing and refreshed INFINITI architecture"
+    ],
+    "independence": "Inventory architecture of this OEM only; never the MarketPASS rear-right building, never another OEM's facade"
+   },
+   "acceptance": {
+    "horizon_y_tolerance": 0.02,
+    "roofline_tolerance_deg": 1.5,
+    "facade_bbox_tolerance": 0.02,
+    "verticals_max_lean_deg": 0.3,
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
+   },
+   "status": "specification; no plate exists and none may be generated without separate authorization",
+   "spec_sha256": "9b15a73346f2b6a21f98680c3ae238a7a034ff5916d1b4980aa5204a54b15bca"
+  },
+  {
+   "id": "infiniti-inventory-angled-inventory-oem-signature-3x2",
+   "oem": "infiniti",
+   "background_version": "angled",
+   "device_profile": "inventory-oem-signature-3x2",
+   "canvas": [
+    1920,
+    1280
+   ],
+   "deliverable": {
+    "format": "PNG, 8-bit sRGB, lossless, exactly the canvas size, no resampling",
+    "contains": "building, ground plane, sky, landscaping; no vehicle, no dealer name, no generated lettering",
+    "signage": "flat blank fascia panel in the sign zone; authorized OEM vector signage is composited later"
+   },
+   "camera": {
+    "yaw_deg_from_head_on": 25.5,
+    "camera_height_m": 1.24,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "distance_m": 16.5078,
+    "shift": [
+     0.02126,
+     -0.00816
+    ],
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane"
+   },
+   "horizon_y_fraction": 0.49184,
+   "ground_plane_image_to_ground": [
+    0.000847954,
+    -0.023667,
+    20.6881,
+    -0.00177777,
+    -0.0112886,
+    12.0517,
+    9.49779e-20,
+    -0.00158842,
+    1.0
+   ],
+   "building": {
+    "pose": "off-angle: corner and side wall on the left, main facade extending right and receding",
+    "facade_yaw_to_image_plane_deg": 18.63,
+    "projected_roofline_deg": -1.47,
+    "facade_bbox_fraction": [
+     0.2831,
+     0.2603,
+     0.7236,
+     0.5627
+    ],
+    "facade_height_m": {
+     "geometry_drawn": 5.29,
+     "target": null,
+     "standing": "pending: INFINITI retail elevation required; geometry is the Inventory pose only, scale and architecture must come from INFINITI's own program"
+    }
+   },
+   "vehicle_reserve_box_fraction": [
+    0.2813,
+    0.4033,
+    0.7187,
+    0.7343
+   ],
+   "keep_clear": {
+    "card_badges": [
+     0.0,
+     0.0,
+     1.0,
+     0.08
+    ],
+    "rule": "no architectural detail that must be read sits under the vehicle reserve box or the badge strip"
+   },
+   "lighting": {
+    "profile": "inventory-neutral-daylight",
+    "destination": "inventory",
+    "timeOfDay": "neutral-daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05,
+    "sky": "clear to light scattered cloud, no dramatic colour"
+   },
+   "architecture": {
+    "program": "Infiniti Retail Environmental Design Initiative (IREDI)",
+    "must_include": [
+     "reference-specific architecture for the selected facility generation",
+     "refreshed design: deep horizontal eave, extensive glazing, minimalist natural materials",
+     "existing IREDI: match authorized rooftop elevation rather than blend generations"
+    ],
+    "reject": [
+     "substitution of Hyundai bronze patterned fascia or VW White Frame",
+     "unverified blend of existing and refreshed INFINITI architecture"
+    ],
+    "independence": "Inventory architecture of this OEM only; never the MarketPASS rear-right building, never another OEM's facade"
+   },
+   "acceptance": {
+    "horizon_y_tolerance": 0.02,
+    "roofline_tolerance_deg": 1.5,
+    "facade_bbox_tolerance": 0.02,
+    "verticals_max_lean_deg": 0.3,
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
+   },
+   "status": "specification; no plate exists and none may be generated without separate authorization",
+   "spec_sha256": "d4a2dffff5ce6b22c4d0eb33e99d6c697e3698948e0fef7e67f43b8906440a08"
+  },
+  {
+   "id": "infiniti-inventory-angled-inventory-oem-signature-4x3",
+   "oem": "infiniti",
+   "background_version": "angled",
+   "device_profile": "inventory-oem-signature-4x3",
+   "canvas": [
+    1920,
+    1440
+   ],
+   "deliverable": {
+    "format": "PNG, 8-bit sRGB, lossless, exactly the canvas size, no resampling",
+    "contains": "building, ground plane, sky, landscaping; no vehicle, no dealer name, no generated lettering",
+    "signage": "flat blank fascia panel in the sign zone; authorized OEM vector signage is composited later"
+   },
+   "camera": {
+    "yaw_deg_from_head_on": 25.5,
+    "camera_height_m": 1.24,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "distance_m": 16.5078,
+    "shift": [
+     0.02126,
+     -0.00816
+    ],
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane"
+   },
+   "horizon_y_fraction": 0.49184,
+   "ground_plane_image_to_ground": [
+    0.000753737,
+    -0.0210374,
+    20.0449,
+    -0.00158024,
+    -0.0100343,
+    11.5023,
+    3.00136e-20,
+    -0.00141193,
+    1.0
+   ],
+   "building": {
+    "pose": "off-angle: corner and side wall on the left, main facade extending right and receding",
+    "facade_yaw_to_image_plane_deg": 18.63,
+    "projected_roofline_deg": -1.47,
+    "facade_bbox_fraction": [
+     0.2831,
+     0.286,
+     0.7236,
+     0.5548
+    ],
+    "facade_height_m": {
+     "geometry_drawn": 5.29,
+     "target": null,
+     "standing": "pending: INFINITI retail elevation required; geometry is the Inventory pose only, scale and architecture must come from INFINITI's own program"
+    }
+   },
+   "vehicle_reserve_box_fraction": [
+    0.2813,
+    0.4131,
+    0.7187,
+    0.7074
+   ],
+   "keep_clear": {
+    "card_badges": [
+     0.0,
+     0.0,
+     1.0,
+     0.08
+    ],
+    "rule": "no architectural detail that must be read sits under the vehicle reserve box or the badge strip"
+   },
+   "lighting": {
+    "profile": "inventory-neutral-daylight",
+    "destination": "inventory",
+    "timeOfDay": "neutral-daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05,
+    "sky": "clear to light scattered cloud, no dramatic colour"
+   },
+   "architecture": {
+    "program": "Infiniti Retail Environmental Design Initiative (IREDI)",
+    "must_include": [
+     "reference-specific architecture for the selected facility generation",
+     "refreshed design: deep horizontal eave, extensive glazing, minimalist natural materials",
+     "existing IREDI: match authorized rooftop elevation rather than blend generations"
+    ],
+    "reject": [
+     "substitution of Hyundai bronze patterned fascia or VW White Frame",
+     "unverified blend of existing and refreshed INFINITI architecture"
+    ],
+    "independence": "Inventory architecture of this OEM only; never the MarketPASS rear-right building, never another OEM's facade"
+   },
+   "acceptance": {
+    "horizon_y_tolerance": 0.02,
+    "roofline_tolerance_deg": 1.5,
+    "facade_bbox_tolerance": 0.02,
+    "verticals_max_lean_deg": 0.3,
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
+   },
+   "status": "specification; no plate exists and none may be generated without separate authorization",
+   "spec_sha256": "d1972170789a64edf226cd425413114ed98b511762d235e34d8beb8f2de47181"
+  },
+  {
+   "id": "hyundai-inventory-straight-on-inventory-oem-signature-3x2",
+   "oem": "hyundai",
+   "background_version": "straight-on",
+   "device_profile": "inventory-oem-signature-3x2",
+   "canvas": [
+    1920,
+    1280
+   ],
+   "deliverable": {
+    "format": "PNG, 8-bit sRGB, lossless, exactly the canvas size, no resampling",
+    "contains": "building, ground plane, sky, landscaping; no vehicle, no dealer name, no generated lettering",
+    "signage": "flat blank fascia panel in the sign zone; authorized OEM vector signage is composited later"
+   },
+   "camera": {
+    "yaw_deg_from_head_on": 25.5,
+    "camera_height_m": 1.24,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "distance_m": 16.8972,
+    "shift": [
+     0.02026,
+     -0.00659
+    ],
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane"
+   },
+   "horizon_y_fraction": 0.49341,
+   "ground_plane_image_to_ground": [
+    0.000845256,
+    -0.0241483,
+    21.0228,
+    -0.00177212,
+    -0.0115181,
+    12.2002,
+    -4.77069e-20,
+    -0.00158337,
+    1.0
+   ],
+   "building": {
+    "pose": "frontal: facade parallel to the image plane, verticals vertical, roofline level",
+    "facade_yaw_to_image_plane_deg": 0.0,
+    "projected_roofline_deg": -0.0,
+    "facade_bbox_fraction": [
+     0.1823,
+     0.2598,
+     0.8128,
+     0.5771
+    ],
+    "facade_height_m": {
+     "geometry_drawn": 4.7,
+     "target": 5.32,
+     "standing": "signage-validated estimate (architecture_validation); factory elevation still required"
+    }
+   },
+   "vehicle_reserve_box_fraction": [
+    0.2865,
+    0.4073,
+    0.7135,
+    0.7297
+   ],
+   "keep_clear": {
+    "card_badges": [
+     0.0,
+     0.0,
+     1.0,
+     0.08
+    ],
+    "rule": "no architectural detail that must be read sits under the vehicle reserve box or the badge strip"
+   },
+   "lighting": {
+    "profile": "inventory-neutral-daylight",
+    "destination": "inventory",
+    "timeOfDay": "neutral-daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05,
+    "sky": "clear to light scattered cloud, no dramatic colour"
+   },
+   "architecture": {
+    "program": "Hyundai Global Dealership Space Identity (GDSI 2.0)",
+    "must_include": [
+     "metallic bronze/brown aluminum composite upper fascia",
+     "distinctive Shaped Sky intersecting curved seams",
+     "broad projecting horizontal roof/fascia",
+     "floor-to-ceiling showroom glazing with realistic mullions",
+     "bronze entry portal where required by reference prototype"
+    ],
+    "reject": [
+     "generic black-and-wood luxury facade",
+     "orange copper or plain flat brown panels without reference pattern",
+     "blue-and-white legacy frontage presented as GDSI 2.0",
+     "unverified proportions or guessed signage"
+    ],
+    "independence": "Inventory architecture of this OEM only; never the MarketPASS rear-right building, never another OEM's facade"
+   },
+   "acceptance": {
+    "horizon_y_tolerance": 0.02,
+    "roofline_tolerance_deg": 1.5,
+    "facade_bbox_tolerance": 0.02,
+    "verticals_max_lean_deg": 0.3,
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
+   },
+   "status": "specification; no plate exists and none may be generated without separate authorization",
+   "spec_sha256": "daf703f56ce59c0fa0dcca4b632d3ce90f64ccc636c3a745b3c2f10d33fec773"
+  },
+  {
+   "id": "hyundai-inventory-straight-on-inventory-oem-signature-4x3",
+   "oem": "hyundai",
+   "background_version": "straight-on",
+   "device_profile": "inventory-oem-signature-4x3",
+   "canvas": [
+    1920,
+    1440
+   ],
+   "deliverable": {
+    "format": "PNG, 8-bit sRGB, lossless, exactly the canvas size, no resampling",
+    "contains": "building, ground plane, sky, landscaping; no vehicle, no dealer name, no generated lettering",
+    "signage": "flat blank fascia panel in the sign zone; authorized OEM vector signage is composited later"
+   },
+   "camera": {
+    "yaw_deg_from_head_on": 25.5,
+    "camera_height_m": 1.24,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "distance_m": 16.8972,
+    "shift": [
+     0.02026,
+     -0.00659
+    ],
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane"
+   },
+   "horizon_y_fraction": 0.49341,
+   "ground_plane_image_to_ground": [
+    0.000751338,
+    -0.0214651,
+    20.3815,
+    -0.00157521,
+    -0.0102383,
+    11.6529,
+    1.938e-20,
+    -0.00140744,
+    1.0
+   ],
+   "building": {
+    "pose": "frontal: facade parallel to the image plane, verticals vertical, roofline level",
+    "facade_yaw_to_image_plane_deg": 0.0,
+    "projected_roofline_deg": -0.0,
+    "facade_bbox_fraction": [
+     0.1823,
+     0.2858,
+     0.8128,
+     0.5678
+    ],
+    "facade_height_m": {
+     "geometry_drawn": 4.7,
+     "target": 5.32,
+     "standing": "signage-validated estimate (architecture_validation); factory elevation still required"
+    }
+   },
+   "vehicle_reserve_box_fraction": [
+    0.2865,
+    0.4168,
+    0.7135,
+    0.7035
+   ],
+   "keep_clear": {
+    "card_badges": [
+     0.0,
+     0.0,
+     1.0,
+     0.08
+    ],
+    "rule": "no architectural detail that must be read sits under the vehicle reserve box or the badge strip"
+   },
+   "lighting": {
+    "profile": "inventory-neutral-daylight",
+    "destination": "inventory",
+    "timeOfDay": "neutral-daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05,
+    "sky": "clear to light scattered cloud, no dramatic colour"
+   },
+   "architecture": {
+    "program": "Hyundai Global Dealership Space Identity (GDSI 2.0)",
+    "must_include": [
+     "metallic bronze/brown aluminum composite upper fascia",
+     "distinctive Shaped Sky intersecting curved seams",
+     "broad projecting horizontal roof/fascia",
+     "floor-to-ceiling showroom glazing with realistic mullions",
+     "bronze entry portal where required by reference prototype"
+    ],
+    "reject": [
+     "generic black-and-wood luxury facade",
+     "orange copper or plain flat brown panels without reference pattern",
+     "blue-and-white legacy frontage presented as GDSI 2.0",
+     "unverified proportions or guessed signage"
+    ],
+    "independence": "Inventory architecture of this OEM only; never the MarketPASS rear-right building, never another OEM's facade"
+   },
+   "acceptance": {
+    "horizon_y_tolerance": 0.02,
+    "roofline_tolerance_deg": 1.5,
+    "facade_bbox_tolerance": 0.02,
+    "verticals_max_lean_deg": 0.3,
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
+   },
+   "status": "specification; no plate exists and none may be generated without separate authorization",
+   "spec_sha256": "0ffa4db91a195734c1c944fa93d7d19074933d6c7330bc443a1cfc7304a6b67a"
+  },
+  {
+   "id": "hyundai-inventory-angled-inventory-oem-signature-3x2",
+   "oem": "hyundai",
+   "background_version": "angled",
+   "device_profile": "inventory-oem-signature-3x2",
+   "canvas": [
+    1920,
+    1280
+   ],
+   "deliverable": {
+    "format": "PNG, 8-bit sRGB, lossless, exactly the canvas size, no resampling",
+    "contains": "building, ground plane, sky, landscaping; no vehicle, no dealer name, no generated lettering",
+    "signage": "flat blank fascia panel in the sign zone; authorized OEM vector signage is composited later"
+   },
+   "camera": {
+    "yaw_deg_from_head_on": 25.5,
+    "camera_height_m": 1.24,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "distance_m": 16.5078,
+    "shift": [
+     0.02126,
+     -0.00816
+    ],
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane"
+   },
+   "horizon_y_fraction": 0.49184,
+   "ground_plane_image_to_ground": [
+    0.000847954,
+    -0.023667,
+    20.6881,
+    -0.00177777,
+    -0.0112886,
+    12.0517,
+    9.49779e-20,
+    -0.00158842,
+    1.0
+   ],
+   "building": {
+    "pose": "off-angle: corner and side wall on the left, main facade extending right and receding",
+    "facade_yaw_to_image_plane_deg": 18.63,
+    "projected_roofline_deg": -1.47,
+    "facade_bbox_fraction": [
+     0.2831,
+     0.2603,
+     0.7236,
+     0.5627
+    ],
+    "facade_height_m": {
+     "geometry_drawn": 5.29,
+     "target": 5.32,
+     "standing": "signage-validated estimate (architecture_validation); factory elevation still required"
+    }
+   },
+   "vehicle_reserve_box_fraction": [
+    0.2813,
+    0.4033,
+    0.7187,
+    0.7343
+   ],
+   "keep_clear": {
+    "card_badges": [
+     0.0,
+     0.0,
+     1.0,
+     0.08
+    ],
+    "rule": "no architectural detail that must be read sits under the vehicle reserve box or the badge strip"
+   },
+   "lighting": {
+    "profile": "inventory-neutral-daylight",
+    "destination": "inventory",
+    "timeOfDay": "neutral-daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05,
+    "sky": "clear to light scattered cloud, no dramatic colour"
+   },
+   "architecture": {
+    "program": "Hyundai Global Dealership Space Identity (GDSI 2.0)",
+    "must_include": [
+     "metallic bronze/brown aluminum composite upper fascia",
+     "distinctive Shaped Sky intersecting curved seams",
+     "broad projecting horizontal roof/fascia",
+     "floor-to-ceiling showroom glazing with realistic mullions",
+     "bronze entry portal where required by reference prototype"
+    ],
+    "reject": [
+     "generic black-and-wood luxury facade",
+     "orange copper or plain flat brown panels without reference pattern",
+     "blue-and-white legacy frontage presented as GDSI 2.0",
+     "unverified proportions or guessed signage"
+    ],
+    "independence": "Inventory architecture of this OEM only; never the MarketPASS rear-right building, never another OEM's facade"
+   },
+   "acceptance": {
+    "horizon_y_tolerance": 0.02,
+    "roofline_tolerance_deg": 1.5,
+    "facade_bbox_tolerance": 0.02,
+    "verticals_max_lean_deg": 0.3,
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
+   },
+   "status": "specification; no plate exists and none may be generated without separate authorization",
+   "spec_sha256": "496cd4121dafef05153c2f767e758e537295f44854c66a77b9767c5c89e747ca"
+  },
+  {
+   "id": "hyundai-inventory-angled-inventory-oem-signature-4x3",
+   "oem": "hyundai",
+   "background_version": "angled",
+   "device_profile": "inventory-oem-signature-4x3",
+   "canvas": [
+    1920,
+    1440
+   ],
+   "deliverable": {
+    "format": "PNG, 8-bit sRGB, lossless, exactly the canvas size, no resampling",
+    "contains": "building, ground plane, sky, landscaping; no vehicle, no dealer name, no generated lettering",
+    "signage": "flat blank fascia panel in the sign zone; authorized OEM vector signage is composited later"
+   },
+   "camera": {
+    "yaw_deg_from_head_on": 25.5,
+    "camera_height_m": 1.24,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "distance_m": 16.5078,
+    "shift": [
+     0.02126,
+     -0.00816
+    ],
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane"
+   },
+   "horizon_y_fraction": 0.49184,
+   "ground_plane_image_to_ground": [
+    0.000753737,
+    -0.0210374,
+    20.0449,
+    -0.00158024,
+    -0.0100343,
+    11.5023,
+    3.00136e-20,
+    -0.00141193,
+    1.0
+   ],
+   "building": {
+    "pose": "off-angle: corner and side wall on the left, main facade extending right and receding",
+    "facade_yaw_to_image_plane_deg": 18.63,
+    "projected_roofline_deg": -1.47,
+    "facade_bbox_fraction": [
+     0.2831,
+     0.286,
+     0.7236,
+     0.5548
+    ],
+    "facade_height_m": {
+     "geometry_drawn": 5.29,
+     "target": 5.32,
+     "standing": "signage-validated estimate (architecture_validation); factory elevation still required"
+    }
+   },
+   "vehicle_reserve_box_fraction": [
+    0.2813,
+    0.4131,
+    0.7187,
+    0.7074
+   ],
+   "keep_clear": {
+    "card_badges": [
+     0.0,
+     0.0,
+     1.0,
+     0.08
+    ],
+    "rule": "no architectural detail that must be read sits under the vehicle reserve box or the badge strip"
+   },
+   "lighting": {
+    "profile": "inventory-neutral-daylight",
+    "destination": "inventory",
+    "timeOfDay": "neutral-daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05,
+    "sky": "clear to light scattered cloud, no dramatic colour"
+   },
+   "architecture": {
+    "program": "Hyundai Global Dealership Space Identity (GDSI 2.0)",
+    "must_include": [
+     "metallic bronze/brown aluminum composite upper fascia",
+     "distinctive Shaped Sky intersecting curved seams",
+     "broad projecting horizontal roof/fascia",
+     "floor-to-ceiling showroom glazing with realistic mullions",
+     "bronze entry portal where required by reference prototype"
+    ],
+    "reject": [
+     "generic black-and-wood luxury facade",
+     "orange copper or plain flat brown panels without reference pattern",
+     "blue-and-white legacy frontage presented as GDSI 2.0",
+     "unverified proportions or guessed signage"
+    ],
+    "independence": "Inventory architecture of this OEM only; never the MarketPASS rear-right building, never another OEM's facade"
+   },
+   "acceptance": {
+    "horizon_y_tolerance": 0.02,
+    "roofline_tolerance_deg": 1.5,
+    "facade_bbox_tolerance": 0.02,
+    "verticals_max_lean_deg": 0.3,
+    "reviewer": "the technical reviewer (not the recorder) approves with storage readback (mp_generation_approve_oem_background)"
+   },
+   "status": "specification; no plate exists and none may be generated without separate authorization",
+   "spec_sha256": "f6c173afc10a1c1e934c827c8b887f5990df836415fbd58176c809c7af5a52c7"
+  }
+ ],
+ "8_providers": {
+  "plan": "8 vehicle images (QX60 and Tucson x RI-01..04, 1920x1280, plate as reference input) + 4 plates (2 OEMs x straight-on/angled, 1920x1280)",
+  "ceiling": {
+   "total_usd": 60,
+   "per_image_usd": 5,
+   "max_images": 12,
+   "standing": "proposed by the owner, pending explicit authorization"
+  },
+  "providers": [
+   {
+    "provider": "Black Forest Labs",
+    "model": "FLUX.2 [pro]",
+    "pricing": "per output megapixel: $0.03 first MP, $0.015 each further MP; reference inputs $0.015/MP",
+    "source": "openrouter.ai/black-forest-labs/flux.2-pro (quoting BFL docs); docs.bfl.ai/quick_start/pricing did not render prices when read 2026-12-15",
+    "native_1920x1280": "requested directly (custom width and height)",
+    "native_1920x1440": "requested directly",
+    "reference_conditioning": "yes (multi-reference)",
+    "per_image_usd": {
+     "vehicle": 0.0853,
+     "plate": 0.0502
+    },
+    "pilot_12_usd": 0.88,
+    "pilot_12_worst_case_3_attempts_usd": 2.65,
+    "fits_ceiling": true
+   },
+   {
+    "provider": "Google",
+    "model": "Nano Banana 3 (gemini-nano-banana-3, GA 2026-12-08)",
+    "pricing": "$0.0504 per 2K image, $0.113 per 4K, batch half",
+    "source": "Gemini API pricing as reported 2026-12-08 to 2026-12-12 (beri.net, techjacksolutions.com)",
+    "native_1920x1280": "2K tier then exact crop/resample to 1920x1280 (not native)",
+    "native_1920x1440": "2K tier then crop/resample (not native)",
+    "reference_conditioning": "yes (image inputs)",
+    "per_image_usd": {
+     "vehicle": 0.0504,
+     "plate": 0.0504
+    },
+    "pilot_12_usd": 0.6,
+    "pilot_12_worst_case_3_attempts_usd": 1.81,
+    "fits_ceiling": true
+   },
+   {
+    "provider": "Google",
+    "model": "Nano Banana Pro (gemini-3-pro-image)",
+    "pricing": "$0.134 per 1K/2K image, $0.24 per 4K",
+    "source": "Gemini API pricing page as reported 2026-09 to 2026-12",
+    "native_1920x1280": "2K tier then crop/resample (not native)",
+    "native_1920x1440": "2K tier then crop/resample (not native)",
+    "reference_conditioning": "yes",
+    "per_image_usd": {
+     "vehicle": 0.134,
+     "plate": 0.134
+    },
+    "pilot_12_usd": 1.61,
+    "pilot_12_worst_case_3_attempts_usd": 4.82,
+    "fits_ceiling": true
+   },
+   {
+    "provider": "OpenAI",
+    "model": "GPT Image 1.5 (high)",
+    "pricing": "about $0.20 per 1536x1024 high-quality image",
+    "source": "developers.openai.com model page and token tables",
+    "native_1920x1280": "no: largest landscape size 1536x1024 would need upscaling, which the native-master rule forbids",
+    "native_1920x1440": "no",
+    "reference_conditioning": "yes (edits)",
+    "per_image_usd": {
+     "vehicle": 0.2,
+     "plate": 0.2
+    },
+    "pilot_12_usd": 2.4,
+    "pilot_12_worst_case_3_attempts_usd": 7.2,
+    "fits_ceiling": true
+   }
+  ],
+  "recommendation": {
+   "provider": "Black Forest Labs FLUX.2 [pro]",
+   "why": [
+    "only option here that renders the native 1920x1280 and 1920x1440 canvases directly; the others require resampling, which the native-master rule forbids",
+    "published per-megapixel pricing maps exactly onto the price book (ceil(W*H/unit_pixels) x unit_cents)",
+    "reference-image input lets each vehicle image be conditioned on the approved plate"
+   ],
+   "price_book_entry": {
+    "unit_pixels": 1048576,
+    "unit_cents": 3,
+    "note": "integer cents per megapixel unit, rounded up: 3 units x 3 c = 9 c reserved per 1920x1280 image against about 5-9 c actual"
+   },
+   "before_selection": [
+    "confirm the current price on BFL's own pricing page on the day of selection",
+    "confirm commercial-use and output-ownership terms",
+    "confirm the model revision string to pin in the price book",
+    "certify the provider adapter against that provider's real response shape"
+   ],
+   "standing": "recommendation only; the owner selects provider, model and revision"
+  },
+  "prices_are": "published list prices read 2026-12-15 from the sources named; nothing was purchased or called"
+ },
+ "9_intake_and_certification_procedures": {
+  "A_order_guide_intake": {
+   "blocker": "oem-catalog-not-pinned:<oem>",
+   "steps": [
+    "keep the original order guide or data feed file; record its SHA-256 at receipt",
+    "transcriber writes the model code catalog JSON (schema of import_oem_evidence.py catalog), every code verbatim",
+    "python3 scripts/marketpass-media/import_oem_evidence.py catalog <catalog.json>  -> canonical SHA-256 and the exact mp_generation_pin_catalog arguments; fails closed on any gap",
+    "a different reviewer checks every row against the original document and signs",
+    "Ken (owner) calls mp_generation_pin_catalog(...) with the printed arguments; the technical reviewer then calls mp_review_generation_evidence('catalog', <sha>) (refused for whoever pinned it; an unreviewed catalog is an activation blocker); scripts/marketpass-media/oem-configuration-scope-v1.json gets the pinned SHA-256"
+   ]
+  },
+  "B_window_sticker_intake": {
+   "blocker": "configuration-evidence-required (per job)",
+   "steps": [
+    "per VIN: the original Monroney PDF or full-resolution scan, SHA-256 at receipt; QX60 5N1AL1F83VC332112 first, then Tucson SE AWD Atlantis Blue 5NMJACDE0TH626063",
+    "write the evidence bundle (sticker first, build record only if no sticker) under one directory per VIN",
+    "python3 scripts/marketpass-media/import_oem_evidence.py bundles <dir> --catalogs <pinned catalogs>  -> mp_generation_register_configuration arguments for verified vehicles, a hold otherwise",
+    "after Ken registers each configuration, the technical reviewer confirms the sticker's codes against the catalog and calls mp_review_generation_evidence('configuration', <sha>); no job is admissible without it"
+   ]
+  },
+  "C_camera_calibration_signoff": {
+   "blocker": "camera-not-calibrated:ri-signature-straight / ri-sport-turned",
+   "steps": [
+    "reviewer (not the measurer) runs python3 scripts/marketpass-media/photographic/inventory_pilot_prep.py and confirms the two evidence_sha256 values",
+    "flip the 34 measurement records to status verified with evidence_sha256, reviewed_by and reviewed_on",
+    "node scripts/marketpass-media/camera-calibration.mjs <verified.json> -> registration ready for both cameras",
+    "Ken (owner) proposes the camera targets (mp_admin_propose_camera_targets, payloads in authority-proposals-v1.json); the technical reviewer reads mp_admin_camera_targets_for_review and certifies with that targetsSha256 and the evidence digest; the owner can never certify his own proposal",
+    "mp_generation_record_calibration with the registration arguments; Ken submits camera evidence (mp_admin_submit_camera_evidence), the technical reviewer reviews it (mp_admin_review_camera_evidence)"
+   ]
+  },
+  "D_design_authority": {
+   "blocker": "RI-0n:* composition blockers, native-profile-not-certified:*",
+   "steps": [
+    "Ken (owner) submits lighting, native profiles 3:2 and 4:3, buildings, steering and RI-01..04 from authority-proposals-v1.json (mp_admin_propose_photo_design)",
+    "the technical reviewer registers an evidence package per item (mp_admin_register_photo_evidence) with the reproduced values, then certifies (mp_admin_certify_photo_design); the scratch end-to-end test 70 runs exactly this sequence"
+   ]
+  },
+  "E_architecture_references": {
+   "blocker": "facade-height targets and INFINITI architecture",
+   "steps": [
+    "Hyundai: a dimensioned GDSI 2.0 showroom elevation (or the licensed plate originals d294495a... and 3c79ede4... re-supplied)",
+    "INFINITI: owner-supplied Inventory frontal and off-angle references plus a dimensioned INFINITI retail elevation",
+    "update the master specification targets, re-run inventory_pilot_prep.py; changed spec digests require a new plate authorization"
+   ]
+  },
+  "F_plate_production": {
+   "blocker": "master-plate-not-approved:<oem>:<version>",
+   "independent_of_vehicle_generation": true,
+   "authorize": "single-owner policy: Ken requests (mp_admin_request_plate_production) and approves (mp_admin_decide_plate_production) as platform owner; under the optional two-admin policy a different Super Admin approves",
+   "proposed_first_authorization": {
+    "oems": [
+     "infiniti",
+     "hyundai"
+    ],
+    "master_specs": {
+     "infiniti-inventory-straight-on-inventory-oem-signature-3x2": "d24c4660f158d1c939413487e99fba1dbfad0807618f9b703334373c7b4ebfc6",
+     "infiniti-inventory-angled-inventory-oem-signature-3x2": "d4a2dffff5ce6b22c4d0eb33e99d6c697e3698948e0fef7e67f43b8906440a08",
+     "hyundai-inventory-straight-on-inventory-oem-signature-3x2": "daf703f56ce59c0fa0dcca4b632d3ce90f64ccc636c3a745b3c2f10d33fec773",
+     "hyundai-inventory-angled-inventory-oem-signature-3x2": "496cd4121dafef05153c2f767e758e537295f44854c66a77b9767c5c89e747ca"
+    },
+    "max_plates": 12,
+    "max_plate_cents": 500,
+    "max_total_cents": 2000,
+    "note": "4 plates with up to 3 attempts each; sits inside the owner's proposed 60 dollar pilot ceiling; pending explicit authorization"
+   },
+   "prepared_call": "SELECT public.mp_admin_request_plate_production(ARRAY['infiniti','hyundai'],'<provider>','<model>','<revision>','{\"hyundai-inventory-angled-inventory-oem-signature-3x2\":\"496cd4121dafef05153c2f767e758e537295f44854c66a77b9767c5c89e747ca\",\"hyundai-inventory-straight-on-inventory-oem-signature-3x2\":\"daf703f56ce59c0fa0dcca4b632d3ce90f64ccc636c3a745b3c2f10d33fec773\",\"infiniti-inventory-angled-inventory-oem-signature-3x2\":\"d4a2dffff5ce6b22c4d0eb33e99d6c697e3698948e0fef7e67f43b8906440a08\",\"infiniti-inventory-straight-on-inventory-oem-signature-3x2\":\"d24c4660f158d1c939413487e99fba1dbfad0807618f9b703334373c7b4ebfc6\"}'::jsonb,12,500,2000,now()+interval '30 days','Inventory pilot plates: 4 backgrounds, $20 ceiling')",
+   "prepared_call_note": "ceilings approved by Ken 2026-12-15 16:22 ($20 for four background masters); run only once the provider is selected and the hosted migrations are applied; Ken then approves with mp_admin_decide_plate_production(id,'approved') as platform owner",
+   "produce": "an operator produces each plate to its master specification under that authorization; this build performs no provider call (REAL_DISPATCH_ENABLED is false and no plate tool sends anything)",
+   "record": [
+    "check the plate: exactly the canvas, sRGB PNG, horizon/roofline/facade box within the specification's tolerances, no lettering or vehicle",
+    "mp_admin_record_plate_provenance(sha, 'produced', authorization, oem, profile, version, spec id, spec sha, provider receipt, charged cents, NULL) - counted against the ceilings",
+    "mp_generation_record_oem_background(...) - refused without matching provenance",
+    "storage readback, then mp_generation_approve_oem_background by a reviewer other than the recorder"
+   ],
+   "never": [
+    "requires no destination activation and creates no generation job",
+    "MarketPASS and Customer Room plates are outside this authority"
+   ]
+  },
+  "G_spend_and_activation": {
+   "blocker": "no-active-price, no-open-budget-this-month, no-live-mode-in-this-build, destination activation",
+   "steps": [
+    "owner selects provider/model/revision; one price book entry activated (recommended 1048576 px units at 3 cents)",
+    "approved by Ken 2026-12-15 16:22: monthly budget 6000 cents (combined $60); vehicle generation authorization mp_generation_authorize(ARRAY['infiniti','hyundai'], 8, 500, 4000, now()+30 days, 'Inventory pilot: 8 vehicle images, max $40'); plate authorization 2000 cents (above)",
+    "hosted migrations 180000-240000 applied with owner authorization",
+    "live mode: a separately reviewed change to REAL_DISPATCH_ENABLED plus a live control mode (neither exists in this build)",
+    "Inventory activation: Ken calls mp_owner_activation_challenge('inventory') for a one-time 10-minute code, then mp_owner_activate_destination('inventory', reason, 'ACTIVATE INVENTORY GENERATION <code>') as platform owner; refused while mp_inventory_generation_readiness() lists any blocker"
+   ]
+  }
+ },
+ "10_activation_checklist": [
+  {
+   "step": "01",
+   "item": "Owner authorizes the photographic specification",
+   "who": "Ken",
+   "state": "done 2026-12-15 14:21 (25.5 deg, 1.24 m, 70 mm; Signature 0 deg; Sport 15 deg outer with Ackermann inner)",
+   "met": true
+  },
+  {
+   "step": "02",
+   "item": "Camera targets proposed and certified for ri-signature-straight and ri-sport-turned",
+   "who": "Ken proposes; the technical reviewer certifies with the reviewed targets digest and an evidence package",
+   "state": "payloads prepared (authority-proposals-v1.json); certification needs Ken as proposer and a separate registered technical reviewer on the hosted project",
+   "met": false
+  },
+  {
+   "step": "03",
+   "item": "Camera calibration evidence verified",
+   "who": "reviewer other than the measurer",
+   "state": "packages complete; evidence digests 6055555bed7c and e2b890452b59; all captures reproduce independently",
+   "met": false
+  },
+  {
+   "step": "04",
+   "item": "Lighting, native profiles 3:2 and 4:3, buildings, steering and RI-01..04 certified in the design authority",
+   "who": "Ken proposes; the technical reviewer registers evidence and certifies",
+   "state": "payloads prepared; scratch end-to-end certification passes",
+   "met": false
+  },
+  {
+   "step": "05",
+   "item": "OEM catalogs pinned: 2027 QX60 and 2026 Tucson",
+   "who": "Ken supplies order guides; transcriber and a different reviewer",
+   "state": "request prepared (catalog_request)",
+   "met": false
+  },
+  {
+   "step": "06",
+   "item": "Per-VIN window stickers for the two pilot vehicles",
+   "who": "Ken",
+   "state": "QX60 LUXE AWD Radiant White 5N1AL1F83VC332112 informational copy and Tucson SE AWD Atlantis Blue 5NMJACDE0TH626063 OEM sticker received in chat; source acceptance and evidence registration remain pending",
+   "met": false
+  },
+  {
+   "step": "07",
+   "item": "Architecture references: dimensioned GDSI 2.0 elevation; INFINITI Inventory frontal and off-angle references with elevation",
+   "who": "Ken",
+   "state": "Hyundai scale validated against signage; INFINITI pending",
+   "met": false
+  },
+  {
+   "step": "08",
+   "item": "Four master plates (INFINITI and Hyundai x straight-on/angled, 3:2) produced to master_specs and approved with storage readback",
+   "who": "plate production authority (Ken as platform owner; $20 approved), independent of vehicle generation; the technical reviewer approves each plate",
+   "state": "specifications and the plate authority complete; no plate produced",
+   "met": false
+  },
+  {
+   "step": "09",
+   "item": "Provider selected, adapter certified, price book entry activated",
+   "who": "Ken selects; engineering certifies",
+   "state": "comparison complete; recommendation Black Forest Labs FLUX.2 [pro]",
+   "met": false
+  },
+  {
+   "step": "10",
+   "item": "Budget and authorizations: $60 monthly cap; plates $20 (12 attempts, $5 each); vehicles $40 (8 images, $5 each)",
+   "who": "Ken",
+   "state": "ceilings approved 2026-12-15 16:22; recorded on the hosted project once migrations are applied",
+   "met": false
+  },
+  {
+   "step": "11",
+   "item": "Hosted migrations applied (proposed 180000 to 230000)",
+   "who": "Ken authorizes",
+   "state": "not applied",
+   "met": false
+  },
+  {
+   "step": "12",
+   "item": "Live mode enabled (REAL_DISPATCH_ENABLED and control live mode)",
+   "who": "Ken in writing; independent review of the change",
+   "state": "locked in this build",
+   "met": false
+  },
+  {
+   "step": "13",
+   "item": "Inventory activation by Ken's explicit owner authorization (typed confirmation; readiness must report no blockers)",
+   "who": "Ken (platform owner)",
+   "state": "enforced in SQL; MarketPASS and Customer Room cannot be activated",
+   "met": false
+  },
+  {
+   "step": "14",
+   "item": "Pilot run of at most 8 vehicle image jobs plus 4 background plates; every output reviewed independently before any use",
+   "who": "reviewer other than the authorizing owner",
+   "state": "not started",
+   "met": false
+  },
+  {
+   "step": "15",
+   "item": "Deactivation drill: revoke Inventory, confirm queued jobs cancel and in-flight jobs only reconcile",
+   "who": "Ken (single-admin stop)",
+   "state": "proven in scratch tests (80_destination_activation, race 22)",
+   "met": false
+  }
+ ]
+}

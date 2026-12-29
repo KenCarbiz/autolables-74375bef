@@ -1,0 +1,40 @@
+name: MarketPASS clean-start planning certification
+on:
+  push:
+    branches:
+      - chatgpt/marketpass-final-consolidated-20261214
+      - chatgpt/marketpass-generation-admin-integrated-20261215
+      - chatgpt/marketpass-admin-consolidation-20261215
+      - chatgpt/marketpass-admin-artwork-readiness-20261215
+      - claude/marketpass-consolidated-completion-1797293570
+  pull_request:
+    paths:
+      - 'scripts/marketpass-media/clean-start-*.mjs'
+      - 'scripts/marketpass-media/test-clean-start-*.mjs'
+      - 'scripts/marketpass-media/customer-room-composition-candidate-v1.json'
+      - 'scripts/marketpass-media/composition-contract-v1.json'
+      - 'scripts/marketpass-media/native-screen-profiles-r2.pinned.json'
+      - 'supabase/migrations/20261211105450_marketpass_historical_artwork.sql'
+      - 'supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql'
+      - 'scripts/marketpass-media/artwork-repository-pin.json'
+      - '.github/workflows/marketpass-clean-start-planning.yml'
+permissions:
+  contents: read
+jobs:
+  planning-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run synthetic planning and readiness tests
+        run: node --test scripts/marketpass-media/test-clean-start-coverage-plan.mjs scripts/marketpass-media/test-clean-start-readiness-preview.mjs
+      - name: Run tests against byte-pinned OEM artwork metadata
+        env:
+          MARKETPASS_NATIVE_PROFILE_MANIFEST: scripts/marketpass-media/native-screen-profiles-r2.pinned.json
+        run: |
+          test "$(git hash-object "$MARKETPASS_NATIVE_PROFILE_MANIFEST")" = "8c8d937cb76a3c9715b3b8b338da91a0c2d6ea6c"
+          node --test scripts/marketpass-media/test-clean-start-coverage-plan.mjs scripts/marketpass-media/test-clean-start-readiness-preview.mjs
+      - name: Verify independent historical exclusion consistency
+        run: node --test scripts/marketpass-media/test-clean-start-historical-pin.mjs

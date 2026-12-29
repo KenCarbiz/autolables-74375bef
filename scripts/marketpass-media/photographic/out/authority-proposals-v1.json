@@ -1,0 +1,554 @@
+{
+ "schema": "mp-photographic-authority-proposals-v1",
+ "submitted": false,
+ "lighting": [
+  {
+   "subject": "marketpass-dusk",
+   "spec": {
+    "destination": "marketpass",
+    "timeOfDay": "dusk",
+    "sunAzimuthDeg": 250,
+    "sunElevationDeg": -4,
+    "reflection": 0.18
+   }
+  },
+  {
+   "subject": "marketpass-daylight",
+   "spec": {
+    "destination": "marketpass",
+    "timeOfDay": "daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05
+   }
+  },
+  {
+   "subject": "customer-room-dusk",
+   "spec": {
+    "destination": "customer-room",
+    "timeOfDay": "dusk",
+    "sunAzimuthDeg": 250,
+    "sunElevationDeg": -4,
+    "reflection": 0.18
+   }
+  },
+  {
+   "subject": "customer-room-daylight",
+   "spec": {
+    "destination": "customer-room",
+    "timeOfDay": "daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05
+   }
+  },
+  {
+   "subject": "inventory-neutral-daylight",
+   "spec": {
+    "destination": "inventory",
+    "timeOfDay": "neutral-daylight",
+    "sunAzimuthDeg": 70,
+    "sunElevationDeg": 55,
+    "reflection": 0.05
+   }
+  }
+ ],
+ "native_profiles": [
+  {
+   "subject": "mp-ref02-desktop",
+   "spec": {
+    "destination": "marketpass",
+    "width": 1920,
+    "height": 1080,
+    "anchors": {
+     "centered": {
+      "vehicleX": 0.5
+     },
+     "right": {
+      "vehicleX": 0.66
+     }
+    },
+    "safeAreas": {
+     "left_info": [
+      0.0,
+      0.0,
+      0.34,
+      1.0
+     ],
+     "header": [
+      0.0,
+      0.0,
+      1.0,
+      0.1
+     ],
+     "controls": [
+      0.0,
+      0.9,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "subject": "cr-original-3x1",
+   "spec": {
+    "destination": "customer-room",
+    "width": 2172,
+    "height": 724,
+    "anchors": {
+     "placement": {
+      "vehicleX": 0.7208
+     }
+    },
+    "safeAreas": {
+     "left_info": [
+      0.0,
+      0.0,
+      0.34,
+      1.0
+     ],
+     "right_actions": [
+      0.76,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "header": [
+      0.0,
+      0.0,
+      1.0,
+      0.12
+     ],
+     "controls": [
+      0.0,
+      0.88,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "subject": "inventory-oem-signature-3x2",
+   "spec": {
+    "destination": "inventory",
+    "width": 1920,
+    "height": 1280,
+    "anchors": {
+     "placement": {
+      "vehicleX": 0.5
+     }
+    },
+    "safeAreas": {
+     "card_badges": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ]
+    }
+   }
+  },
+  {
+   "subject": "inventory-oem-signature-4x3",
+   "spec": {
+    "destination": "inventory",
+    "width": 1920,
+    "height": 1440,
+    "anchors": {
+     "placement": {
+      "vehicleX": 0.5
+     }
+    },
+    "safeAreas": {
+     "card_badges": [
+      0.0,
+      0.0,
+      1.0,
+      0.08
+     ]
+    }
+   }
+  }
+ ],
+ "seasons": [
+  {
+   "subject": "marketpass-spring",
+   "spec": {
+    "destination": "marketpass",
+    "season": "spring",
+    "climateRule": "calendar season, rooftop date"
+   }
+  },
+  {
+   "subject": "marketpass-summer",
+   "spec": {
+    "destination": "marketpass",
+    "season": "summer",
+    "climateRule": "calendar season, rooftop date"
+   }
+  },
+  {
+   "subject": "marketpass-fall",
+   "spec": {
+    "destination": "marketpass",
+    "season": "fall",
+    "climateRule": "calendar season, rooftop date"
+   }
+  },
+  {
+   "subject": "marketpass-winter",
+   "spec": {
+    "destination": "marketpass",
+    "season": "winter",
+    "climateRule": "winter only where the rooftop climate has seasonal snow (mp_climate_season); never FL, HI, PR, GU, VI, AS, MP"
+   }
+  },
+  {
+   "subject": "customer-room-spring",
+   "spec": {
+    "destination": "customer-room",
+    "season": "spring",
+    "climateRule": "calendar season, rooftop date"
+   }
+  },
+  {
+   "subject": "customer-room-summer",
+   "spec": {
+    "destination": "customer-room",
+    "season": "summer",
+    "climateRule": "calendar season, rooftop date"
+   }
+  },
+  {
+   "subject": "customer-room-fall",
+   "spec": {
+    "destination": "customer-room",
+    "season": "fall",
+    "climateRule": "calendar season, rooftop date"
+   }
+  },
+  {
+   "subject": "customer-room-winter",
+   "spec": {
+    "destination": "customer-room",
+    "season": "winter",
+    "climateRule": "winter only where the rooftop climate has seasonal snow (mp_climate_season); never FL, HI, PR, GU, VI, AS, MP"
+   }
+  }
+ ],
+ "standing": "prepared payloads only; not submitted, not certified, not registered; estimated physical measurements are never registered as verified",
+ "camera_targets": [
+  {
+   "profile": "mp-locked-straight",
+   "expected_revision": 0,
+   "targets": {
+    "contractRepository": "KenCarbiz/marketpass-artwork",
+    "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a",
+    "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
+    "sceneContractSha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
+    "orientation": "driver-side-front-three-quarter-nose-left",
+    "yawDegFromHeadOn": 38,
+    "cameraHeightM": 0.65,
+    "lensEquivalentMm": 70,
+    "rollDeg": 0,
+    "wheelSteeringDeg": 0
+   },
+   "reason": "Owner design direction 2026-12-17 22:13: one standardized MarketPASS Signature camera for dusk and daylight; 0.65 m paired with 70 mm is a virtual design target (supersedes 0.61 m of 2026-12-15 11:37)",
+   "note": "Customer Room has no camera row in this authority (independent, held); Inventory cameras keep their own revisions and inherit nothing"
+  }
+ ],
+ "customer_room_design_targets": [
+  {
+   "profile": "cr-g01-dusk",
+   "targets": {
+    "yawDegFromHeadOn": 30.0,
+    "cameraHeightM": 1.25,
+    "lensEquivalentMm": 55.0,
+    "pitchDeg": 0.6,
+    "rollDeg": 0.0,
+    "wheelSteeringDeg": 0,
+    "vehicleFrameWidthPct": 72.0
+   },
+   "class": "visual-design-target",
+   "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+   "submittable": false,
+   "note": "owner visual design target, not a measurement; not submittable: Customer Room is held and the proposed SQL has no per-layout Customer Room camera profile"
+  },
+  {
+   "profile": "cr-g02-daylight",
+   "targets": {
+    "yawDegFromHeadOn": 24.0,
+    "cameraHeightM": 1.15,
+    "lensEquivalentMm": 50.0,
+    "pitchDeg": 0.4,
+    "rollDeg": 0.0,
+    "wheelSteeringDeg": 0,
+    "vehicleFrameWidthPct": 70.0
+   },
+   "class": "visual-design-target",
+   "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+   "submittable": false,
+   "note": "owner visual design target, not a measurement; not submittable: Customer Room is held and the proposed SQL has no per-layout Customer Room camera profile"
+  }
+ ],
+ "buildings": [
+  {
+   "subject": "infiniti-marketpass-rear-right",
+   "spec": {
+    "family": "marketpass-rear-right",
+    "oem": "infiniti",
+    "facadeYawToImagePlaneDeg": 68.87,
+    "projectedRooflineDeg": 15.051,
+    "heightM": 8.0,
+    "referenceSha256": "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf"
+   },
+   "submittable": true,
+   "note": "owner-selected baseline (2026-12-15 13:59): 60 m facade, 8 m showroom; roofline, right corner, entrance, signage and scale reproduced from the illustration; The illustration draws the near facade base 0.117H below its horizon; a 0.65 m camera puts a facade of this size 0.047H below. The illustration was not drawn from a 0.65 m eye height, so its base line cannot be reproduced with physically consistent dimensions; the roof, facade extent, roofline angle and scale are reproduced instead.",
+   "comparison_heights_m": [
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0
+   ],
+   "plausible_heights_m": [
+    7.0,
+    8.0
+   ]
+  },
+  {
+   "subject": "infiniti-customer-room-panoramic",
+   "submittable": false,
+   "note": "fitted on historical artwork (secondary, measurement-only evidence); never a submittable design value",
+   "spec": {
+    "family": "customer-room-panoramic",
+    "oem": "infiniti",
+    "facadeYawToImagePlaneDeg": 75.23,
+    "projectedRooflineDeg": 9.06,
+    "heightM": 7.99,
+    "referenceSha256": "b40b4b37217e9e7598e5058626e19f2a529b76be2d59a688aea918e11a0c743f"
+   }
+  }
+ ],
+ "steering": [],
+ "compositions": [
+  {
+   "subject": "CR-01",
+   "spec": {
+    "cameraProfile": "cr-g01-dusk",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-customer-room-panoramic",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "cr-original-3x1",
+    "nativeProfileRevision": 1,
+    "placement": "reference-right",
+    "lighting": "dusk",
+    "lightingRevision": 1,
+    "proofSha256": "d1fcfe94497b7e183dff62f31da2e81bf710bc9d8d2320eeb6d526c534574ba3"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "matches_owner_targets": true,
+   "note": "not submittable: Customer Room is held"
+  },
+  {
+   "subject": "CR-02",
+   "spec": {
+    "cameraProfile": "cr-g02-daylight",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-customer-room-panoramic",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "cr-original-3x1",
+    "nativeProfileRevision": 1,
+    "placement": "reference-right",
+    "lighting": "daylight",
+    "lightingRevision": 1,
+    "proofSha256": "f7c771da7ef76121d864ca427bc06ddbdc16b0c20649ab6da214e1616be34cb7"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "matches_owner_targets": true,
+   "note": "not submittable: Customer Room is held"
+  },
+  {
+   "subject": "MP-01",
+   "spec": {
+    "cameraProfile": "mp-locked-straight",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-marketpass-rear-right",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "mp-ref02-desktop",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "dusk",
+    "lightingRevision": 1,
+    "proofSha256": "9a3a921706ebe4407b0ca9996929a7041541b3c05f751f1af52c31824c3b29d4"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "oem_scope": null,
+   "note": "waits for the MarketPASS building (blocked above)",
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
+  },
+  {
+   "subject": "MP-02",
+   "spec": {
+    "cameraProfile": "mp-locked-straight",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-marketpass-rear-right",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "mp-ref02-desktop",
+    "nativeProfileRevision": 1,
+    "placement": "right",
+    "lighting": "dusk",
+    "lightingRevision": 1,
+    "proofSha256": "fb54a5380e3346ebad9c290286391f24066feee1ae573110cabadfa6547620dc"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "oem_scope": null,
+   "note": "waits for the MarketPASS building (blocked above)",
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
+  },
+  {
+   "subject": "MP-03",
+   "spec": {
+    "cameraProfile": "mp-locked-straight",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-marketpass-rear-right",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "mp-ref02-desktop",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "daylight",
+    "lightingRevision": 1,
+    "proofSha256": "4ef7135bf89493f3119f4cf88c3d0671152c7476895a276f7d00861bbfc41cac"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "oem_scope": null,
+   "note": "waits for the MarketPASS building (blocked above)",
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
+  },
+  {
+   "subject": "MP-04",
+   "spec": {
+    "cameraProfile": "mp-locked-straight",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-marketpass-rear-right",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "mp-ref02-desktop",
+    "nativeProfileRevision": 1,
+    "placement": "right",
+    "lighting": "daylight",
+    "lightingRevision": 1,
+    "proofSha256": "331447202f8c874eb1f3c6b9edbdb2a430b13ee3d1c06427711e01df296c990f"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "oem_scope": null,
+   "note": "waits for the MarketPASS building (blocked above)",
+   "assumes": "camera, building, steering, lighting and native-profile revision 1 at the time of proposal"
+  },
+  {
+   "subject": "RI-01",
+   "spec": {
+    "cameraProfile": "ri-signature-straight",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-inventory-frontal",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "neutral-daylight",
+    "lightingRevision": 1,
+    "proofSha256": "eacac013a995a90ad8d41efcd0a5c60df74f66eb04d3ee6642cb434de5321660"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "note": "not submittable: no INFINITI Inventory camera, building or steering geometry exists; the Hyundai pilot payloads are in out/hyundai-pilot"
+  },
+  {
+   "subject": "RI-02",
+   "spec": {
+    "cameraProfile": "ri-sport-turned",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-inventory-frontal",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "neutral-daylight",
+    "lightingRevision": 1,
+    "proofSha256": "684504a4167c1c3cab92d5ad2870d18a99a149ae6e2cde49d8fa154691b73848"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "note": "not submittable: no INFINITI Inventory camera, building or steering geometry exists; the Hyundai pilot payloads are in out/hyundai-pilot"
+  },
+  {
+   "subject": "RI-03",
+   "spec": {
+    "cameraProfile": "ri-signature-straight",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-inventory-off-angle",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "neutral-daylight",
+    "lightingRevision": 1,
+    "proofSha256": "81830817b10394251628eda40b70dbe11deb7346c0d48bf66da73d7894a9d9f2"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "note": "not submittable: no INFINITI Inventory camera, building or steering geometry exists; the Hyundai pilot payloads are in out/hyundai-pilot"
+  },
+  {
+   "subject": "RI-04",
+   "spec": {
+    "cameraProfile": "ri-sport-turned",
+    "cameraRevision": 1,
+    "buildingSubject": "infiniti-inventory-off-angle",
+    "buildingRevision": 1,
+    "steeringSubject": null,
+    "steeringRevision": null,
+    "nativeProfile": "inventory-oem-signature-3x2",
+    "nativeProfileRevision": 1,
+    "placement": "centered",
+    "lighting": "neutral-daylight",
+    "lightingRevision": 1,
+    "proofSha256": "c5431c6744e3c4fb9b437fc993207be3ef4c69566817a812a7e46794c5be7d53"
+   },
+   "submittable": false,
+   "certifiable": false,
+   "note": "not submittable: no INFINITI Inventory camera, building or steering geometry exists; the Hyundai pilot payloads are in out/hyundai-pilot"
+  }
+ ],
+ "not_proposed": {
+  "ri-signature-straight": "no INFINITI Inventory camera exists",
+  "ri-sport-turned": "no INFINITI Inventory camera or Sport steering angle exists",
+  "inventory-buildings": "no INFINITI Inventory architecture exists",
+  "steering": "no INFINITI Sport steering angle exists"
+ }
+}

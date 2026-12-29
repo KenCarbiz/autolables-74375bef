@@ -1,0 +1,565 @@
+{
+  "note": "Every row is a fueleconomy.gov record already stored in this repository; see scripts/reference/fixtures/epa-fixture.mjs.",
+  "rows": [
+    {
+      "id": "24381",
+      "vehicle": "2008 Lincoln MKZ AWD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/lincolnRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "33959",
+      "vehicle": "2014 Chrysler Town and Country",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/voyagerRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "eng_dscr"
+      ],
+      "derived": {
+        "rangeA": "rangeMiles placed by fuelType \"Gasoline or E85\""
+      }
+    },
+    {
+      "id": "39190",
+      "vehicle": "2018 Chevrolet Volt",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/voltRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ"
+      ],
+      "derived": {
+        "rangeA": "rangeMiles placed by fuelType \"Regular Gas or Electricity\""
+      }
+    },
+    {
+      "id": "40708",
+      "vehicle": "2019 INFINITI Q50 AWD",
+      "sources": [
+        "src/lib/epa/epaMatch.test.ts: 2019 INFINITI ids 40708 and 40710"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "tCharger"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "40710",
+      "vehicle": "2019 INFINITI Q50 Red Sport  AWD",
+      "sources": [
+        "src/lib/epa/epaMatch.test.ts: 2019 INFINITI ids 40708 and 40710"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "tCharger"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "42621",
+      "vehicle": "2021 GMC Yukon 2WD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/sierraRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "eng_dscr"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "42792",
+      "vehicle": "2021 Subaru Forester AWD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/foresterRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "43348",
+      "vehicle": "2021 Mercedes-Benz C300 4matic",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/mercedesRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "tCharger"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "44437",
+      "vehicle": "2022 Toyota 4Runner 2WD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/toyota4runnerRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "44481",
+      "vehicle": "2022 Volvo XC60 B5",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/volvoXc60Record.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "tCharger"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "45623",
+      "vehicle": "2023 Chevrolet Tahoe 2WD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/silveradoRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "45691",
+      "vehicle": "2023 Jeep Wrangler 2dr 4WD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/wranglerRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "tCharger",
+        "eng_dscr"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "46030",
+      "vehicle": "2023 Subaru Solterra AWD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/spectreRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany"
+      ],
+      "derived": {
+        "fuelType1": "single-fuel fuelType Electricity",
+        "range": "rangeMiles placed by fuelType \"Electricity\""
+      }
+    },
+    {
+      "id": "46700",
+      "vehicle": "2024 Mitsubishi Eclipse Cross 2WD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/outlanderSportRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "tCharger"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "47323",
+      "vehicle": "2024 GENESIS G70 AWD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/genesisRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "tCharger"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "47659",
+      "vehicle": "2024 Kia Sorento AWD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/sorentoRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "tCharger"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "47686",
+      "vehicle": "2024 Lexus GX 550",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/lexusRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ",
+        "tCharger"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "47821",
+      "vehicle": "2024 Ford F-150 Lightning 4WD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/f250Record.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany"
+      ],
+      "derived": {
+        "fuelType1": "single-fuel fuelType Electricity",
+        "range": "rangeMiles placed by fuelType \"Electricity\""
+      }
+    },
+    {
+      "id": "47913",
+      "vehicle": "2024 Tesla Model Y Long Range AWD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/fiatRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany"
+      ],
+      "derived": {
+        "fuelType1": "single-fuel fuelType Electricity",
+        "range": "rangeMiles placed by fuelType \"Electricity\""
+      }
+    },
+    {
+      "id": "48254",
+      "vehicle": "2025 Honda Odyssey",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/hondaOdysseyRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "49500",
+      "vehicle": "2026 Hyundai Tucson AWD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/tucsonRecords.fixture.json:vehicles.0.epa_economy",
+        "src/lib/factorySticker/render/__fixtures__/tucsonRecords.fixture.json:vehicles.1.epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "co2TailpipeGpm": "co2TailpipeGpm",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany",
+        "cylinders",
+        "displ"
+      ],
+      "derived": {}
+    },
+    {
+      "id": "49744",
+      "vehicle": "2026 Tesla Model Y Long Range AWD",
+      "sources": [
+        "src/lib/factorySticker/render/__fixtures__/cadillacRecord.fixture.json:epa_economy"
+      ],
+      "verbatim": {
+        "city08": "city",
+        "highway08": "highway",
+        "comb08": "combined",
+        "fuelCost08": "annualFuelCost",
+        "ghgScore": "ghgScore",
+        "fuelType": "fuelType"
+      },
+      "parsed_from_matchedOption": [
+        "year",
+        "make",
+        "model",
+        "trany"
+      ],
+      "derived": {
+        "fuelType1": "single-fuel fuelType Electricity",
+        "range": "rangeMiles placed by fuelType \"Electricity\""
+      }
+    }
+  ]
+}

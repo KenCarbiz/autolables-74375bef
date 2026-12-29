@@ -39,6 +39,17 @@ export const DRIVETRAIN_RULES: readonly DrivetrainRule[] = [
             retrieved: "2026-11-02",
         },
     },
+    ...([[2026, "JN8AZ3CC5T9624253", "2026 QX80 AUTOGRAPH 4WD"], [2027, "JN8AZ3BE9V9730002", "2027 QX80 LUXE 4WD"]] as const)
+        .map(([year, vin, quote]): DrivetrainRule => ({
+        id: `infiniti-qx80-${year}-labelled-4wd`,
+        year,
+        make: "INFINITI",
+        model: "QX80",
+        grades: "*",
+        from: /^(awd|all[\s-]wheel[\s-]drive)$/i,
+        to: "4WD",
+        evidence: { publisher: "INFINITI label copy", title: quote, url: `label-copy:${vin}`, quote, retrieved: "2026-12-13" },
+    })),
     {
         id: "hyundai-tucson-2026-four-wheel-is-awd",
         year: 2026,

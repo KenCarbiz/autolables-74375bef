@@ -37,7 +37,7 @@ export interface NhtsaSafetyRecord {
   safetyConcerns: string[];
   vehicleIds: number[];
   vehicleDescriptions: string[];
-  matchEvidence: "single_variant" | "all_candidates_agree" | "candidates_disagree" | "incomplete_record" | "no_variant" | "no_drive_match" | "request_failed";
+  matchEvidence: "single_variant" | "all_candidates_agree" | "candidates_disagree" | "incomplete_record" | "no_variant" | "no_drive_match" | "no_body_match" | "drive_unproven" | "request_failed";
   source: "api.nhtsa.gov";
   version: string;
   checkedAt: string;
@@ -123,62 +123,160 @@ function concernsOf(row: Record<string, unknown>): string[] {
 const SEATS: (keyof NhtsaRatings)[] = ["overall", "frontalDriver", "frontalPassenger", "sideFront", "sideRear", "rollover"];
 const same = (a: NhtsaRatings, b: NhtsaRatings) => SEATS.every((k) => a[k] === b[k]);
 
+export interface NhtsaFacts {
+  year: string;
+  make: string;
+  model: string;
+  drive: string | null;
+  /** Decoded body style ("Sedan", "Hatchback", "Convertible"...), door count and pickup cab. */
+  body?: string | null;
+  doors?: number | string | null;
+  cab?: string | null;
+}
+
+export interface NhtsaCandidate {
+  VehicleId?: unknown;
+  VehicleDescription?: unknown;
+  /** The VehicleId response; null when it has not been read. */
+  row: Record<string, unknown> | null;
+}
+
+export interface NhtsaMatchOutcome {
+  status: "matched" | "ambiguous" | "no_match";
+  reasons: string[];
+  record: NhtsaSafetyRecord;
+}
+
+const cabOf = (s: string): "CC" | "EC" | "RC" | null =>
+  /PU\/CC|\b(crew ?cab|supercrew|super crew|crewmax)\b/i.test(s) ? "CC"
+    : /PU\/EC|\b(extended|double|quad|king|super) ?cab\b|\bsupercab\b/i.test(s) ? "EC"
+      : /PU\/RC|\bregular ?cab\b/i.test(s) ? "RC" : null;
+
+/** True when NHTSA's variant description states a body the decoded car does not have. */
+export function variantBodyConflict(description: string, car: Pick<NhtsaFacts, "body" | "doors" | "cab">): boolean {
+  const body = String(car.body ?? "").toLowerCase();
+  const doors = Number(car.doors) || null;
+  const d = description.toUpperCase();
+  // NHTSA writes a convertible as "Mustang C RWD".
+  const conv = /\bCONVERTIBLE\b|\bC (?=(RWD|FWD|AWD|4WD)\b)/.test(d);
+  const stated = d.match(/\b([2-5]) ?(DR|HB)\b/);
+  const carConv = /convertible|cabrio|roadster|spyder/.test(body);
+  const cab = cabOf(`${car.cab ?? ""} ${car.body ?? ""}`);
+  const variantCab = cabOf(d);
+  if (conv && body && !carConv) return true;
+  if (!conv && carConv && stated) return true;
+  if (stated && doors && Number(stated[1]) !== doors) return true;
+  if (stated?.[2] === "HB" && /sedan|coupe|convertible/.test(body)) return true;
+  if (stated && stated[2] === "DR" && /hatchback/.test(body)) return true;
+  if (stated && Number(stated[1]) === 4 && /coupe/.test(body)) return true;
+  return !!cab && !!variantCab && cab !== variantCab;
+}
+
+const variantsOf = (list: readonly { VehicleId?: unknown; VehicleDescription?: unknown }[]) => {
+  const seen = new Map<number, { id: number; desc: string }>();
+  for (const v of list) {
+    const id = Number(v.VehicleId);
+    if (Number.isInteger(id) && id > 0) seen.set(id, { id, desc: String(v.VehicleDescription ?? "").trim() });
+  }
+  return [...seen.values()].sort((a, b) => a.id - b.id);
+};
+
+function fitVariants(car: NhtsaFacts, listed: { id: number; desc: string }[]) {
+  const carDrive = driveClass(car.drive);
+  const byDrive = carDrive ? listed.filter((v) => compatible(carDrive, driveClass(v.desc))) : listed;
+  const fit = byDrive.filter((v) => !variantBodyConflict(v.desc, car));
+  return { carDrive, byDrive, fit };
+}
+
+/** The VehicleIds a lookup reads ratings for: the variants that could be this car, no more than a handful. */
+export function nhtsaVariantsToRead(car: NhtsaFacts, list: readonly { VehicleId?: unknown; VehicleDescription?: unknown }[]): number[] {
+  return fitVariants(car, variantsOf(list)).fit.slice(0, MAX_VARIANTS).map((v) => v.id);
+}
+
+/**
+ * Pure matcher over one year/make/model's tested variants. A rating is given
+ * only when every variant that could be this car carries the same one.
+ */
+export function matchNhtsaCandidates(car: NhtsaFacts, candidates: readonly NhtsaCandidate[], checkedAt: string): NhtsaMatchOutcome {
+  const base = { source: "api.nhtsa.gov" as const, version: NHTSA_SAFETY_VERSION, checkedAt };
+  const empty = { ratings: null, safetyConcerns: [], vehicleIds: [], vehicleDescriptions: [] };
+  const miss = (evidence: NhtsaSafetyRecord["matchEvidence"], reason: string, descriptions: string[] = []): NhtsaMatchOutcome =>
+    ({ status: "no_match", reasons: [reason], record: { ...base, ...empty, status: "unmatched", matchEvidence: evidence, vehicleDescriptions: descriptions } });
+  const listed = variantsOf(candidates);
+  if (!listed.length) return miss("no_variant", `NHTSA lists no tested variant for ${car.year} ${car.make} ${car.model}`);
+  const { carDrive, byDrive, fit } = fitVariants(car, listed);
+  if (!byDrive.length) return miss("no_drive_match", "no tested variant has this drivetrain", listed.map((v) => v.desc));
+  if (!fit.length) return miss("no_body_match", "no tested variant has this body style", byDrive.map((v) => v.desc));
+  const rows = fit.map((v) => candidates.find((c) => Number(c.VehicleId) === v.id && c.row)?.row ?? null);
+  const read = rows.filter((r): r is Record<string, unknown> => !!r);
+  const ratings = read.map(ratingsFromVehicle);
+  const picked = {
+    safetyConcerns: [...new Set(read.flatMap(concernsOf))].sort(),
+    vehicleIds: fit.map((v) => v.id),
+    vehicleDescriptions: fit.map((v) => v.desc),
+  };
+  const held = (evidence: NhtsaSafetyRecord["matchEvidence"], reason: string, r: NhtsaRatings | null = null): NhtsaMatchOutcome =>
+    ({ status: "ambiguous", reasons: [reason], record: { ...base, ...picked, status: "manual_review", ratings: r, matchEvidence: evidence } });
+  if (read.length !== fit.length || !ratings.every((r) => same(r, ratings[0]))) {
+    return held("candidates_disagree", "tested variants that could be this car carry different or unread ratings");
+  }
+  // One tested variant that states a drive proves nothing about a car whose drive is unknown.
+  if (!carDrive && fit.length === 1 && driveClass(fit[0].desc)) {
+    return held("drive_unproven", "the car's drivetrain is unknown and only one drivetrain was tested");
+  }
+  const r = ratings[0];
+  // A seat that is neither 1-5 nor "Not Rated" means the record (or our
+  // reading of its field names) is incomplete: hold it rather than print a
+  // missing value as Not Rated.
+  if (SEATS.some((k) => r[k] === null)) return held("incomplete_record", "a seat rating is missing from the record", r);
+  const allUnrated = SEATS.every((k) => r[k] === "not_rated");
+  return {
+    status: "matched",
+    reasons: [],
+    record: {
+      ...base, ...picked, status: allUnrated ? "not_rated" : "verified", ratings: r,
+      matchEvidence: fit.length === 1 ? "single_variant" : "all_candidates_agree",
+    },
+  };
+}
+
 export async function lookupNhtsaSafety(
-  car: { year: string; make: string; model: string; drive: string | null },
+  car: NhtsaFacts,
   api: NhtsaClient = nhtsaApi,
   now: () => string = () => new Date().toISOString(),
 ): Promise<NhtsaSafetyRecord> {
-  const base = { source: "api.nhtsa.gov" as const, version: NHTSA_SAFETY_VERSION, checkedAt: now() };
-  const empty = { ratings: null, safetyConcerns: [], vehicleIds: [], vehicleDescriptions: [] };
+  const checkedAt = now();
   if (!/^\d{4}$/.test(car.year) || !car.make || !car.model) {
-    return { ...base, ...empty, status: "unmatched", matchEvidence: "no_variant" };
+    return matchNhtsaCandidates(car, [], checkedAt).record;
   }
   try {
-    const listed = (await api.variants(car.year, car.make, car.model))
-      .map((v) => ({ id: Number(v.VehicleId), desc: String(v.VehicleDescription ?? "").trim() }))
-      .filter((v) => Number.isInteger(v.id) && v.id > 0);
-    if (!listed.length) return { ...base, ...empty, status: "unmatched", matchEvidence: "no_variant" };
-    const carDrive = driveClass(car.drive);
-    // With no decoded drive, only a single listed variant can be proven.
-    const fit = carDrive ? listed.filter((v) => compatible(carDrive, driveClass(v.desc))) : listed;
-    if (!fit.length) {
-      return { ...base, ...empty, status: "unmatched", matchEvidence: "no_drive_match", vehicleDescriptions: listed.map((v) => v.desc) };
+    const listed = await api.variants(car.year, car.make, car.model);
+    const candidates: NhtsaCandidate[] = listed.map((v) => ({ ...v, row: null }));
+    // Only variants that could be this car are read, and no more than a handful.
+    for (const id of nhtsaVariantsToRead(car, listed)) {
+      const row = await api.vehicle(id);
+      if (!row) throw new Error("nhtsa_empty_vehicle");
+      for (const c of candidates) if (Number(c.VehicleId) === id) c.row = row;
     }
-    const picked = fit.slice(0, MAX_VARIANTS);
-    const rows: Record<string, unknown>[] = [];
-    for (const v of picked) {
-      const r = await api.vehicle(v.id);
-      if (!r) throw new Error("nhtsa_empty_vehicle");
-      rows.push(r);
-    }
-    const ratings = rows.map(ratingsFromVehicle);
-    const ids = picked.map((v) => v.id);
-    const descs = picked.map((v) => v.desc);
-    const concerns = [...new Set(rows.flatMap(concernsOf))];
-    const agree = fit.length <= MAX_VARIANTS && ratings.every((r) => same(r, ratings[0]));
-    if (!agree) {
-      return { ...base, status: "manual_review", ratings: null, safetyConcerns: concerns, vehicleIds: ids, vehicleDescriptions: descs, matchEvidence: "candidates_disagree" };
-    }
-    const r = ratings[0];
-    // A seat that is neither 1-5 nor "Not Rated" means the record (or our
-    // reading of its field names) is incomplete: hold it rather than print a
-    // missing value as Not Rated.
-    if (SEATS.some((k) => r[k] === null)) {
-      return { ...base, status: "manual_review", ratings: r, safetyConcerns: concerns, vehicleIds: ids, vehicleDescriptions: descs, matchEvidence: "incomplete_record" };
-    }
-    const allUnrated = SEATS.every((k) => r[k] === "not_rated");
-    return {
-      ...base,
-      status: allUnrated ? "not_rated" : "verified",
-      ratings: r,
-      safetyConcerns: concerns,
-      vehicleIds: ids,
-      vehicleDescriptions: descs,
-      matchEvidence: picked.length === 1 ? "single_variant" : "all_candidates_agree",
-    };
+    return matchNhtsaCandidates(car, candidates, checkedAt).record;
   } catch (_e) {
-    return { ...base, ...empty, status: "unavailable", matchEvidence: "request_failed" };
+    return {
+      source: "api.nhtsa.gov", version: NHTSA_SAFETY_VERSION, checkedAt, ratings: null,
+      safetyConcerns: [], vehicleIds: [], vehicleDescriptions: [], status: "unavailable", matchEvidence: "request_failed",
+    };
   }
+}
+
+/**
+ * Holds a rating whose every tested variant states a body style this car does
+ * not have, for callers that looked it up without the body (a sedan's stars
+ * must not print on the hatchback).
+ */
+export function nhtsaBodyGuard<T extends NhtsaSafetyRecord | null>(rec: T, car: Pick<NhtsaFacts, "body" | "doors" | "cab">): T {
+  if (!rec || (rec.status !== "verified" && rec.status !== "not_rated")) return rec;
+  const described = rec.vehicleDescriptions ?? [];
+  if (!described.length || !described.every((d) => variantBodyConflict(d, car))) return rec;
+  return { ...rec, status: "manual_review", ratings: null, matchEvidence: "no_body_match" };
 }
 
 export function nhtsaLookupDue(
@@ -186,7 +284,9 @@ export function nhtsaLookupDue(
   now: number = Date.now(),
 ): boolean {
   if (!rec || rec.version !== NHTSA_SAFETY_VERSION) return true;
-  if (rec.status === "verified" || rec.status === "not_rated" || rec.status === "manual_review") return false;
+  // A hold for an unknown drivetrain is looked at again: a later decode supplies it.
+  const settled = rec.status === "manual_review" && rec.matchEvidence !== "drive_unproven";
+  if (rec.status === "verified" || rec.status === "not_rated" || settled) return false;
   const t = rec.checkedAt ? Date.parse(rec.checkedAt) : NaN;
   return !Number.isFinite(t) || now - t >= NHTSA_RETRY_MS;
 }

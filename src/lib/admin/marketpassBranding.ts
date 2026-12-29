@@ -168,3 +168,123 @@ export const TEMPLATE_SUPPORT: readonly TemplateSupportRow[] = [
 
 export const OTHER_TEMPLATES_NOTE =
   "Every other manufacturer template keeps the MarketPASS panel it prints today until a reserved box is approved for it. Each generated sticker records whether the chosen design printed and, if not, why.";
+
+// ── Rooftop, dealer group, platform default ──────────────────────────────
+
+/** Where a choice is saved. A vehicle prints its rooftop's, else its group's, else the platform default. */
+export type BrandingLevel = "rooftop" | "group" | "system";
+export type RooftopSource = "rooftop" | "group" | "system" | "legacy";
+
+export const LEVEL_LABEL: Record<BrandingLevel, string> = { rooftop: "This rooftop", group: "Dealer group", system: "Platform default" };
+
+export interface RooftopBranding {
+  storeId: string;
+  name: string;
+  place: string | null;
+  overrideId: string | null;
+  overrideRevision: number;
+  effectiveId: string;
+  source: RooftopSource;
+}
+
+export interface BrandingScopes {
+  tenantId: string;
+  systemId: string | null;
+  systemRevision: number;
+  groupId: string | null;
+  groupRevision: number;
+  stores: RooftopBranding[];
+  canEditRooftop: boolean;
+  canEditGroup: boolean;
+  canEditSystem: boolean;
+  /** False when the server predates rooftop settings: only the group and platform levels exist. */
+  rooftopsInstalled: boolean;
+}
+
+export function parseBrandingScopes(raw: unknown): BrandingScopes | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+  const n = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const tenantId = str(r.tenant_id);
+  if (!tenantId || !Array.isArray(r.stores)) return null;
+  const systemId = str(r.system_id);
+  const groupId = str(r.group_id);
+  const stores: RooftopBranding[] = [];
+  for (const raw of r.stores) {
+    if (!raw || typeof raw !== "object") continue;
+    const s = raw as Record<string, unknown>;
+    const storeId = str(s.store_id);
+    if (!storeId) continue;
+    const overrideId = str(s.override_id);
+    const src = s.source;
+    stores.push({
+      storeId,
+      name: str(s.name) ?? "Unnamed rooftop",
+      place: [str(s.city), str(s.state)].filter(Boolean).join(", ") || null,
+      overrideId,
+      overrideRevision: n(s.override_revision),
+      effectiveId: str(s.effective_id) ?? overrideId ?? groupId ?? systemId ?? LEGACY_MARKETPASS_PANEL,
+      source: src === "rooftop" || src === "group" || src === "system" ? src : "legacy",
+    });
+  }
+  return {
+    tenantId, systemId, systemRevision: n(r.system_revision), groupId, groupRevision: n(r.group_revision), stores,
+    canEditRooftop: r.can_edit_rooftop === true, canEditGroup: r.can_edit_group === true, canEditSystem: r.can_edit_system === true,
+    rooftopsInstalled: true,
+  };
+}
+
+/** The group-and-platform read from a server without rooftop settings. */
+export const scopesFromGroupState = (s: BrandingState): BrandingScopes => ({
+  tenantId: s.tenantId, systemId: s.systemId, systemRevision: s.systemRevision, groupId: s.overrideId, groupRevision: s.overrideRevision,
+  stores: [], canEditRooftop: false, canEditGroup: s.canEditDealership, canEditSystem: s.canEditSystem, rooftopsInstalled: false,
+});
+
+/** The rooftop to show: the one already open, else the app's current store, else the first. */
+export function pickRooftop(stores: readonly RooftopBranding[], ...preferred: Array<string | null | undefined>): string | null {
+  for (const id of preferred) if (id && stores.some((s) => s.storeId === id)) return id;
+  return stores[0]?.storeId ?? null;
+}
+
+export interface LevelView {
+  /** The choice saved at this level, or null when it inherits. */
+  saved: string | null;
+  revision: number;
+  /** What this level prints when nothing is saved here. */
+  inherited: string;
+  inheritedFrom: "group" | "system" | "legacy";
+  canEdit: boolean;
+}
+
+export function levelView(scopes: BrandingScopes, level: BrandingLevel, storeId: string | null): LevelView {
+  const fromSystem = { inherited: scopes.systemId ?? LEGACY_MARKETPASS_PANEL, inheritedFrom: scopes.systemId ? "system" as const : "legacy" as const };
+  if (level === "system") {
+    return { saved: scopes.systemId, revision: scopes.systemRevision, inherited: LEGACY_MARKETPASS_PANEL, inheritedFrom: "legacy", canEdit: scopes.canEditSystem };
+  }
+  if (level === "group") {
+    return { saved: scopes.groupId, revision: scopes.groupRevision, ...fromSystem, canEdit: scopes.canEditGroup };
+  }
+  const store = scopes.stores.find((s) => s.storeId === storeId) ?? null;
+  const groupInherit = scopes.groupId ? { inherited: scopes.groupId, inheritedFrom: "group" as const } : fromSystem;
+  return { saved: store?.overrideId ?? null, revision: store?.overrideRevision ?? 0, ...groupInherit, canEdit: !!store && scopes.canEditRooftop };
+}
+
+/** The choice the radio group shows for a level: the staged one, else the saved one, else the inherited one. */
+export function shownAtLevel(view: LevelView, pending: string | null | undefined): string {
+  if (pending !== undefined) return pending ?? view.inherited;
+  return view.saved ?? view.inherited;
+}
+
+export const INHERITED_FROM_TEXT: Record<LevelView["inheritedFrom"], string> = {
+  group: "the dealer group",
+  system: "the platform default",
+  legacy: "each template's current panel",
+};
+
+/** Saved ids at any level that the catalog no longer has. */
+export function retiredInScopes(scopes: BrandingScopes | null): string | null {
+  if (!scopes) return null;
+  for (const id of [...scopes.stores.map((s) => s.overrideId), scopes.groupId, scopes.systemId]) if (id && !isKnownChoice(id)) return id;
+  return null;
+}

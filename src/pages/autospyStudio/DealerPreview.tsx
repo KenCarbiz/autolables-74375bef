@@ -13,7 +13,7 @@ export function parseDealerPath(rest: string): { page: DealerPage | "expired" | 
   if (p[0] === "expired") return { page: "expired" };
   if (p[0] === "vin" && p[2] === "offer") return { page: "offer", vin: p[1], rooftopId: p[3] };
   if (p[0] === "vin") return { page: "vin", vin: p[1] };
-  if (p[0] && ["inventory", "map", "morning", "states"].includes(p[0])) return { page: p[0] as DealerPage };
+  if (p[0] && ["inventory", "map", "morning", "states", "eligibility"].includes(p[0])) return { page: p[0] as DealerPage };
   return { page: "overview" };
 }
 

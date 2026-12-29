@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Camera, ClipboardList, Car, ScanLine, ShieldCheck } from "lucide-react";
 import VinBarcodeScanner from "@/components/scan/VinBarcodeScanner";
 import { normalizeScannedVin } from "@/lib/vinScan";
+import { lazyVinOcr } from "@/lib/instantSticker/vinOcr";
 import {
   useVinCheckIn, checkInHref, type CheckInDenial, type CheckInVehicle,
 } from "@/hooks/useVinCheckIn";
@@ -51,6 +52,9 @@ export default function CheckIn() {
   const [vehicle, setVehicle] = useState<CheckInVehicle | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const handoffDone = useRef(false);
+  // The VIN plate read through the windshield; a read selects a vehicle only after the person confirms it.
+  const ocr = useMemo(() => lazyVinOcr(), []);
+  useEffect(() => () => { void ocr.dispose(); }, [ocr]);
 
   const submit = useCallback(async (raw: string, source: "barcode" | "typed") => {
     const read = normalizeScannedVin(raw, source);
@@ -96,6 +100,7 @@ export default function CheckIn() {
     <div className="max-w-[720px] mx-auto p-4 md:p-6 space-y-5">
       {scannerOpen && (
         <VinBarcodeScanner
+          ocr={ocr}
           onClose={() => setScannerOpen(false)}
           onDetected={(vin) => {
             setScannerOpen(false);

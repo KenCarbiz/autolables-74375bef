@@ -1,0 +1,272 @@
+name: MarketPASS generation machinery certification
+# Scratch PostgreSQL and local tests only. Real provider dispatch is locked;
+# no network call to a provider, credential, hosted database, deployment or spend.
+on:
+  push:
+    branches:
+      - claude/marketpass-generation-machinery-20261215
+      - chatgpt/marketpass-generation-admin-integrated-20261215
+      - chatgpt/marketpass-final-consolidated-20261214
+      - claude/marketpass-six-layout-authority-20261217
+      - claude/marketpass-photographic-closeout-20261217
+  pull_request:
+    paths:
+      - supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql
+      - supabase/proposed/20261215225000_marketpass_approval_policy.sql
+      - supabase/proposed/20261215230000_marketpass_destination_activation.sql
+      - supabase/proposed/20261215240000_marketpass_plate_production_authority.sql
+      - supabase/proposed/20261215250000_marketpass_charge_settlement.sql
+      - scripts/marketpass-media/photographic/**
+      - supabase/proposed/20261216270000_marketpass_reviewer_provisioning.sql
+      - supabase/proposed/20261215180000_marketpass_artwork_library.sql
+      - supabase/proposed/20261216260000_marketpass_review_separation.sql
+      - supabase/tests/marketpass_artwork_library/**
+      - scripts/marketpass-media/photographic/real-render-acceptance-checklist-v1.json
+      - supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql
+      - supabase/proposed/20261215200000_marketpass_camera_design_authority.sql
+      - supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql
+      - scripts/marketpass-media/admin-generation-projection-v1.schema.json
+      - supabase/tests/marketpass_artwork_library/**
+      - scripts/test-marketpass-artwork-library.sh
+      - scripts/marketpass-media/camera-calibration*
+      - scripts/marketpass-media/test-camera-calibration.mjs
+      - scripts/marketpass-media/background-generation-manifest.mjs
+      - scripts/marketpass-media/test-background-generation-manifest.mjs
+      - scripts/marketpass-media/vehicle_generation_manifest.py
+      - scripts/marketpass-media/infiniti_regeneration_manifest.py
+      - scripts/marketpass-media/generation_queue_authority.py
+      - scripts/marketpass-media/test_generation_queue_authority.py
+      - services/marketpass-media-storage/historical-digest-gate.mjs
+      - services/marketpass-media-storage/test-historical-lineage.mjs
+      - services/marketpass-media-storage/lineage-test-fixtures.mjs
+      - supabase/proposed/20261217110000_marketpass_photo_design_subject_guard.sql
+      - scripts/test-marketpass-media-contracts.sh
+      - services/marketpass-generation-providers/vehicle-job-binding.mjs
+      - services/marketpass-media-storage/test-destination-runtime-authority.mjs
+      - scripts/marketpass-media/pilot_rehearsal.py
+      - scripts/marketpass-media/out/infiniti-layout-requirements-v1.json
+      - scripts/marketpass-media/out/virtual-layout-calibration-v1.json
+      - scripts/marketpass-media/out/generation-readiness-report-v1.json
+      - scripts/marketpass-media/generation_queue_safeguard_comparison.py
+      - scripts/marketpass-media/test_generation_queue_safeguard_comparison.py
+      - scripts/marketpass-media/out/generation-queue-safeguard-comparison-v1.json
+      - scripts/marketpass-media/out/reference-authentication-v1.json
+      - scripts/marketpass-media/out/annotation-reconciliation-v1.json
+      - scripts/marketpass-media/out/generation-queue-authority-v1.json
+      - scripts/marketpass-media/out/missing-reference-checklist-v1.json
+      - scripts/test-marketpass-generation-queue-authority.sh
+      - scripts/marketpass-media/virtual_calibration_scene.py
+      - scripts/marketpass-media/marketpass_virtual_scene.py
+      - scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json
+      - scripts/marketpass-media/test_marketpass_virtual_scene.py
+      - scripts/marketpass-media/infiniti-2027-catalog-intake-v1.json
+      - scripts/marketpass-media/catalog_intake_report.py
+      - scripts/marketpass-media/test_catalog_intake_report.py
+      - scripts/marketpass-media/calibration_packet.py
+      - scripts/marketpass-media/calibration-pilot-qx65-v1.json
+      - scripts/marketpass-media/test_virtual_calibration_scene.py
+      - scripts/marketpass-media/test_vehicle_generation_manifest.py
+      - scripts/marketpass-media/oem_sticker_decoder.py
+      - scripts/marketpass-media/test_oem_sticker_decoder.py
+      - scripts/marketpass-media/generation_batch_plan.py
+      - services/marketpass-media-storage/generation-worker.mjs
+      - scripts/marketpass-media/test_pilot_rehearsal.py
+      - scripts/marketpass-media/test_generation_batch_plan.py
+      - scripts/marketpass-media/pilot_generation_manifest.py
+      - scripts/marketpass-media/test_pilot_generation_manifest.py
+      - scripts/marketpass-media/out/pilot-generation-manifest-v1.json
+      - scripts/marketpass-media/evidence/**
+      - scripts/marketpass-media/validate_pilot_evidence.py
+      - scripts/marketpass-media/test_validate_pilot_evidence.py
+      - scripts/marketpass-media/out/pilot-evidence-validation-v1.json
+      - scripts/marketpass-media/staging_readiness.py
+      - scripts/marketpass-media/pilot_batch_controller.py
+      - scripts/marketpass-media/verify_pilot_inputs.py
+      - scripts/marketpass-media/pilot-evidence-state-v1.json
+      - scripts/marketpass-media/pilot_test_state.py
+      - scripts/marketpass-media/plate_pilot.py
+      - scripts/marketpass-media/test_plate_pilot.py
+      - scripts/marketpass-media/out/plate-pilot-v1.json
+      - scripts/marketpass-media/test_verify_pilot_inputs.py
+      - scripts/marketpass-media/test_pilot_batch_controller_cli.py
+      - scripts/marketpass-media/test_staging_readiness.py
+      - scripts/marketpass-media/out/staging-readiness-v1.json
+      - scripts/marketpass-media/pilot_prompts.py
+      - scripts/marketpass-media/test_pilot_prompts.py
+      - scripts/marketpass-media/out/pilot-prompts-v1.json
+      - services/marketpass-generation-providers/**
+      - scripts/marketpass-media/photographic/image_qc.py
+      - scripts/marketpass-media/photographic/image-qc-tolerances-v1.json
+      - scripts/marketpass-media/photographic/qc_tolerance_tuning.py
+      - scripts/marketpass-media/photographic/test_qc_tolerance_tuning.py
+      - scripts/marketpass-media/photographic/test_image_qc.py
+      - scripts/marketpass-media/photographic/build_acceptance_protocol.py
+      - scripts/marketpass-media/photographic/test_acceptance_protocol.py
+      - scripts/marketpass-media/photographic/real-render-acceptance-protocol-v1.json
+      - scripts/marketpass-media/photographic/real-render-acceptance-checklist-v1.json
+      - scripts/marketpass-media/photographic/real-render-acceptance-checklist-v2.json
+      - scripts/marketpass-media/photographic/geometry.py
+      - scripts/marketpass-media/photographic/compositions.py
+      - scripts/marketpass-media/photographic/emblem_compositor.py
+      - scripts/marketpass-media/photographic/test_emblem_compositor.py
+      - scripts/marketpass-media/photographic/emblem-tolerances-v1.json
+      - scripts/marketpass-media/photographic/emblem-compositing-spec-v1.json
+      - scripts/marketpass-media/photographic/oem-emblem-registry-v1.json
+      - scripts/marketpass-media/photographic/oem-emblem-registry-v1.schema.json
+      - scripts/marketpass-media/photographic/evidence/emblem-licences/.gitkeep
+      - scripts/marketpass-media/oem_configuration_evidence.py
+      - scripts/marketpass-media/test_oem_configuration_evidence.py
+      - scripts/marketpass-media/import_oem_evidence.py
+      - scripts/marketpass-media/test_import_oem_evidence.py
+      - scripts/marketpass-media/oem-configuration-scope-v1.json
+      - scripts/marketpass-media/oem-model-code-candidates-v1.json
+      - scripts/marketpass-media/retail_master_registry.py
+      - scripts/marketpass-media/test_retail_master_registry.py
+      - services/marketpass-media-storage/generation-provider-adapter.mjs
+      - services/marketpass-media-storage/test-generation-provider-adapter.mjs
+      - services/marketpass-media-storage/test-generation-worker-retention.mjs
+      - supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql
+      - supabase/tests/marketpass_generation_policy/**
+      - scripts/test-marketpass-generation-policy.sh
+      - supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql
+      - supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql
+      - supabase/migrations/20261211105450_marketpass_historical_artwork.sql
+      - supabase/proposed/20261215_marketpass_staging/**
+      - scripts/marketpass-media/artwork-repository-pin.json
+      - scripts/marketpass-media/out/infiniti-regeneration-requirement-v1.json
+      - scripts/marketpass-media/provider-price-evidence-v1.json
+      - scripts/marketpass-media/chatgpt_handoff_contract.py
+      - scripts/marketpass-media/test_chatgpt_handoff_contract.py
+      - scripts/marketpass-media/out/chatgpt-handoff-contract-v1.json
+      - scripts/marketpass-media/out/chatgpt-handoff-v1.md
+      - supabase/proposed/chatgpt-reference/**
+      - supabase/tests/marketpass_steering_reference/**
+      - supabase/tests/marketpass_customer_room_reference/**
+      - scripts/test-marketpass-chatgpt-reference-sql.sh
+      - scripts/marketpass-media/commissioning_dry_run.py
+      - scripts/marketpass-media/historical_recovery_manifest.py
+      - scripts/marketpass-media/test_historical_recovery_manifest.py
+      - scripts/marketpass-media/out/historical-asset-recovery-manifest-v1.json
+      - scripts/marketpass-media/test_commissioning_dry_run.py
+      - scripts/marketpass-media/PILOT-FIRST-GENERATION-RUNBOOK.md
+      - services/marketpass-media-storage/destination-delivery.mjs
+      - services/marketpass-media-storage/test-destination-delivery.mjs
+      - .github/workflows/marketpass-generation-machinery.yml
+permissions:
+  contents: read
+jobs:
+  planning:
+    name: Calibration, provider adapter and manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Image decoder dependency (sharp, Apache-2.0)
+        run: npm install --prefix /tmp/alx-sharp --no-save --no-audit --no-fund sharp@0.35.6
+      - name: Python dependencies (Pillow for OEM evidence, numpy for the virtual calibration scene)
+        run: python -m pip install --disable-pip-version-check Pillow==11.3.0 numpy==2.2.6
+      - name: Camera calibration evidence
+        run: node scripts/marketpass-media/test-camera-calibration.mjs
+      - name: Real provider adapter (locked)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-media-storage/test-generation-provider-adapter.mjs
+      - name: OpenAI image provider evaluation profile (dispatch disabled)
+        run: node services/marketpass-generation-providers/test-openai-image-provider.mjs
+      - name: OpenAI worker port (lossless WebP, no lookup, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-openai-worker-port.mjs
+      - name: OpenAI transport and costs reader (loopback only, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-openai-transport.mjs
+      - name: Pilot plate runner (loopback only, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-pilot-plate-runner.mjs
+      - name: Vehicle job-queue binding (synthetic fixtures, loopback only, dispatch disabled)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-generation-providers/test-vehicle-job-binding.mjs
+      - name: Destination delivery and transitive historical lineage (no network)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-media-storage/test-destination-delivery.mjs
+      - name: Generation worker retention of refused provider bytes (mock storage)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: node services/marketpass-media-storage/test-generation-worker-retention.mjs
+      - name: Transitive historical-artwork lineage gate
+        run: node services/marketpass-media-storage/test-historical-lineage.mjs
+      - name: Node media contracts runner (every isolated media test, inventory-checked)
+        env:
+          ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
+        run: bash scripts/test-marketpass-media-contracts.sh
+      - name: Background generation manifest
+        run: node scripts/marketpass-media/test-background-generation-manifest.mjs && node scripts/marketpass-media/test-clean-start-coverage-plan.mjs
+      - name: Vehicle generation manifest and OEM evidence import
+        working-directory: scripts/marketpass-media
+        run: python -m unittest test_vehicle_generation_manifest test_import_oem_evidence test_oem_configuration_evidence test_virtual_calibration_scene test_catalog_intake_report test_marketpass_virtual_scene test_oem_sticker_decoder test_retail_master_registry test_generation_batch_plan test_pilot_generation_manifest test_pilot_rehearsal test_validate_pilot_evidence test_pilot_prompts test_staging_readiness test_pilot_batch_controller_cli test_verify_pilot_inputs test_plate_pilot test_generation_queue_authority test_generation_queue_safeguard_comparison test_chatgpt_handoff_contract test_commissioning_dry_run test_historical_recovery_manifest
+      - name: Photographic composition geometry tests
+        working-directory: scripts/marketpass-media/photographic
+        run: python -m unittest test_photographic_geometry test_image_qc test_qc_tolerance_tuning test_acceptance_protocol test_emblem_compositor test_six_layout_authority test_readiness_states test_infiniti_inventory_calibration test_surface_acceptance test_marketpass_camera_standard test_customer_room_independence test_regeneration_integrity test_missing_reference_checklist test_review_fixes test_authenticate_references test_reconcile_annotations test_visual_authority test_identity_fingerprint_lineage test_customer_room_design_targets test_closeout_round3 test_calibration_and_readiness
+  library:
+    name: Artwork library on PostgreSQL ${{ matrix.postgres }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [16, 17]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Single generation queue (mp_generation_* only; no mp_gen_* queue)
+        shell: bash
+        run: bash scripts/test-marketpass-generation-queue-authority.sh ${{ matrix.postgres }} > /tmp/queue-${{ matrix.postgres }}.json
+      - name: Single generation queue catalog
+        if: always()
+        shell: bash
+        run: test ! -f /tmp/queue-${{ matrix.postgres }}.json || cat /tmp/queue-${{ matrix.postgres }}.json
+      - name: Library, storage integrity, provider reconciliation, charge race and Super Admin projection
+        if: always()
+        shell: bash
+        run: bash scripts/test-marketpass-artwork-library.sh ${{ matrix.postgres }} | tee /tmp/lib.out && ! grep -q "ERROR\|FAILED" /tmp/lib.out
+      - name: Generation policy hardening (seven-day authorization, used and CPO photography, lineage, expiry, reservation-bound charge)
+        if: always()
+        shell: bash
+        run: bash scripts/test-marketpass-generation-policy.sh ${{ matrix.postgres }}
+      - name: ChatGPT reference SQL (C10 steering authority, C9 Customer Room camera profiles)
+        if: always()
+        shell: bash
+        run: bash scripts/test-marketpass-chatgpt-reference-sql.sh ${{ matrix.postgres }}
+      - name: Library suites on top of the policy hardening (documented suite 95 conflict asserted)
+        if: always()
+        shell: bash
+        env:
+          MP_WITH_POLICY_HARDENING: '1'
+        run: bash scripts/test-marketpass-artwork-library.sh ${{ matrix.postgres }} | tee /tmp/libh.out && ! grep -q "ERROR" /tmp/libh.out

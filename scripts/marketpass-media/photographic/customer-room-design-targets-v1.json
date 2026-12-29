@@ -1,0 +1,73 @@
+{
+ "class": "visual-design-target",
+ "historical_banner": {
+  "aspect": 3.0,
+  "canvas": [
+   2172,
+   724
+  ],
+  "in_pinned_matrix": false,
+  "matching_profiles": [],
+  "nearest_pinned_by_aspect": [
+   {
+    "aspect": 3.1605,
+    "canvas": [
+     1536,
+     486
+    ],
+    "id": "cr-tablet"
+   },
+   {
+    "aspect": 2.3889,
+    "canvas": [
+     3440,
+     1440
+    ],
+    "id": "cr-showroom"
+   }
+  ],
+  "outcome": "historical only: not in the pinned native matrix, so it is not an approved native production profile; nothing is cropped, stretched or resized from it, and each pinned profile is composed and calibrated on its own",
+  "registry": "native-screen-profiles-r2.pinned.json"
+ },
+ "native_profiles": [
+  "cr-desktop-wide",
+  "cr-desktop",
+  "cr-tablet",
+  "cr-mobile",
+  "cr-showroom"
+ ],
+ "pitch_convention": {
+  "positive": "upward",
+  "rule": "optical axis above the horizontal; horizon below the principal point when shift_y is 0",
+  "source": "owner final photographic handoff 2026-12-17 22:13"
+ },
+ "schema": "mp-customer-room-design-targets-v1",
+ "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+ "standing": "visual design targets for implementation planning; not measurements, not measured virtual geometry, not authorization to generate",
+ "targets": {
+  "CR-G01": {
+   "camera_height_m": 1.25,
+   "focal_mm": 55.0,
+   "lighting": "dusk",
+   "pitch_deg": 0.6,
+   "roll_deg": 0.0,
+   "vehicle_frame_width_pct": 72.0,
+   "vehicle_frame_width_profile": "cr-mobile",
+   "vehicle_frame_width_tolerance_pct": 5.0,
+   "vehicle_yaw_deg": 30.0,
+   "visual_reference": "ref-grid-a#CR-G01"
+  },
+  "CR-G02": {
+   "camera_height_m": 1.15,
+   "focal_mm": 50.0,
+   "lighting": "daylight",
+   "pitch_deg": 0.4,
+   "roll_deg": 0.0,
+   "vehicle_frame_width_pct": 70.0,
+   "vehicle_frame_width_profile": "cr-mobile",
+   "vehicle_frame_width_tolerance_pct": 5.0,
+   "vehicle_yaw_deg": 24.0,
+   "visual_reference": "ref-grid-a#CR-G02"
+  }
+ }
+}

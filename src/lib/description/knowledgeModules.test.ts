@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   vehicleSignals, selectModuleKeys, selectModules, assembleKnowledge,
   generationModules, ALWAYS_ON, KNOWLEDGE_REVISION,
-} from "../../../supabase/functions/_shared/description-knowledge.ts";
+} from "../../../supabase/functions/description-orchestrate/description-knowledge.ts";
 import {
   KNOWLEDGE_MODULES,
-} from "../../../supabase/functions/_shared/knowledge/drivesignal-v3-modules.ts";
+} from "../../../supabase/functions/description-orchestrate/knowledge/drivesignal-v3-modules.ts";
 
 // The 200-page manual is reference knowledge, loaded selectively. A model must
 // never pick its own reference material: one that believes a sedan is a pickup

@@ -1,0 +1,201 @@
+{
+  "schema": "mp-camera-calibration-spec-v1",
+  "revision": "2026-12-17-r2",
+  "status": "measurement-required",
+  "approved": false,
+  "production_eligible": false,
+  "composition_contract": {
+    "path": "scripts/marketpass-media/composition-contract-v1.json",
+    "revision": "2026-12-11-r1"
+  },
+  "native_profiles": {
+    "path": "scripts/marketpass-media/native-screen-profiles-r2.pinned.json",
+    "git_blob": "8c8d937cb76a3c9715b3b8b338da91a0c2d6ea6c",
+    "revision": "2026-12-11-r2"
+  },
+  "rule": "Every value starts unmeasured. A value becomes verified only with a measurement evidence digest, a measurer and a different independent reviewer. Estimates may be recorded as estimated and are never registered. Registration with mp_generation_record_calibration happens only when every required field of a camera is verified. Every measurement names its method_kind: physical-survey (real capture rig), virtual-reference-capture (set exactly in a published virtual scene, with its scene digest) or image-estimate (fitted to marks on a rendered reference). An image-estimate can never be verified.",
+  "fields": {
+    "camera_height_m": {
+      "unit": "m",
+      "min": 0.05,
+      "max": 10,
+      "required": true,
+      "measure": "Lens centre above the ground plane at the vehicle position, read from the reference capture rig or solved from a measured scene."
+    },
+    "camera_yaw_deg": {
+      "unit": "deg",
+      "min": -180,
+      "max": 180,
+      "required": true,
+      "measure": "Camera heading relative to the vehicle's longitudinal axis, positive to the vehicle's left."
+    },
+    "camera_pitch_deg": {
+      "unit": "deg",
+      "min": -45,
+      "max": 45,
+      "required": true,
+      "measure": "Optical axis tilt from horizontal, positive upward."
+    },
+    "focal_length_mm": {
+      "unit": "mm (35 mm equivalent)",
+      "min": 8,
+      "max": 400,
+      "required": true,
+      "measure": "35 mm-equivalent focal length of the reference capture."
+    },
+    "vehicle_yaw_deg": {
+      "unit": "deg",
+      "min": -180,
+      "max": 180,
+      "required": true,
+      "measure": "Vehicle heading relative to the image plane; 0 is a straight side profile."
+    },
+    "steering_deg": {
+      "unit": "deg",
+      "min": -45,
+      "max": 45,
+      "required": true,
+      "measure": "Front road-wheel angle; exactly 0 for straight-wheel cameras."
+    },
+    "vehicle_anchor_x": {
+      "unit": "fraction of canvas width",
+      "min": 0,
+      "max": 1,
+      "required": true,
+      "measure": "Horizontal position of the vehicle's ground-contact centre."
+    },
+    "vehicle_ground_y": {
+      "unit": "fraction of canvas height",
+      "min": 0,
+      "max": 1,
+      "required": true,
+      "measure": "Vertical position of the tyre contact line."
+    },
+    "vehicle_length_fraction": {
+      "unit": "fraction of canvas width",
+      "min": 0.05,
+      "max": 1,
+      "required": true,
+      "measure": "Bumper-to-bumper projected length."
+    },
+    "ground_plane": {
+      "unit": "homography (3x3, row-major)",
+      "required": true,
+      "measure": "Image-to-ground homography solved from at least four measured floor points."
+    },
+    "horizon_y": {
+      "unit": "fraction of canvas height",
+      "min": -1,
+      "max": 2,
+      "required": true,
+      "measure": "Vanishing line of the ground plane."
+    },
+    "shadow": {
+      "unit": "azimuth deg, elevation deg, softness px",
+      "required": true,
+      "measure": "Key light direction and contact shadow softness from the background master's lighting reference."
+    },
+    "reflection": {
+      "unit": "floor reflectance 0..1, falloff px",
+      "required": true,
+      "measure": "Ground reflection strength and falloff; 0 for matte surfaces."
+    }
+  },
+  "cameras": [
+    {
+      "id": "mp-locked-straight",
+      "destination": "marketpass",
+      "family": "cinematic",
+      "wheels": "straight",
+      "compositions": [
+        "MP-01",
+        "MP-02",
+        "MP-03",
+        "MP-04"
+      ],
+      "native_profiles": [
+        "mp-ref02-desktop",
+        "mp-ref02-desktop-hidpi",
+        "mp-ref02-tablet",
+        "mp-ref02-mobile",
+        "mp-ref02-ultrawide"
+      ],
+      "design_targets": {
+        "yaw_deg_from_head_on": 38,
+        "camera_height_m": 0.65,
+        "lens_equivalent_mm": 70,
+        "roll_deg": 0,
+        "wheel_steering_deg": 0,
+        "standing": "proposed virtual design target (owner 2026-12-17 22:13): 0.65 m with 70 mm, one camera for MP-G01 dusk and MP-G02 daylight; supersedes 0.61 m (Ken, 2026-12-15 11:37); under marketpass-artwork@9fa920f5; not a measurement",
+        "derived_in_virtual_geometry": [
+          "camera_distance_m",
+          "pitch_deg"
+        ]
+      }
+    },
+    {
+      "id": "ri-signature-straight",
+      "destination": "inventory",
+      "family": "retail-inventory",
+      "wheels": "straight",
+      "compositions": [
+        "RI-01",
+        "RI-03"
+      ],
+      "native_profiles": [
+        "inventory-oem-classic-3x2",
+        "inventory-oem-classic-4x3",
+        "inventory-oem-signature-3x2",
+        "inventory-oem-signature-4x3"
+      ],
+      "design_targets": null
+    },
+    {
+      "id": "ri-sport-turned",
+      "destination": "inventory",
+      "family": "retail-inventory",
+      "wheels": "turned",
+      "compositions": [
+        "RI-02",
+        "RI-04"
+      ],
+      "native_profiles": [
+        "inventory-oem-classic-3x2",
+        "inventory-oem-classic-4x3",
+        "inventory-oem-signature-3x2",
+        "inventory-oem-signature-4x3"
+      ],
+      "design_targets": null
+    },
+    {
+      "id": "cr-premium-hero",
+      "destination": "customer-room",
+      "family": "customer-room-signature",
+      "wheels": "straight",
+      "compositions": [
+        "premium-hero-v1",
+        "premium-hero-v2"
+      ],
+      "native_profiles": [
+        "cr-desktop-wide",
+        "cr-desktop",
+        "cr-tablet",
+        "cr-mobile"
+      ],
+      "held": "customer-room-design-pending",
+      "independent": "Customer Room has its own camera and composition; it never borrows MarketPASS or Inventory geometry."
+    }
+  ],
+  "safe_area_fields": [
+    "vehicle_box",
+    "text_overlay_box",
+    "logo_exclusion_box",
+    "crop_guard_box"
+  ],
+  "measurements": [],
+  "methodology": {
+    "tool": "scripts/marketpass-media/virtual_calibration_scene.py",
+    "packet": "scripts/marketpass-media/calibration_packet.py",
+    "pilot": "scripts/marketpass-media/calibration-pilot-qx65-v1.json"
+  }
+}

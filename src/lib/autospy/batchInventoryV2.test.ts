@@ -25,9 +25,39 @@ describe("candidate batched inventory",()=>{
       expect(result.issues).toContain("unverified_rooftop");
     }
   });
-  it("never marks duplicate or truncated pages complete",async()=>{
-    expect((await run([a,a])).complete).toBe(false);
+  it("attributes modern-only rooftop identities even for two stores in the same group", async()=>{
+    const {mc_rooftop_id: _a, ...ra}=a, {mc_rooftop_id: _b, ...rb}=b;
+    const result=await run([{...rb,mc_dealership:{mc_rooftop_id:"b",mc_dealership_group_id:"group"}},
+      {...ra,mc_dealership:{mc_rooftop_id:"a",mc_dealership_group_id:"group"}}]);
+    expect(result.complete).toBe(true);
+    expect(result.rows.map(x=>x.observation.competitorRooftopId)).toEqual(["local-b","local-a"]);
+    expect((await run([{...a,dealer:{mc_rooftop_id:"a"},mc_dealership:{mc_rooftop_id:"a"}}])).complete).toBe(true);
+  });
+  it("refuses conflicting, malformed or unselected modern rooftop identities, even within one group",async()=>{
+    const {mc_rooftop_id: _, ...row}=a;
+    for(const candidate of [
+      {...a,mc_dealership:{mc_rooftop_id:"b",mc_dealership_group_id:"group"}},
+      {...row,dealer:{mc_rooftop_id:"a"},mc_dealership:{mc_rooftop_id:"b",mc_dealership_group_id:"group"}},
+      {...row,mc_dealership:{mc_rooftop_id:"foreign",mc_dealership_group_id:"group"}},
+      {...a,mc_dealership:{mc_rooftop_id:null}},
+      {...row,mc_dealership:{mc_dealership_group_id:"group"}},
+    ]){
+      const result=await run([candidate]);
+      expect(result.complete).toBe(false); expect(result.rows).toHaveLength(0); expect(result.issues).toContain("unverified_rooftop");
+    }
+  });
+  it("never marks truncated pages complete",async()=>{
     expect((await run([a],3)).complete).toBe(false);
+  });
+  it("keeps the most recently seen advertisement when a rooftop lists the same VIN twice",async()=>{
+    const older={...a,price:41000,last_seen_at:"2026-12-10T06:00:00Z"},newer={...a,price:40000,last_seen_at:"2026-12-11T06:00:00Z"};
+    for(const order of [[older,newer],[newer,older]]){
+      const result=await run(order);
+      expect(result.complete).toBe(true);expect(result.duplicates).toBe(1);expect(result.rows).toHaveLength(1);
+      expect(Date.parse(result.rows[0].observation.observedAt!)).toBe(Date.parse(newer.last_seen_at));
+    }
+    const tie=await run([{...a,price:41000},{...a,price:40000}]);
+    expect(tie.complete).toBe(true);expect(tie.rows).toHaveLength(1);
   });
   it("handles later-page rate limiting without claiming full coverage",async()=>{
     const result=await collectBatchedInventory({get:async(_p,params)=>params.start==="0"?{status:200,body:{num_found:3,listings:[a,b]}}:{status:429,body:{}}},dealers,config,now);

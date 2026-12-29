@@ -35,6 +35,12 @@ export const LABEL_COST_YEARS: Readonly<Record<number, LabelCostYear>> = {
         averageFiveYearCost: 8500,
         source: "EPA IACD-2025-03 (Apr 7, 2025)",
     },
+    2027: {
+        prices: { premium: 3.95 },
+        averageMpg: 29,
+        averageFiveYearCost: 8000,
+        source: "MY2027 INFINITI label copies (premium); EPA MY2027 letter not yet read",
+    },
 };
 export function labelFuelOf(fuelType: string | null | undefined): LabelFuel | null {
     const t = String(fuelType ?? "").toLowerCase().trim();
@@ -87,9 +93,9 @@ export function originalLabelCost(modelYear: number | null, combinedMpg: number 
     const price = year && fuel ? year.prices[fuel] : undefined;
     if (!year || !fuel || price === undefined)
         return null;
-    const annual = (LABEL_ANNUAL_MILES / combinedMpg) * price;
+    const annual = round50((LABEL_ANNUAL_MILES / combinedMpg) * price);
     return {
-        annualFuelCost: round50(annual),
+        annualFuelCost: annual,
         fiveYearCostDifference: round50(year.averageFiveYearCost - 5 * annual),
         basis: {
             kind: "original_label",

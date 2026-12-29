@@ -17,6 +17,7 @@ export interface CollectDeps {
     admit: (rooftopId: string) => Promise<boolean>;
     previous: (rooftopId: string) => Promise<Map<string, Observation>>;
     now: Date;
+    provider?: string;
 }
 export interface DealerRun {
     status: DealerRunStatus;
@@ -39,7 +40,7 @@ export async function collectWatchlist(members: WatchMember[], deps: CollectDeps
                 out[m.rooftopId] = empty("failed", "budget_refused");
                 continue;
             }
-            const res = await fetchDealerNewInventory(deps.transport, { rooftopId: m.rooftopId, providerDealerId: m.providerDealerId }, deps.now);
+            const res = await fetchDealerNewInventory(deps.transport, { rooftopId: m.rooftopId, providerDealerId: m.providerDealerId }, deps.now, deps.provider);
             if (res.kind !== "ok") {
                 out[m.rooftopId] = empty("failed", res.kind === "rate_limited" ? "rate_limited" : `provider_status_${res.status ?? "transport"}`);
                 continue;

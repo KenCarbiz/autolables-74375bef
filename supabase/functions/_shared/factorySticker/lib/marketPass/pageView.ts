@@ -314,9 +314,34 @@ const unavailableMarket = (message: string, freshness: PvMarketIntelligence["fre
     rangeLabel: null,
     marketDaysSupply: null,
 });
-const daysListedOf = (d: PassportData): PvMarketIntelligence["daysListed"] => d.dom != null ? { value: d.dom, caption: "this car, per listing feed" } : d.marketMeta.avgDom != null ? { value: d.marketMeta.avgDom, caption: "avg, comparable listings" } : null;
-const daysSupplyOf = (d: PassportData): PvMarketIntelligence["marketDaysSupply"] => d.marketMeta.daysSupply != null && Number.isFinite(d.marketMeta.daysSupply) && d.marketMeta.daysSupply >= 0
-    ? { value: Math.round(d.marketMeta.daysSupply), caption: "market days supply for this model, same retrieval" } : null;
+const comparableDaysListedOf = ({ marketMeta: { avgDom } }: PassportData) => avgDom != null && Number.isFinite(avgDom) && avgDom >= 0
+    ? { value: avgDom, caption: "average, comparable listings" } : null;
+const daysListedOf = ({ dom, marketMeta: { avgDom } }: PassportData): PvMarketIntelligence["daysListed"] => dom != null ? { value: dom, caption: "this car, per listing feed" } : avgDom != null ? { value: avgDom, caption: "avg, comparable listings" } : null;
+const daysSupplyOf = ({ marketMeta: { daysSupply } }: PassportData): PvMarketIntelligence["marketDaysSupply"] => daysSupply != null && Number.isFinite(daysSupply) && daysSupply >= 0
+    ? { value: Math.round(daysSupply), caption: "market days supply for this model, same retrieval" } : null;
+export function pageSpecificationRows(d: Pick<PassportData, "specRows" | "keySpecs">): PvSpecs["rows"] {
+    const rows: PvSpecs["rows"] = [];
+    const seen = new Set<string>();
+    for (let [label, value] of [...d.specRows, ...d.keySpecs]) {
+        label = String(label).trim();
+        value = String(value ?? "").trim();
+        if (!label || !value)
+            continue;
+        if (/^seats$/i.test(label)) {
+            const n = /^(\d{1,2})(?:[- ](?:passengers?|seats?))?$/i.exec(value);
+            if (!n || +n[1] < 2 || +n[1] > 15)
+                continue;
+            label = "Seating";
+            value = `${+n[1]} seats`;
+        }
+        const key = label.toLowerCase();
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        rows.push({ label, value });
+    }
+    return rows;
+}
 export function marketFactsBesideAssessment(d: PassportData, publishable: boolean, unavailableMessage: string, nowMs: number = Date.now()): PvMarketIntelligence {
     if (!publishable || d.marketBasisWeak || d.marketLow == null || d.marketHigh == null || d.marketHigh <= d.marketLow) {
         return unavailableMarket(unavailableMessage);
@@ -337,6 +362,7 @@ export function marketFactsBesideAssessment(d: PassportData, publishable: boolea
         range: { low: money(d.marketLow), average: moneyOrNull(d.marketAvg), high: money(d.marketHigh) },
         retrievedLabel: fresh.retrievedDisplay ? `Market data retrieved ${fresh.retrievedDisplay}` : null,
         daysListed: daysListedOf(d),
+        comparableDaysListed: comparableDaysListedOf(d),
         freshness: fresh,
         rangeLabel: "Provider price estimate range for this VIN",
         averageLabel: d.marketAvg != null ? "Provider price estimate for this VIN" : null,
@@ -649,14 +675,12 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     })();
     const compSample = compSampleView(d.marketMeta);
     const aboveMarket = !d.marketBasisWeak ? d.aboveMarket : null;
-    const marketCheckedLabel = dateDisplay(d.marketCheckedAt || d.marketMeta.checkedAt);
     let marketIntelligence: PvMarketIntelligence | null = null;
     if (pv("marketValue")) {
         if (marketPos) {
             const below = d.belowMarket != null && d.belowMarket > 0;
             marketIntelligence = {
-                unavailable: false,
-                unavailableMessage: null,
+                ...marketFactsBesideAssessment(d, true, marketUnavailableCopy, nowMs),
                 pricePosition: {
                     fraction: marketPos.t,
                     percent: Math.round(marketPos.t * 100),
@@ -664,7 +688,6 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
                     lowLabel: "Below est. market",
                     highLabel: "Above est. market",
                 },
-                sample: { label: compSample.analyzed ? "Listings analyzed" : "Matching listings", count: compSample.n, caption: compSample.caption },
                 vsMarket: {
                     display: below ? fmt$(d.belowMarket) : aboveMarket != null ? fmt$(aboveMarket) : "\u2014",
                     caption: below ? "below est. value" : aboveMarket != null ? "above est. value" : "vs est. value",
@@ -674,22 +697,10 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
                     display: d.marketAvg != null ? fmt$(d.marketAvg) : "\u2014",
                     caption: d.marketCheckedAt ? "Provider estimate for this VIN" : "\u2014",
                 },
-                range: d.marketLow != null && d.marketHigh != null
-                    ? {
-                        low: { amount: d.marketLow, display: fmt$(d.marketLow) },
-                        average: d.marketAvg != null ? { amount: d.marketAvg, display: fmt$(d.marketAvg) } : null,
-                        high: { amount: d.marketHigh, display: fmt$(d.marketHigh) },
-                    }
-                    : null,
-                retrievedLabel: marketCheckedLabel ? `Market data retrieved ${marketCheckedLabel}` : null,
                 daysListed: {
                     value: d.dom != null ? d.dom : d.marketMeta.avgDom != null ? d.marketMeta.avgDom : null,
                     caption: d.dom != null ? "this car, per listing feed" : "avg, comparable listings",
                 },
-                freshness: marketFresh,
-                rangeLabel: "Provider price estimate range for this VIN",
-                averageLabel: d.marketAvg != null ? "Provider price estimate for this VIN" : null,
-                marketDaysSupply: daysSupplyOf(d),
             };
         }
         else {
@@ -785,10 +796,7 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     };
     const specs: PvSpecs = {
         card: { title: "Specifications", head: "Detailed specs", sub: "Engine, dimensions, capacity" },
-        rows: d.specRows.filter((r): r is [
-            string,
-            string
-        ] => !!r[1]).map(([label, value]) => ({ label, value })),
+        rows: pageSpecificationRows(d),
     };
     const strengthItems = ([
         d.ownerCount != null && d.ownerCount > 0

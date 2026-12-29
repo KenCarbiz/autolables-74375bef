@@ -1,0 +1,17 @@
+name: AutoSpy leadership strategy candidate
+on:
+  push:
+    branches: [autospy/market-leadership-strategy]
+permissions:
+  contents: read
+jobs:
+  leadership-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run test src/lib/autospyDealer/marketLeadership.test.ts src/components/autospyDealer/MarketLeadershipPanel.test.tsx src/components/autospyDealer/MorningDealerFixture.test.tsx src/components/autospyDealer/SampleRankControls.test.tsx src/components/autospyDealer/DealerCompetitiveReportsFixture.test.tsx

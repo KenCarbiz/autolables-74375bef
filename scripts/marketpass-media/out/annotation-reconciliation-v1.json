@@ -1,0 +1,2505 @@
+{
+ "marketpass_same_camera": {
+  "compared": [
+   {
+    "daylight": 7.6,
+    "dusk": 7.6,
+    "parameter": "camera_distance_m",
+    "same": true,
+    "source": "ref-grid-b"
+   },
+   {
+    "daylight": 16.176,
+    "dusk": 16.18,
+    "parameter": "camera_distance_m",
+    "same": true,
+    "source": "single-sheets"
+   },
+   {
+    "daylight": 0.65,
+    "dusk": 0.65,
+    "parameter": "camera_height_m",
+    "same": true,
+    "source": "ref-grid-b"
+   },
+   {
+    "daylight": 70,
+    "dusk": 70,
+    "parameter": "focal_mm",
+    "same": true,
+    "source": "ref-grid-b"
+   },
+   {
+    "daylight": 0.0,
+    "dusk": 0.0,
+    "parameter": "pitch_deg",
+    "same": true,
+    "source": "ref-grid-b"
+   },
+   {
+    "daylight": 0.0,
+    "dusk": 0.0,
+    "parameter": "pitch_deg",
+    "same": true,
+    "source": "single-sheets"
+   },
+   {
+    "daylight": 0.0,
+    "dusk": 0.0,
+    "parameter": "roll_deg",
+    "same": true,
+    "source": "ref-grid-b"
+   },
+   {
+    "daylight": 0.0,
+    "dusk": 0.0,
+    "parameter": "roll_deg",
+    "same": true,
+    "source": "single-sheets"
+   },
+   {
+    "daylight": 38.0,
+    "dusk": 38.0,
+    "parameter": "vehicle_yaw_deg",
+    "same": true,
+    "source": "ref-grid-b"
+   }
+  ],
+  "conflicts": [],
+  "note": "the dusk sheet prints no camera height, yaw or focal length; only the sheets that print both are compared",
+  "sources": [
+   "ref-grid-a",
+   "ref-grid-b",
+   "ref-mp-daylight",
+   "ref-mp-dusk"
+  ],
+  "specification_camera_digest": "e2af1f142ea6cf80d0220882d7281b5227652fa75d8b5c4326d4296853a6799f",
+  "specification_camera_uniform": true,
+  "verdict": "same camera on every sheet pair that states it"
+ },
+ "owner_direction": {
+  "camera_height_m": 0.65,
+  "focal_mm": 70,
+  "pitch_deg": 0,
+  "roll_deg": 0,
+  "vehicle_yaw_deg": 38.0
+ },
+ "reconciled": {
+  "customer-room": {
+   "camera_distance_m": {
+    "conflicting_values": [
+     7.6,
+     16.2
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Distance (vehicle): 7.6 m",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 7.6
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Distance (vehicle): 7.8 m",
+      "tile": "CR-G02",
+      "used": false,
+      "value": 7.8
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Distance 16.2 m",
+      "tile": "whole",
+      "used": true,
+      "value": 16.2
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Distance 16.2 m",
+      "tile": "whole",
+      "used": true,
+      "value": 16.2
+     }
+    ],
+    "spread": 8.6,
+    "status": "unresolved",
+    "tolerance": 0.5
+   },
+   "camera_height_m": {
+    "conflicting_values": [
+     0.65,
+     1.15,
+     1.25
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Height: 1.25 m (= 4.10 ft)",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 1.25
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Height: 1.15 m (= 3.77 ft)",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 1.15
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Camera height: 0.65 m",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.65
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Camera height: 0.8 m",
+      "tile": "CR-G02",
+      "used": false,
+      "value": 0.8
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Camera height 0.65 m",
+      "tile": "whole",
+      "used": true,
+      "value": 0.65
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Camera height 0.65 m",
+      "tile": "whole",
+      "used": true,
+      "value": 0.65
+     }
+    ],
+    "spread": 0.6,
+    "status": "unresolved",
+    "tolerance": 0.01
+   },
+   "facade_height_m": {
+    "proposed": 6.8,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Facade Height ~6.8 m (22.3 ft)",
+      "tile": "whole",
+      "used": true,
+      "value": 6.8
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 0.25
+   },
+   "facade_yaw_deg": {
+    "conflicting_values": [
+     10,
+     12,
+     38.0
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Facade Yaw: = 12",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 12
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Facade Yaw: = 10",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 10
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Building yaw: 38.0",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Building yaw: 38.0",
+      "tile": "CR-G02",
+      "used": false,
+      "value": 38.0
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Facade 38.0",
+      "tile": "whole",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Facade Angle 38.0 (camera yaw; building recedes to left)",
+      "tile": "whole",
+      "used": true,
+      "value": 38.0
+     }
+    ],
+    "spread": 28.0,
+    "status": "unresolved",
+    "tolerance": 0.5
+   },
+   "focal_mm": {
+    "conflicting_values": [
+     50,
+     55,
+     70
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Focal Length: 55 mm (FF)",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 55
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Focal Length: 50 mm (FF)",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 50
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Focal length: 70 mm",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 70
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Focal length: 70 mm",
+      "tile": "CR-G02",
+      "used": false,
+      "value": 70
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Focal 70 mm",
+      "tile": "whole",
+      "used": true,
+      "value": 70
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Approved Geometry Targets Focal Length (35 mm eq.) 70 mm",
+      "tile": "whole",
+      "used": true,
+      "value": 70
+     }
+    ],
+    "spread": 20,
+    "status": "unresolved",
+    "tolerance": 1
+   },
+   "focal_point_x_norm": {
+    "proposed": 0.5,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.56",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.56",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 0.5
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": null
+   },
+   "focal_point_y_norm": {
+    "proposed": 0.56,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.56",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.56
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.56",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 0.56
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": null
+   },
+   "horizon_y_norm": {
+    "conflicting_values": [
+     0.297,
+     0.4835,
+     0.5,
+     0.5579,
+     0.62
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "H = 0.50",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "H = 0.50",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Horizon (y): 0.62",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.62
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Horizon (y): 0.612",
+      "tile": "CR-G02",
+      "used": false,
+      "value": 0.612
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Horizon 29.7% of height",
+      "tile": "whole",
+      "used": true,
+      "value": 0.297
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Horizon 0.5579",
+      "tile": "whole",
+      "used": true,
+      "value": 0.5579
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "drawn-registry",
+      "layout": "CR-G01",
+      "printed": "registry image-space horizon row 452 on canvas [5, 70, 1668, 860]",
+      "tile": "whole",
+      "used": true,
+      "value": 0.4835
+     }
+    ],
+    "spread": 0.323,
+    "status": "unresolved",
+    "tolerance": 0.01
+   },
+   "pitch_deg": {
+    "conflicting_values": [
+     -0.5,
+     0.0,
+     0.4,
+     0.6
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Pitch: +0.6",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.6
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Pitch: +0.4",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 0.4
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Pitch: -0.5",
+      "tile": "CR-G01",
+      "used": true,
+      "value": -0.5
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Pitch: -0.5",
+      "tile": "CR-G02",
+      "used": false,
+      "value": -0.5
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Camera (Proposed Targets) Pitch 0.0",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Approved Geometry Targets Pitch (Tilt) 0.0 (+-0.2)",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     }
+    ],
+    "spread": 1.1,
+    "status": "unresolved",
+    "tolerance": 0.25
+   },
+   "roll_deg": {
+    "proposed": 0.0,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Roll: 0.0",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Roll: 0.0",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Roll: 0.0",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Roll: 0.0",
+      "tile": "CR-G02",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Camera (Proposed Targets) Roll 0.0",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Approved Geometry Targets Roll 0.0 (+-0.2)",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 0.25
+   },
+   "roofline_deg": {
+    "conflicting_values": [
+     3.0,
+     3.6,
+     6.7,
+     10.6,
+     16.3
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Roofline Angle: = +3.6",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 3.6
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Roofline Angle: = +3.0",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 3.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Roofline angle: 6.7",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 6.7
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Roofline angle: 7.1",
+      "tile": "CR-G02",
+      "used": false,
+      "value": 7.1
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Roofline 10.6",
+      "tile": "whole",
+      "used": true,
+      "value": 10.6
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Roofline 16.3",
+      "tile": "whole",
+      "used": true,
+      "value": 16.3
+     }
+    ],
+    "spread": 13.3,
+    "status": "unresolved",
+    "tolerance": 0.5
+   },
+   "sky_pct": {
+    "proposed": 24.0,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Sky: = 24%",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 24
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Sky: = 24%",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 24
+     }
+    ],
+    "spread": 0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 2
+   },
+   "vehicle_width_pct": {
+    "conflicting_values": [
+     70,
+     72,
+     73.8
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Vehicle Width: 72% +-5%",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 72
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Vehicle Width: 70% +-5%",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 70
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Vehicle width: 73.8%",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 73.8
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Vehicle width 71.9% (bar label 72.1%)",
+      "tile": "CR-G02",
+      "used": false,
+      "value": 71.9
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Vehicle width 72%",
+      "tile": "whole",
+      "used": true,
+      "value": 72
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Desktop 72%",
+      "tile": "whole",
+      "used": true,
+      "value": 72
+     }
+    ],
+    "spread": 3.8,
+    "status": "unresolved",
+    "tolerance": 2
+   },
+   "vehicle_yaw_deg": {
+    "conflicting_values": [
+     24,
+     30,
+     38.0
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Vehicle Yaw: 30 (+-2)",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 30
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Vehicle Yaw: 24 (+-2)",
+      "tile": "CR-G02",
+      "used": true,
+      "value": 24
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Yaw (vehicle): 38.0",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Yaw (vehicle): 38.0",
+      "tile": "CR-G02",
+      "used": false,
+      "value": 38.0
+     },
+     {
+      "image": "ref-cr-calibration-3",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Camera (Proposed Targets) Azimuth (Yaw) 38.0",
+      "tile": "whole",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-cr-calibration-4",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Approved Geometry Targets View Angle (Yaw) 38.0 (+-0.5)",
+      "tile": "whole",
+      "used": true,
+      "value": 38.0
+     }
+    ],
+    "spread": 14.0,
+    "status": "unresolved",
+    "tolerance": 0.5
+   },
+   "wheel_steer_deg": {
+    "proposed": 0.0,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G01",
+      "printed": "Wheel steer: 0.0",
+      "tile": "CR-G01",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "CR-G02",
+      "printed": "Wheel steer: 0.0",
+      "tile": "CR-G02",
+      "used": false,
+      "value": 0.0
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 1
+   }
+  },
+  "inventory": {
+   "camera_distance_m": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Distance (vehicle): 7.5 m",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 7.5
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Distance (vehicle): 7.6 m",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 7.6
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Camera Distance (D) 16.2 m (52.9 ft)",
+      "tile": "whole",
+      "used": false,
+      "value": 16.2
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 0.5
+   },
+   "camera_height_m": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Height: 1.25 m (= 4.10 ft)",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 1.25
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Height: 1.25 m (= 4.10 ft)",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 1.25
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Camera height: 0.65 m",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.65
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Camera height: 0.65 m",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.65
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Camera Height (H) 0.65 m (2.13 ft)",
+      "tile": "whole",
+      "used": false,
+      "value": 0.65
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 0.01
+   },
+   "facade_height_m": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Building Height (visible facade) ~6.8 m",
+      "tile": "whole",
+      "used": false,
+      "value": 6.8
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 0.25
+   },
+   "facade_yaw_deg": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Facade Yaw: 0.0 (+-0.5)",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Facade Yaw: = 16",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 16
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Building yaw: 0.0",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Building yaw: 38.0",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 38.0
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Facade Angle 38.0 (vehicle azimuth)",
+      "tile": "whole",
+      "used": false,
+      "value": 38.0
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 0.5
+   },
+   "focal_mm": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Focal Length: 70 mm (FF)",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 70
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Focal Length: 70 mm (FF)",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 70
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Focal length: 70 mm",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 70
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Focal length: 70 mm",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 70
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Lens (35 mm equiv.) 70 mm",
+      "tile": "whole",
+      "used": false,
+      "value": 70
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 1
+   },
+   "focal_point_x_norm": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.57",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.57",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.5
+     }
+    ],
+    "status": "excluded",
+    "tolerance": null
+   },
+   "focal_point_y_norm": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.57",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.57
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.57",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.57
+     }
+    ],
+    "status": "excluded",
+    "tolerance": null
+   },
+   "horizon_y_norm": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "H = 0.50",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "H = 0.50",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Horizon (y): 0.62",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.62
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Horizon (y): 0.618",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.618
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Horizon 52.5% (Y 1050 of 2000)",
+      "tile": "whole",
+      "used": false,
+      "value": 0.525
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "drawn-registry",
+      "layout": "RI-G01",
+      "printed": "registry image-space horizon row 175 on canvas [0, 0, 766, 339]",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.5162
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "drawn-registry",
+      "layout": "RI-G02",
+      "printed": "registry image-space horizon row 182 on canvas [0, 0, 766, 339]",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.5369
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 0.01
+   },
+   "pitch_deg": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Pitch: 0.0",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Pitch: 0.0",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Pitch: -0.5",
+      "tile": "RI-G01",
+      "used": false,
+      "value": -0.5
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Pitch: 0.0",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Pitch 0.0",
+      "tile": "whole",
+      "used": false,
+      "value": 0.0
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 0.25
+   },
+   "roll_deg": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Roll: 0.0",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Roll: 0.0",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Roll: 0.0",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Roll: 0.0",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Roll 0.0 (level)",
+      "tile": "whole",
+      "used": false,
+      "value": 0.0
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 0.25
+   },
+   "roofline_deg": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Roofline = 0.0",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Roofline Angle: = +4.2",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 4.2
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Roofline angle: 0.0",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Roofline angle: 6.9",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 6.9
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Roofline 10.3",
+      "tile": "whole",
+      "used": false,
+      "value": 10.3
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 0.5
+   },
+   "sky_min_pct": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Sky >= 22.7%",
+      "tile": "whole",
+      "used": false,
+      "value": 22.7
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 1
+   },
+   "sky_pct": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Sky: = 20%",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 20
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Sky: = 22%",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 22
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Visible Sky (main) >= 22.7% (actual: 29.4%)",
+      "tile": "whole",
+      "used": false,
+      "value": 29.4
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 2
+   },
+   "vehicle_width_pct": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Vehicle Width: 76% +-5%",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 76
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Vehicle Width: 76% +-5%",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 76
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Vehicle width: 73.0%",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 73.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Vehicle width: 72.7%",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 72.7
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Vehicle width 72%",
+      "tile": "whole",
+      "used": false,
+      "value": 72
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 2
+   },
+   "vehicle_yaw_deg": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Vehicle Yaw: 30 (+-2)",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 30
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Vehicle Yaw: 38 (+-2)",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 38
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Yaw (vehicle): 38.0",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 38.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Yaw (vehicle): 38.0",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 38.0
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Vehicle Angle (Azimuth) 38.0 (driver-side, nose left)",
+      "tile": "whole",
+      "used": false,
+      "value": 38.0
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 0.5
+   },
+   "wheel_steer_deg": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Wheel steer: 12.0",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 12.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Wheel steer: 15.0",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 15.0
+     },
+     {
+      "image": "ref-inventory-blueprint",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Wheel 0 (straight)",
+      "tile": "whole",
+      "used": false,
+      "value": 0.0
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 1
+   },
+   "wheel_turn_deg": {
+    "proposed": null,
+    "reason": "Inventory tiles and sheets show a Hyundai vehicle and dealership; nothing is borrowed for INFINITI",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G01",
+      "printed": "Wheel Turn: 22 (+-2)",
+      "tile": "RI-G01",
+      "used": false,
+      "value": 22
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "RI-G02",
+      "printed": "Wheel Turn: 22 (+-2)",
+      "tile": "RI-G02",
+      "used": false,
+      "value": 22
+     }
+    ],
+    "status": "excluded",
+    "tolerance": 1
+   }
+  },
+  "marketpass": {
+   "camera_distance_m": {
+    "conflicting_values": [
+     7.6,
+     16.176,
+     16.18
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Distance (vehicle): 7.6 m",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 7.6
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Distance (vehicle): 7.6 m",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 7.6
+     },
+     {
+      "image": "ref-mp-dusk",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Camera Distance to Vehicle 16.18 m (+-0.25)",
+      "tile": "whole",
+      "used": true,
+      "value": 16.18
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Distance to Vehicle 16.176 m",
+      "tile": "whole",
+      "used": true,
+      "value": 16.176
+     }
+    ],
+    "spread": 8.58,
+    "status": "unresolved",
+    "tolerance": 0.5
+   },
+   "camera_height_m": {
+    "proposed": 0.65,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Height: 0.65 m (= 2.13 ft)",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.65
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Height: 0.65 m (= 2.13 ft)",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 0.65
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Camera height: 0.65 m",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.65
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Camera height: 0.65 m",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 0.65
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Height (Eye): 0.65 m (compare 0.52-1.10 m)",
+      "tile": "whole",
+      "used": true,
+      "value": 0.65
+     },
+     {
+      "image": "specification",
+      "kind": "owner-direction-spec",
+      "layout": "MP-G01",
+      "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)",
+      "tile": "MP-01",
+      "used": true,
+      "value": 0.65
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 0.01
+   },
+   "facade_height_m": {
+    "proposed": 7.6,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-mp-dusk",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Facade Height 7.60 m (+-0.25)",
+      "tile": "whole",
+      "used": true,
+      "value": 7.6
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 0.25
+   },
+   "facade_yaw_deg": {
+    "conflicting_values": [
+     16,
+     38.0
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Facade Yaw: = 16",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 16
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Facade Yaw: = 16",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 16
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Building yaw: 38.0",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Building yaw: 38.0",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-mp-dusk",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Facade Recession Angle 38.0 (+-0.5)",
+      "tile": "whole",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Building Perspective Angle (to VP-L): 38.0",
+      "tile": "whole",
+      "used": true,
+      "value": 38.0
+     }
+    ],
+    "spread": 22.0,
+    "status": "unresolved",
+    "tolerance": 0.5
+   },
+   "focal_mm": {
+    "proposed": 70,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Focal Length: 70 mm (FF)",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 70
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Focal Length: 70 mm (FF)",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 70
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Focal length: 70 mm",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 70
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Focal length: 70 mm",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 70
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Focal Length (35mm eq): 70 mm",
+      "tile": "whole",
+      "used": true,
+      "value": 70
+     },
+     {
+      "image": "specification",
+      "kind": "owner-direction-spec",
+      "layout": "MP-G01",
+      "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)",
+      "tile": "MP-01",
+      "used": true,
+      "value": 70
+     }
+    ],
+    "spread": 0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 1
+   },
+   "focal_point_x_norm": {
+    "proposed": 0.5,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.58",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.58",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 0.5
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": null
+   },
+   "focal_point_y_norm": {
+    "proposed": 0.58,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Focal Point: X 0.50 / Y 0.58",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.58
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Focal Point: X 0.50 / Y 0.58",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 0.58
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": null
+   },
+   "horizon_y_norm": {
+    "conflicting_values": [
+     0.5,
+     0.5016,
+     0.503,
+     0.52,
+     0.5207,
+     0.556,
+     0.558,
+     0.618
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "H = 0.50",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "H = 0.50",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 0.5
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Horizon (y): 0.618",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.618
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Horizon (y): 0.618",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 0.618
+     },
+     {
+      "image": "ref-mp-dusk",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Horizon H = 0.558 of Canvas (+-0.010)",
+      "tile": "whole",
+      "used": true,
+      "value": 0.558
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Horizon position (Y) ~0.556 (frame, example)",
+      "tile": "whole",
+      "used": true,
+      "value": 0.556
+     },
+     {
+      "image": "ref-mp-dusk",
+      "kind": "drawn-registry",
+      "layout": "MP-G01",
+      "printed": "registry image-space horizon row 472 on canvas [0, 0, 1672, 941]",
+      "tile": "whole",
+      "used": true,
+      "value": 0.5016
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "drawn-registry",
+      "layout": "MP-G02",
+      "printed": "registry image-space horizon row 490 on canvas [0, 0, 1672, 941]",
+      "tile": "whole",
+      "used": true,
+      "value": 0.5207
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "drawn-estimate",
+      "layout": "MP-G02",
+      "printed": "the horizon line is drawn at about 0.52, printed example 0.556",
+      "tile": "whole",
+      "used": true,
+      "value": 0.52
+     },
+     {
+      "image": "ref-mp-dusk",
+      "kind": "drawn-estimate",
+      "layout": "MP-G01",
+      "printed": "the red horizon line is drawn near the vertical middle, not at the printed 0.558",
+      "tile": "whole",
+      "used": true,
+      "value": 0.503
+     }
+    ],
+    "spread": 0.118,
+    "status": "unresolved",
+    "tolerance": 0.01
+   },
+   "pitch_deg": {
+    "proposed": 0.0,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Pitch: 0.0",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Pitch: 0.0",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Pitch: 0.0",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Pitch: 0.0",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-mp-dusk",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Pitch 0.0",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Pitch 0.0",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "specification",
+      "kind": "owner-direction-spec",
+      "layout": "MP-G01",
+      "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)",
+      "tile": "MP-01",
+      "used": true,
+      "value": 0
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 0.25
+   },
+   "roll_deg": {
+    "proposed": 0.0,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Roll: 0.0",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Roll: 0.0",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Roll: 0.0",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Roll: 0.0",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-mp-dusk",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Roll 0.0",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Roll 0.0",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "specification",
+      "kind": "owner-direction-spec",
+      "layout": "MP-G01",
+      "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)",
+      "tile": "MP-01",
+      "used": true,
+      "value": 0
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 0.25
+   },
+   "roofline_deg": {
+    "conflicting_values": [
+     4.2,
+     6.8,
+     6.9,
+     7.8,
+     10.2
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Roofline Angle: = +4.2",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 4.2
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Roofline Angle: = +4.2",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 4.2
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Roofline angle: 6.8",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 6.8
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Roofline angle: 6.9",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 6.9
+     },
+     {
+      "image": "ref-mp-dusk",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Roofline Angle (Rise) +7.8 (+-0.5)",
+      "tile": "whole",
+      "used": true,
+      "value": 7.8
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Roofline Angle (Rise) +10.2",
+      "tile": "whole",
+      "used": true,
+      "value": 10.2
+     }
+    ],
+    "spread": 6.0,
+    "status": "unresolved",
+    "tolerance": 0.5
+   },
+   "sky_min_pct": {
+    "proposed": 18.0,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-mp-dusk",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Sky visible: >= 18% of H",
+      "tile": "whole",
+      "used": true,
+      "value": 18
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Minimum visible sky >= 18% of frame height",
+      "tile": "whole",
+      "used": true,
+      "value": 18
+     }
+    ],
+    "spread": 0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 1
+   },
+   "sky_pct": {
+    "conflicting_values": [
+     22,
+     32.0
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Sky: = 22%",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 22
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Sky: = 22%",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 22
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Visible sky (Y) ~0.320 (32.0%)",
+      "tile": "whole",
+      "used": true,
+      "value": 32.0
+     }
+    ],
+    "spread": 10.0,
+    "status": "unresolved",
+    "tolerance": 2
+   },
+   "vehicle_width_pct": {
+    "conflicting_values": [
+     56,
+     68,
+     72.3
+    ],
+    "proposed": null,
+    "reason": "rows conflict beyond tolerance and no owner direction covers it; no value is invented",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Vehicle Width: 68% +-4%",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 68
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Vehicle Width: 68% +-4%",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 68
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Vehicle width 72.3% (bar label 72.9%)",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 72.3
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Vehicle width 72.3% (bar label 72.1%)",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 72.3
+     },
+     {
+      "image": "ref-mp-dusk",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Vehicle Width 0.56 x Canvas Width (+-0.02)",
+      "tile": "whole",
+      "used": true,
+      "value": 56
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Vehicle Safe Area 56% of Frame Width",
+      "tile": "whole",
+      "used": true,
+      "value": 56
+     }
+    ],
+    "spread": 16.3,
+    "status": "unresolved",
+    "tolerance": 2
+   },
+   "vehicle_yaw_deg": {
+    "proposed": 38.0,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Vehicle Yaw: 38 (+-2)",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 38
+     },
+     {
+      "image": "ref-grid-a",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Vehicle Yaw: 38 (+-2)",
+      "tile": "MP-G02",
+      "used": false,
+      "value": 38
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Yaw (vehicle): 38.0",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Yaw (vehicle): 38.0",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Azimuth (Yaw): 38.0",
+      "tile": "whole",
+      "used": true,
+      "value": 38.0
+     },
+     {
+      "image": "specification",
+      "kind": "owner-direction-spec",
+      "layout": "MP-G01",
+      "printed": "owner design direction 2026-12-17 22:13 (spec camera mp-locked-straight; supersedes 0.61 m of 2026-12-15 11:37)",
+      "tile": "MP-01",
+      "used": true,
+      "value": 38.0
+     }
+    ],
+    "spread": 0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 0.5
+   },
+   "wheel_steer_deg": {
+    "proposed": 0.0,
+    "reason": "all usable rows within tolerance; proposed, not measured",
+    "rows": [
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Wheel steer: 0.0",
+      "tile": "MP-G01",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-grid-b",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Wheel steer: 0.0",
+      "tile": "MP-G02",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-mp-dusk",
+      "kind": "printed",
+      "layout": "MP-G01",
+      "printed": "Wheels: Straight (0.0)",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     },
+     {
+      "image": "ref-mp-daylight",
+      "kind": "printed",
+      "layout": "MP-G02",
+      "printed": "Wheels 0 (straight)",
+      "tile": "whole",
+      "used": true,
+      "value": 0.0
+     }
+    ],
+    "spread": 0.0,
+    "status": "agreed-within-tolerance",
+    "tolerance": 1
+   }
+  }
+ },
+ "registry_consistency_mismatches": [],
+ "rule": "1. all usable rows within the parameter tolerance: proposed = median of the rows;\n  2. a recorded owner direction (the MarketPASS camera) covers the parameter: the owner value stays,\n     the conflicting rows are listed;\n  3. otherwise unresolved: no value is invented.",
+ "schema": "mp-annotation-reconciliation-v1",
+ "standing": "proposals only; nothing here is a measurement, certification or approval",
+ "tolerances": {
+  "camera_distance_m": 0.5,
+  "camera_height_m": 0.01,
+  "facade_height_m": 0.25,
+  "facade_yaw_deg": 0.5,
+  "focal_mm": 1,
+  "horizon_y_norm": 0.01,
+  "pitch_deg": 0.25,
+  "roll_deg": 0.25,
+  "roofline_deg": 0.5,
+  "sky_min_pct": 1,
+  "sky_pct": 2,
+  "vehicle_width_pct": 2,
+  "vehicle_yaw_deg": 0.5,
+  "wheel_steer_deg": 1,
+  "wheel_turn_deg": 1
+ }
+}

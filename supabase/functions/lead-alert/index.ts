@@ -4,8 +4,9 @@
 // The packet-view notification already emails on a mere page view; a
 // submitted lead is far hotter and previously landed silently in the
 // leads table. Speed-to-lead is the strongest close-rate lever in
-// automotive, so this fires immediately after the client inserts the
-// lead row (fire-and-forget from LeadForm — never blocks the shopper).
+// automotive. With create_lead=true it also saves the lead, which is the
+// only way a shopper's request reaches the leads table: the database
+// refuses every insert made from a signed-out browser.
 //
 // Contact routing: this function is the lead-time authority. It
 // re-resolves the Customer Passport routing WITH the shopper's identity
@@ -15,7 +16,8 @@
 // target (agent → their inbox, BDC → the BDC inbox, otherwise the
 // store's configured lead recipients).
 //
-// Body: { slug, vin?, intent?, name, phone?, email?, source?, sub_source? }
+// Body: { create_lead?, slug, vin?, intent?, name, phone?, email?, source?,
+//         sub_source?, vehicle_interest?, notes? }
 // ──────────────────────────────────────────────────────────────────────
 import { json, preflight } from "../_shared/http.ts";
 import { adminClient, SERVICE_KEY } from "../_shared/supabase.ts";
@@ -36,6 +38,7 @@ const INTENT_LABEL: Record<string, string> = {
 
 Deno.serve(async (req) => {
   const pf = preflight(req); if (pf) return pf;
+  let saved = false;
   try {
     const body = await req.json().catch(() => ({}));
     const slug = String(body.slug || "").trim();
@@ -43,12 +46,16 @@ Deno.serve(async (req) => {
     if (!slug || !name) return json(400, { ok: false, error: "slug and name required" });
 
     const admin = adminClient();
-    const { data: rows } = await admin
+    const { data: rows, error: rowError } = await admin
       .from("vehicle_listings")
-      .select("id, tenant_id, store_id, ymm, trim, price, vin, stock_number, slug, assigned_agent_id, status")
+      .select("id, tenant_id, store_id, ymm, trim, price, vin, mc_attributes, slug, assigned_agent_id, status")
       .eq("slug", slug)
       .eq("status", "published")
       .limit(1);
+    if (rowError) {
+      console.error("[lead-alert] vehicle lookup failed:", rowError.message);
+      return json(503, { ok: false, error: "listing_unavailable" });
+    }
     const row = rows?.[0];
     if (!row?.tenant_id) return json(200, { ok: false, error: "listing_not_found" });
 
@@ -64,18 +71,24 @@ Deno.serve(async (req) => {
     // ── Resolve contact routing at lead time (identity now known).
     const leadEmail = String(body.email || "").trim().toLowerCase();
     const leadPhone = String(body.phone || "").replace(/[^\d]/g, "");
-    // The same shopper on the same vehicle within ten minutes is one request:
-    // a repeat neither writes another lead, moves the sales rotation nor
-    // alerts staff again. The answer is the same either way.
+    // Notes end with the shopper's text-consent marker, after a payment
+    // calculation of up to about 900 characters, so the limit leaves room.
+    const leadNotes = String(body.notes || "").slice(0, 6000);
+    // The same request from the same shopper on the same vehicle within ten
+    // minutes is one request: a repeat neither writes another lead, moves the
+    // sales rotation nor alerts staff again. A different request (a hold after a
+    // test drive, a changed date) is its own. The calculation carries a clock.
+    const requestKey = (notes: unknown) => String(notes || "").split("\n[payment_calculation]")[0];
     if (body.create_lead === true && (leadEmail || leadPhone)) {
       const since = new Date(Date.now() - 10 * 60_000).toISOString();
       const { data: recent } = await admin.from("leads")
-        .select("email, phone")
+        .select("email, phone, notes")
         .eq("tenant_id", row.tenant_id).eq("vehicle_vin", row.vin)
         .gte("created_at", since).limit(50);
       const repeat = (recent || []).some((l: Record<string, unknown>) =>
+        requestKey(l.notes) === requestKey(leadNotes) && (
         (leadEmail && String(l.email || "").toLowerCase() === leadEmail) ||
-        (leadPhone && String(l.phone || "").replace(/[^\d]/g, "") === leadPhone));
+        (leadPhone && String(l.phone || "").replace(/[^\d]/g, "") === leadPhone)));
       if (repeat) return json(200, { ok: true, sent: true });
     }
     let routing: PassportRoutingResult | null = null;
@@ -110,52 +123,54 @@ Deno.serve(async (req) => {
         now: new Date(),
       });
       if (routing.email) routedEmail = routing.email.toLowerCase();
+    } catch (err) { console.error("[lead-alert] routing failed:", (err as Error)?.message || err); }
 
-      // Never look up and overwrite an existing lead row from an unauthenticated
-      // request. When the shopper submits with create_lead=true, insert the new
-      // lead atomically with server-computed routing so no caller can hijack
-      // another shopper's lead routing.
+    // Never look up and overwrite an existing lead row from an unauthenticated
+    // request. When the shopper submits with create_lead=true, insert the new
+    // lead atomically with server-computed routing so no caller can hijack
+    // another shopper's lead routing. Outside the routing try on purpose: a lead
+    // is saved unrouted rather than dropped.
+    if (body.create_lead === true) {
       const allowedSubSources = new Set(["reserve_vehicle", "trade_appraisal", "contact", "group_inventory"]);
       const subSource = allowedSubSources.has(String(body.sub_source || "")) ? String(body.sub_source) : null;
-      if (body.create_lead === true) {
-        const validSources = new Set(["website", "qr_scan", "signing_link"]);
-        const leadSource = validSources.has(String(body.source || "")) ? String(body.source) : "website";
-        const isAgentTarget = ["crm_owner", "vehicle_assigned_agent", "sales_rotation"].includes(routing.routingTargetType);
-        const leadNotes = String(body.notes || "").slice(0, 2000) || null;
-        const vehicleInterest = String(body.vehicle_interest || `${row.ymm || "Vehicle"}`).slice(0, 200);
-        const { error: insertErr } = await admin.from("leads").insert({
-          tenant_id: row.tenant_id,
-          store_id: row.store_id,
-          name: name.slice(0, 120),
-          email: leadEmail.slice(0, 160),
-          phone: String(body.phone || "").trim().slice(0, 40),
-          vehicle_interest: vehicleInterest,
-          vehicle_vin: row.vin,
-          source: leadSource,
-          status: "new",
-          notes: leadNotes,
-          routed_agent_id: isAgentTarget ? routing.routingTargetId ?? null : null,
-          routing: {
-            source: "customer_passport",
-            routingTargetType: routing.routingTargetType,
-            routingTargetId: routing.routingTargetId ?? null,
-            routingReason: routing.routingReason,
-            displayMode: routing.displayMode,
-            afterHours: routing.afterHours,
-          },
-          sub_source: subSource,
-        });
-        if (insertErr) {
-          return json(500, { ok: false, error: "lead_insert_failed" });
-        }
-        if (routing.routingTargetType === "sales_rotation" && routing.routingTargetId) {
-          const state = { ...((s.passport_rotation_state ?? {}) as Record<string, string>), [routing.routingTargetId]: new Date().toISOString() };
-          await admin.from("dealer_profiles")
-            .update({ settings: { ...s, passport_rotation_state: state } })
-            .eq("tenant_id", row.tenant_id).then(() => {}, () => {});
-        }
+      const validSources = new Set(["website", "qr_scan", "signing_link"]);
+      const leadSource = validSources.has(String(body.source || "")) ? String(body.source) : "website";
+      const isAgentTarget = !!routing && ["crm_owner", "vehicle_assigned_agent", "sales_rotation"].includes(routing.routingTargetType);
+      const vehicleInterest = String(body.vehicle_interest || `${row.ymm || "Vehicle"}`).slice(0, 200);
+      const { error: insertErr } = await admin.from("leads").insert({
+        tenant_id: row.tenant_id,
+        store_id: row.store_id,
+        name: name.slice(0, 120),
+        email: leadEmail.slice(0, 160),
+        phone: String(body.phone || "").trim().slice(0, 40),
+        vehicle_interest: vehicleInterest,
+        vehicle_vin: row.vin,
+        source: leadSource,
+        status: "new",
+        notes: leadNotes,
+        routed_agent_id: isAgentTarget ? routing?.routingTargetId ?? null : null,
+        routing: routing ? {
+          source: "customer_passport",
+          routingTargetType: routing.routingTargetType,
+          routingTargetId: routing.routingTargetId ?? null,
+          routingReason: routing.routingReason,
+          displayMode: routing.displayMode,
+          afterHours: routing.afterHours,
+        } : null,
+        sub_source: subSource,
+      });
+      if (insertErr) {
+        console.error("[lead-alert] lead not saved:", insertErr.message);
+        return json(500, { ok: false, error: "lead_insert_failed" });
       }
-    } catch { /* routing must never block the alert */ }
+      saved = true;
+      if (routing?.routingTargetType === "sales_rotation" && routing.routingTargetId) {
+        const state = { ...((s.passport_rotation_state ?? {}) as Record<string, string>), [routing.routingTargetId]: new Date().toISOString() };
+        await admin.from("dealer_profiles")
+          .update({ settings: { ...s, passport_rotation_state: state } })
+          .eq("tenant_id", row.tenant_id).then(() => {}, () => {});
+      }
+    }
 
     // Routed agent/BDC/manager email leads the recipient list; store
     // recipients stay CC'd so nothing dead-ends on a stale roster.
@@ -166,6 +181,7 @@ Deno.serve(async (req) => {
     const label = INTENT_LABEL[intent] || "New lead";
     const source = String(body.source || "website");
     const viaQr = source === "qr_scan";
+    const stockNo = (row.mc_attributes as { stock_no?: unknown } | null)?.stock_no;
     const title = esc(`${row.ymm || "Vehicle"}${row.trim ? ` ${row.trim}` : ""}`);
     const priceNum = Number(row.price);
     const priceStr = Number.isFinite(priceNum) && priceNum > 0 ? `$${Math.round(priceNum).toLocaleString("en-US")}` : "";
@@ -183,7 +199,7 @@ Deno.serve(async (req) => {
         ${contactBits ? `<p style="font-size:14px;margin:2px 0 10px">${contactBits}</p>` : ""}
         ${routedLine}
         <p style="font-size:15px;margin:0 0 2px">${title}${priceStr ? ` &middot; <b>${priceStr}</b>` : ""}</p>
-        <p style="font-size:13px;color:#475569;margin:0 0 16px">VIN ${esc(row.vin)}${row.stock_number ? ` &middot; Stock ${esc(row.stock_number)}` : ""}</p>
+        <p style="font-size:13px;color:#475569;margin:0 0 16px">VIN ${esc(row.vin)}${stockNo ? ` &middot; Stock ${esc(stockNo)}` : ""}</p>
         <a href="${packetUrl}" style="display:inline-block;background:#2563EB;color:#fff;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:600;font-size:14px">Open the vehicle packet</a>
         <p style="font-size:12px;color:#94A3B8;margin:18px 0 0">Respond fast — this shopper just raised their hand on your vehicle.</p>
       </div>`;
@@ -207,6 +223,8 @@ Deno.serve(async (req) => {
 
     return json(200, { ok: true, sent: true });
   } catch (err) {
-    return json(200, { ok: false, error: String((err as Error)?.message || err) });
+    // A saved lead is a success for the shopper even when the alert was not sent.
+    console.error("[lead-alert]", (err as Error)?.message || err);
+    return json(200, { ok: saved, error: String((err as Error)?.message || err) });
   }
 });

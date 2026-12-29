@@ -7,11 +7,13 @@ import { day } from "@/components/autospyStudio/format";
 import { useStudioStore } from "./studioStore";
 import StudioWizard from "./StudioWizard";
 import { DealerPreview } from "./DealerPreview";
+import StudioSetupRequests from "./StudioSetupRequests";
 
 export default function StudioRoutes() {
   return (
     <Routes>
       <Route index element={<DemoLibrary />} />
+      <Route path="setup-requests" element={<StudioSetupRequests />} />
       <Route path="demos/:demoId/preview/*" element={<DealerPreview />} />
       <Route path="demos/:demoId/:step?" element={<StudioWizard />} />
     </Routes>
@@ -28,7 +30,7 @@ function DemoLibrary() {
         title="Demo Studio"
         description="Build a private AutoSpy demo for a prospect dealer from one immutable snapshot."
         meta={<SampleBadge />}
-        actions={<Button onClick={() => navigate(`${base}/demos/${create()}/dealer`)} className="h-10 gap-2"><Plus className="h-5 w-5" aria-hidden="true" />New demo</Button>}
+        actions={<><Button variant="outline" asChild><Link to={`${base}/setup-requests`}>Setup requests</Link></Button><Button onClick={() => navigate(`${base}/demos/${create()}/dealer`)} className="h-10 gap-2"><Plus className="h-5 w-5" aria-hidden="true" />New demo</Button></>}
       />
       <section aria-labelledby="library-h" className="rounded-2xl border border-adm-border bg-adm-surface">
         <h2 id="library-h" className="border-b border-adm-divider px-5 py-3 text-[15px] font-semibold">Demo library</h2>

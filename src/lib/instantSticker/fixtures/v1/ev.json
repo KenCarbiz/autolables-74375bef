@@ -1,0 +1,153 @@
+{
+ "vin": "1GYKPPRL0TZ900005",
+ "condition": "new",
+ "title": "Factory Window Sticker",
+ "identity": {
+  "year": "2026",
+  "make": "Cadillac",
+  "model": "LYRIQ",
+  "trim": "SPORT 2 AWD"
+ },
+ "pricing": {
+  "baseMsrp": 63190,
+  "destinationCharge": 1695,
+  "optionsTotal": 1225,
+  "totalMsrp": 66110
+ },
+ "packages": [],
+ "options": [
+  {
+   "name": "Premium Paint - Opulent Blue Metallic",
+   "code": "GLU",
+   "msrp": 625
+  },
+  {
+   "name": "Illuminated Charge Port & Puddle Lamps",
+   "code": "ILL",
+   "msrp": 600
+  }
+ ],
+ "standardEquipment": {
+  "mechanical": [
+   "Dual Electric Motors - 515 HP",
+   "102 kWh Ultium Battery",
+   "DC Fast Charging up to 190 kW",
+   "11.5 kW Onboard Charger",
+   "e-AWD",
+   "Regen on Demand w/ One-Pedal Driving"
+  ],
+  "safety_features": [
+   "Automatic Emergency Braking w/ Front Pedestrian Braking",
+   "Lane Keep Assist w/ Lane Departure Warning",
+   "HD Surround Vision",
+   "Rear Cross Traffic Braking",
+   "Enhanced Automatic Parking Assist"
+  ],
+  "interior": [
+   "33-Inch Diagonal Advanced LED Display",
+   "Inteluxe Seating w/ Sport Pattern",
+   "Heated & Ventilated Front Seats",
+   "AKG Studio Audio - 19 Speakers w/ Active Noise Cancellation",
+   "Dual-Zone Automatic Climate Control",
+   "Wireless Apple CarPlay & Android Auto",
+   "Wireless Charging Pad"
+  ],
+  "exterior": [
+   "20-Inch Split-Spoke Alloy Wheels",
+   "Cadillac Choreography Lighting w/ Illuminated Grille",
+   "Fixed Glass Roof w/ Power Sunshade",
+   "Hands-Free Power Liftgate",
+   "Flush Door Handles"
+  ]
+ },
+ "keyFeatures": {},
+ "colors": {
+  "exterior": {
+   "name": "Opulent Blue Metallic",
+   "code": "GLU"
+  },
+  "interior": {
+   "name": "Noir",
+   "code": "NOR"
+  }
+ },
+ "assembly": {
+  "plant": "Spring Hill",
+  "city": "Spring Hill, Tennessee",
+  "country": "USA"
+ },
+ "mechanical": {
+  "engine": "DUAL ELECTRIC MOTORS",
+  "transmission": "1-SPEED REDUCTION",
+  "drivetrain": "e-AWD"
+ },
+ "stockNumber": "C2660322",
+ "transportMethod": "TRUCK",
+ "factoryCodes": {
+  "location": null,
+  "emissions": "50 STATE",
+  "sequence": null,
+  "order": "QJXK2F",
+  "dealer": "07079"
+ },
+ "epa": {
+  "city": 96,
+  "highway": 82,
+  "combined": 89,
+  "annualFuelCost": 800,
+  "ghgScore": 10,
+  "rangeMiles": 307,
+  "fuelType": "Electric",
+  "smogScore": 10,
+  "gallonsPer100Miles": null,
+  "fiveYearCostDifference": 3500,
+  "classNote": null
+ },
+ "safety": null,
+ "dealerRole": "original_delivery",
+ "dealer": {
+  "name": "Harte Cadillac",
+  "address": "One Weston Park Rd",
+  "city": "Hartford",
+  "state": "CT",
+  "zip": "06120",
+  "phone": null
+ },
+ "passportUrl": "",
+ "barcodePayload": "1GYKPPRL0TZ900005",
+ "generic": false,
+ "disclaimers": [
+  "Vehicle information compiled from verified manufacturer, regulatory and dealer data. This document may not be the original manufacturer-issued label.",
+  "This is an independent reproduction and is not affiliated with or endorsed by General Motors Company or Cadillac.",
+  "Digitally prepared by AutoLabels.io"
+ ],
+ "warranty": {
+  "basic": "4-Year/50,000-Mile Bumper-to-Bumper Limited Warranty",
+  "powertrain": "6-Year/70,000-Mile Powertrain Limited Warranty",
+  "corrosion": "6-Year/100,000-Mile Rust-Through Coverage",
+  "roadside": "6-Year/70,000-Mile Roadside Assistance",
+  "emissions": "8-Year/100,000-Mile Propulsion Battery Limited Warranty"
+ },
+ "partsContent": [
+  {
+   "label": "U.S./Canadian parts content (carline)",
+   "value": "42%"
+  },
+  {
+   "label": "Major foreign parts content",
+   "value": "Korea 20%"
+  },
+  {
+   "label": "Final assembly point",
+   "value": "Spring Hill, Tennessee, USA"
+  },
+  {
+   "label": "Country of origin - motors",
+   "value": "USA"
+  },
+  {
+   "label": "Country of origin - battery",
+   "value": "USA"
+  }
+ ]
+}

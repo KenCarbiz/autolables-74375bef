@@ -84,7 +84,7 @@ export function buildListing(fx: Fixture, v: FixtureVehicle, opts: { legacyParse
     vin: v.v, slug: v.s, ymm: v.y, trim: v.t, condition: "new",
     mc_attributes: { ...v.mc, ...(sheet ? { build_sheet: sheet } : {}) },
     epa_economy: v.e
-      ? { city: v.e[0], highway: v.e[1], combined: v.e[2], annualFuelCost: v.e[3], ghgScore: v.e[4], fuelType: v.e[5], co2TailpipeGpm: v.e[6], rangeMiles: null }
+      ? { vehicleId: 1, checkedAt: "2026-11-01T00:00:00.000Z", city: v.e[0], highway: v.e[1], combined: v.e[2], annualFuelCost: v.e[3], ghgScore: v.e[4], fuelType: v.e[5], co2TailpipeGpm: v.e[6], rangeMiles: null }
       : null,
   };
 }
@@ -148,6 +148,8 @@ export interface RunOptions {
   regeneration?: { reasonCode: string; reasonNotes?: string | null };
   storedOverride?: StoredTemplateOverride | null;
   dealerSettings?: Record<string, unknown>;
+  /** The dealership's effective MarketPASS Branding design, as index.ts reads it from marketpass_branding_settings. */
+  marketpassBranding?: string | null;
 }
 
 /**
@@ -175,6 +177,12 @@ export async function runOrchestrate(listing: Listing, store: Store, opts: RunOp
   const vin = listing.vin.toUpperCase().trim();
   const condRaw = String(listing.condition || "used").toLowerCase();
   const normalized = normalizeForSticker(listing, dealerSettings, passportUrl, NEW_TITLE);
+  if (opts.marketpassBranding) {
+    normalized.data.marketpassBranding = {
+      variantId: opts.marketpassBranding,
+      dealerName: String(dealerSettings.dealer_name || "").trim() || null,
+    };
+  }
   const plan = planGeneration({
     vin, condition: condRaw,
     corroboratingCondition: typeof mc.condition === "string" ? mc.condition : null,

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { HelmetProvider } from "react-helmet-async";
 import { AutospySourceProvider } from "@/components/autospy/AutospySource";
 import { NO_CAPABILITIES, type StaffCapabilities } from "@/lib/autospy/contracts";
 import { FIXTURE_CAPS, fixtureCall } from "./fixtures";
@@ -13,13 +14,15 @@ vi.mock("@/contexts/TenantContext", () => ({ useTenant: () => ({ tenant: { id: "
 function mount(path: string, caps: StaffCapabilities, opts: { offer?: string; territory?: string; action?: string; variant?: string } = {}) {
   const call = vi.fn(async (op: string, body: Record<string, unknown>) => fixtureCall(op, body, opts));
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AutospySourceProvider value={{ caps, call }}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes><Route path="/autospy/*" element={<AutospyRoutes />} /></Routes>
-        </MemoryRouter>
-      </AutospySourceProvider>
-    </QueryClientProvider>,
+    <HelmetProvider>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AutospySourceProvider value={{ caps, call }}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes><Route path="/autospy/*" element={<AutospyRoutes />} /></Routes>
+          </MemoryRouter>
+        </AutospySourceProvider>
+      </QueryClientProvider>
+    </HelmetProvider>,
   );
   return call;
 }
@@ -76,11 +79,19 @@ describe("AutoSpy routes", () => {
     expect(screen.getByText("\u2212$1,000")).toBeTruthy();
   });
 
-  it("states an incomplete report instead of an all-clear", async () => {
+  it("distinguishes competitor change coverage from current inventory pricing", async () => {
     mount("/autospy/reports", FIXTURE_CAPS);
-    expect(await screen.findByText(/has older data\. This report is incomplete\./)).toBeTruthy();
+    expect(await screen.findByText(/has older data\. Competitor change coverage is incomplete; current inventory price position must be assessed separately\./)).toBeTruthy();
     expect(screen.queryByText(/All clear/)).toBeNull();
     expect(await screen.findByText("2 of 3 competitors updated")).toBeTruthy();
+  });
+
+  it("does not infer competitive pricing from unchanged competitor prices", async () => {
+    mount("/autospy/reports", FIXTURE_CAPS, { variant: "no-price-changes" });
+    expect(await screen.findByText("No new price changes at your selected competitors.")).toBeTruthy();
+    expect(screen.getByText(/No new price changes does not establish competitive pricing/)).toBeTruthy();
+    expect(screen.queryByText(/All clear/)).toBeNull();
+    expect(screen.getByRole("link", { name: "View current price position" }).getAttribute("href")).toBe("/inventory?condition=new&view=autospy");
   });
 
   it("hides territory and subscription pages from roles and plans without them", () => {

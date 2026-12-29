@@ -15,8 +15,10 @@ import { decideAccess, type EntitlementRecord } from "./lib/access.ts";
 import { computePosition, type CompetitorEvidence } from "./lib/position.ts";
 import { buildMorningReport, localDateIn, type DealerRunStatus } from "./lib/report.ts";
 import { DEFAULT_SETTINGS, type MonitoringSettings } from "./lib/settings.ts";
-import { isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type OwnListingRow } from "./lib/own.ts";
+import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import type { AutospyTransport } from "./lib/provider.ts";
+import { collectionArchitecture } from "./lib/scopedCollectionV2.ts";
+import { FIXTURE_PROVIDER, fixtureTransport } from "./lib/fixtureTransport.ts";
 import type { Observation } from "./lib/diff.ts";
 import type { PriceChange } from "./lib/contracts.ts";
 import type { BuildIdentity } from "./lib/match.ts";
@@ -25,11 +27,11 @@ const MC_BASE = "https://api.marketcheck.com";
 const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
 const on = (k: string) => (Deno.env.get(k) || "").trim().toLowerCase() === "true";
 
-function liveTransport(admin: ReturnType<typeof adminClient>): AutospyTransport {
+function liveTransport(admin: ReturnType<typeof adminClient>, storeId: string | null): AutospyTransport {
   return {
     async get(path, params) {
       const url = `${MC_BASE}${path}?${new URLSearchParams(params).toString()}`;
-      const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, purpose: "autospy_competitor_inventory" });
+      const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, purpose: "autospy_competitor_inventory", autospyCompetitor: true, storeId });
       if (!gate.admitted) return { status: 0, body: { refused: gate.reason } };
       const res = await fetch(`${url}&api_key=${encodeURIComponent(MC_KEY)}`, { signal: AbortSignal.timeout(30_000) });
       const text = await res.text();
@@ -41,10 +43,20 @@ function liveTransport(admin: ReturnType<typeof adminClient>): AutospyTransport 
   };
 }
 
+// AUTOSPY_PROVIDER picks the competitor source: "fixture" (staging: scripted
+// fixture dealers, no network, no spend) or "marketcheck" (paid calls, only
+// after Ken confirms data rights, credentials and a call budget). Anything
+// else, including unset, collects nothing.
+const PROVIDER = (Deno.env.get("AUTOSPY_PROVIDER") || "").trim().toLowerCase();
+
 export async function runCollect(req: Request): Promise<Response> {
   if (!isServiceOrCron(req)) return json(401, { error: "unauthorized" });
-  if (!on("AUTOSPY_COLLECTION_ENABLED") || !on("AUTOSPY_RELEASE_ENABLED")) return json(200, { skipped: "collection_disabled" });
-  if (!MC_KEY) return json(200, { skipped: "provider_not_configured" });
+  const architecture = collectionArchitecture(k => Deno.env.get(k));
+  if (architecture !== "v1") {
+    return json(200, { skipped: architecture === "v2" ? "v2_preferred" : architecture === "conflict" ? "collection_architecture_conflict" : "collection_disabled" });
+  }
+  if (PROVIDER !== "fixture" && PROVIDER !== "marketcheck") return json(200, { skipped: "provider_not_selected" });
+  if (PROVIDER === "marketcheck" && !MC_KEY) return json(200, { skipped: "provider_not_configured" });
   const admin = adminClient();
   const { data: global } = await admin.from("autospy_release_controls").select("enabled").eq("scope", "global").maybeSingle();
   if (global?.enabled !== true) return json(200, { skipped: "release_off" });
@@ -61,7 +73,12 @@ export async function runCollect(req: Request): Promise<Response> {
     // Collection is re-gated on the paid entitlement at run time: a lapsed
     // dealer's watchlist is skipped, so nothing is collected for an unpaid tenant.
     const d = decideAccess({ now, releaseEnabled: ctl?.enabled !== false, tenantId: wl.tenant_id, rooftopId: wl.rooftop_id, tenantRooftopIds: [wl.rooftop_id], memberRole: "system", entitlements: records });
-    if (d.kind === "granted") live.push({ ...wl, settings: { ...DEFAULT_SETTINGS, ...(wl.settings as Partial<MonitoringSettings>) } });
+    if (d.kind !== "granted") continue;
+    // The competitor allowance is enforced here too: an over-limit rooftop is
+    // skipped whole rather than collected with a silently trimmed list.
+    const { data: capacity, error: capacityError } = await admin.rpc("autospy_v2_competitor_capacity", { p_tenant: wl.tenant_id, p_rooftop: wl.rooftop_id, p_oem: wl.oem });
+    if (capacityError || !capacity || (capacity as { overLimit?: unknown }).overLimit !== false) continue;
+    live.push({ ...wl, settings: { ...DEFAULT_SETTINGS, ...(wl.settings as Partial<MonitoringSettings>) } });
   }
   if (live.length === 0) return json(200, { watchlists: 0 });
 
@@ -78,7 +95,16 @@ export async function runCollect(req: Request): Promise<Response> {
   }
 
   const runs = await collectWatchlist([...byDealer.values()], {
-    transport: liveTransport(admin),
+    transport: PROVIDER === "fixture"
+      ? fixtureTransport(async (providerDealerId) => {
+        const dealerId = [...byDealer.values()].find((m) => m.providerDealerId === providerDealerId)?.rooftopId ?? "";
+        const { count } = await admin.from("autospy_collection_runs").select("run_key", { count: "exact", head: true }).eq("dealer_id", dealerId).eq("provider", FIXTURE_PROVIDER);
+        return count ?? 0;
+      })
+      // Provider quota is reserved against one entitled store; with more than
+      // one live watchlist the shared run has no single sponsor and refuses.
+      : liveTransport(admin, live.length === 1 ? live[0].rooftop_id : null),
+    provider: PROVIDER === "fixture" ? FIXTURE_PROVIDER : "marketcheck",
     admit: async () => true,
     previous: async (dealerId) => {
       const { data } = await admin.from("autospy_observations").select("id, provider, dealer_id, listing_instance_id, vin, observed_at, fetched_at, price")
@@ -98,7 +124,7 @@ export async function runCollect(req: Request): Promise<Response> {
   const allEvents: PriceChange[] = [];
   for (const [dealerId, run] of Object.entries(runs)) {
     await admin.from("autospy_collection_runs").upsert({
-      dealer_id: dealerId, provider: "marketcheck", run_key: `${dealerId}:${runDate}`, completed_at: new Date().toISOString(),
+      dealer_id: dealerId, provider: PROVIDER === "fixture" ? FIXTURE_PROVIDER : "marketcheck", run_key: PROVIDER === "fixture" ? `${dealerId}:${runDate}:${now.toISOString()}` : `${dealerId}:${runDate}`, completed_at: new Date().toISOString(),
       status: run.status, reason: run.reason, row_count: run.rows.length, skipped: null, pages: null,
     }, { onConflict: "run_key" });
     if (run.rows.length) {
@@ -146,7 +172,12 @@ export async function runCollect(req: Request): Promise<Response> {
     const fresh = selected.filter((d) => status[d] === "fresh");
 
     const { data: listings } = await admin.from("vehicle_listings").select(OWN_LISTING_COLUMNS).eq("tenant_id", wl.tenant_id).is("archived_at", null).limit(2000);
-    const own = ((listings ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, wl.rooftop_id, wl.tenant_id) && isOwnSubject(r) && (ownBuild(r).make ?? "").toUpperCase() === wl.oem);
+    const { data: feedRows, error: feedError } = await admin.from("store_inventory").select(FEED_PRESENCE_COLUMNS)
+      .eq("store_id", wl.rooftop_id).not("listing_id", "is", null).limit(5000);
+    // Without feed presence a retirement-review car would be ranked as stock.
+    if (feedError) { console.warn(`autospy collect: feed presence unavailable for ${wl.rooftop_id}; positions not recomputed`); continue; }
+    const held = feedHeldListingIds((feedRows ?? []) as FeedPresenceRow[]);
+    const own = ((listings ?? []) as OwnListingRow[]).filter((r) => listingInRooftop(r, wl.rooftop_id, wl.tenant_id) && isOwnSubject(r) && !held.has(r.id) && (ownBuild(r).make ?? "").toUpperCase() === wl.oem);
     for (const r of own) {
       const position = computePosition({
         subject: { tenantId: wl.tenant_id, rooftopId: wl.rooftop_id, oem: wl.oem, listingInstanceId: r.id, vin: r.vin as string, build: ownBuild(r), price: ownPrice(r) },

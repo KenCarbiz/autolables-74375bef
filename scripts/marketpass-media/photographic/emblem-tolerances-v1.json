@@ -1,0 +1,45 @@
+{
+ "schema": "mp-emblem-tolerances-v1",
+ "version": 1,
+ "provenance": "initial proposals, untuned; tightening only until certified renders. Separate from image-qc-tolerances-v1.json, which is unchanged.",
+ "tolerances": [
+  {"name": "PRIOR_MARGIN_FRAC", "value": 0.25, "unit": "fraction of prior-region diagonal", "direction": "max", "meaning": "Furthest a placement corner may lie outside the expected region projected from the camera and the parametric vehicle box; the box is a rough prior, so the margin is wide"},
+  {"name": "ASPECT_REL_TOL", "value": 0.2, "unit": "relative", "direction": "max", "meaning": "Largest relative difference between the aspect ratio of the marked area recovered after perspective and the aspect ratio of the authorized artwork"},
+  {"name": "NORMAL_HINT_MAX_DEG", "value": 45.0, "unit": "degrees", "direction": "max", "meaning": "Largest angle between an annotated surface normal hint and the normal of the expected face"},
+  {"name": "QUAD_MIN_EDGE_PX", "value": 12.0, "unit": "pixels", "direction": "min", "meaning": "Shortest allowed edge of a marked area"},
+  {"name": "QUAD_MIN_CORNER_SIN", "value": 0.17, "unit": "ratio", "direction": "min", "meaning": "Smallest sine of any interior corner angle, so a marked area is strictly convex with corners between about 10 and 170 degrees"},
+  {"name": "QUAD_MAX_AREA_FRAC", "value": 0.04, "unit": "fraction of canvas", "direction": "max", "meaning": "Largest area of one marked area; emblems and lettering are small"},
+  {"name": "PLAIN_RESIDUAL_STD_MAX", "value": 8.0, "unit": "grey levels of 255", "direction": "max", "meaning": "Largest luminance texture left in the marked area after removing its smooth lighting; more means the generator drew marks or letters there"},
+  {"name": "REPROJ_NCC_MIN", "value": 0.9, "unit": "correlation", "direction": "min", "meaning": "Smallest correlation between the composite change rectified from the image and the authorized artwork"},
+  {"name": "REPROJ_MIN_DIFF_MEAN", "value": 1.5, "unit": "grey levels of 255", "direction": "min", "meaning": "Smallest mean composite change inside the area for the reprojection check to be meaningful; below it the check holds"},
+  {"name": "HOMOGRAPHY_CORNER_TOL_PX", "value": 0.01, "unit": "pixels", "direction": "max", "meaning": "Largest error of the artwork corners mapped through the homography against the marked quad"},
+  {"name": "OUTSIDE_MASK_MAX_ABS", "value": 0, "unit": "grey levels", "direction": "max", "meaning": "Largest change of any pixel outside the dilated masks; exact equality"}
+ ],
+ "fixed_parameters": [
+  {"name": "MASK_DILATE_PX", "value": 3, "unit": "pixels", "meaning": "Dilation of the quad mask; the only pixels the compositor may write"},
+  {"name": "SHADE_BLUR_FRAC", "value": 0.35, "unit": "fraction of the shortest quad edge", "meaning": "Box radius of the luminance field taken from the plain area"},
+  {"name": "SHADE_CLIP_LO", "value": 0.5, "unit": "ratio", "meaning": "Lower limit of the local shading factor"},
+  {"name": "SHADE_CLIP_HI", "value": 1.5, "unit": "ratio", "meaning": "Upper limit of the local shading factor"},
+  {"name": "REPROJ_NORM_FRAC", "value": 0.12, "unit": "fraction of the shortest rectified side", "meaning": "Box radius of the local contrast normalisation applied to the rectified composite change and the artwork alpha before they are correlated, so the lighting gradient of the shading does not hide a match"},
+  {"name": "ARTWORK_MIN_PX", "value": 16, "unit": "pixels", "meaning": "Smallest artwork side"},
+  {"name": "ARTWORK_MAX_PX", "value": 2048, "unit": "pixels", "meaning": "Largest artwork side"},
+  {"name": "PRIOR_MIN_VIEW_COS", "value": 0.17, "unit": "ratio", "meaning": "A vehicle face is visible when the cosine between its normal and the direction to the camera is at least this"},
+  {"name": "PNG_COMPRESS_LEVEL", "value": 6, "unit": "level", "meaning": "Fixed PNG compression so the composite bytes are reproducible"},
+  {"name": "FINISH_MODELS", "value": {
+    "chrome": {"gamma": 1.35, "base_tint": 0.18, "opacity": 1.0},
+    "painted": {"gamma": 0.8, "base_tint": 0.05, "opacity": 1.0},
+    "black-gloss": {"gamma": 1.2, "base_tint": 0.1, "opacity": 1.0}
+  }, "unit": "model", "meaning": "Per finish: exponent applied to the local luminance factor, share of the smoothed underlying colour that carries reflections through, and opacity"},
+  {"name": "BOX_LIMITS", "value": {
+    "length_m": [3.0, 7.0], "width_m": [1.5, 2.4], "height_m": [1.1, 2.4], "front_overhang_m": [0.5, 1.5], "wheelbase_m": [2.0, 4.0]
+  }, "unit": "metres", "meaning": "Plausible range of each parametric vehicle box dimension; outside it the prior is refused"},
+  {"name": "NO_MARK_TILE_FRAC", "value": 0.5, "unit": "fraction of the shortest prior-region edge", "meaning": "Side of the half-overlapping tiles in which texture outside the placements is also measured against PLAIN_RESIDUAL_STD_MAX, so a small generated mark is not diluted by a large plain region"},
+  {"name": "PRIOR_LOCATIONS", "value": {
+    "front_grille_centre": {"face": "front", "kinds": ["emblem"], "y_frac": [-0.3, 0.3], "z_frac": [0.28, 0.62]},
+    "liftgate_centre": {"face": "rear", "kinds": ["emblem"], "y_frac": [-0.18, 0.18], "z_frac": [0.5, 0.8]},
+    "liftgate_model_lettering": {"face": "rear", "kinds": ["lettering"], "y_frac": [-0.45, 0.45], "z_frac": [0.3, 0.55]},
+    "wheel_centre_front_left": {"face": "left", "kinds": ["emblem"], "x_frac": [0.455, 0.545], "z_frac": [0.14, 0.26]},
+    "wheel_centre_rear_left": {"face": "left", "kinds": ["emblem"], "x_frac": [-0.545, -0.455], "z_frac": [0.14, 0.26]}
+  }, "unit": "front, rear: fractions of vehicle width and height on the face plane; left: x_frac is a fraction of the wheelbase from its midpoint along the left side plane (front axle at +0.5), z_frac a fraction of the height", "meaning": "Expected region of each emblem location on the vehicle box face; priors only, never a position of any real emblem"}
+ ]
+}

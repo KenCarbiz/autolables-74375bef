@@ -7,6 +7,7 @@ import Seo from "@/components/Seo";
 import { LEGAL_LINKS, LEGAL_CONTACTS } from "@/components/legal/legalLinks";
 import "@/styles/login.css";
 import LoginHero from "@/components/login/LoginHero";
+import { safeNext } from "@/lib/auth/loginRedirect";
 import {
   IconEmail,
   IconLock,
@@ -27,13 +28,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // forcing from a single tab.
 const MAX_ATTEMPTS = 5;
 const COOLDOWN_MS = 30_000;
-
-const safeNext = (raw: string | null): string => {
-  // Only allow same-origin paths; otherwise default to /dashboard.
-  if (!raw) return "/dashboard";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
-  return raw;
-};
 
 type AuthErrorKind = "credentials" | "ratelimit" | "network";
 
@@ -79,9 +73,7 @@ const Login = () => {
     (location.state as { expired?: boolean } | null)?.expired === true;
   // Admins default to /admin, dealers to /dashboard. Same-origin
   // ?next= overrides.
-  const resolveNext = () =>
-    explicitNext ? safeNext(explicitNext) : isAdmin ? "/admin" : "/dashboard";
-  const nextPath = resolveNext();
+  const nextPath = safeNext(explicitNext, isAdmin ? "/admin" : "/dashboard");
 
   const [email, setEmail] = useState(invitedEmail);
   const [password, setPassword] = useState("");

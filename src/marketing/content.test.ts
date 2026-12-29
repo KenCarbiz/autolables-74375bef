@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEMO_CALENDAR_URL,
   MARKETING_PATHS,
   MODAL_COPY,
   paper,
@@ -31,7 +32,7 @@ describe("AutoLabels.io marketing content", () => {
       const html = renderMarketingPage(page, "");
       expect(html).toContain("<h1>");
       const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-      for (const href of hrefs) expect(href.startsWith("/")).toBe(true);
+      for (const href of hrefs) expect(href.startsWith("/") || href === DEMO_CALENDAR_URL).toBe(true);
       expect(html).not.toMatch(/href="#/);
     }
   });
@@ -74,5 +75,41 @@ describe("AutoLabels.io marketing content", () => {
     expect(paper("buyers")).toContain("Official FTC form");
     expect(paper("buyers")).not.toContain("wordmark");
     expect(paper("used")).toContain("Not a substitute for the FTC Buyers Guide.");
+  });
+
+  it("opens every Request a Demo trigger in place, with the inquiry page as the no-script route", () => {
+    for (const page of pages) {
+      const html = renderMarketingPage(page, "");
+      const triggers = html.match(/<a [^>]*data-demo[^>]*>Request a Demo<\/a>/g) ?? [];
+      expect(triggers.length).toBeGreaterThan(0);
+      for (const t of triggers) expect(t).toContain('href="/dealer-inquiry"');
+      expect(html).not.toContain(">Request a Demo</a>".replace(">", ' href="/dealer-inquiry" data-link>'));
+    }
+  });
+
+  it("renders one named scheduler dialog on the RooftopOS Cal.com link, with its disclosure and recovery routes", () => {
+    expect(DEMO_CALENDAR_URL).toBe("https://cal.com/ken-criscione");
+    for (const page of pages.filter((p) => p !== "access")) {
+      const html = renderMarketingPage(page, "");
+      expect(html.match(/<dialog class="alm-demo"/g)).toHaveLength(1);
+      const dialog = html.slice(html.indexOf('<dialog class="alm-demo"'));
+      expect(dialog).toContain('data-state="loading"');
+      expect(dialog).toContain('aria-labelledby="alm-demo-title"');
+      expect(dialog).toContain(">Schedule an auto(LABELS) demo</h2>");
+      expect(dialog).toContain('aria-label="Close scheduler"');
+      expect(dialog).toContain("data-cal-embed");
+      expect(dialog).toContain("Scheduling by Cal.com, which receives your IP address");
+      expect(dialog).toContain('href="/privacy#booking-privacy" target="_blank" rel="noopener"');
+      expect(dialog).toContain(`href="${DEMO_CALENDAR_URL}" target="_blank" rel="noopener noreferrer"`);
+      expect(dialog).toContain('href="/dealer-inquiry" data-link>Send a demo request</a>');
+      expect(dialog).not.toContain("data-inquiry");
+    }
+  });
+
+  it("keeps the inquiry page form and leaves the dialog off that page", () => {
+    const html = renderMarketingPage("access", "");
+    expect(html).toContain('<form id="inquiry" data-inquiry novalidate>');
+    expect(html).not.toContain('class="alm-demo"');
+    expect(html.match(/data-inquiry/g)).toHaveLength(1);
   });
 });

@@ -18,6 +18,7 @@
 // ──────────────────────────────────────────────────────────────────────
 
 import { readPriceProof } from "./priceProof.ts";
+import { isSignedOrDealPaper } from "./dealPaper.ts";
 
 type Bag = Record<string, unknown>;
 const isBag = (v: unknown): v is Bag => v != null && typeof v === "object" && !Array.isArray(v);
@@ -305,5 +306,8 @@ export function projectPublicListing(row: unknown, opts?: { forFeed?: boolean })
   if ("value_history" in out) out.value_history = projectValueHistory(out.value_history);
   if ("payment_estimate" in out) out.payment_estimate = projectPaymentEstimate(out.payment_estimate);
   if ("price_proof" in out) out.price_proof = readPriceProof(out.price_proof);
+  if (Array.isArray(out.documents)) {
+    out.documents = (out.documents as unknown[]).filter((d) => !isSignedOrDealPaper(isBag(d) ? String(d.type ?? "") : ""));
+  }
   return scrubPrivateKeys(out);
 }

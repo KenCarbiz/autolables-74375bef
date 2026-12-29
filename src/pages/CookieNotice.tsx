@@ -4,6 +4,7 @@ const CookieNotice = () => (
   <LegalPage
     title="Cookie & Tracking Notice"
     path="/cookies"
+    updated="December 22, 2026"
     intro={
       <p>
         AutoCurb LLC operates AutoLabels (autolabels.io). This notice lists the browser storage and tracking
@@ -63,6 +64,8 @@ const CookieNotice = () => (
       <p>
         Our pages load fonts from Google Fonts, which receives your IP address and browser details. At signing,
         our page asks a third-party service (ipify) for your IP address to include in the signing record.
+        Opening Request a Demo on our marketing pages loads Cal.com&apos;s booking page in a frame; Cal.com may
+        set its own cookies or storage under its own domain.
       </p>
     </Section>
 

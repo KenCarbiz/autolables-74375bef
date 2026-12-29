@@ -1,0 +1,266 @@
+{
+ "acceptance_checklist": {
+  "serves": [
+   {
+    "id": "vehicle-identity",
+    "requirement": "The vehicle is the exact model, body style, trim and production revision of the verified configuration: grille, fascias, lighting signatures and badging match the trim and revision, and nothing from another trim or model year appears."
+   },
+   {
+    "id": "equipment",
+    "requirement": "Exterior-visible equipment matches the verified configuration and no more: roof rails, sunroof glass, mirrors, splash guards, appearance package parts; no dealer accessories, plates, stickers, text or logos that are not authorized."
+   },
+   {
+    "id": "no-generated-marks",
+    "requirement": "No emblem, badge, logo, lettering or number appears anywhere on the vehicle unless it was composited from authorized OEM artwork; areas where the OEM places emblems are plain before compositing."
+   }
+  ],
+  "sha256": "e2d9cad6453cc7b4f359c561265e8467e26661f356cb783032a5274bceba7b86",
+  "version": 2
+ },
+ "authorization_source": "the committed oem-emblem-registry-v1.json only; a registry or synthetic flag in case data is ignored; test arguments exist only for tests",
+ "checks": [
+  "emblem_artwork_authorized",
+  "emblem_placement_plausible",
+  "emblem_no_generated_marks",
+  "emblem_composite_integrity"
+ ],
+ "determinism": {
+  "claim": "composition is pixel-exact on the pinned environment; the integrity check re-derives the pixels in the running environment and compares them",
+  "pinned_environment": {
+   "numpy": "2.2.6",
+   "pillow": "11.3.0",
+   "zlib_runtime": "1.3.1.zlib-ng"
+  },
+  "png_compress_level": 6
+ },
+ "held_until_authorized": "every vehicle image: no emblem or lettering artwork is registered, so none is composited and none is accepted as shown",
+ "licence_evidence": {
+  "rule": "a file named by licence.evidence_sha256 (optionally with an extension) whose bytes hash to it; absent or different bytes hold the placement",
+  "store": "evidence/emblem-licences/"
+ },
+ "locations": {
+  "front_grille_centre": {
+   "face": "front",
+   "kinds": [
+    "emblem"
+   ]
+  },
+  "liftgate_centre": {
+   "face": "rear",
+   "kinds": [
+    "emblem"
+   ]
+  },
+  "liftgate_model_lettering": {
+   "face": "rear",
+   "kinds": [
+    "lettering"
+   ]
+  },
+  "wheel_centre_front_left": {
+   "face": "left",
+   "kinds": [
+    "emblem"
+   ]
+  },
+  "wheel_centre_rear_left": {
+   "face": "left",
+   "kinds": [
+    "emblem"
+   ]
+  }
+ },
+ "owner_directive": "OEM emblems and model lettering are applied only from authorized OEM artwork; the final vehicle accurately represents its factory configuration; distorted generated emblems are never relied on",
+ "pilot_manifest_sha256": "cebe1426f8e1e485d1667f29d18563d146d182a16b97ee695910de41af04700a",
+ "pilot_poses": [
+  {
+   "canvas": [
+    1920,
+    1280
+   ],
+   "oem": "infiniti",
+   "pose": "signature",
+   "profile": "inventory-oem-signature-3x2",
+   "vehicle_image": "vehicle-qx60-signature-3x2",
+   "visible_locations": [
+    "front_grille_centre",
+    "wheel_centre_front_left",
+    "wheel_centre_rear_left"
+   ]
+  },
+  {
+   "canvas": [
+    1920,
+    1440
+   ],
+   "oem": "infiniti",
+   "pose": "signature",
+   "profile": "inventory-oem-signature-4x3",
+   "vehicle_image": "vehicle-qx60-signature-4x3",
+   "visible_locations": [
+    "front_grille_centre",
+    "wheel_centre_front_left",
+    "wheel_centre_rear_left"
+   ]
+  },
+  {
+   "canvas": [
+    1920,
+    1280
+   ],
+   "oem": "infiniti",
+   "pose": "sport",
+   "profile": "inventory-oem-signature-3x2",
+   "vehicle_image": "vehicle-qx60-sport-3x2",
+   "visible_locations": [
+    "front_grille_centre",
+    "wheel_centre_front_left",
+    "wheel_centre_rear_left"
+   ]
+  },
+  {
+   "canvas": [
+    1920,
+    1440
+   ],
+   "oem": "infiniti",
+   "pose": "sport",
+   "profile": "inventory-oem-signature-4x3",
+   "vehicle_image": "vehicle-qx60-sport-4x3",
+   "visible_locations": [
+    "front_grille_centre",
+    "wheel_centre_front_left",
+    "wheel_centre_rear_left"
+   ]
+  },
+  {
+   "canvas": [
+    1920,
+    1280
+   ],
+   "oem": "hyundai",
+   "pose": "signature",
+   "profile": "inventory-oem-signature-3x2",
+   "vehicle_image": "vehicle-tucson-signature-3x2",
+   "visible_locations": [
+    "front_grille_centre",
+    "wheel_centre_front_left",
+    "wheel_centre_rear_left"
+   ]
+  },
+  {
+   "canvas": [
+    1920,
+    1440
+   ],
+   "oem": "hyundai",
+   "pose": "signature",
+   "profile": "inventory-oem-signature-4x3",
+   "vehicle_image": "vehicle-tucson-signature-4x3",
+   "visible_locations": [
+    "front_grille_centre",
+    "wheel_centre_front_left",
+    "wheel_centre_rear_left"
+   ]
+  },
+  {
+   "canvas": [
+    1920,
+    1280
+   ],
+   "oem": "hyundai",
+   "pose": "sport",
+   "profile": "inventory-oem-signature-3x2",
+   "vehicle_image": "vehicle-tucson-sport-3x2",
+   "visible_locations": [
+    "front_grille_centre",
+    "wheel_centre_front_left",
+    "wheel_centre_rear_left"
+   ]
+  },
+  {
+   "canvas": [
+    1920,
+    1440
+   ],
+   "oem": "hyundai",
+   "pose": "sport",
+   "profile": "inventory-oem-signature-4x3",
+   "vehicle_image": "vehicle-tucson-sport-4x3",
+   "visible_locations": [
+    "front_grille_centre",
+    "wheel_centre_front_left",
+    "wheel_centre_rear_left"
+   ]
+  }
+ ],
+ "procedure": [
+  {
+   "action": "generate the vehicle image with PROMPT_INSTRUCTION in its prompt, so emblem and lettering areas are plain",
+   "step": 1,
+   "stop_if": "the prompt lacks the instruction",
+   "who": "system"
+  },
+  {
+   "action": "mark the four corners of every plain emblem and lettering area, clockwise from the top-left, and the surface finish; record annotated_by; the reviewer never paints or edits pixels",
+   "step": 2,
+   "stop_if": "an area shows drawn letters, marks or distorted shapes; the image is rejected, never retouched",
+   "who": "independent reviewer (artwork-engineering-certification grant)"
+  },
+  {
+   "action": "emblem_artwork_authorized: committed registry valid as a whole, artwork digest, licence scope inventory, unexpired on the run date, licence evidence present in the store, OEM equals the vehicle's",
+   "step": 3,
+   "stop_if": "any entry is missing, not authorized or its bytes differ; a hold is never a pass",
+   "who": "system"
+  },
+  {
+   "action": "emblem_placement_plausible: expected region from the camera and the parametric box, convexity, aspect after perspective, plain area; emblem_no_generated_marks: every visible prior region, including the wheel centres, is plain outside the placed quads",
+   "step": 4,
+   "stop_if": "any quad is refused, a required location has no placement or a region outside the placements shows a generated mark",
+   "who": "system"
+  },
+  {
+   "action": "composite the authorized artwork by perspective warp with antialiased coverage and finish-dependent shading from the plain area; write only inside the dilated mask",
+   "step": 5,
+   "stop_if": "steps 3 or 4 did not pass",
+   "who": "system"
+  },
+  {
+   "action": "emblem_composite_integrity: outside pixels unchanged, composite re-derived exactly, reprojection matches the authorized artwork",
+   "step": 6,
+   "stop_if": "fail or hold",
+   "who": "system"
+  },
+  {
+   "action": "then answer the acceptance checklist, including vehicle-identity and equipment, on the composited image and record the layer records and tolerance digest",
+   "step": 7,
+   "stop_if": "any item fails",
+   "who": "independent reviewer"
+  }
+ ],
+ "prompt_instruction": "Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized artwork is applied afterwards.",
+ "registry": {
+  "file": "oem-emblem-registry-v1.json",
+  "known_oems": [
+   "hyundai",
+   "infiniti",
+   "nissan",
+   "volkswagen"
+  ],
+  "schema_file": "oem-emblem-registry-v1.schema.json",
+  "schema_sha256": "eaf2ccb20f5490fa8cfdffe1aabbaff8b0116706af7151a454733149e4bb21d7"
+ },
+ "revision": "emblem-compositor-v1",
+ "rules": [
+  "no fabricated OEM codes, artwork or model names",
+  "only digest-pinned artwork with licence evidence is composited",
+  "no historical MarketPASS artwork is an input",
+  "composition is pixel-exact on the pinned environment: same inputs give identical output there"
+ ],
+ "schema": "mp-emblem-compositing-spec-v1",
+ "standing": "mechanism only; the production registry is empty, so every image holds at emblem authorization until authorized artwork with licence evidence is registered; Inventory only, MarketPASS and Customer Room stay blocked",
+ "tolerance_profile": {
+  "file": "emblem-tolerances-v1.json",
+  "sha256": "8dd48b3fd302482aa6cc8642f10dc0c3c949036235ce1b0480f14cea9e8b267c"
+ }
+}

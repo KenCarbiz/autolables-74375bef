@@ -1,0 +1,1543 @@
+{
+ "layouts": {
+  "CR-G01": {
+   "building_perspective": {
+    "acceptance": [
+     {
+      "id": "facade-yaw",
+      "measure": "facade yaw to the image plane (deg)",
+      "tolerance": 0.5,
+      "tolerance_source": "ref-mp-dusk prints facade recession +-0.5; ref-grid-a frontal facade +-0.5"
+     },
+     {
+      "id": "vanishing-points-on-horizon",
+      "measure": "row of each facade vanishing point minus the horizon row (px)",
+      "tolerance": 0.5
+     },
+     {
+      "id": "horizon-row",
+      "measure": "horizon row / canvas height",
+      "tolerance": 0.02,
+      "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
+     }
+    ],
+    "proposed": {
+     "facade_height_m": null,
+     "facade_yaw_deg": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G01: Facade Yaw: = 12",
+      "value": 12
+     },
+     "horizon_y_norm": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G01: H = 0.50",
+      "value": 0.5
+     },
+     "roofline_deg": {
+      "class": "superseded-illustrated-value",
+      "class_printed": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G01: Roofline Angle: = +3.6",
+      "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
+      "value": 3.6
+     }
+    },
+    "requirement": "Angled INFINITI dealership: facade yaw to the image plane equals the target; two-point perspective with every vanishing point on the horizon; verticals vertical."
+   },
+   "camera": {
+    "acceptance": [
+     {
+      "id": "camera-height",
+      "measure": "camera centre height above the ground plane (m)",
+      "tolerance": 0.02
+     },
+     {
+      "id": "camera-focal",
+      "measure": "35 mm-equivalent focal length on the canvas horizontal (mm)",
+      "tolerance": 1.0
+     },
+     {
+      "id": "camera-pitch",
+      "measure": "optical-axis elevation (deg, + up)",
+      "tolerance": 0.25
+     },
+     {
+      "id": "camera-roll",
+      "measure": "horizon tilt in the image (deg)",
+      "tolerance": 0.25
+     },
+     {
+      "id": "not-marketpass-camera",
+      "measure": "parameters within the inheritance tolerance of the MarketPASS camera",
+      "tolerance": "fewer than 3 of 4"
+     }
+    ],
+    "proposed": {
+     "camera_height_m": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 1.25
+     },
+     "focal_mm": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 55.0
+     },
+     "pitch_deg": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 0.6
+     },
+     "roll_deg": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 0.0
+     }
+    },
+    "requirement": "An independent Customer Room camera: equal to this layout's owner target, never equal to or approximating the MarketPASS camera, and distinct from the other Customer Room layout."
+   },
+   "positioning": {
+    "acceptance": [
+     {
+      "id": "frame-width",
+      "measure": "vehicle body width / canvas width (%)",
+      "tolerance": 5.0,
+      "tolerance_source": "ref-mp-dusk prints width +-0.02; owner Customer Room targets +-5"
+     },
+     {
+      "id": "anchor",
+      "measure": "vehicle bounding-box centre x / canvas width",
+      "tolerance": 0.01
+     },
+     {
+      "id": "whole-vehicle-in-frame",
+      "measure": "body margin to every canvas edge / canvas size",
+      "minimum": 0.02
+     },
+     {
+      "id": "contacts-on-ground",
+      "measure": "back-projected tyre contacts reproduce wheelbase and track (m)",
+      "tolerance": 0.001
+     },
+     {
+      "id": "sky-visible",
+      "measure": "canvas rows above the facade top / canvas height (%)",
+      "minimum": 0
+     }
+    ],
+    "proposed": {
+     "anchor_x_norm": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G01: Focal Point: X 0.50 / Y 0.56",
+      "value": 0.5
+     },
+     "anchor_y_norm": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G01: Focal Point: X 0.50 / Y 0.56",
+      "value": 0.56
+     },
+     "sky_min_pct": null,
+     "sky_pct": {
+      "class": "superseded-illustrated-value",
+      "class_printed": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G01: Sky: = 24%",
+      "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
+      "value": 24
+     },
+     "vehicle_frame_width_pct": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 72.0
+     }
+    },
+    "requirement": "Exact native canvas; vehicle frame width equals the target; vehicle anchored at the authorized placement; whole vehicle and all four tyre contacts inside the frame; tyre contacts on the ground plane; sky visible above the facade."
+   },
+   "reflection": {
+    "acceptance": [
+     {
+      "criterion": "Paint reflections show the surrounding scene, not a studio.",
+      "id": "body_reflection_matches_environment"
+     },
+     {
+      "criterion": "Glass reflections place the horizon where the ground plane does.",
+      "id": "glass_reflection_horizon_consistent"
+     },
+     {
+      "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+      "id": "ground_reflection_matches_surface"
+     },
+     {
+      "id": "mirror-plane-is-ground",
+      "measure": "image distance between each tyre contact and its mirror image (px)",
+      "tolerance": 0.5
+     }
+    ],
+    "proposed": {},
+    "requirement": "Reflections agree with the scene: the ground is the mirror plane (z = 0); paint and glass show the surrounding scene; ground reflection strength matches the surface."
+   },
+   "shadow": {
+    "acceptance": [
+     {
+      "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+      "id": "contact_shadow_under_every_tyre"
+     },
+     {
+      "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+      "id": "shadow_direction_matches_lighting"
+     },
+     {
+      "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+      "id": "shadow_softness_matches_lighting"
+     },
+     {
+      "id": "cast-shadow-azimuth",
+      "measure": "ground-plane azimuth of the cast shadow minus the sun azimuth + 180 (deg)",
+      "tolerance": 5.0
+     }
+    ],
+    "proposed": {
+     "lighting": {
+      "class": "layout-definition",
+      "source": "six_layout_authority.LAYOUTS lighting",
+      "value": "dusk"
+     }
+    },
+    "requirement": "Shadows agree with one light: contact shadow under every tyre; cast-shadow direction equals the key-light direction projected on the ground plane; softness follows the lighting (no hard cast shadow at dusk)."
+   },
+   "vehicle_angle": {
+    "acceptance": [
+     {
+      "id": "vehicle-yaw",
+      "measure": "angle between the vehicle axis recovered from the four tyre contacts and the camera line of sight (deg)",
+      "tolerance": 2.0,
+      "tolerance_source": "ref-grid-a prints yaw +-2"
+     },
+     {
+      "id": "vehicle-level",
+      "measure": "vehicle pitch and roll from the contact plane (deg)",
+      "tolerance": 0.25
+     }
+    ],
+    "proposed": {
+     "vehicle_pitch_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_roll_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_yaw_deg": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 30.0
+     }
+    },
+    "requirement": "Driver-side front three-quarter, nose left; vehicle yaw from head-on equals the target; the vehicle stands level on the ground plane (pitch and roll 0)."
+   },
+   "wheel_steering": {
+    "acceptance": [
+     {
+      "id": "signature-straight",
+      "measure": "front-wheel heading relative to the vehicle axis, recovered on the ground plane (deg)",
+      "tolerance": 0.5
+     }
+    ],
+    "proposed": {
+     "signature_steer_deg": {
+      "class": "structural",
+      "source": "Signature profile is straight",
+      "value": 0.0
+     }
+    },
+    "requirement": "Signature only: front wheels straight."
+   }
+  },
+  "CR-G02": {
+   "building_perspective": {
+    "acceptance": [
+     {
+      "id": "facade-yaw",
+      "measure": "facade yaw to the image plane (deg)",
+      "tolerance": 0.5,
+      "tolerance_source": "ref-mp-dusk prints facade recession +-0.5; ref-grid-a frontal facade +-0.5"
+     },
+     {
+      "id": "vanishing-points-on-horizon",
+      "measure": "row of each facade vanishing point minus the horizon row (px)",
+      "tolerance": 0.5
+     },
+     {
+      "id": "horizon-row",
+      "measure": "horizon row / canvas height",
+      "tolerance": 0.02,
+      "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
+     }
+    ],
+    "proposed": {
+     "facade_height_m": null,
+     "facade_yaw_deg": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G02: Facade Yaw: = 10",
+      "value": 10
+     },
+     "horizon_y_norm": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G02: H = 0.50",
+      "value": 0.5
+     },
+     "roofline_deg": {
+      "class": "superseded-illustrated-value",
+      "class_printed": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G02: Roofline Angle: = +3.0",
+      "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
+      "value": 3.0
+     }
+    },
+    "requirement": "Angled INFINITI dealership: facade yaw to the image plane equals the target; two-point perspective with every vanishing point on the horizon; verticals vertical."
+   },
+   "camera": {
+    "acceptance": [
+     {
+      "id": "camera-height",
+      "measure": "camera centre height above the ground plane (m)",
+      "tolerance": 0.02
+     },
+     {
+      "id": "camera-focal",
+      "measure": "35 mm-equivalent focal length on the canvas horizontal (mm)",
+      "tolerance": 1.0
+     },
+     {
+      "id": "camera-pitch",
+      "measure": "optical-axis elevation (deg, + up)",
+      "tolerance": 0.25
+     },
+     {
+      "id": "camera-roll",
+      "measure": "horizon tilt in the image (deg)",
+      "tolerance": 0.25
+     },
+     {
+      "id": "not-marketpass-camera",
+      "measure": "parameters within the inheritance tolerance of the MarketPASS camera",
+      "tolerance": "fewer than 3 of 4"
+     }
+    ],
+    "proposed": {
+     "camera_height_m": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 1.15
+     },
+     "focal_mm": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 50.0
+     },
+     "pitch_deg": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 0.4
+     },
+     "roll_deg": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 0.0
+     }
+    },
+    "requirement": "An independent Customer Room camera: equal to this layout's owner target, never equal to or approximating the MarketPASS camera, and distinct from the other Customer Room layout."
+   },
+   "positioning": {
+    "acceptance": [
+     {
+      "id": "frame-width",
+      "measure": "vehicle body width / canvas width (%)",
+      "tolerance": 5.0,
+      "tolerance_source": "ref-mp-dusk prints width +-0.02; owner Customer Room targets +-5"
+     },
+     {
+      "id": "anchor",
+      "measure": "vehicle bounding-box centre x / canvas width",
+      "tolerance": 0.01
+     },
+     {
+      "id": "whole-vehicle-in-frame",
+      "measure": "body margin to every canvas edge / canvas size",
+      "minimum": 0.02
+     },
+     {
+      "id": "contacts-on-ground",
+      "measure": "back-projected tyre contacts reproduce wheelbase and track (m)",
+      "tolerance": 0.001
+     },
+     {
+      "id": "sky-visible",
+      "measure": "canvas rows above the facade top / canvas height (%)",
+      "minimum": 0
+     }
+    ],
+    "proposed": {
+     "anchor_x_norm": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G02: Focal Point: X 0.50 / Y 0.56",
+      "value": 0.5
+     },
+     "anchor_y_norm": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G02: Focal Point: X 0.50 / Y 0.56",
+      "value": 0.56
+     },
+     "sky_min_pct": null,
+     "sky_pct": {
+      "class": "superseded-illustrated-value",
+      "class_printed": "authenticated-reference-printed",
+      "source": "ref-grid-a#CR-G02: Sky: = 24%",
+      "superseded_by": "owner final photographic handoff 2026-12-17 22:13: physically consistent architectural geometry takes precedence; the roofline and sky follow from the calibrated building and the camera projection",
+      "value": 24
+     },
+     "vehicle_frame_width_pct": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 70.0
+     }
+    },
+    "requirement": "Exact native canvas; vehicle frame width equals the target; vehicle anchored at the authorized placement; whole vehicle and all four tyre contacts inside the frame; tyre contacts on the ground plane; sky visible above the facade."
+   },
+   "reflection": {
+    "acceptance": [
+     {
+      "criterion": "Paint reflections show the surrounding scene, not a studio.",
+      "id": "body_reflection_matches_environment"
+     },
+     {
+      "criterion": "Glass reflections place the horizon where the ground plane does.",
+      "id": "glass_reflection_horizon_consistent"
+     },
+     {
+      "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+      "id": "ground_reflection_matches_surface"
+     },
+     {
+      "id": "mirror-plane-is-ground",
+      "measure": "image distance between each tyre contact and its mirror image (px)",
+      "tolerance": 0.5
+     }
+    ],
+    "proposed": {},
+    "requirement": "Reflections agree with the scene: the ground is the mirror plane (z = 0); paint and glass show the surrounding scene; ground reflection strength matches the surface."
+   },
+   "shadow": {
+    "acceptance": [
+     {
+      "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+      "id": "contact_shadow_under_every_tyre"
+     },
+     {
+      "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+      "id": "shadow_direction_matches_lighting"
+     },
+     {
+      "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+      "id": "shadow_softness_matches_lighting"
+     },
+     {
+      "id": "cast-shadow-azimuth",
+      "measure": "ground-plane azimuth of the cast shadow minus the sun azimuth + 180 (deg)",
+      "tolerance": 5.0
+     }
+    ],
+    "proposed": {
+     "lighting": {
+      "class": "layout-definition",
+      "source": "six_layout_authority.LAYOUTS lighting",
+      "value": "daylight"
+     }
+    },
+    "requirement": "Shadows agree with one light: contact shadow under every tyre; cast-shadow direction equals the key-light direction projected on the ground plane; softness follows the lighting (no hard cast shadow at dusk)."
+   },
+   "vehicle_angle": {
+    "acceptance": [
+     {
+      "id": "vehicle-yaw",
+      "measure": "angle between the vehicle axis recovered from the four tyre contacts and the camera line of sight (deg)",
+      "tolerance": 2.0,
+      "tolerance_source": "ref-grid-a prints yaw +-2"
+     },
+     {
+      "id": "vehicle-level",
+      "measure": "vehicle pitch and roll from the contact plane (deg)",
+      "tolerance": 0.25
+     }
+    ],
+    "proposed": {
+     "vehicle_pitch_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_roll_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_yaw_deg": {
+      "class": "visual-design-target",
+      "source": "owner direction 2026-12-17 20:01; scoped by the owner final photographic handoff 2026-12-17 22:13",
+      "value": 24.0
+     }
+    },
+    "requirement": "Driver-side front three-quarter, nose left; vehicle yaw from head-on equals the target; the vehicle stands level on the ground plane (pitch and roll 0)."
+   },
+   "wheel_steering": {
+    "acceptance": [
+     {
+      "id": "signature-straight",
+      "measure": "front-wheel heading relative to the vehicle axis, recovered on the ground plane (deg)",
+      "tolerance": 0.5
+     }
+    ],
+    "proposed": {
+     "signature_steer_deg": {
+      "class": "structural",
+      "source": "Signature profile is straight",
+      "value": 0.0
+     }
+    },
+    "requirement": "Signature only: front wheels straight."
+   }
+  },
+  "MP-G01": {
+   "building_perspective": {
+    "acceptance": [
+     {
+      "id": "facade-yaw",
+      "measure": "facade yaw to the image plane (deg)",
+      "tolerance": 0.5,
+      "tolerance_source": "ref-mp-dusk prints facade recession +-0.5; ref-grid-a frontal facade +-0.5"
+     },
+     {
+      "id": "vanishing-points-on-horizon",
+      "measure": "row of each facade vanishing point minus the horizon row (px)",
+      "tolerance": 0.5
+     },
+     {
+      "id": "horizon-row",
+      "measure": "horizon row / canvas height",
+      "tolerance": 0.01,
+      "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
+     }
+    ],
+    "proposed": {
+     "facade_height_m": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-dusk#whole: Facade Height 7.60 m (+-0.25)",
+      "value": 7.6
+     },
+     "facade_yaw_deg": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-dusk#whole: Facade Recession Angle 38.0 (+-0.5)",
+      "value": 38.0
+     },
+     "horizon_y_norm": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-dusk#whole: Horizon H = 0.558 of Canvas (+-0.010)",
+      "value": 0.558
+     },
+     "roofline_deg": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-dusk#whole: Roofline Angle (Rise) +7.8 (+-0.5)",
+      "value": 7.8
+     }
+    },
+    "requirement": "Angled INFINITI dealership: facade yaw to the image plane equals the target; two-point perspective with every vanishing point on the horizon; verticals vertical."
+   },
+   "camera": {
+    "acceptance": [
+     {
+      "id": "camera-height",
+      "measure": "camera centre height above the ground plane (m)",
+      "tolerance": 0.02
+     },
+     {
+      "id": "camera-focal",
+      "measure": "35 mm-equivalent focal length on the canvas horizontal (mm)",
+      "tolerance": 1.0
+     },
+     {
+      "id": "camera-pitch",
+      "measure": "optical-axis elevation (deg, + up)",
+      "tolerance": 0.25
+     },
+     {
+      "id": "camera-roll",
+      "measure": "horizon tilt in the image (deg)",
+      "tolerance": 0.25
+     },
+     {
+      "id": "single-marketpass-camera",
+      "measure": "MP-G01 and MP-G02 camera records",
+      "tolerance": 0
+     }
+    ],
+    "proposed": {
+     "camera_height_m": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 0.65
+     },
+     "focal_mm": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 70.0
+     },
+     "pitch_deg": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 0.0
+     },
+     "roll_deg": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 0.0
+     }
+    },
+    "requirement": "One standardized MarketPASS camera shared by dusk and daylight: height, 35 mm-equivalent focal length, pitch and roll equal the owner design direction."
+   },
+   "positioning": {
+    "acceptance": [
+     {
+      "id": "frame-width",
+      "measure": "vehicle body width / canvas width (%)",
+      "tolerance": 2.0,
+      "tolerance_source": "ref-mp-dusk prints width +-0.02; owner Customer Room targets +-5"
+     },
+     {
+      "id": "anchor",
+      "measure": "vehicle bounding-box centre x / canvas width",
+      "tolerance": 0.01
+     },
+     {
+      "id": "whole-vehicle-in-frame",
+      "measure": "body margin to every canvas edge / canvas size",
+      "minimum": 0.02
+     },
+     {
+      "id": "contacts-on-ground",
+      "measure": "back-projected tyre contacts reproduce wheelbase and track (m)",
+      "tolerance": 0.001
+     },
+     {
+      "id": "sky-visible",
+      "measure": "canvas rows above the facade top / canvas height (%)",
+      "minimum": 18
+     }
+    ],
+    "proposed": {
+     "anchor_x_norm": {
+      "class": "layout-definition",
+      "source": "owner composition choice 2026-12-11: centred (MarketPASS also right)",
+      "value": 0.5
+     },
+     "sky_min_pct": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-dusk#whole: Sky visible: >= 18% of H",
+      "value": 18
+     },
+     "sky_pct": null,
+     "vehicle_frame_width_pct": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-dusk#whole: Vehicle Width 0.56 x Canvas Width (+-0.02)",
+      "value": 56
+     }
+    },
+    "requirement": "Exact native canvas; vehicle frame width equals the target; vehicle anchored at the authorized placement; whole vehicle and all four tyre contacts inside the frame; tyre contacts on the ground plane; sky visible above the facade."
+   },
+   "reflection": {
+    "acceptance": [
+     {
+      "criterion": "Paint reflections show the surrounding scene, not a studio.",
+      "id": "body_reflection_matches_environment"
+     },
+     {
+      "criterion": "Glass reflections place the horizon where the ground plane does.",
+      "id": "glass_reflection_horizon_consistent"
+     },
+     {
+      "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+      "id": "ground_reflection_matches_surface"
+     },
+     {
+      "id": "mirror-plane-is-ground",
+      "measure": "image distance between each tyre contact and its mirror image (px)",
+      "tolerance": 0.5
+     }
+    ],
+    "proposed": {},
+    "requirement": "Reflections agree with the scene: the ground is the mirror plane (z = 0); paint and glass show the surrounding scene; ground reflection strength matches the surface."
+   },
+   "shadow": {
+    "acceptance": [
+     {
+      "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+      "id": "contact_shadow_under_every_tyre"
+     },
+     {
+      "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+      "id": "shadow_direction_matches_lighting"
+     },
+     {
+      "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+      "id": "shadow_softness_matches_lighting"
+     },
+     {
+      "id": "cast-shadow-azimuth",
+      "measure": "ground-plane azimuth of the cast shadow minus the sun azimuth + 180 (deg)",
+      "tolerance": 5.0
+     }
+    ],
+    "proposed": {
+     "lighting": {
+      "class": "layout-definition",
+      "source": "six_layout_authority.LAYOUTS lighting",
+      "value": "dusk"
+     }
+    },
+    "requirement": "Shadows agree with one light: contact shadow under every tyre; cast-shadow direction equals the key-light direction projected on the ground plane; softness follows the lighting (no hard cast shadow at dusk)."
+   },
+   "vehicle_angle": {
+    "acceptance": [
+     {
+      "id": "vehicle-yaw",
+      "measure": "angle between the vehicle axis recovered from the four tyre contacts and the camera line of sight (deg)",
+      "tolerance": 2.0,
+      "tolerance_source": "ref-grid-a prints yaw +-2"
+     },
+     {
+      "id": "vehicle-level",
+      "measure": "vehicle pitch and roll from the contact plane (deg)",
+      "tolerance": 0.25
+     }
+    ],
+    "proposed": {
+     "vehicle_pitch_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_roll_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_yaw_deg": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 38.0
+     }
+    },
+    "requirement": "Driver-side front three-quarter, nose left; vehicle yaw from head-on equals the target; the vehicle stands level on the ground plane (pitch and roll 0)."
+   },
+   "wheel_steering": {
+    "acceptance": [
+     {
+      "id": "signature-straight",
+      "measure": "front-wheel heading relative to the vehicle axis, recovered on the ground plane (deg)",
+      "tolerance": 0.5
+     }
+    ],
+    "proposed": {
+     "signature_steer_deg": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 0.0
+     }
+    },
+    "requirement": "Signature only: front wheels straight."
+   }
+  },
+  "MP-G02": {
+   "building_perspective": {
+    "acceptance": [
+     {
+      "id": "facade-yaw",
+      "measure": "facade yaw to the image plane (deg)",
+      "tolerance": 0.5,
+      "tolerance_source": "ref-mp-dusk prints facade recession +-0.5; ref-grid-a frontal facade +-0.5"
+     },
+     {
+      "id": "vanishing-points-on-horizon",
+      "measure": "row of each facade vanishing point minus the horizon row (px)",
+      "tolerance": 0.5
+     },
+     {
+      "id": "horizon-row",
+      "measure": "horizon row / canvas height",
+      "tolerance": 0.01,
+      "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
+     }
+    ],
+    "proposed": {
+     "facade_height_m": null,
+     "facade_yaw_deg": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-daylight#whole: Building Perspective Angle (to VP-L): 38.0",
+      "value": 38.0
+     },
+     "horizon_y_norm": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-daylight#whole: Horizon position (Y) ~0.556 (frame, example)",
+      "value": 0.556
+     },
+     "roofline_deg": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-daylight#whole: Roofline Angle (Rise) +10.2",
+      "value": 10.2
+     }
+    },
+    "requirement": "Angled INFINITI dealership: facade yaw to the image plane equals the target; two-point perspective with every vanishing point on the horizon; verticals vertical."
+   },
+   "camera": {
+    "acceptance": [
+     {
+      "id": "camera-height",
+      "measure": "camera centre height above the ground plane (m)",
+      "tolerance": 0.02
+     },
+     {
+      "id": "camera-focal",
+      "measure": "35 mm-equivalent focal length on the canvas horizontal (mm)",
+      "tolerance": 1.0
+     },
+     {
+      "id": "camera-pitch",
+      "measure": "optical-axis elevation (deg, + up)",
+      "tolerance": 0.25
+     },
+     {
+      "id": "camera-roll",
+      "measure": "horizon tilt in the image (deg)",
+      "tolerance": 0.25
+     },
+     {
+      "id": "single-marketpass-camera",
+      "measure": "MP-G01 and MP-G02 camera records",
+      "tolerance": 0
+     }
+    ],
+    "proposed": {
+     "camera_height_m": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 0.65
+     },
+     "focal_mm": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 70.0
+     },
+     "pitch_deg": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 0.0
+     },
+     "roll_deg": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 0.0
+     }
+    },
+    "requirement": "One standardized MarketPASS camera shared by dusk and daylight: height, 35 mm-equivalent focal length, pitch and roll equal the owner design direction."
+   },
+   "positioning": {
+    "acceptance": [
+     {
+      "id": "frame-width",
+      "measure": "vehicle body width / canvas width (%)",
+      "tolerance": 2.0,
+      "tolerance_source": "ref-mp-dusk prints width +-0.02; owner Customer Room targets +-5"
+     },
+     {
+      "id": "anchor",
+      "measure": "vehicle bounding-box centre x / canvas width",
+      "tolerance": 0.01
+     },
+     {
+      "id": "whole-vehicle-in-frame",
+      "measure": "body margin to every canvas edge / canvas size",
+      "minimum": 0.02
+     },
+     {
+      "id": "contacts-on-ground",
+      "measure": "back-projected tyre contacts reproduce wheelbase and track (m)",
+      "tolerance": 0.001
+     },
+     {
+      "id": "sky-visible",
+      "measure": "canvas rows above the facade top / canvas height (%)",
+      "minimum": 18
+     }
+    ],
+    "proposed": {
+     "anchor_x_norm": {
+      "class": "layout-definition",
+      "source": "owner composition choice 2026-12-11: centred (MarketPASS also right)",
+      "value": 0.5
+     },
+     "sky_min_pct": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-daylight#whole: Minimum visible sky >= 18% of frame height",
+      "value": 18
+     },
+     "sky_pct": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-daylight#whole: Visible sky (Y) ~0.320 (32.0%)",
+      "value": 32.0
+     },
+     "vehicle_frame_width_pct": {
+      "class": "authenticated-reference-printed",
+      "source": "ref-mp-daylight#whole: Vehicle Safe Area 56% of Frame Width",
+      "value": 56
+     }
+    },
+    "requirement": "Exact native canvas; vehicle frame width equals the target; vehicle anchored at the authorized placement; whole vehicle and all four tyre contacts inside the frame; tyre contacts on the ground plane; sky visible above the facade."
+   },
+   "reflection": {
+    "acceptance": [
+     {
+      "criterion": "Paint reflections show the surrounding scene, not a studio.",
+      "id": "body_reflection_matches_environment"
+     },
+     {
+      "criterion": "Glass reflections place the horizon where the ground plane does.",
+      "id": "glass_reflection_horizon_consistent"
+     },
+     {
+      "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+      "id": "ground_reflection_matches_surface"
+     },
+     {
+      "id": "mirror-plane-is-ground",
+      "measure": "image distance between each tyre contact and its mirror image (px)",
+      "tolerance": 0.5
+     }
+    ],
+    "proposed": {},
+    "requirement": "Reflections agree with the scene: the ground is the mirror plane (z = 0); paint and glass show the surrounding scene; ground reflection strength matches the surface."
+   },
+   "shadow": {
+    "acceptance": [
+     {
+      "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+      "id": "contact_shadow_under_every_tyre"
+     },
+     {
+      "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+      "id": "shadow_direction_matches_lighting"
+     },
+     {
+      "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+      "id": "shadow_softness_matches_lighting"
+     },
+     {
+      "id": "cast-shadow-azimuth",
+      "measure": "ground-plane azimuth of the cast shadow minus the sun azimuth + 180 (deg)",
+      "tolerance": 5.0
+     }
+    ],
+    "proposed": {
+     "lighting": {
+      "class": "layout-definition",
+      "source": "six_layout_authority.LAYOUTS lighting",
+      "value": "daylight"
+     }
+    },
+    "requirement": "Shadows agree with one light: contact shadow under every tyre; cast-shadow direction equals the key-light direction projected on the ground plane; softness follows the lighting (no hard cast shadow at dusk)."
+   },
+   "vehicle_angle": {
+    "acceptance": [
+     {
+      "id": "vehicle-yaw",
+      "measure": "angle between the vehicle axis recovered from the four tyre contacts and the camera line of sight (deg)",
+      "tolerance": 2.0,
+      "tolerance_source": "ref-grid-a prints yaw +-2"
+     },
+     {
+      "id": "vehicle-level",
+      "measure": "vehicle pitch and roll from the contact plane (deg)",
+      "tolerance": 0.25
+     }
+    ],
+    "proposed": {
+     "vehicle_pitch_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_roll_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_yaw_deg": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 38.0
+     }
+    },
+    "requirement": "Driver-side front three-quarter, nose left; vehicle yaw from head-on equals the target; the vehicle stands level on the ground plane (pitch and roll 0)."
+   },
+   "wheel_steering": {
+    "acceptance": [
+     {
+      "id": "signature-straight",
+      "measure": "front-wheel heading relative to the vehicle axis, recovered on the ground plane (deg)",
+      "tolerance": 0.5
+     }
+    ],
+    "proposed": {
+     "signature_steer_deg": {
+      "class": "visual-design-target",
+      "source": "owner design direction 2026-12-17 22:13 (camera mp-locked-straight, one record for dusk and daylight)",
+      "value": 0.0
+     }
+    },
+    "requirement": "Signature only: front wheels straight."
+   }
+  },
+  "RI-G01": {
+   "building_perspective": {
+    "acceptance": [
+     {
+      "id": "facade-yaw",
+      "measure": "facade yaw to the image plane (deg)",
+      "tolerance": 0.5,
+      "tolerance_source": "ref-mp-dusk prints facade recession +-0.5; ref-grid-a frontal facade +-0.5"
+     },
+     {
+      "id": "vanishing-points-on-horizon",
+      "measure": "row of each facade vanishing point minus the horizon row (px)",
+      "tolerance": 0.5
+     },
+     {
+      "id": "horizon-row",
+      "measure": "horizon row / canvas height",
+      "tolerance": 0.01,
+      "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
+     }
+    ],
+    "proposed": {
+     "facade_height_m": null,
+     "facade_yaw_deg": {
+      "class": "structural",
+      "source": "frontal means parallel",
+      "value": 0.0
+     },
+     "horizon_y_norm": null,
+     "roofline_deg": null
+    },
+    "requirement": "Frontal INFINITI dealership: facade parallel to the image plane, horizontal edges level, verticals vertical."
+   },
+   "camera": {
+    "acceptance": [
+     {
+      "id": "camera-height",
+      "measure": "camera centre height above the ground plane (m)",
+      "tolerance": 0.02
+     },
+     {
+      "id": "camera-focal",
+      "measure": "35 mm-equivalent focal length on the canvas horizontal (mm)",
+      "tolerance": 1.0
+     },
+     {
+      "id": "camera-pitch",
+      "measure": "optical-axis elevation (deg, + up)",
+      "tolerance": 0.25
+     },
+     {
+      "id": "camera-roll",
+      "measure": "horizon tilt in the image (deg)",
+      "tolerance": 0.25
+     }
+    ],
+    "proposed": {
+     "camera_height_m": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 1.0
+     },
+     "focal_mm": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 60.0
+     },
+     "pitch_deg": null,
+     "roll_deg": null
+    },
+    "requirement": "An independent INFINITI Inventory camera, equal for the Signature and Sport profiles of this layout, never borrowed from the Hyundai pilot, MarketPASS or Customer Room."
+   },
+   "positioning": {
+    "acceptance": [
+     {
+      "id": "frame-width",
+      "measure": "vehicle body width / canvas width (%)",
+      "tolerance": 2.0,
+      "tolerance_source": "ref-mp-dusk prints width +-0.02; owner Customer Room targets +-5"
+     },
+     {
+      "id": "anchor",
+      "measure": "vehicle bounding-box centre x / canvas width",
+      "tolerance": 0.01
+     },
+     {
+      "id": "whole-vehicle-in-frame",
+      "measure": "body margin to every canvas edge / canvas size",
+      "minimum": 0.02
+     },
+     {
+      "id": "contacts-on-ground",
+      "measure": "back-projected tyre contacts reproduce wheelbase and track (m)",
+      "tolerance": 0.001
+     },
+     {
+      "id": "sky-visible",
+      "measure": "canvas rows above the facade top / canvas height (%)",
+      "minimum": 0
+     }
+    ],
+    "proposed": {
+     "anchor_x_norm": {
+      "class": "layout-definition",
+      "source": "owner composition choice 2026-12-11: centred (MarketPASS also right)",
+      "value": 0.5
+     },
+     "sky_min_pct": null,
+     "sky_pct": null,
+     "vehicle_frame_width_pct": null
+    },
+    "requirement": "Exact native canvas; vehicle frame width equals the target; vehicle anchored at the authorized placement; whole vehicle and all four tyre contacts inside the frame; tyre contacts on the ground plane; sky visible above the facade."
+   },
+   "reflection": {
+    "acceptance": [
+     {
+      "criterion": "Paint reflections show the surrounding scene, not a studio.",
+      "id": "body_reflection_matches_environment"
+     },
+     {
+      "criterion": "Glass reflections place the horizon where the ground plane does.",
+      "id": "glass_reflection_horizon_consistent"
+     },
+     {
+      "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+      "id": "ground_reflection_matches_surface"
+     },
+     {
+      "id": "mirror-plane-is-ground",
+      "measure": "image distance between each tyre contact and its mirror image (px)",
+      "tolerance": 0.5
+     }
+    ],
+    "proposed": {},
+    "requirement": "Reflections agree with the scene: the ground is the mirror plane (z = 0); paint and glass show the surrounding scene; ground reflection strength matches the surface."
+   },
+   "shadow": {
+    "acceptance": [
+     {
+      "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+      "id": "contact_shadow_under_every_tyre"
+     },
+     {
+      "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+      "id": "shadow_direction_matches_lighting"
+     },
+     {
+      "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+      "id": "shadow_softness_matches_lighting"
+     },
+     {
+      "id": "cast-shadow-azimuth",
+      "measure": "ground-plane azimuth of the cast shadow minus the sun azimuth + 180 (deg)",
+      "tolerance": 5.0
+     }
+    ],
+    "proposed": {
+     "lighting": {
+      "class": "layout-definition",
+      "source": "six_layout_authority.LAYOUTS lighting",
+      "value": "daylight"
+     }
+    },
+    "requirement": "Shadows agree with one light: contact shadow under every tyre; cast-shadow direction equals the key-light direction projected on the ground plane; softness follows the lighting (no hard cast shadow at dusk)."
+   },
+   "vehicle_angle": {
+    "acceptance": [
+     {
+      "id": "vehicle-yaw",
+      "measure": "angle between the vehicle axis recovered from the four tyre contacts and the camera line of sight (deg)",
+      "tolerance": 2.0,
+      "tolerance_source": "ref-grid-a prints yaw +-2"
+     },
+     {
+      "id": "vehicle-level",
+      "measure": "vehicle pitch and roll from the contact plane (deg)",
+      "tolerance": 0.25
+     }
+    ],
+    "proposed": {
+     "vehicle_pitch_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_roll_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_yaw_deg": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 33.0
+     }
+    },
+    "requirement": "Driver-side front three-quarter, nose left; vehicle yaw from head-on equals the target; the vehicle stands level on the ground plane (pitch and roll 0)."
+   },
+   "wheel_steering": {
+    "acceptance": [
+     {
+      "id": "signature-straight",
+      "measure": "front-wheel heading relative to the vehicle axis, recovered on the ground plane (deg)",
+      "tolerance": 0.5
+     },
+     {
+      "id": "sport-explicit-turn",
+      "measure": "same, Sport profile",
+      "minimum_abs_deg": 5.0,
+      "tolerance": 1.0
+     }
+    ],
+    "proposed": {
+     "signature_steer_deg": {
+      "class": "structural",
+      "source": "Signature profile is straight",
+      "value": 0.0
+     },
+     "sport_steer_deg": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 18.0
+     }
+    },
+    "requirement": "Signature: front wheels straight. Sport: front wheels turned toward the owner's 18 deg target, rim face toward the camera; the inner and outer wheel angles are calibrated as separate parameters (Ackermann from the target only with pinned OEM wheelbase and track, otherwise unresolved); never 0 and never a Hyundai pilot value."
+   }
+  },
+  "RI-G02": {
+   "building_perspective": {
+    "acceptance": [
+     {
+      "id": "facade-yaw",
+      "measure": "facade yaw to the image plane (deg)",
+      "tolerance": 0.5,
+      "tolerance_source": "ref-mp-dusk prints facade recession +-0.5; ref-grid-a frontal facade +-0.5"
+     },
+     {
+      "id": "vanishing-points-on-horizon",
+      "measure": "row of each facade vanishing point minus the horizon row (px)",
+      "tolerance": 0.5
+     },
+     {
+      "id": "horizon-row",
+      "measure": "horizon row / canvas height",
+      "tolerance": 0.01,
+      "tolerance_source": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02"
+     }
+    ],
+    "proposed": {
+     "facade_height_m": null,
+     "facade_yaw_deg": null,
+     "horizon_y_norm": null,
+     "roofline_deg": null
+    },
+    "requirement": "Angled INFINITI dealership: facade yaw to the image plane equals the target; two-point perspective with every vanishing point on the horizon; verticals vertical."
+   },
+   "camera": {
+    "acceptance": [
+     {
+      "id": "camera-height",
+      "measure": "camera centre height above the ground plane (m)",
+      "tolerance": 0.02
+     },
+     {
+      "id": "camera-focal",
+      "measure": "35 mm-equivalent focal length on the canvas horizontal (mm)",
+      "tolerance": 1.0
+     },
+     {
+      "id": "camera-pitch",
+      "measure": "optical-axis elevation (deg, + up)",
+      "tolerance": 0.25
+     },
+     {
+      "id": "camera-roll",
+      "measure": "horizon tilt in the image (deg)",
+      "tolerance": 0.25
+     }
+    ],
+    "proposed": {
+     "camera_height_m": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 1.0
+     },
+     "focal_mm": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 60.0
+     },
+     "pitch_deg": null,
+     "roll_deg": null
+    },
+    "requirement": "An independent INFINITI Inventory camera, equal for the Signature and Sport profiles of this layout, never borrowed from the Hyundai pilot, MarketPASS or Customer Room."
+   },
+   "positioning": {
+    "acceptance": [
+     {
+      "id": "frame-width",
+      "measure": "vehicle body width / canvas width (%)",
+      "tolerance": 2.0,
+      "tolerance_source": "ref-mp-dusk prints width +-0.02; owner Customer Room targets +-5"
+     },
+     {
+      "id": "anchor",
+      "measure": "vehicle bounding-box centre x / canvas width",
+      "tolerance": 0.01
+     },
+     {
+      "id": "whole-vehicle-in-frame",
+      "measure": "body margin to every canvas edge / canvas size",
+      "minimum": 0.02
+     },
+     {
+      "id": "contacts-on-ground",
+      "measure": "back-projected tyre contacts reproduce wheelbase and track (m)",
+      "tolerance": 0.001
+     },
+     {
+      "id": "sky-visible",
+      "measure": "canvas rows above the facade top / canvas height (%)",
+      "minimum": 0
+     }
+    ],
+    "proposed": {
+     "anchor_x_norm": {
+      "class": "layout-definition",
+      "source": "owner composition choice 2026-12-11: centred (MarketPASS also right)",
+      "value": 0.5
+     },
+     "sky_min_pct": null,
+     "sky_pct": null,
+     "vehicle_frame_width_pct": null
+    },
+    "requirement": "Exact native canvas; vehicle frame width equals the target; vehicle anchored at the authorized placement; whole vehicle and all four tyre contacts inside the frame; tyre contacts on the ground plane; sky visible above the facade."
+   },
+   "reflection": {
+    "acceptance": [
+     {
+      "criterion": "Paint reflections show the surrounding scene, not a studio.",
+      "id": "body_reflection_matches_environment"
+     },
+     {
+      "criterion": "Glass reflections place the horizon where the ground plane does.",
+      "id": "glass_reflection_horizon_consistent"
+     },
+     {
+      "criterion": "Reflection on the ground is present only if the surface is reflective, and then at a consistent strength.",
+      "id": "ground_reflection_matches_surface"
+     },
+     {
+      "id": "mirror-plane-is-ground",
+      "measure": "image distance between each tyre contact and its mirror image (px)",
+      "tolerance": 0.5
+     }
+    ],
+    "proposed": {},
+    "requirement": "Reflections agree with the scene: the ground is the mirror plane (z = 0); paint and glass show the surrounding scene; ground reflection strength matches the surface."
+   },
+   "shadow": {
+    "acceptance": [
+     {
+      "criterion": "A contact shadow is present under every visible tyre and is darkest at the contact patch.",
+      "id": "contact_shadow_under_every_tyre"
+     },
+     {
+      "criterion": "Cast-shadow direction agrees with the lighting profile and with the building shadows.",
+      "id": "shadow_direction_matches_lighting"
+     },
+     {
+      "criterion": "Penumbra width agrees with the lighting profile (hard in clear daylight, diffuse at dusk).",
+      "id": "shadow_softness_matches_lighting"
+     },
+     {
+      "id": "cast-shadow-azimuth",
+      "measure": "ground-plane azimuth of the cast shadow minus the sun azimuth + 180 (deg)",
+      "tolerance": 5.0
+     }
+    ],
+    "proposed": {
+     "lighting": {
+      "class": "layout-definition",
+      "source": "six_layout_authority.LAYOUTS lighting",
+      "value": "daylight"
+     }
+    },
+    "requirement": "Shadows agree with one light: contact shadow under every tyre; cast-shadow direction equals the key-light direction projected on the ground plane; softness follows the lighting (no hard cast shadow at dusk)."
+   },
+   "vehicle_angle": {
+    "acceptance": [
+     {
+      "id": "vehicle-yaw",
+      "measure": "angle between the vehicle axis recovered from the four tyre contacts and the camera line of sight (deg)",
+      "tolerance": 2.0,
+      "tolerance_source": "ref-grid-a prints yaw +-2"
+     },
+     {
+      "id": "vehicle-level",
+      "measure": "vehicle pitch and roll from the contact plane (deg)",
+      "tolerance": 0.25
+     }
+    ],
+    "proposed": {
+     "vehicle_pitch_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_roll_deg": {
+      "class": "structural",
+      "source": "level ground",
+      "value": 0.0
+     },
+     "vehicle_yaw_deg": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 33.0
+     }
+    },
+    "requirement": "Driver-side front three-quarter, nose left; vehicle yaw from head-on equals the target; the vehicle stands level on the ground plane (pitch and roll 0)."
+   },
+   "wheel_steering": {
+    "acceptance": [
+     {
+      "id": "signature-straight",
+      "measure": "front-wheel heading relative to the vehicle axis, recovered on the ground plane (deg)",
+      "tolerance": 0.5
+     },
+     {
+      "id": "sport-explicit-turn",
+      "measure": "same, Sport profile",
+      "minimum_abs_deg": 5.0,
+      "tolerance": 1.0
+     }
+    ],
+    "proposed": {
+     "signature_steer_deg": {
+      "class": "structural",
+      "source": "Signature profile is straight",
+      "value": 0.0
+     },
+     "sport_steer_deg": {
+      "class": "visual-design-target",
+      "source": "owner final photographic handoff 2026-12-17 22:13 (INFINITI Inventory baseline)",
+      "value": 18.0
+     }
+    },
+    "requirement": "Signature: front wheels straight. Sport: front wheels turned toward the owner's 18 deg target, rim face toward the camera; the inner and outer wheel angles are calibrated as separate parameters (Ackermann from the target only with pinned OEM wheelbase and track, otherwise unresolved); never 0 and never a Hyundai pilot value."
+   }
+  }
+ },
+ "missing": {
+  "CR-G01": [
+   "building_perspective.facade_height_m",
+   "positioning.sky_min_pct"
+  ],
+  "CR-G02": [
+   "building_perspective.facade_height_m",
+   "positioning.sky_min_pct"
+  ],
+  "MP-G01": [
+   "positioning.sky_pct"
+  ],
+  "MP-G02": [
+   "building_perspective.facade_height_m"
+  ],
+  "RI-G01": [
+   "building_perspective.facade_height_m",
+   "building_perspective.horizon_y_norm",
+   "building_perspective.roofline_deg",
+   "camera.pitch_deg",
+   "camera.roll_deg",
+   "positioning.sky_min_pct",
+   "positioning.sky_pct",
+   "positioning.vehicle_frame_width_pct"
+  ],
+  "RI-G02": [
+   "building_perspective.facade_height_m",
+   "building_perspective.facade_yaw_deg",
+   "building_perspective.horizon_y_norm",
+   "building_perspective.roofline_deg",
+   "camera.pitch_deg",
+   "camera.roll_deg",
+   "positioning.sky_min_pct",
+   "positioning.sky_pct",
+   "positioning.vehicle_frame_width_pct"
+  ]
+ },
+ "parameters": [
+  "camera",
+  "vehicle_angle",
+  "wheel_steering",
+  "building_perspective",
+  "shadow",
+  "reflection",
+  "positioning"
+ ],
+ "proposed_value_classes": [
+  "authenticated-reference-printed",
+  "layout-definition",
+  "structural",
+  "superseded-illustrated-value",
+  "visual-design-target"
+ ],
+ "requirements_sha256": "21f568ef8a1b2b3a9075a2c72d78cd9942eeb4d1cb8c226610c72916ec288fc7",
+ "schema": "mp-infiniti-layout-requirements-v1",
+ "standing": "requirements and acceptance criteria only; proposed values are owner design targets or numbers printed on authenticated illustrations; nothing is a measurement, certification, approval or authorization to generate",
+ "tolerance_sources": {
+  "facade_yaw_deg": "ref-mp-dusk prints facade recession +-0.5; ref-grid-a frontal facade +-0.5",
+  "frame_width_pct": "ref-mp-dusk prints width +-0.02; owner Customer Room targets +-5",
+  "horizon_y_norm": "ref-mp-dusk prints horizon +-0.010; ref-grid-a legend +-0.02",
+  "vehicle_yaw_deg": "ref-grid-a prints yaw +-2"
+ },
+ "tolerances": {
+  "anchor_norm": 0.01,
+  "camera_height_m": 0.02,
+  "contact_on_ground_m": 0.001,
+  "facade_yaw_deg": 0.5,
+  "focal_mm": 1.0,
+  "frame_margin_norm": 0.02,
+  "frame_width_pct": 2.0,
+  "frontal_facade_deg": 0.5,
+  "horizon_y_norm": 0.01,
+  "mirror_plane_px": 0.5,
+  "pitch_deg": 0.25,
+  "roll_deg": 0.25,
+  "shadow_direction_deg": 5.0,
+  "signature_steer_deg": 0.5,
+  "sport_min_steer_deg": 5.0,
+  "sport_steer_deg": 1.0,
+  "vehicle_level_deg": 0.25,
+  "vehicle_yaw_deg": 2.0,
+  "vp_on_horizon_px": 0.5
+ }
+}

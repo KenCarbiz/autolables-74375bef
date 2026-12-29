@@ -195,6 +195,10 @@ export interface PvMarketIntelligence {
         value: number | null;
         caption: string;
     } | null;
+    comparableDaysListed?: {
+        value: number;
+        caption: string;
+    } | null;
     freshness?: {
         state: "current" | "stale" | "unknown";
         retrievedAt: string | null;

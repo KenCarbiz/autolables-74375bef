@@ -6,9 +6,9 @@ const asOf="2026-12-10T19:00:00.000Z";
 function make(region="northeast",store=id(2),tenant=id(1),zone="America/New_York"){
  const months=Array.from({length:12},()=>rule("master"));
  months[0]=rule("winter",region==="northeast"?"snow":"snow-free");
- return {tenant,store,current:true,entitled:true,enabled:true,preparationAllowed:true,geographicAllowed:true,seasonalAllowed:true,seasonMode:"automatic",family:"signature-v1",profile:"wide-16x9",lighting:"daylight",geometry:"g1",locationRevision:"loc1",platformRevision:"1",rooftopRevision:"2",preferenceRevision:"3",climate:{tenant,store,current:true,verified:true,region,revision:"c1",locationRevision:"loc1",evidenceRef:"e1",timeZone:zone,months}};
+ return {tenant,store,current:true,entitled:true,enabled:true,preparationAllowed:true,geographicAllowed:true,seasonalAllowed:true,seasonMode:"automatic",oem:"infiniti",destination:"marketpass",family:"signature-v1",profile:"wide-16x9",lighting:"daylight",geometry:"g1",locationRevision:"loc1",platformRevision:"1",rooftopRevision:"2",preferenceRevision:"3",climate:{tenant,store,current:true,verified:true,region,revision:"c1",locationRevision:"loc1",evidenceRef:"e1",timeZone:zone,months}};
 }
-const asset=(r,n,region=r.climate.region,season="winter",scene="snow")=>({tenant:r.tenant,id:id(n),sha:"a".repeat(64),current:true,approved:true,rightsCurrent:true,geometry:r.geometry,family:r.family,profile:r.profile,lighting:r.lighting,region,season,scene});
+const asset=(r,n,region=r.climate.region,season="winter",scene="snow")=>({tenant:r.tenant,id:id(n),sha:"a".repeat(64),current:true,approved:true,rightsCurrent:true,rightsUntil:"2099-01-01T00:00:00.000Z",oem:r.oem,destination:r.destination,geometry:r.geometry,family:r.family,profile:r.profile,lighting:r.lighting,region,season,scene});
 const plan=(requests,assets=[],date=asOf,horizonDays=30)=>planSeasonalPreparation({requests,assets,asOf:date,horizonDays});
 let n=0;
 function test(fn){fn();n++;}
@@ -32,4 +32,9 @@ test(()=>{const r=make(),r2=make("northeast",id(3),id(8));const p=plan([r,r2],[a
 test(()=>{const r=make();assert.equal(plan([r,r]).reason,"duplicate-demand");});
 test(()=>assert.equal(plan([make()],[],asOf,31).reason,"invalid-input"));
 test(()=>assert.equal(plan([make()],[],"bad").reason,"invalid-clock"));
+test(()=>{const r=make();r.destination="inventory";r.family="retail-inventory-v1";const p=plan([r],[asset(r,4)]);assert.equal(p.transitions.length,0);assert.equal(p.skipped[0].reason,"destination-has-no-seasonal-variants");});
+for(const [k,v] of [["oem","nissan"],["destination","customer-room"],["geometry","g9"],["profile","landscape-3x2"]]){
+ test(()=>{const r=make(),a=asset(r,4);a[k]=v;const t=plan([r],[a]).transitions[0];assert.equal(t.action,"review-artwork-gap",k);assert.equal(t.asset,null,k);});
+}
+test(()=>{const r=make(),a=asset(r,4);a.rightsUntil="2026-12-20T00:00:00.000Z";const t=plan([r],[a]).transitions[0];assert.equal(t.action,"review-artwork-gap");assert.equal(t.asset,null);});
 console.log(n+" seasonal preparation planning cases passed");

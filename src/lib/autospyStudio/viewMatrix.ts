@@ -1,4 +1,4 @@
-// The Demo Studio build acceptance: 15 admin views and 12 dealer views, each
+// The Demo Studio build acceptance: 15 admin views and 14 dealer views, each
 // with the fixture route that draws it and a phrase that proves it rendered.
 // scripts/autospy-studio-matrix.mjs opens every row in Chromium.
 
@@ -45,4 +45,6 @@ export const STUDIO_VIEWS: StudioView[] = [
   { id: "D10", group: "dealer", name: "VIN PNG", path: `${D}/preview/png/vin/${SIL}?${G}`, expect: "#3 of 5" },
   { id: "D11", group: "dealer", name: "Morning report PNG", path: `${D}/preview/png/morning?${G}`, expect: "Morning AutoSpy" },
   { id: "D12", group: "dealer", name: "Mobile view", path: `${D}/preview/vin/${SIL}?${G}`, expect: "Qualified offers, lowest first", viewport: "mobile" },
+  { id: "D13", group: "dealer", name: "Listing eligibility", path: `${D}/preview/eligibility?${G}`, expect: "Listing Eligibility" },
+  { id: "D14", group: "dealer", name: "Listing eligibility mobile", path: `${D}/preview/eligibility?${G}`, expect: "Listing Eligibility", viewport: "mobile" },
 ];

@@ -2,9 +2,9 @@
 // Mirror of src/lib/autospy/directory.ts, copied so the edge runtime can
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
-export const RADIUS_PRESETS = [10, 25, 50, 100, 200] as const;
+export const RADIUS_PRESETS = [10, 15, 25, 30, 45, 50, 75, 100, 150, 200, 250, 300, 400, 500] as const;
 export const MIN_RADIUS_MILES = 1;
-export const MAX_RADIUS_MILES = 200;
+export const MAX_RADIUS_MILES = 500;
 export interface GeoPoint {
     lat: number;
     lng: number;
@@ -44,10 +44,10 @@ export function isValidZip(z: unknown): z is string {
     return typeof z === "string" && /^\d{5}$/.test(z.trim());
 }
 export function validRadius(r: unknown): number | null {
-    const n = typeof r === "string" ? Number(r) : r;
-    if (typeof n !== "number" || !Number.isFinite(n))
+    const n = typeof r === "string" && /^\d+$/.test(r.trim()) ? Number(r) : r;
+    if (typeof n !== "number" || !Number.isInteger(n))
         return null;
-    const v = Math.round(n);
+    const v = n;
     return v >= MIN_RADIUS_MILES && v <= MAX_RADIUS_MILES ? v : null;
 }
 export function isValidPoint(p: GeoPoint | null | undefined): p is GeoPoint {
@@ -85,9 +85,10 @@ export function filterDirectory(rows: DirectoryDealer[], f: SearchFilter): Direc
             continue;
         if (f.hideOwnGroup && f.homeGroupId && r.groupId === f.homeGroupId)
             continue;
-        const distanceMiles = Math.round(haversineMiles(f.origin, r.location) * 10) / 10;
-        if (distanceMiles > f.radiusMiles)
+        const exactMiles = haversineMiles(f.origin, r.location);
+        if (exactMiles > f.radiusMiles)
             continue;
+        const distanceMiles = Math.round(exactMiles * 10) / 10;
         seen.add(r.id);
         out.push({ ...r, distanceMiles });
     }

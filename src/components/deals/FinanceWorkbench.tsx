@@ -114,13 +114,16 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
   const sellingCents = toCents(addendum?.selling_price ?? addendum?.vehicle_price ?? null);
 
   // Reconciliation form
-  const [agreed, setAgreed] = useState("");
+  const [agreedDraft, setAgreedDraft] = useState<{ dealId: string; value: string } | null>(null);
+  // Derive the initial price during render, not in a later effect. An explicit
+  // user edit (including clearing the field) takes precedence for this deal.
+  const agreed = agreedDraft?.dealId === addendumId ? agreedDraft.value : dollars(sellingCents);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<{ tone: Tone; text: string } | null>(null);
-  useEffect(() => { if (sellingCents !== null && agreed === "") setAgreed(dollars(sellingCents)); }, [sellingCents, agreed]);
 
   const record = async () => {
+    if (loading || addendum?.id !== addendumId || saving) return;
     const agreedCents = toCents(agreed);
     if (agreedCents === null || agreedCents < 0) { setSaveMsg({ tone: "danger", text: "Enter the agreed vehicle price." }); return; }
     setSaving(true);
@@ -275,14 +278,14 @@ export default function FinanceWorkbench({ addendumId }: { addendumId: string })
           <div className="grid gap-3 sm:grid-cols-[200px_minmax(0,1fr)] sm:items-end">
             <div>
               <label htmlFor="fi-agreed" className={labelCls}>Agreed vehicle price</label>
-              <input id="fi-agreed" inputMode="decimal" className={inputCls} value={agreed} onChange={(e) => setAgreed(e.target.value)} />
+              <input id="fi-agreed" inputMode="decimal" className={inputCls} value={agreed} onChange={(e) => setAgreedDraft({ dealId: addendumId, value: e.target.value })} />
             </div>
             <div>
               <label htmlFor="fi-reason" className={labelCls}>Resolution note (required when there is no advertised-price evidence, at least {RECONCILIATION_REASON_MIN} characters)</label>
               <input id="fi-reason" className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
             <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-              <Button variant="primary" onClick={record} disabled={saving}>{saving ? "Recording" : "Record reconciliation"}</Button>
+              <Button variant="primary" onClick={record} disabled={saving || loading || addendum.id !== addendumId}>{saving ? "Recording" : "Record reconciliation"}</Button>
               <span className="text-[13px] text-adm-muted">Mandatory charges sent with it: {docFeeCents ? formatCents(docFeeCents) : "none on the addendum"}.</span>
               {saveMsg && <StatusText tone={saveMsg.tone}>{saveMsg.text}</StatusText>}
             </div>

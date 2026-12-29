@@ -18,9 +18,9 @@ const catalog=[["northeast","winter","snow"],["northeast","winter","snow-free"],
  ["universal","master","neutral"]];
 function rooftop(region,store,asOf="2026-12-10T17:00:00.000Z"){
  const tenant=id(1);
- const s={tenant,store,enabled:true,entitled:true,family:"signature-v1",profile:"wide-16x9",lighting:"daylight",geometry:"g1",locationRevision:"loc-"+region,asOf,prewarmEnabled:false,
+ const s={tenant,store,oem:"infiniti",destination:"marketpass",enabled:true,entitled:true,family:"signature-v1",profile:"wide-16x9",lighting:"daylight",geometry:"g1",locationRevision:"loc-"+region,asOf,prewarmEnabled:false,
   climate:{tenant,store,current:true,verified:true,region,revision:"clim-"+region,locationRevision:"loc-"+region,evidenceRef:"noaa-normals",timeZone:zones[region],months:months[region]},assets:[]};
- s.assets=catalog.map(([r,season,scene],i)=>({tenant,id:id(100+i),sha:String((i%9)+1).repeat(64),current:true,approved:true,rightsCurrent:true,family:s.family,profile:s.profile,lighting:s.lighting,geometry:s.geometry,region:r,season,scene}));
+ s.assets=catalog.map(([r,season,scene],i)=>({tenant,oem:s.oem,destination:s.destination,rightsUntil:"2099-01-01T00:00:00.000Z",id:id(100+i),sha:String((i%9)+1).repeat(64),current:true,approved:true,rightsCurrent:true,family:s.family,profile:s.profile,lighting:s.lighting,geometry:s.geometry,region:r,season,scene}));
  return s;
 }
 let n=0;const check=f=>{f();n++;};

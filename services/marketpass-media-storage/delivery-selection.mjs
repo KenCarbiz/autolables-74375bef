@@ -33,13 +33,8 @@ export function chooseDeliveryVariant(request, authorized) {
   let profile=request.profile, variants=readProfile(profile),fit="contain";
   if(variants==="conflict")return unavailable("conflicting-evidence");
   if(variants==="native-unknown")return unavailable("native-width-unknown");
-  // Only the ultrawide-to-wide substitution is allowed; authorization must
-  // independently cover both profiles. Never substitute across vehicle stays.
-  if(!variants&&profile==="ultrawide-3440x1440"){
-    profile="wide-16x9";variants=readProfile(profile);
-  }
-  if(variants==="conflict")return unavailable("conflicting-evidence");
-  if(variants==="native-unknown")return unavailable("native-width-unknown");
+  // Exact profile only (composition contract fail_closed): no profile,
+  // ultrawide included, is ever substituted by another.
   if(!variants)return unavailable("no-approved-variant");
   const selected=variants.find(v=>v.width>=requested)||variants[variants.length-1];
   return Object.freeze({kind:"prepared",profile,fit,variantId:selected.id,deliveryVersion:selected.deliveryVersion,sha256:selected.sha256,width:selected.width,height:selected.height,byteCount:selected.byteCount,underTarget:selected.width<requested});

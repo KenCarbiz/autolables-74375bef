@@ -16,8 +16,8 @@ import {
 const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
 describe("renderFactorySticker (orchestrator contract)", () => {
-  it("exports renderer version 1.6.0", () => {
-    expect(FACTORY_STICKER_RENDERER_VERSION).toBe("1.7.1");
+  it("exports renderer version 1.8.0", () => {
+    expect(FACTORY_STICKER_RENDERER_VERSION).toBe("1.8.0");
   });
 
   it("satisfies the orchestrator QA invariants", async () => {

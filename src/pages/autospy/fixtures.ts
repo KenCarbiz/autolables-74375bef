@@ -1,3 +1,4 @@
+import { AutospyError } from "@/hooks/useAutospyCapabilities";
 import { AUTOSPY_SCHEMA, type MorningReport, type PricePosition, type PriceChange, type StaffCapabilities } from "@/lib/autospy/contracts";
 import { DEFAULT_SETTINGS } from "@/lib/autospy/settings";
 
@@ -117,7 +118,7 @@ export function fixtureCall(op: string, body: Record<string, unknown>, opts: { s
     case "reports_list":
       return ok({ reports: [{ id: REPORT.id, version: 1, local_date: "2026-12-09", coverage: "partial", generated_at: REPORT.generatedAt }, { id: "rpt-2026-12-08", version: 1, local_date: "2026-12-08", coverage: "baseline_pending", generated_at: at(8, 6, 45) }] });
     case "report_get":
-      return ok({ report: REPORT, version: 1, generatedAt: REPORT.generatedAt, delivery: [{ channel: "in_app", status: "held", attempts: 0, sent_at: null, recipient_user_id: RECIPIENTS[0].userId }, { channel: "email", status: "held", attempts: 0, sent_at: null, recipient_user_id: RECIPIENTS[0].userId }], builds: BUILDS, dealerNames: NAMES });
+      return ok({ report: opts.variant === "no-price-changes" ? { ...REPORT, coverage: "complete", freshDealerIds: [...REPORT.selectedDealerIds], staleDealerIds: [], failedDealerIds: [], events: [], distinctAffectedOwnListingIds: [], allClear: true } : REPORT, version: 1, generatedAt: REPORT.generatedAt, delivery: [{ channel: "in_app", status: "held", attempts: 0, sent_at: null, recipient_user_id: RECIPIENTS[0].userId }, { channel: "email", status: "held", attempts: 0, sent_at: null, recipient_user_id: RECIPIENTS[0].userId }], builds: BUILDS, dealerNames: NAMES });
     case "changes_list":
       return ok({ events: EVENTS.map((e) => ({ id: e.id, dealer_id: e.competitorRooftopId, vin: e.vin, classification: e.classification, metric: e.metric, old_cents: e.oldCents, new_cents: e.newCents, window_from: e.observedWindow.from, window_to: e.observedWindow.to, basis_version: "nvc-1", new_observation_id: e.newObservationId, listing_instance_id: e.competitorListingId, autospy_directory: { name: NAMES[e.competitorRooftopId] } })), reviews: [{ event_id: "evt-b-548203", state: "done", assigned_to: null, version: 2 }], builds: BUILDS });
     case "change_detail": {
@@ -163,7 +164,12 @@ export function fixtureCall(op: string, body: Record<string, unknown>, opts: { s
         history: [{ action: "billing_event_applied", actorKind: "billing", at: at(1, 9) }, { action: "activation_requested", actorKind: "staff", at: at(1, 8, 40) }] });
     case "offer_get":
       return opts.offer === "none" ? Promise.reject(Object.assign(new Error("not_found"), { code: "not_found", status: 404 })) : ok({ rooftopId: R, offers: [{ oem: "INFINITI", standardNote: null, premiumNote: null, premiumOffered: true, expiresAt: at(31, 17),
-        standardEligibility: opts.offer === "blocked" ? "review_required" : "eligible", openRequest: null }] });
+        standardEligibility: opts.offer === "blocked" ? "review_required" : "eligible", openRequest: null }],
+        checkout: { available: opts.offer !== "nocheckout", exclusive: false }, listPrices: { standalone: 99_500, addon: 59_900, exclusive: 219_500 } });
+    case "checkout_start":
+      return Promise.reject(new AutospyError("autofilm_required", 409));
+    case "billing_portal":
+      return Promise.reject(new AutospyError("no_billing_account", 404));
     case "operator_territories_list":
       return ok({ territories: [{ id: "ter-hartford", oem: "INFINITI", name: "Hartford territory · Example", boundary_version: 1, status: "published", quote_note: null, term_note: "12 months · Subject to agreement", zips: ZIPS }, { id: "ter-newhaven", oem: "INFINITI", name: "New Haven territory · Example", boundary_version: 2, status: "draft", quote_note: null, term_note: null, zips: ["06510", "06511"] }],
         allocations: [{ id: "al-1", territory_id: "ter-hartford", oem: "INFINITI", tenant_id: T, rooftop_ids: [R], status: "review_requested", hold_expires_at: null, effective_at: null, expires_at: null, contract_ref: null, tenants: { name: "Example Auto Group" } }] });

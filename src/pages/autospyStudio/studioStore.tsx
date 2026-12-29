@@ -1,3 +1,4 @@
+import { validRadius } from "@/lib/autospy/directory";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { DEFAULT_COMPETITOR_IDS, DEFAULT_VINS, FIXTURE_DEALERS } from "@/lib/autospyStudio/fixture";
 import type { OutputChoice, StudioDealer, StudioSnapshot } from "@/lib/autospyStudio/types";
@@ -49,6 +50,7 @@ export function StudioStoreProvider({ base, initial, children }: { base: string;
       const cur = all[id];
       if (!cur) return all;
       const p = typeof patch === "function" ? patch(cur) : patch;
+      if ("radiusMiles" in p && validRadius(p.radiusMiles) === null) return all;
       // Any change to the inputs retires the snapshot: a preview or export
       // must never show a selection it was not generated from.
       const inputsChanged = ["dealer", "competitorIds", "vins", "outputs"].some((k) => k in p);

@@ -1,0 +1,89 @@
+name: AutoSpy demo conversion and existing-dealer readiness
+on:
+  pull_request:
+    branches: [main, autospy/strategic-dealer-consolidated]
+    paths:
+      - 'src/lib/autospy/existingDealerReadiness*'
+      - 'src/lib/autospyStudio/**'
+      - 'src/pages/autospyStudio/**'
+      - 'src/components/autospyStudio/**'
+      - 'supabase/functions/autospy-studio/**'
+      - 'supabase/proposed/autospy_studio_onboarding.sql'
+      - 'supabase/tests/autospy_studio_onboarding/**'
+      - 'supabase/tests/edgeShared/autospyStudioOnboarding*'
+      - '.github/workflows/autospy-demo-onboarding-candidate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: autospy-demo-onboarding-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_PUBLISHABLE_KEY: fixture-only-not-a-real-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Full application types
+        run: bunx tsc -p tsconfig.app.json --noEmit
+      - name: Full application regression
+        run: bun run test
+      - name: Production build smoke
+        run: bun run build
+  edge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check actual Studio entrypoint without executing it
+        run: deno check --no-lock supabase/functions/autospy-studio/index.ts
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: autospy_studio_onboarding_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: autospy_studio_onboarding_test
+      TEST_DB: autospy_studio_onboarding_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install local database client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Install and replay only in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/autospy_studio_onboarding/foundation.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211200000_autospy_studio.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/proposed/autospy_studio_onboarding.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/proposed/autospy_studio_onboarding.sql
+      - name: Actual server-role and intake contract
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/autospy_studio_onboarding/contract.sql
+      - name: Actual simultaneous calls and revocation/expiry while waiting
+        run: node supabase/tests/autospy_studio_onboarding/concurrency.mjs

@@ -460,6 +460,7 @@ const hex = (buf: ArrayBuffer): string =>
 export async function detailVersion(
   row: any,
   snapshot?: DetailVersionSnapshot | null,
+  extra?: unknown,
 ): Promise<string> {
   // jsonb comes back with normalised key order, so stringify is stable for a
   // given stored value.
@@ -472,6 +473,7 @@ export async function detailVersion(
     JSON.stringify(specifications(row)),
     snapshot?.content_checksum ?? null,
     snapshot?.snapshot_version ?? null,
+    ...(extra === undefined ? [] : [extra]),
   ]);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(material));
   return hex(digest).slice(0, 32);

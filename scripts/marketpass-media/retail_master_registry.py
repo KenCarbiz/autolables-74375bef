@@ -21,8 +21,10 @@ FALLBACK = "original-dealer-photography"
 PROGRAMS = {"hyundai": "GDSI-2.0-bronze-shaped-sky", "infiniti": "IREDI",
             "nissan": "NREDI-2.0", "volkswagen": "White-Frame"}
 CLIMATES = {"neutral", "northeast", "northern", "florida", "sun-belt"}
+# production_revision separates midyear phases that can share a model year and,
+# for some models, the factory model code (2027 vs 2027.5 QX80; QX65 midyear).
 EXTRA_IDENTITY = {"body_style", "powertrain_code", "appearance_package_code",
-                  "wheel_code", "oem_configuration_code"}
+                  "wheel_code", "oem_configuration_code", "production_revision"}
 EXACT_IDENTITY = IDENTITY_KEYS | EXTRA_IDENTITY
 ASSET_ROLES = {"source", "plate", "vehicle_layer", "shadow_layer", "composite"}
 PLATE_KEYS = {"id", "surface", "oem", "architecture_program", "scope",

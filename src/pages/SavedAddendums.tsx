@@ -9,6 +9,8 @@ import EmptyState from "@/components/ui/empty-state";
 import PageTabs, { DEALS_TABS } from "@/components/layout/PageTabs";
 import ReturnsQueue from "@/components/admin/ReturnsQueue";
 import { toast } from "sonner";
+import HandoverDialog from "@/components/deals/HandoverDialog";
+import { recordVehicleHandover } from "@/lib/lifecycle/handover";
 
 export type DealStage = "saved" | "signed" | "delivered" | "returns";
 
@@ -39,30 +41,24 @@ const SavedAddendums = ({ stage = "saved" }: { stage?: DealStage }) => {
     enabled: !!user,
   });
 
-  // Mark an executed (signed) addendum as delivered: stamp the addendum and
-  // flip its vehicle file out of inventory.
+  // Delivery goes through record_vehicle_handover: the server checks role,
+  // clearance, current consent and the receipt, and stamps the vehicle file.
+  const [handoverFor, setHandoverFor] = useState<any | null>(null);
+  const [handoverError, setHandoverError] = useState<string | null>(null);
   const deliver = useMutation({
-    mutationFn: async (a: any) => {
-      const now = new Date().toISOString();
-      const { error } = await (supabase as any)
-        .from("addendums")
-        .update({ delivered_at: now, delivered_by: user?.id || "" })
-        .eq("id", a.id);
-      if (error) throw error;
-      if (a.vehicle_vin) {
-        // RLS scopes this to the caller's own tenant row.
-        await (supabase as any)
-          .from("vehicle_files")
-          .update({ deal_status: "delivered", sold_at: now })
-          .eq("vin", a.vehicle_vin);
-      }
+    mutationFn: async ({ a, receipt }: { a: any; receipt: string }) => {
+      const res = await recordVehicleHandover(a.id, receipt);
+      if (!res.ok) throw new Error(res.reason);
+      return res;
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["addendums"] });
-      toast.success("Marked delivered — removed from inventory.");
+      setHandoverFor(null);
+      toast.success(res.replayed ? "This handover was already recorded." : "Handover recorded. The vehicle is out of inventory.");
     },
-    onError: (e: any) => toast.error(e?.message?.includes("delivered_at") ? "Apply the delivered_at migration first." : "Could not mark delivered."),
+    onError: (e: Error) => setHandoverError(e.message),
   });
+  const openHandover = (a: any) => { setHandoverError(null); setHandoverFor(a); };
 
   // Stage split: delivered rows only in Delivered; signed-not-delivered in
   // Signed; everything else (drafts) in Saved.
@@ -181,7 +177,7 @@ const SavedAddendums = ({ stage = "saved" }: { stage?: DealStage }) => {
                     </div>
                   </button>
                   <div className="mt-3 pt-3 border-t border-border">
-                    <RowActions a={a} stage={stage} navigate={navigate} deliver={deliver} />
+                    <RowActions a={a} stage={stage} navigate={navigate} deliver={deliver} onDeliver={openHandover} />
                   </div>
                 </div>
               ))}
@@ -222,7 +218,7 @@ const SavedAddendums = ({ stage = "saved" }: { stage?: DealStage }) => {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <RowActions a={a} stage={stage} navigate={navigate} deliver={deliver} />
+                          <RowActions a={a} stage={stage} navigate={navigate} deliver={deliver} onDeliver={openHandover} />
                         </td>
                       </tr>
                     ))}
@@ -238,6 +234,14 @@ const SavedAddendums = ({ stage = "saved" }: { stage?: DealStage }) => {
         </>
         )}
       </div>
+      <HandoverDialog
+        vehicle={handoverFor ? [handoverFor.vehicle_ymm, handoverFor.vehicle_vin].filter(Boolean).join(" · ") || null : null}
+        open={!!handoverFor}
+        pending={deliver.isPending}
+        error={handoverError}
+        onCancel={() => setHandoverFor(null)}
+        onConfirm={(receipt) => { setHandoverError(null); deliver.mutate({ a: handoverFor, receipt }); }}
+      />
     </div>
   );
 };
@@ -245,7 +249,7 @@ const SavedAddendums = ({ stage = "saved" }: { stage?: DealStage }) => {
 // Shared row actions, used by both the desktop table and the mobile cards so
 // the phone layout exposes the same exits (View/Edit/Email/Print/Deliver/Defend)
 // instead of hiding them off the right edge of a wide table.
-const RowActions = ({ a, stage, navigate, deliver }: { a: any; stage: DealStage; navigate: (p: string) => void; deliver: any }) => (
+const RowActions = ({ a, stage, navigate, deliver, onDeliver }: { a: any; stage: DealStage; navigate: (p: string) => void; deliver: any; onDeliver: (a: any) => void }) => (
   <div className="inline-flex items-center gap-1 flex-wrap">
     <button
       onClick={() => navigate(`/addendum?id=${a.id}`)}
@@ -286,12 +290,12 @@ const RowActions = ({ a, stage, navigate, deliver }: { a: any; stage: DealStage;
     </button>
     {stage === "signed" && (
       <button
-        onClick={() => deliver.mutate(a)}
+        onClick={() => onDeliver(a)}
         disabled={deliver.isPending}
         className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 h-8 rounded-lg whitespace-nowrap text-white bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 shadow-sm shadow-emerald-600/30 ring-1 ring-inset ring-white/15 transition-all disabled:opacity-50"
-        title="Mark the vehicle delivered — stamps the record and removes it from inventory"
+        title="Record the handover: needs delivery clearance, current customer consent and a receipt number"
       >
-        <Truck className="w-3.5 h-3.5 stroke-2" /> {deliver.isPending ? "Delivering…" : "Mark Delivered"}
+        <Truck className="w-3.5 h-3.5 stroke-2" /> Mark Delivered
       </button>
     )}
     {a.vehicle_vin && (

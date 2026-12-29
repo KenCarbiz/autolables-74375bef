@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CAPACITY_MESSAGES, capacityLine } from "@/lib/autospy/competitorCapacity";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import type { StaffCapabilities } from "@/lib/autospy/contracts";
@@ -20,9 +21,11 @@ interface WatchlistResponse {
   watchlist: { id: string; status: string; oem: string; origin_kind: string; origin_zip: string | null; radius_miles: number; same_brand_only: boolean; hide_own_group: boolean; version: number } | null;
   members: MemberRow[];
   settings: MonitoringSettings;
+  capacity?: unknown;
 }
 
 const SAVE_ERR: Record<string, string> = {
+  ...CAPACITY_MESSAGES,
   cannot_watch_own_rooftop: "Your own store cannot be one of its competitors.",
   dealer_own_rooftop: "Your own store cannot be one of its competitors.",
   dealer_own_group: "Stores in your own dealer group cannot be competitors.",
@@ -110,6 +113,7 @@ export default function AutospySetup({ caps }: { caps: StaffCapabilities }) {
         description={step === 2 ? "Search your market, click a dealership on the map, and add it to your watchlist." : "Choose dealerships to monitor for competitive pricing on new vehicles."} />
       <Stepper step={step} />
       {err && <Banner tone="warning">{err}</Banner>}
+      {step >= 2 && capacityLine(wl.data?.capacity) && <p className="flex items-center gap-2 text-[15px] text-adm-muted"><SpyIcon name="info" size={20} /> {capacityLine(wl.data?.capacity)}</p>}
 
       {step === 1 && (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">

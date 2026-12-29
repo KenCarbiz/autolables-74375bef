@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "unavailable",
+    "reason": "charge_uncertain",
+    "detail": "claim_charge_uncertain",
+    "repurchase_requires_confirmation": true
+  }
+}

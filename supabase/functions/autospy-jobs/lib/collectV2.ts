@@ -12,7 +12,7 @@ import { planBatch } from "./intelligenceV2.ts";
 export type V2CollectDeps = {
   transport: AutospyTransport;
   // Must atomically reserve the certified rate before each page, not each dealer.
-  reservePage: (providerIds: readonly string[]) => Promise<boolean>;
+  reservePage: (providerIds: readonly string[], page: number) => Promise<boolean>;
   previous: (dealerId: string) => Promise<Map<string, Observation>>;
   now: Date;
   maxIds: number;
@@ -21,7 +21,10 @@ export type V2CollectDeps = {
   releaseEnabled: boolean;
   licenseVerified: boolean;
   providerCertified: boolean;
+  // Newest provider last-seen time a dealer must show to count as fresh.
+  providerMaxAgeMs?: number;
 };
+export const DEFAULT_PROVIDER_MAX_AGE_MS = 48 * 3600_000;
 const empty = (status: DealerRun["status"], reason: string | null): DealerRun =>
   ({status,reason,rows:[],events:[],baselines:0,unchanged:0});
 
@@ -40,18 +43,23 @@ export async function collectWatchlistV2(members: readonly WatchMember[], deps: 
   const ids=active.map(m=>m.providerDealerId);
   if (new Set(ids).size !== ids.length) throw new Error("duplicate_provider_dealer");
   const batches=planBatch(ids,deps.maxIds);
+  const maxAge=deps.providerMaxAgeMs??DEFAULT_PROVIDER_MAX_AGE_MS;
+  if(!Number.isSafeInteger(maxAge)||maxAge<=0||maxAge>7*86400_000) throw new Error("invalid_provider_freshness");
   const byId=new Map(active.map(m=>[m.providerDealerId,m]));
   for(const ids of batches){
     const selected: SelectedDealer[]=ids.map(id=>({rooftopId:byId.get(id)!.rooftopId,providerDealerId:id}));
     let denied=false;
     const transport: AutospyTransport={get:async(path,params)=>{
-      if(await deps.reservePage(ids)!==true){denied=true;return {status:403,body:null};}
+      const page=Number(params.start)/deps.pageSize;
+      if(!Number.isSafeInteger(page)||await deps.reservePage(ids,page)!==true){denied=true;return {status:403,body:null};}
       return deps.transport.get(path,params);
     }};
     const batch=await collectBatchedInventory(transport,selected,{maxIds:deps.maxIds,pageSize:deps.pageSize,maxPagesPerBatch:deps.maxPagesPerBatch},deps.now);
     if(!batch.complete){
       for(const id of ids) out[byId.get(id)!.rooftopId]=empty("failed",denied?"budget_refused":batch.issues.join(","));
-      if (denied || batch.issues.includes("rate_limited")) break; // stop further paid requests
+      // Stop all further paid requests on refusal, rate limiting or a request
+      // whose billing is unknown.
+      if (denied || batch.issues.some(i=>["rate_limited","transport_failed","dispatch_refused"].includes(i))) break;
       continue; // no partial rows, events or baseline advancement
     }
     for(const id of ids){
@@ -61,6 +69,10 @@ export async function collectWatchlistV2(members: readonly WatchMember[], deps: 
         run.rows=batch.rows.filter(r=>r.observation.competitorRooftopId===m.rooftopId);
         // A combined total alone cannot prove that an individual dealer returned an empty lot.
         if (run.rows.length===0) {out[m.rooftopId]=empty("failed","dealer_coverage_unverified");continue;}
+        // A complete answer can still be old. Stale provider inventory is never
+        // persisted as a fresh run, so no report can present it as current.
+        const newest=Math.max(...run.rows.map(r=>Date.parse(r.observation.observedAt??"")).filter(Number.isFinite));
+        if(!Number.isFinite(newest)||newest>deps.now.getTime()+300_000||deps.now.getTime()-newest>maxAge){out[m.rooftopId]=empty("stale","provider_inventory_stale");continue;}
         const previous=await deps.previous(m.rooftopId);
         let advanced=0;
         for(const r of run.rows){

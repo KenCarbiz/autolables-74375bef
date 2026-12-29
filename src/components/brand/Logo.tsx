@@ -3,7 +3,7 @@ interface LogoProps {
   inverted?: boolean;
   size?: number;
   className?: string;
-  /** Render the "Clear. Compliant. Consistent." tagline under the
+  /** Render the "Clear. Consistent. Compliant." tagline under the
    *  wordmark (full + stacked variants only). */
   tagline?: boolean;
 }
@@ -86,7 +86,7 @@ const Wordmark = ({
             textTransform: "uppercase",
           }}
         >
-          Clear. Compliant. Consistent.
+          Clear. Consistent. Compliant.
         </span>
       )}
     </span>

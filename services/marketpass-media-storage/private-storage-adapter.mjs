@@ -7,7 +7,7 @@ export function createPrivateStorageAdapter(config,transport,makeAbort=()=>new A
   if(typeof origin!=="string"||!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.supabase\.co$/.test(origin))throw Error("storage origin");
   if(typeof tenant!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(tenant))throw Error("storage tenant");
   for(const credential of [apiKey,accessToken])if(typeof credential!=="string"||credential.length<1||credential.length>8192||/[\s\x00-\x1f\x7f]/.test(credential))throw Error("storage credentials");
-  const prefix=origin+"/storage/v1/object/",bucket="marketpass-private-media",limit=52428800;
+  const prefix=origin+"/storage/v1/",bucket="marketpass-private-media",limit=52428800;
   const timeout=config.timeoutMs??15000;
   if(!Number.isInteger(timeout)||timeout<100||timeout>30000)throw Error("storage timeout");
   function validate(key) {
@@ -39,10 +39,24 @@ export function createPrivateStorageAdapter(config,transport,makeAbort=()=>new A
     }
   }
   return Object.freeze({
+    // The bucket's own record is the privacy source: a public bucket would serve
+    // every object by URL, so any answer other than an exact private record
+    // stops the write before it happens.
+    async assertPrivateBucket({signal}={}) {
+      return request("bucket/"+bucket,"GET",{"accept":"application/json","accept-encoding":"identity","cache-control":"no-cache, no-store"},undefined,async res=>{
+        if(res.status!==200||!/^application\/json(;|$)/.test(res.headers.get("content-type")??""))throw Error("bucket metadata");
+        const text=await res.text();
+        if(text.length>16384)throw Error("bucket metadata size");
+        const record=JSON.parse(text);
+        if(!record||record.id!==bucket||record.public!==false)throw Error("bucket is not private");
+        if(record.file_size_limit!==null&&record.file_size_limit!==undefined&&!(Number.isInteger(record.file_size_limit)&&record.file_size_limit>0&&record.file_size_limit<=limit))throw Error("bucket size limit");
+        return true;
+      },signal);
+    },
     async putIfAbsent(key,bytes,metadata,{signal}={}) {
       const mime=validate(key);
       if(!(bytes instanceof Uint8Array)||bytes.length<1||bytes.length>limit||metadata?.contentType!==mime||metadata?.cacheControl!=="private, no-store")throw Error("storage upload input");
-      return request(bucket+"/"+key,"POST",{"content-type":mime,"cache-control":"private, no-store","x-upsert":"false"},bytes.slice(),async res=>{
+      return request("object/"+bucket+"/"+key,"POST",{"content-type":mime,"cache-control":"private, no-store","x-upsert":"false"},bytes.slice(),async res=>{
         if(res.status===200||res.status===201)return "created";
         if(res.status===409)return "exists"; // worker must verify exact private bytes
         // Do not assume a 400, timeout, or arbitrary provider error is duplicate.
@@ -52,7 +66,7 @@ export function createPrivateStorageAdapter(config,transport,makeAbort=()=>new A
     async readPrivate(key,{maxBytes},{signal}={}) {
       const mime=validate(key);
       if(!Number.isInteger(maxBytes)||maxBytes<1||maxBytes>limit)throw Error("storage read limit");
-      return request("authenticated/"+bucket+"/"+key,"GET",{"accept":mime,"accept-encoding":"identity","cache-control":"no-cache, no-store"},undefined,async (res,controller)=>{
+      return request("object/authenticated/"+bucket+"/"+key,"GET",{"accept":mime,"accept-encoding":"identity","cache-control":"no-cache, no-store"},undefined,async (res,controller)=>{
         if(res.status!==200||res.headers.get("content-type")!==mime)throw Error("storage read metadata");
         const encoding=res.headers.get("content-encoding");
         if(encoding!==null&&encoding!=="identity")throw Error("storage encoding");

@@ -4,19 +4,54 @@ import { admitProviderCall } from "../../../functions/_shared/providerBudget";
 
 const NOW = Date.parse("2026-11-12T20:00:00Z");
 const VIN = "1HGCM82633A004352";
-const cfg = (over: Partial<CallPolicyConfig> = {}): CallPolicyConfig => ({ mode: "primary_only", monthlyLimit: 3000, vinTtlHours: 168, scheduledRefresh: false, ...over });
+const cfg = (over: Partial<CallPolicyConfig> = {}): CallPolicyConfig => ({ mode: "primary_only", monthlyLimit: 3000, vinTtlHours: 168, scheduledRefresh: false, autospyMonthlyLimit: 0, ...over });
 const facts = (over: Partial<ScopeFacts> = {}): ScopeFacts => ({ listing: { archived: false, storeId: null }, storeIsPrimary: null, lastBillableAtMs: null, monthBillable: 10, ...over });
 const input = (over: Record<string, unknown> = {}) => ({ config: cfg(), essential: false, tenantId: "t1", vin: VIN, product: "inventory_search", nowMs: NOW, ...over });
 
 describe("readCallPolicy", () => {
   it("defaults to off with a 3000 monthly limit and a 7-day VIN window", () => {
-    expect(readCallPolicy(() => undefined)).toEqual({ mode: "off", monthlyLimit: 3000, vinTtlHours: 168, scheduledRefresh: false });
+    expect(readCallPolicy(() => undefined)).toEqual({ mode: "off", monthlyLimit: 3000, vinTtlHours: 168, scheduledRefresh: false, autospyMonthlyLimit: 0 });
   });
   it("reads the modes and rejects junk", () => {
     expect(readCallPolicy((k) => ({ MARKETCHECK_MODE: " PRIMARY_ONLY " } as Record<string, string>)[k]).mode).toBe("primary_only");
     expect(readCallPolicy((k) => ({ MARKETCHECK_MODE: "on" } as Record<string, string>)[k]).mode).toBe("off");
     const env: Record<string, string> = { MARKETCHECK_MONTHLY_LIMIT: "-4", MARKETCHECK_VIN_TTL_HOURS: "24", MARKETCHECK_SCHEDULED_REFRESH: "true" };
     expect(readCallPolicy((k) => env[k])).toMatchObject({ monthlyLimit: 3000, vinTtlHours: 24, scheduledRefresh: true });
+  });
+});
+
+describe("AutoSpy competitor allowance", () => {
+  const spy = (over: Record<string, unknown> = {}) => input({ tenantId: null, vin: null, product: "dealership_inventory", autospyCompetitor: true, ...over });
+  it("reads its own monthly limit, zero by default, never above the account ceiling", () => {
+    expect(readCallPolicy((k) => ({ AUTOSPY_MARKETCHECK_MONTHLY_LIMIT: "600" } as Record<string, string>)[k]).autospyMonthlyLimit).toBe(600);
+    expect(readCallPolicy((k) => ({ AUTOSPY_MARKETCHECK_MONTHLY_LIMIT: "9000" } as Record<string, string>)[k]).autospyMonthlyLimit).toBe(3000);
+    expect(readCallPolicy((k) => ({ AUTOSPY_MARKETCHECK_MONTHLY_LIMIT: "x" } as Record<string, string>)[k]).autospyMonthlyLimit).toBe(0);
+  });
+  it("is refused until the owner sets an allowance, and by the kill switch", () => {
+    expect(decideCallPolicy(spy(), facts())).toEqual({ admitted: false, reason: "autospy_not_budgeted" });
+    expect(decideCallPolicy(spy({ config: cfg({ mode: "off", autospyMonthlyLimit: 600 }) }), facts())).toMatchObject({ reason: "kill_switch" });
+  });
+  it("is admitted without a tenant VIN under the account ceiling, in primary_only and unrestricted", () => {
+    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts({ monthBillable: 2999 }))).toEqual({ admitted: true });
+    expect(decideCallPolicy(spy({ config: cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 }) }), facts({ monthBillable: 2999 }))).toEqual({ admitted: true });
+  });
+  it("stops at the account ceiling, unrestricted included; its own allowance is taken at reservation", () => {
+    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), facts({ monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
+    expect(decideCallPolicy(spy({ config: cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 }) }), facts({ monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
+  });
+  it("refuses when the account count cannot be read", () => {
+    expect(decideCallPolicy(spy({ config: cfg({ autospyMonthlyLimit: 600 }) }), null)).toMatchObject({ reason: "policy_unavailable" });
+  });
+  it("reads the account count and only honours the flag for the AutoSpy caller", async () => {
+    const db = { from: () => {
+      const q: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "in", "gte"]) q[m] = () => q;
+      (q as { then: unknown }).then = (res: (v: unknown) => void) => res({ count: 3000, error: null });
+      return q;
+    } };
+    const config = cfg({ mode: "unrestricted", autospyMonthlyLimit: 600 });
+    expect(await checkCallPolicy(db, { caller: "autospy-collect", essential: true, tenantId: null, vin: null, product: "dealership_inventory", autospyCompetitor: true }, config, NOW)).toMatchObject({ reason: "monthly_limit" });
+    expect(await checkCallPolicy(db, { caller: "enrich-sweep", essential: false, tenantId: null, vin: null, product: "dealership_inventory", autospyCompetitor: true }, config, NOW)).toEqual({ admitted: true });
   });
 });
 
@@ -45,6 +80,13 @@ describe("decideCallPolicy", () => {
     expect(decideCallPolicy(input(), facts({ lastBillableAtMs: NOW - 3 * 3600_000 }))).toMatchObject({ reason: "vin_repeat_window" });
     expect(decideCallPolicy(input(), facts({ lastBillableAtMs: NOW - REPEAT_GRACE_MS + 1000 }))).toEqual({ admitted: true });
     expect(decideCallPolicy(input(), facts({ lastBillableAtMs: NOW - 169 * 3600_000 }))).toEqual({ admitted: true });
+  });
+  it("lets a confirmed repurchase through the repeat window and nothing else", () => {
+    const again = input({ repeatConfirmed: true });
+    expect(decideCallPolicy(again, facts({ lastBillableAtMs: NOW - 3 * 3600_000 }))).toEqual({ admitted: true });
+    expect(decideCallPolicy(again, facts({ lastBillableAtMs: NOW - 3 * 3600_000, monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
+    expect(decideCallPolicy(again, facts({ listing: { archived: true, storeId: null } }))).toMatchObject({ reason: "archived" });
+    expect(decideCallPolicy(again, null)).toMatchObject({ reason: "policy_unavailable" });
   });
   it("stops non-essential calls at the monthly limit and lets the feed through", () => {
     expect(decideCallPolicy(input(), facts({ monthBillable: 3000 }))).toMatchObject({ reason: "monthly_limit" });
@@ -87,6 +129,34 @@ describe("checkCallPolicy against the database", () => {
     expect(db.from).toHaveBeenCalledWith("dealer_stores");
   });
 
+  it("asks its independent reads together, not one after another", async () => {
+    // Each read answers only once all three have been asked. Read one at a time, the first would
+    // wait forever for the others and this test would time out.
+    let asked = 0;
+    let release: () => void = () => {};
+    const allAsked = new Promise<void>((r) => { release = r; });
+    const gated = (a: Answer) => () => { asked += 1; if (asked >= 3) release(); return allAsked.then(() => a) as unknown as Answer; };
+    const eventsGate = (() => { const count = gated({ count: 42, error: null }); const rows = gated({ data: [], error: null });
+      return (filters: string[]) => (filters.some((f) => f.startsWith("select:") && f.includes("head")) ? count() : rows()); })();
+    const db = fakeDb({ provider_call_events: eventsGate, vehicle_listings: gated({ data: [], error: null }) });
+    const r = await checkCallPolicy(db, { caller: "t", essential: false, tenantId: "t1", vin: VIN, product: "inventory_search" }, cfg(), NOW);
+    expect(asked).toBe(3);
+    expect(r).toMatchObject({ admitted: false });
+  }, 2000);
+
+  it("refuses when the month count or the last-call read fails, whichever answers first", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const listing = { data: [{ archived_at: null, owning_store_id: "s1" }], error: null };
+    const store = { data: [{ is_primary_inventory_store: true }], error: null };
+    const badCount = (filters: string[]): Answer => filters.some((f) => f.startsWith("select:") && f.includes("head")) ? { count: null, error: { message: "boom" } } : { data: [], error: null };
+    const badLast = (filters: string[]): Answer => filters.some((f) => f.startsWith("select:") && f.includes("head")) ? { count: 42, error: null } : { data: null, error: { message: "boom" } };
+    for (const provider_call_events of [badCount, badLast]) {
+      const r = await checkCallPolicy(fakeDb({ provider_call_events, vehicle_listings: listing, dealer_stores: store }), { caller: "t", essential: false, tenantId: "t1", vin: VIN, product: "inventory_search" }, cfg(), NOW);
+      expect(r).toMatchObject({ admitted: false, reason: "policy_unavailable" });
+    }
+    warn.mockRestore();
+  });
+
   it("refuses when any read fails", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const db = fakeDb({ provider_call_events: events, vehicle_listings: { data: null, error: { message: "boom" } } });
@@ -120,7 +190,7 @@ describe("admitProviderCall honors the switch", () => {
 
   it("other providers are untouched by the MarketCheck switch", async () => {
     delete process.env.MARKETCHECK_MODE;
-    const rpc = vi.fn(async (fn: string) => fn === "provider_call_admit"
+    const rpc = vi.fn(async (fn: string) => fn === "provider_call_admit_v2"
       ? { data: [{ admitted: true, event_id: 3, reason: "admitted" }], error: null }
       : { data: null, error: null });
     const r = await admitProviderCall({ rpc }, { url: "https://api.firecrawl.dev/v2/scrape", caller: "crawl", provider: "firecrawl", product: "scrape" });

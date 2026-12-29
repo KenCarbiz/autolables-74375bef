@@ -5,6 +5,7 @@
 // dealer_profiles.settings. It performs NO provider calls and invents no
 // facts: missing fields stay null and lower the confidence grade.
 import { parseYmm } from "../_shared/factorySticker/lib/ymm.ts";
+import { readEpa } from "../_shared/epaSnapshot.ts";
 import { originalLabelCost } from "../_shared/factorySticker/lib/labelCostBasis.ts";
 import { exteriorColorConflict } from "../_shared/factorySticker/lib/paintConflict.ts";
 import { decideDrivetrain, isRatingMetadata, splitRatingMetadata, type DrivetrainEvidence } from "../_shared/factorySticker/lib/oem/sourceCorrections.ts";
@@ -18,6 +19,7 @@ export { dropComboComponents } from "../_shared/factorySticker/lib/pricing.ts";
 import { reconcileMsrp } from "../_shared/factorySticker/lib/autoPublish.ts";
 import type { MsrpAuditExtras } from "../_shared/factorySticker/lib/generationPlan.ts";
 import { originalWarrantyTerms } from "../_shared/factorySticker/lib/warrantyTerms.ts";
+import { OEM_LABEL_COPY_NOTE, copyPricesAgree, oemLabelCopyOf } from "./oemLabelCopy.ts";
 
 // deno-lint-ignore no-explicit-any
 type AnyRow = Record<string, any>;
@@ -54,10 +56,6 @@ const num = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
 };
-const smog10 = (v: unknown): number | null => {
-  const n = Number(v);
-  return Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;
-};
 const str = (v: unknown): string | null => {
   const s = String(v ?? "").trim();
   return s || null;
@@ -74,6 +72,13 @@ const amount = (v: unknown): number | null => {
 const obj = (v: unknown): AnyRow | null => (v && typeof v === "object" && !Array.isArray(v) ? v as AnyRow : null);
 const verifiedOf = (v: unknown): boolean | null =>
   v === true || v === "true" ? true : v === false || v === "false" ? false : null;
+
+/** The decoder's port-installed marker: "Cargo Package (PIO)" is printed "Cargo Package", as the label prints it. */
+const withoutPioMarker = (name: string): string => name.replace(/\s*\(\s*PIO\s*\)\s*/gi, " ").replace(/\s+/g, " ").trim();
+
+/** A plug-in hybrid by EPA's own record: its combined MPG (comb08) is the gasoline-only figure. */
+const isPlugInRecord = (v: { atvType: string | null; fuelType: string | null }): boolean =>
+  /plug-?in/i.test(v.atvType ?? "") || /(gas|gasoline|premium|regular|midgrade|diesel)\s+(and|or)\s+electricity/i.test(v.fuelType ?? "");
 
 // Item fields whose disagreement across provider collections leaves the price table unproven.
 const PRICE_CONFLICT_FIELDS = new Set(["msrp", "sale_price", "name", "verified", "provider_type"]);
@@ -150,7 +155,7 @@ export function normalizeForSticker(
   const dealerInstalledItems: string[] = [];
   const auditItems: MsrpAuditItem[] = [];
   const readItem = (x: AnyRow, isPackage: boolean) => {
-    const name = String(x?.name ?? "").trim();
+    const name = withoutPioMarker(String(x?.name ?? ""));
     const code = str(x?.code);
     const msrp = amount(x?.msrp ?? x?.price);
     const verified = verifiedOf(x?.verified);
@@ -177,20 +182,38 @@ export function normalizeForSticker(
     }
     return { name, code, msrp, included, contents, audit, printed: !!name && verified !== false && !dealerInstalled };
   };
-  const packages = (Array.isArray(sheet?.packages) ? sheet!.packages : []).map((p: AnyRow) => readItem(p, true))
+  // A reviewed manufacturer copy of this VIN's label supplies the price lines
+  // when its base, destination and total equal the decode's; otherwise the
+  // decode's lines stand and the disagreement holds the sticker.
+  const labelCopy = oemLabelCopyOf(mc.oem_label_copy, String(listing.vin || ""));
+  const copyLines = labelCopy && copyPricesAgree(labelCopy, {
+    baseMsrp: num(pricing.base_msrp) ?? num(mc.base_msrp),
+    destination: num(pricing.destination_charge),
+    total: num(pricing.total_msrp),
+  }) ? labelCopy.lines : null;
+  if (labelCopy && !copyLines) missing.push("oem_label_copy_price_conflict");
+  const copyRow = (l: { name: string; price: number | null; contents: string[] }) => ({
+    name: l.name, msrp: l.price ?? 0, verified: true, provider_type: "oem_label_copy", contents: l.contents,
+    ...(l.price === null ? { included: true } : {}),
+  });
+  // Copy lines stay one list in the copy's own print order, contents included.
+  const sheetPackages = copyLines ? [] : (Array.isArray(sheet?.packages) ? sheet!.packages : []);
+  const sheetOptions = copyLines ? copyLines.map(copyRow) : (Array.isArray(sheet?.options) ? sheet!.options : []);
+  const packages = sheetPackages.map((p: AnyRow) => readItem(p, true))
     .filter((p: { printed: boolean }) => p.printed)
     .map((p: { name: string; code: string | null; msrp: number | null; included: boolean; contents: string[] }) => ({
       name: p.name, code: p.code, msrp: p.msrp, contents: p.contents,
       ...(p.msrp === null && !p.included ? { unpriced: true } : {}),
     }));
-  const printedOptions = (Array.isArray(sheet?.options) ? sheet!.options : []).map((o: AnyRow) => readItem(o, false))
+  const printedOptions = sheetOptions.map((o: AnyRow) => readItem(o, false))
     .filter((o: { printed: boolean }) => o.printed);
   // A combined option and its listed parts are one charge: the parts leave
   // both the printed list and the audit, so neither counts it twice.
   const comboIdx = comboComponentIndexes(printedOptions);
   const options = printedOptions.filter((_: unknown, i: number) => !comboIdx.has(i))
-    .map((o: { name: string; code: string | null; msrp: number | null; included: boolean }) => ({
+    .map((o: { name: string; code: string | null; msrp: number | null; included: boolean; contents: string[] }) => ({
       name: o.name, code: o.code, msrp: o.msrp, ...(o.included ? { included: true } : {}),
+      ...(copyLines && o.contents.length ? { contents: o.contents } : {}),
     }));
   if (comboIdx.size) {
     const parts = new Set(printedOptions.filter((_: unknown, i: number) => comboIdx.has(i)).map((o: { audit: MsrpAuditItem | null }) => o.audit));
@@ -241,7 +264,8 @@ export function normalizeForSticker(
     providerOptionsTotal,
     referenceTotals,
     msrpLabel: str(cPricing.msrp_label) ?? str(sheet?.msrp_label) ?? str(mc.msrp_label),
-    exteriorColorMsrp: amount(exterior?.msrp),
+    // The copy's own paint line is this VIN's paint charge; the decode's colour price is not.
+    exteriorColorMsrp: copyLines ? null : amount(exterior?.msrp),
     codesWithoutDetail: (Array.isArray(completeness.codes_without_detail) ? completeness.codes_without_detail : [])
       .map((c: unknown) => String(c ?? "")).filter(Boolean),
     conflictedItems: canonicalItems
@@ -265,50 +289,66 @@ export function normalizeForSticker(
     exterior: colorOf(sheet?.colors?.exterior ?? mc.exterior_color),
     interior: colorOf(sheet?.colors?.interior ?? mc.interior_color),
   };
+  // The label copy names this VIN's colours as printed; it outranks the decode.
+  const copyColors = obj(mc.oem_label_copy);
+  if (labelCopy && str(copyColors?.exterior)) colors.exterior = { name: str(copyColors!.exterior), code: null };
+  if (labelCopy && str(copyColors?.interior)) colors.interior = { name: str(copyColors!.interior), code: null };
   const paintConflict = exteriorColorConflict(obj(sheet?.colors?.exterior), str(mc.exterior_color));
   if (paintConflict) {
     colors.exterior = { name: null, code: null };
     missing.push("exterior_color_conflict");
   }
 
-  const assembly = {
-    plant: str(sheet?.assembly?.plant),
-    city: str(sheet?.assembly?.city),
-    country: str(sheet?.assembly?.country),
-  };
+  const assembly = labelCopy?.finalAssembly
+    ? { plant: null, city: labelCopy.finalAssembly, country: null }
+    : {
+      plant: str(sheet?.assembly?.plant),
+      city: str(sheet?.assembly?.city),
+      country: str(sheet?.assembly?.country),
+    };
 
+  // The same reader as the Passport: one snapshot, never a mix of retrievals,
+  // and nothing from a snapshot that belongs to another VIN or model year.
   const epaRow = (listing.epa_economy || null) as AnyRow | null;
-  const epaCombined = epaRow && !epaRow.error ? num(epaRow.combined) : null;
-  const epa = epaRow && !epaRow.error ? {
-    city: num(epaRow.city),
-    highway: num(epaRow.highway),
-    combined: epaCombined,
-    annualFuelCost: num(epaRow.annualFuelCost),
-    ghgScore: num(epaRow.ghgScore),
-    rangeMiles: num(epaRow.rangeMiles),
-    fuelType: str(epaRow.fuelType),
-    gallonsPer100Miles: epaCombined ? Math.round((100 / epaCombined) * 10) / 10 : null,
-    co2TailpipeGpm: num(epaRow.co2TailpipeGpm),
-    // Plug-in and electric figures only when the saved row carries them; read for catalog makes only.
-    ...(hasBuiltCatalogTemplates(identity.make)
-      ? Object.fromEntries(
-        (["combinedMpge", "kwhPer100Miles", "chargeTimeHours", "electricRangeMiles", "totalRangeMiles"] as const)
-          .flatMap((k) => (num(epaRow[k]) !== null ? [[k, num(epaRow[k])]] : [])),
-      ) as { combinedMpge?: number; kwhPer100Miles?: number; chargeTimeHours?: number; electricRangeMiles?: number; totalRangeMiles?: number }
-      : {}),
-    // Smog prints for every make, but only from an emissions read where every
-    // EPA certification record agreed (epaLookup smogFromEmissions); an
-    // unresolved or unread emissions list prints no score.
-    ...(epaRow.smogStatus === "verified" && smog10(epaRow.smogScore) !== null ? { smogScore: smog10(epaRow.smogScore)! } : {}),
-    ...(hasBuiltCatalogTemplates(identity.make) && str(epaRow.atvType) ? { atvType: str(epaRow.atvType) } : {}),
-    // Cost figures are only comparable within one retrieval: the 5-year
-    // comparison is read only from a timestamped row, the same row as the
-    // annual cost, and keeps its sign (negative = spends more).
-    ...(str(epaRow.checkedAt)
+  const epaView = readEpa(epaRow, { vin: str(listing.vin), year: identity.year });
+  const catalogMake = hasBuiltCatalogTemplates(identity.make);
+  // Every figure keeps the basis EPA gives it: a plug-in hybrid's city,
+  // highway, combined and annual cost are its gasoline-only figures and its
+  // electricity+gasoline rating is combinedMpge, each in its own field so a
+  // template never has to guess which it holds. An EV has no gallons.
+  const plugIn = !!epaView && isPlugInRecord(epaView);
+  const electric = !!epaView && !plugIn && (/^ev$/i.test(epaView.atvType ?? "") || /^electricity$/i.test(epaView.fuelType ?? ""));
+  const epa = epaView ? {
+    city: epaView.city,
+    highway: epaView.highway,
+    combined: epaView.combined,
+    annualFuelCost: epaView.annualFuelCost,
+    ghgScore: epaView.ghgScore,
+    rangeMiles: epaView.rangeMiles,
+    fuelType: epaView.fuelType,
+    gallonsPer100Miles: !electric && epaView.combined ? Math.round((100 / epaView.combined) * 10) / 10 : null,
+    co2TailpipeGpm: epaView.co2TailpipeGpm,
+    // Plug-in and electric figures whenever the snapshot carries them, for every
+    // make. A plug-in's combined MPG is EPA's gasoline-only figure, so a row
+    // saved before gasCombinedMpg was kept still names it as that.
+    ...Object.fromEntries(
+      (["combinedMpge", "gasCombinedMpg", "kwhPer100Miles", "chargeTimeHours", "electricRangeMiles", "totalRangeMiles"] as const)
+        .flatMap((k) => {
+          const v = k === "gasCombinedMpg" && plugIn ? epaView.gasCombinedMpg ?? epaView.combined : epaView[k];
+          return v !== null ? [[k, v]] : [];
+        }),
+    ) as { combinedMpge?: number; gasCombinedMpg?: number; kwhPer100Miles?: number; chargeTimeHours?: number; electricRangeMiles?: number; totalRangeMiles?: number },
+    // Smog prints for every make, but only when every EPA certification
+    // record for the id agreed; an unresolved or unread list prints no score.
+    ...(epaView.smogScore !== null ? { smogScore: epaView.smogScore } : {}),
+    ...(catalogMake && epaView.atvType ? { atvType: epaView.atvType } : {}),
+    // Cost figures come from one dated retrieval. The 5-year comparison keeps
+    // its sign and is withheld for dual-fuel vehicles, where EPA's figure is
+    // the gasoline-only one.
+    ...(epaView.retrievedAt
       ? {
-        checkedAt: str(epaRow.checkedAt),
-        ...(Number.isFinite(Number(epaRow.fiveYearCostDifference)) && epaRow.fiveYearCostDifference !== null && epaRow.fiveYearCostDifference !== ""
-          ? { fiveYearCostDifference: Number(epaRow.fiveYearCostDifference) } : {}),
+        checkedAt: str(epaRow?.checkedAt) ?? epaView.retrievedAt,
+        ...(epaView.fiveYear ? { fiveYearCostDifference: epaView.fiveYear.difference } : {}),
       }
       : {}),
   } : null;
@@ -340,7 +380,7 @@ export function normalizeForSticker(
   const mechanical = {
     engine: str(fact("engine")) ?? str(sheet?.mechanical?.engine),
     transmission: str(fact("transmission")) ?? str(sheet?.mechanical?.transmission),
-    drivetrain: drive.value,
+    drivetrain: labelCopy?.drivetrain ?? drive.value,
   };
   const standard = splitRatingMetadata(catMap(sheet?.standard));
   const stockNumber = str(mc.stock_no);
@@ -362,6 +402,7 @@ export function normalizeForSticker(
   if (generic) {
     disclaimers.push("Equipment shown is typical for this trim; VIN-specific decode was not available.");
   }
+  if (labelCopy) disclaimers.push(OEM_LABEL_COPY_NOTE);
 
   const confidence: NormalizeResult["confidence"] =
     !sheet || generic ? "LOW" : baseMsrp ? "HIGH" : "MEDIUM";
@@ -393,6 +434,17 @@ export function normalizeForSticker(
       bodyClass: str(fact("body_type")),
       epa,
       ...stickerSafety(listing.nhtsa_safety as Partial<NhtsaSafetyRecord> | null | undefined),
+      ...(labelCopy
+        ? {
+          labelCopy: {
+            sourceSha256: labelCopy.sourceSha256, titleYear: labelCopy.titleYear, midYearChange: labelCopy.midYearChange,
+            modelLine: labelCopy.modelLine, optionCodes: labelCopy.optionCodes,
+          },
+          ...(labelCopy.partsContent.length ? { partsContent: labelCopy.partsContent } : {}),
+          ...(labelCopy.transportMethod ? { transportMethod: labelCopy.transportMethod } : {}),
+          ...(labelCopy.emissions ? { factoryCodes: { emissions: labelCopy.emissions } } : {}),
+        }
+        : {}),
       dealer,
       passportUrl,
       barcodePayload: String(listing.vin || "").toUpperCase(),

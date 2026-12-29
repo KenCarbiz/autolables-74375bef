@@ -1,7 +1,7 @@
 // Explicit .ts extensions keep this module importable from the Deno edge
 // renderer (supabase/functions/_shared/factorySticker/render.ts).
 import type { OemId } from "./identity.ts";
-import { OEM_REGISTRY } from "./identity.ts";
+import { CATALOG_TEMPLATE_MAKES, OEM_REGISTRY } from "./identity.ts";
 
 export type TemplateFamilyId =
   | "KOREAN_PREMIUM"
@@ -653,6 +653,8 @@ const theme = (
   ...(overrides?.accentSegments ? { accentSegments: overrides.accentSegments } : {}),
 });
 
+const NEUTRAL = palette({ header: "#14161a", accent: "#6e7681", sectionHeading: "#2c313a", totalBg: "#2c313a" });
+
 export const THEME_REGISTRY: Record<OemId, OemStickerTheme> = {
   // INFINITI factory treatment (infiniti-us-2026-v2): white emblem block
   // carrying the governed horizon mark + wordmark, charcoal model band,
@@ -971,12 +973,9 @@ export const THEME_REGISTRY: Record<OemId, OemStickerTheme> = {
     totalMsrpBackground: "#171a20",
     totalMsrpText: "#ffffff",
   }, { totalLabel: "TOTAL MSRP" }),
-  AUTOLABELS_FALLBACK: theme("AUTOLABELS_FALLBACK", "AUTOLABELS_FALLBACK", palette({
-    header: "#14161a",
-    accent: "#6e7681",
-    sectionHeading: "#2c313a",
-    totalBg: "#2c313a",
-  })),
+  AUTOLABELS_FALLBACK: theme("AUTOLABELS_FALLBACK", "AUTOLABELS_FALLBACK", NEUTRAL),
+  // The neutral AutoLabels treatment with the make's text wordmark; their stickers print on the catalog templates.
+  ...Object.fromEntries(CATALOG_TEMPLATE_MAKES.map((id) => [id, theme(id, "AUTOLABELS_FALLBACK", NEUTRAL)])) as Record<typeof CATALOG_TEMPLATE_MAKES[number], OemStickerTheme>,
 };
 
 export function getTheme(oemId: OemId | string): OemStickerTheme {

@@ -9,7 +9,7 @@
 // choice is a request, and amounts are operator-entered text shown verbatim.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
-import type { CallerContext } from "./context.ts";
+import { loadTenantRooftops, type CallerContext } from "./context.ts";
 import { canonicalOem } from "./lib/directory.ts";
 
 interface Args { ctx: CallerContext; body: Record<string, unknown>; admin: SupabaseClient }
@@ -27,12 +27,46 @@ const ZIP = /^\d{5}$/;
 
 const SUBSCRIPTION_ROLES = new Set(["owner", "general_manager", "admin", "biller"]);
 
+// Ken's list prices, USD cents per rooftop per month (Dec 10). Stripe holds the
+// charged amount; AutoCurb refuses a subscription whose price differs.
+export const LIST_PRICES = { standalone: 99_500, addon: 59_900, exclusive: 219_500 } as const;
+const APP_ORIGIN = () => (Deno.env.get("AUTOSPY_APP_ORIGIN") ?? "https://autolabels.io").replace(/\/+$/, "");
+
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+export const billingConfigured = () =>
+  !!(Deno.env.get("AUTOCURB_AUTOSPY_BILLING_URL") ?? "").trim() && (Deno.env.get("AUTOSPY_BILLING_SECRET") ?? "").trim().length >= 32;
+
+/** A signed call to AutoCurb's autospy-billing function; AutoCurb alone talks to Stripe. */
+async function autocurbBilling(route: "checkout" | "portal", payload: Record<string, unknown>): Promise<{ status: number; body: Record<string, unknown> }> {
+  const base = (Deno.env.get("AUTOCURB_AUTOSPY_BILLING_URL") ?? "").trim().replace(/\/+$/, "");
+  const secret = (Deno.env.get("AUTOSPY_BILLING_SECRET") ?? "").trim();
+  if (!base || secret.length < 32) return { status: 503, body: { error: "billing_not_configured" } };
+  const raw = JSON.stringify(payload);
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw)));
+  try {
+    const res = await fetch(`${base}/${route}`, { method: "POST", headers: { "content-type": "application/json", "x-autospy-signature": `sha256=${sig}` }, body: raw, signal: AbortSignal.timeout(10_000) });
+    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return { status: res.status, body };
+  } catch {
+    return { status: 502, body: { error: "billing_unavailable" } };
+  }
+}
+
+// Only Stripe-hosted pages come back to the browser.
+const stripeUrl = (u: unknown): string | null => {
+  try {
+    const url = new URL(String(u));
+    return url.protocol === "https:" && /(^|\.)stripe\.com$/.test(url.hostname) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
 async function rooftopZip(admin: SupabaseClient, ctx: CallerContext): Promise<string | null> {
-  const { data } = await admin.from("onboarding_profiles").select("stores").eq("tenant_id", ctx.tenantId).maybeSingle();
-  const stores = Array.isArray(data?.stores) ? (data!.stores as Record<string, unknown>[]) : [];
-  const s = stores.find((r, i) => String(r.id || r.slug || `store-${i}`) === ctx.rooftopId) ?? (stores.length === 1 ? stores[0] : null);
-  const zip = String(s?.zip ?? s?.postal_code ?? "").trim().slice(0, 5);
-  return ZIP.test(zip) ? zip : null;
+  const rooftops = (await loadTenantRooftops(admin, ctx.tenantId)) ?? [];
+  const r = rooftops.find((x) => x.id === ctx.rooftopId) ?? (rooftops.length === 1 && rooftops[0].source === "profile" ? rooftops[0] : null);
+  return r?.zip && ZIP.test(r.zip) ? r.zip : null;
 }
 
 async function staffAudit(admin: SupabaseClient, ctx: CallerContext, action: string, subject: string | null, after: unknown) {
@@ -43,7 +77,7 @@ async function staffAudit(admin: SupabaseClient, ctx: CallerContext, action: str
 
 type Status = "preview" | "review_requested" | "hold" | "active" | "expired" | "conflict" | "unavailable";
 
-// ── Dealer: territory (Premium, owner/GM) ───────────────────────────────
+// Dealer: territory (Premium, owner/GM)
 
 const territoryGet: Handler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canManageTerritory) return forbidden();
@@ -107,7 +141,7 @@ const territoryRequestReview: Handler = async ({ ctx, body, admin }) => {
   return ok({ allocationId: data.id, status: "review_requested", duplicate: false });
 };
 
-// ── Dealer: subscription (subscription admins) ──────────────────────────
+// Dealer: subscription (subscription admins)
 
 const subscriptionGet: Handler = async ({ ctx, admin }) => {
   if (!ctx.caps.canManageSubscription) return forbidden();
@@ -127,13 +161,24 @@ const subscriptionGet: Handler = async ({ ctx, admin }) => {
   });
 };
 
+// Stores manage payment method, invoices and cancellation in Stripe's portal.
+// Reachable without live access on purpose: a past-due store must be able to
+// fix its card. Subscription roles only; AutoCurb answers 404 with no account.
+const billingPortal: Handler = async ({ ctx }) => {
+  if (!ctx.role || !SUBSCRIPTION_ROLES.has(ctx.role.trim().toLowerCase())) return notFound();
+  const r = await autocurbBilling("portal", { tenantId: ctx.tenantId, returnUrl: `${APP_ORIGIN()}/autospy/subscription` });
+  const url = stripeUrl(r.body.portalUrl);
+  if (r.status !== 200 || !url) return json(r.status === 404 ? 404 : 503, { error: String(r.body.error ?? "billing_unavailable") });
+  return ok({ portalUrl: url });
+};
+
 export const TERRITORY_OPS: Record<string, Handler> = {
   territory_get: territoryGet,
   territory_request_review: territoryRequestReview,
   subscription_get: subscriptionGet,
 };
 
-// ── Dealer: plan offer (before purchase) ────────────────────────────────
+// Dealer: plan offer (before purchase)
 
 async function liveOffer(admin: SupabaseClient, ctx: CallerContext) {
   if (!ctx.role || !SUBSCRIPTION_ROLES.has(ctx.role.trim().toLowerCase())) return null;
@@ -157,7 +202,36 @@ const offerGet: Handler = async ({ ctx, admin }) => {
       openRequest: (reqs ?? []).find((r) => r.oem === o.oem) ?? null,
     });
   }
-  return ok({ rooftopId: ctx.rooftopId, offers: out });
+  return ok({ rooftopId: ctx.rooftopId, offers: out, checkout: { available: billingConfigured(), exclusive: false }, listPrices: LIST_PRICES });
+};
+
+// Pay by card for this rooftop. One subscription covers every brand AutoLabels
+// offered this rooftop. Exclusive is proposed only: no checkout until Ken
+// finalizes it. AutoCurb re-checks everything (add-on needs the rooftop's own
+// active AutoFilm, no second subscription) and access starts only when the
+// signed billing event reports a paid invoice.
+const checkoutStart: Handler = async ({ ctx, body, admin }) => {
+  const offers = await liveOffer(admin, ctx);
+  if (!offers || offers.length === 0) return notFound();
+  const offer = body.offer === "standalone" || body.offer === "addon" ? body.offer : body.offer === "exclusive" ? "exclusive" : null;
+  if (!offer) return bad("offer_invalid");
+  if (offer === "exclusive") return json(403, { error: "exclusive_not_offered" });
+  if (!billingConfigured()) return json(503, { error: "billing_not_configured" });
+  const oems = [...new Set(offers.map((o) => canonicalOem(String(o.oem))).filter(Boolean))];
+  const { data: who } = await admin.auth.admin.getUserById(ctx.userId).catch(() => ({ data: null }));
+  const requestId = crypto.randomUUID().replace(/-/g, "");
+  const r = await autocurbBilling("checkout", {
+    requestId, tenantId: ctx.tenantId, rooftopId: ctx.rooftopId, oems, offer,
+    customerEmail: who?.user?.email ?? null,
+    successUrl: `${APP_ORIGIN()}/autospy/subscription?checkout=returned`,
+    cancelUrl: `${APP_ORIGIN()}/autospy/plans?checkout=canceled`,
+  });
+  const url = stripeUrl(r.body.checkoutUrl);
+  await staffAudit(admin, ctx, "checkout_started", requestId, { offer, oems, status: r.status, error: r.body.error ?? null });
+  if (r.status === 200 && url) return ok({ checkoutUrl: url });
+  const known = ["autofilm_required", "already_subscribed", "exclusive_not_offered", "price_not_configured", "billing_not_configured"];
+  const err = String(r.body.error ?? "");
+  return json(r.status >= 400 && r.status < 500 ? r.status : 503, { error: known.includes(err) ? err : "billing_unavailable" });
 };
 
 const activationRequest: Handler = async ({ ctx, body, admin }) => {
@@ -198,10 +272,12 @@ const accessScreen: Handler = async ({ ctx, body, admin }) => {
 export const OFFER_OPS: Record<string, Handler> = {
   offer_get: offerGet,
   activation_request: activationRequest,
+  checkout_start: checkoutStart,
+  billing_portal: billingPortal,
   access_screen: accessScreen,
 };
 
-// ── Platform operator console ───────────────────────────────────────────
+// Platform operator console
 
 export async function isPlatformOperator(admin: SupabaseClient, userId: string): Promise<boolean> {
   const { data, error } = await admin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
@@ -347,6 +423,76 @@ const opAppearanceSave: OperatorHandler = async ({ userId, body, admin }) => {
   return json(r === "version_conflict" ? 409 : 400, { error: r });
 };
 
+// Competitor capacity. The operator is the authenticated platform admin; the
+// actor is never taken from the body. Each write names the version it read.
+const TIER_CODE = /^[a-z][a-z0-9_]{1,47}$/;
+const opCompetitorCapacityGet: OperatorHandler = async ({ body, admin }) => {
+  const tenantId = str(body.tenantId), rooftopId = str(body.rooftopId, 200), oem = canonicalOem(str(body.oem) ?? "");
+  if (!tenantId || !UUID.test(tenantId) || !rooftopId || !oem) return bad("scope_required");
+  // The tier and rooftop tables are owner-only; the audited capacity function
+  // is the one service read. Its rooftopVersion is the version a save names.
+  const { data, error } = await admin.rpc("autospy_v2_competitor_capacity", { p_tenant: tenantId, p_rooftop: rooftopId, p_oem: oem });
+  if (error) return json(503, { error: "capacity_unavailable" });
+  return ok({ capacity: data ?? null });
+};
+const opCompetitorCapacitySave: OperatorHandler = async ({ userId, body, admin }) => {
+  const tenantId = str(body.tenantId), rooftopId = str(body.rooftopId, 200), tier = str(body.tier, 48), reason = str(body.reason, 1000);
+  const override = body.overrideAllowance === null || body.overrideAllowance === undefined ? null : Number(body.overrideAllowance);
+  const expected = Number(body.expectedVersion);
+  if (!tenantId || !UUID.test(tenantId) || !rooftopId || !tier || !TIER_CODE.test(tier)) return bad("scope_required");
+  if (!reason) return bad("reason_required");
+  if (override !== null && (!Number.isInteger(override) || override < 1 || override > 1000)) return bad("override_invalid");
+  if (!Number.isInteger(expected) || expected < 0) return bad("expected_version_required");
+  const { data, error } = await admin.rpc("autospy_set_rooftop_competitor_capacity", {
+    p_tenant: tenantId, p_rooftop: rooftopId, p_tier: tier, p_override: override, p_expected_version: expected, p_actor: userId, p_reason: reason,
+  });
+  if (error) {
+    const code = String(error.message ?? "");
+    const known = ["competitor_capacity_version_conflict", "rooftop_entitlement_missing", "competitor_tier_unavailable", "invalid_rooftop_capacity"];
+    return json(code === "competitor_capacity_version_conflict" ? 409 : known.includes(code) ? 400 : 500, { error: known.includes(code) ? code : "save_failed" });
+  }
+  return ok({ version: data });
+};
+
+// Complimentary access and emergency stop; SQL holds the rules and audit.
+const PILOT_ERRORS: Record<string, number> = {
+  pilot_scope_required: 400, pilot_days_invalid: 400, reason_required: 400, pilot_store_not_active: 400,
+  billing_entitlement_exists: 409, pilot_not_found: 404,
+  stop_scope_invalid: 400, global_release_is_owner_only: 403,
+};
+const pilotRpc = async (admin: SupabaseClient, fn: string, args: Record<string, unknown>) => {
+  const { data, error } = await admin.rpc(fn, args);
+  if (!error) return ok({ result: data });
+  const code = String(error.message ?? "");
+  return code in PILOT_ERRORS ? json(PILOT_ERRORS[code], { error: code }) : json(500, { error: "save_failed" });
+};
+const pilotArgs = (userId: string, body: Record<string, unknown>) => {
+  const t = str(body.tenantId), r = str(body.rooftopId), o = str(body.oem, 40), reason = str(body.reason, 500);
+  if (!t || !UUID.test(t) || !r || !UUID.test(r) || !o || !/^[A-Za-z][A-Za-z0-9 -]{1,39}$/.test(o)) return "pilot_scope_required";
+  if (!reason || reason.length < 3) return "reason_required";
+  return { p_actor: userId, p_tenant: t, p_rooftop: r, p_oem: o, p_reason: reason };
+};
+
+const opPilotStart: OperatorHandler = async ({ userId, body, admin }) => {
+  const args = pilotArgs(userId, body), days = Number(body.days);
+  if (typeof args === "string") return bad(args);
+  if (!Number.isInteger(days) || days < 1 || days > 365) return bad("pilot_days_invalid");
+  return pilotRpc(admin, "autospy_operator_pilot_start", { ...args, p_days: days });
+};
+
+const opPilotEnd: OperatorHandler = async ({ userId, body, admin }) => {
+  const args = pilotArgs(userId, body);
+  return typeof args === "string" ? bad(args) : pilotRpc(admin, "autospy_operator_pilot_end", args);
+};
+
+const opReleaseStop: OperatorHandler = async ({ userId, body, admin }) => {
+  const scope = str(body.scope, 60), reason = str(body.reason, 500), enabled = body.enabled;
+  if (!scope || !(scope === "global" || /^tenant:[0-9a-f-]{36}$/.test(scope)) || typeof enabled !== "boolean") return bad("stop_scope_invalid");
+  if (scope === "global" && enabled) return json(403, { error: "global_release_is_owner_only" });
+  if (!reason || reason.length < 3) return bad("reason_required");
+  return pilotRpc(admin, "autospy_operator_release_stop", { p_actor: userId, p_scope: scope, p_enabled: enabled, p_reason: reason });
+};
+
 export const OPERATOR_OPS: Record<string, OperatorHandler> = {
   operator_appearance_get: opAppearanceGet,
   operator_appearance_save: opAppearanceSave,
@@ -359,4 +505,9 @@ export const OPERATOR_OPS: Record<string, OperatorHandler> = {
   operator_offers_list: opOffersList,
   operator_offer_save: opOfferSave,
   operator_request_status: opRequestStatus,
+  operator_competitor_capacity_get: opCompetitorCapacityGet,
+  operator_competitor_capacity_save: opCompetitorCapacitySave,
+  operator_pilot_start: opPilotStart,
+  operator_pilot_end: opPilotEnd,
+  operator_release_stop: opReleaseStop,
 };

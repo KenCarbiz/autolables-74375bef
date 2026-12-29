@@ -23,7 +23,7 @@ export interface OwnListingRow {
     stock_number?: string | null;
     hero_image_url?: string | null;
 }
-export const OWN_LISTING_COLUMNS = "id, vin, condition, status, archived_at, ymm, trim, price, doc_fee, store_id, owning_store_id, mc_raw, stock_number, hero_image_url";
+export const OWN_LISTING_COLUMNS = "id, vin, condition, status, archived_at, ymm, trim, price, doc_fee, store_id, owning_store_id, mc_raw, hero_image_url";
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
 export function parseYmm(ymm: string | null): {
@@ -54,8 +54,9 @@ export function ownBuild(row: OwnListingRow): BuildIdentity {
 }
 export function ownPrice(row: OwnListingRow): ObservationPrice {
     const raw = rec(row.mc_raw);
+    const advertised = dollarsToCents(raw.price);
     return normalizeObservationPrice({
-        advertisedCents: dollarsToCents(row.price),
+        advertisedCents: advertised != null && advertised > 0 ? advertised : dollarsToCents(row.price),
         scenario: "cash",
         priceIncludesFees: typeof raw.price_includes_fees === "boolean" ? raw.price_includes_fees : null,
         mandatoryFeesCents: amountCents(row.doc_fee),
@@ -68,4 +69,20 @@ export function listingInRooftop(row: OwnListingRow, rooftopId: string, tenantId
 }
 export function isOwnSubject(row: OwnListingRow): boolean {
     return !!row.vin && isAutospyEligibleListing({ condition: row.condition, archived: !!row.archived_at, status: row.status });
+}
+export const FEED_PRESENCE_COLUMNS = "listing_id, presence";
+export interface FeedPresenceRow {
+    listing_id: string | null;
+    presence: string | null;
+}
+export function feedHeldListingIds(rows: FeedPresenceRow[]): Set<string> {
+    const present = new Set<string>(), seen = new Set<string>();
+    for (const r of rows) {
+        if (!r.listing_id)
+            continue;
+        seen.add(r.listing_id);
+        if (r.presence === "present")
+            present.add(r.listing_id);
+    }
+    return new Set([...seen].filter((id) => !present.has(id)));
 }

@@ -25,9 +25,9 @@ describe("EPA tailpipe CO2 line", () => {
     expect(co2Line(504)).toBe("504");
   });
 
-  it("derives from combined MPG only when the EPA row carries no figure", () => {
-    expect(co2Line(undefined)).toBe("494");
-    expect(co2Line(null)).toBe("494");
+  it("never derives a CO2 figure from MPG when the EPA row carries none", () => {
+    expect(co2Line(undefined)).toBeNull();
+    expect(co2Line(null)).toBeNull();
   });
 
   it("prints nothing when there is no combined MPG and no saved figure", () => {

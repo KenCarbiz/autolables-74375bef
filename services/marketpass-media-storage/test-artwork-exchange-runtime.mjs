@@ -87,6 +87,63 @@ await test(async()=>{const {row,s}=referenceRow();row.authority_in_stock=false;c
  assert.equal(validateCrossPlatformArtwork(ref.raw,ref.expected,s.now).reason,"authority");});
 await test(async()=>{const p=createArtworkExchangePorts({rpc:async()=>[],now:()=>1});assert.equal(await p.readReference(claims),null);});
 await test(async()=>{const {row,s}=referenceRow();row.raw_source_kind="mystery";const p=createArtworkExchangePorts({rpc:async()=>[row],now:()=>s.now});assert.equal(await p.readReference({...claims,expiresMs:s.now+15000}),null);});
+
+function nativeReferenceFixture(){
+ const {row,s}=referenceRow(), reviewId=id(77);
+ for(const p of ["raw_","expected_"])Object.assign(row,{
+  [p+"family"]:"customer-room-signature",[p+"composition_code"]:"CR-01",[p+"scene"]:"daylight",
+  [p+"profile"]:"cr-mobile",[p+"width"]:780,[p+"height"]:576,[p+"policy"]:reviewId
+ });
+ const approval={family:"customer-room-signature",reviewId,compositionSha:row.raw_composition_sha,profile:"cr-mobile",scene:"daylight",
+  width:780,height:576,reviewEvidenceSha:sha("7"),publicationAuthorized:false,bytesAuthorized:false};
+ return {row,s,approval,c:{...claims,channel:"customer-room",profile:"cr-mobile",expiresMs:s.now+15000}};
+}
+await test(async()=>{
+ const f=nativeReferenceFixture(),seen=[];
+ const p=createArtworkExchangePorts({now:()=>f.s.now,rpc:async(n,a,o)=>{
+  seen.push({n,a,o});
+  return n==="mp_cr_native_review_current"?f.approval:[f.row];
+ }});
+ const r=await p.readReference(f.c);
+ assert.equal(validateCrossPlatformArtwork(r.raw,r.expected,f.s.now).ok,true);
+ assert.deepEqual(seen.map(x=>x.n),["mp_artwork_exchange_reference","mp_cr_native_review_current"]);
+ assert.deepEqual(seen[1].a,{p_tenant:f.c.scope.tenantId,p_store:f.c.scope.storeId,p_code:"CR-01",p_profile:"cr-mobile",p_scene:"daylight",p_sha:f.approval.compositionSha});
+ assert.equal(r.raw.revisions.policy,f.approval.reviewId);
+ assert.equal(seen[1].o.signal,seen[0].o.signal);
+});
+for(const change of [
+ f=>f.approval=null,
+ f=>f.approval={...f.approval,reviewId:id(88)},
+ f=>f.approval={...f.approval,reviewEvidenceSha:null},
+ f=>f.approval={...f.approval,publicationAuthorized:true},
+ f=>f.approval={...f.approval,bytesAuthorized:true},
+ f=>f.approval={...f.approval,width:781},
+ f=>f.approval={...f.approval,scene:"dusk"},
+ f=>f.approval={...f.approval,profile:"cr-tablet"},
+ f=>f.approval={...f.approval,compositionSha:sha("8")},
+ f=>f.row.expected_family="signature-v1",
+ f=>f.row.raw_composition_code="MP-01",
+ f=>f.row.raw_scene="dusk",
+ f=>f.row.raw_policy=id(88),
+ f=>f.row.raw_composition_sha=sha("9"),
+ f=>f.row.expected_profile="cr-tablet",
+ f=>f.c.channel="marketpass"
+])await test(async()=>{
+ const f=nativeReferenceFixture();change(f);
+ const p=createArtworkExchangePorts({now:()=>f.s.now,rpc:async n=>n==="mp_cr_native_review_current"?f.approval:[f.row]});
+ assert.equal(await p.readReference(f.c),null);
+});
+await test(async()=>{
+ const f=nativeReferenceFixture();
+ const p=createArtworkExchangePorts({now:()=>f.s.now,rpc:async n=>n==="mp_cr_native_review_current"?Promise.reject(Error("review unavailable")):[f.row]});
+ await assert.rejects(p.readReference(f.c),/review unavailable/);
+});
+await test(async()=>{
+ const f=nativeReferenceFixture();
+ const p=createArtworkExchangePorts({now:()=>f.s.now,deadlineMs:30,rpc:async n=>n==="mp_cr_native_review_current"?new Promise(()=>{}):[f.row]});
+ await assert.rejects(p.readReference(f.c),/deadline/);
+});
+
 // Deadline.
 await test(async()=>{const p=createArtworkExchangePorts({rpc:()=>new Promise(()=>{}),now:()=>1,deadlineMs:30});const t=Date.now();
  for(const call of [()=>p.claimNonce({issuer:"autofilm-server",nonce:id(8),expiresMs:1}),()=>p.readAuthority(claims),()=>p.readReference(claims)])await assert.rejects(call(),/deadline/);

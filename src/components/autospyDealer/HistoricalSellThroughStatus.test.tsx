@@ -1,0 +1,5 @@
+import {render,screen,fireEvent} from "@testing-library/react";
+import {it,expect} from "vitest";
+import {MorningDealerFixture} from "./MorningDealerFixture";
+const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+it("keeps history optional and routes a supported sample slow mover to the exact stock",()=>{render(<MorningDealerFixture/>);expect(screen.queryByRole("heading",{name:"Slow-mover review"})).toBeNull();click("Reports & Settings");fireEvent.click(screen.getByRole("checkbox",{name:/Smart Sell-Through Intelligence/}));fireEvent.change(screen.getByLabelText("Historical sales lookback"),{target:{value:"365"}});click("Morning AutoSpy");expect(screen.getByRole("heading",{name:"Slow-mover review"})).toBeTruthy();click("Review slow mover SN7412");expect((screen.getByLabelText("Select sample vehicle") as HTMLSelectElement).value).toBe("SN7412");expect(screen.getByText("33.0 days")).toBeTruthy();expect(screen.getByText("Slow-mover review candidate")).toBeTruthy();fireEvent.change(screen.getByLabelText("Select sample vehicle"),{target:{value:"SN7389"}});expect(screen.getByText(/Insufficient exact equipment history/)).toBeTruthy();});

@@ -21,9 +21,11 @@ import { trackCustomerCtaClicked } from "@/lib/engagement/customerEngagement";
 import { listingHero } from "@/lib/photos";
 import { documentCoverType, resolveDocumentArtwork, type ArtworkInput } from "@/lib/passport/documentArtwork";
 import { countAvailableDocuments } from "@/lib/passport/documentAvailability";
+import { isSignedOrDealPaper } from "@/lib/passport/dealPaper";
 import { DocumentCoverThumbnail } from "@/components/passport/DocumentCoverThumbnail";
 import { usePublishedWindowSticker } from "@/hooks/usePublishedWindowSticker";
-import { MOCK_LISTING } from "./VehiclePassportV3";
+import { previewFixtureFor } from "./passportPreviewFixtures";
+import { previewQuery, previewScenarioFrom } from "@/lib/passport/previewScenario";
 import { usePublicListing } from "@/hooks/usePublicListing";
 import { supabase } from "@/integrations/supabase/client";
 import { isSignedUrlUsable } from "@/lib/factorySticker/assets";
@@ -349,7 +351,7 @@ const REQUEST_OPTIONS: { key: string; label: string; icon: typeof FileText; tint
 const DocSkeleton = () => (
   <div className="min-h-[100svh] bg-[#F6F7F9]" style={{ fontFamily: "Inter, -apple-system, sans-serif" }}>
     <div className="bg-white border-b border-[#E6E8EC] h-16" />
-    <div className="lg:grid lg:grid-cols-[280px_1fr]">
+    <div className="lg:grid lg:grid-cols-[280px_minmax(0,1fr)]">
       <div className="hidden lg:block border-r border-[#E6E8EC] bg-white h-screen p-5">
         <div className="rounded-xl border border-[#E6E8EC] p-3 animate-pulse"><div className="w-full aspect-[16/10] rounded-lg bg-slate-100" /><div className="h-4 bg-slate-100 rounded mt-3 w-3/4" /><div className="h-3 bg-slate-100 rounded mt-2 w-1/2" /></div>
       </div>
@@ -358,7 +360,7 @@ const DocSkeleton = () => (
           <div className="h-7 bg-slate-200 rounded w-72" />
           <div className="h-4 bg-slate-100 rounded w-96 mt-3" />
           <div className="flex gap-2 mt-4">{[0, 1, 2].map((i) => <div key={i} className="h-7 bg-slate-100 rounded-full w-40" />)}</div>
-          <div className="grid lg:grid-cols-[1fr_320px] gap-6 mt-6">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 mt-6">
             <div className="grid sm:grid-cols-2 gap-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-40 bg-white rounded-2xl ring-1 ring-slate-100" />)}</div>
             <div className="h-64 bg-white rounded-2xl ring-1 ring-slate-100" />
           </div>
@@ -446,7 +448,7 @@ const VehiclePassportDocuments = () => {
 
   const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview");
 
-  const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData: MOCK_LISTING as unknown as VehicleListing });
+  const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData: previewFixtureFor(previewScenarioFrom(window.location.search)) });
   // The real page-1 preview asset filed alongside the published PDF. The card
   // was resolving to a drawn cover only because nothing handed it this URL.
   const { sticker: publishedSticker } = usePublishedWindowSticker(listing?.slug || null, !isPreview);
@@ -457,6 +459,7 @@ const VehiclePassportDocuments = () => {
   // preview/mock data so curation previews stay honest.
   const allDocs = useMemo(() => ((listing?.documents as Doc[] | undefined) || [])
     .filter((x) => x.name && x.url)
+    .filter((x) => !isSignedOrDealPaper(x.type))
     .filter((x) => (x.type === "window_sticker" ? packetVisible(listing, "oemSticker") : packetVisible(listing, "documents"))), [listing]);
   // Real most-recent upload date — never a hardcoded timestamp.
   const lastUpdated = useMemo(() => {
@@ -546,7 +549,7 @@ const VehiclePassportDocuments = () => {
   // Passport ROOT nav (empty section) honors a validated returnTo so a V3-launched
   // Documents visit returns to /v3/:slug; deep-section links stay on /v/:slug.
   const pp = (s: string) =>
-    s ? `/v/${slug}/${s}${isPreview ? "?preview=1" : ""}` : resolvePassportBack(window.location.search, slug || "", isPreview);
+    s ? `/v/${slug}/${s}${previewQuery(window.location.search, "?")}` : resolvePassportBack(window.location.search, slug || "", isPreview);
   const hero = listingHero(listing);
   const coverVehicle = coverVehicleFor(listing);
   const total = allDocs.length;
@@ -618,7 +621,7 @@ const VehiclePassportDocuments = () => {
   const requestSelected = () => {
     trackDoc("request_documents", { selected: [...reqSel] });
     const keys = [...reqSel];
-    const qs = keys.length ? `?req=${encodeURIComponent(keys.join(","))}${isPreview ? "&preview=1" : ""}` : (isPreview ? "?preview=1" : "");
+    const qs = keys.length ? `?req=${encodeURIComponent(keys.join(","))}${previewQuery(window.location.search, "&")}` : previewQuery(window.location.search, "?");
     navigate(`/v/${slug}/check-availability${qs}`);
   };
 
@@ -705,7 +708,7 @@ const VehiclePassportDocuments = () => {
         </div>
       </header>
 
-      <div className="lg:grid lg:grid-cols-[280px_1fr]">
+      <div className="lg:grid lg:grid-cols-[280px_minmax(0,1fr)]">
         {/* Left sidebar */}
         <aside className="hidden lg:flex flex-col border-r border-[#E6E8EC] bg-white sticky top-0 h-screen overflow-y-auto px-5 py-5">
           <button onClick={() => navigate(pp(""))} className="text-[13px] font-semibold text-[#2563EB] inline-flex items-center gap-1.5 mb-4 self-start"><ChevronLeft className="w-4 h-4" /> Back to Passport</button>
@@ -719,7 +722,7 @@ const VehiclePassportDocuments = () => {
           </div>
           <nav className="mt-4 space-y-0.5 flex-1">
             {PASSPORT_NAV.map((n) => (
-              <button key={n.label} onClick={() => navigate(n.panel ? `/v/${slug}?panel=${n.panel}${isPreview ? "&preview=1" : ""}` : pp(n.to || ""))} className={`w-full text-left px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${n.active ? "bg-blue-50 text-[#2563EB]" : "text-[#64748B] hover:bg-slate-50"}`}>{n.label}</button>
+              <button key={n.label} onClick={() => navigate(n.panel ? `/v/${slug}?panel=${n.panel}${previewQuery(window.location.search, "&")}` : pp(n.to || ""))} className={`w-full text-left px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${n.active ? "bg-blue-50 text-[#2563EB]" : "text-[#64748B] hover:bg-slate-50"}`}>{n.label}</button>
             ))}
           </nav>
           <div className="mt-4 rounded-xl border border-[#E6E8EC] bg-[#fafbfc] p-4">
@@ -752,7 +755,7 @@ const VehiclePassportDocuments = () => {
             </div>
 
             {/* Row 1: Available Now + Document Status */}
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5 mt-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5 mt-6 items-start">
               <div className={`${CARD} p-5`}>
                 <p className="text-[16px] font-bold text-[#0F172A]">Available Now</p>
                 <p className="text-[13px] text-[#64748B] mt-0.5 mb-4">Documents you can view immediately.</p>

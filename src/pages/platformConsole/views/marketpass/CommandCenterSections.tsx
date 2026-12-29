@@ -8,6 +8,7 @@ import {
 } from "@/lib/marketpass/commandCenter";
 import { Btn, Drawer, Toggle, confirmed, known, noticeFromError, type Notice, type ReasonRequest } from "./controls";
 import type { CommandCenter } from "./useCommandCenter";
+import { ManualArtworkIntake } from "./ManualArtworkIntake";
 
 export interface SectionProps { cc: CommandCenter; data: CommandCenterData; ask: (r: ReasonRequest) => void; setNotice: (n: Notice) => void }
 
@@ -259,14 +260,24 @@ const STATE_TONE: Record<ApprovalState, Tone> = { approved: "good", expired: "wa
 const STATE_LABEL: Record<ApprovalState, string> = { approved: "Approved", expired: "Approval expired", rejected: "Rejected", revoked: "Revoked", conflict: "Conflict", unreviewed: "Not reviewed" };
 const KIND_LABEL = Object.fromEntries(LIBRARY_KINDS) as Record<string, string>;
 const isIllustration = (a: ArtworkItem) => a.detail.sourceKind === "factory" || a.detail.sourceKind === "representative";
+// Only display explicitly supplied, allowlisted metadata; never infer storage verification from approval.
+const assetText = (a: ArtworkItem, key: string) => typeof a.detail[key] === "string" && (a.detail[key] as string).trim() ? a.detail[key] as string : null;
+const assetDimensions = (a: ArtworkItem) => {
+  const {width,height} = a.detail;
+  return typeof width === "number" && typeof height === "number" && Number.isSafeInteger(width) && Number.isSafeInteger(height) && width > 0 && height > 0 ? width + " × " + height : "Unknown";
+};
+const assetSearch = (a: ArtworkItem) => [a.assetId,a.tenantId,a.sha256,KIND_LABEL[a.libraryKind],a.family ?? "",...["oem","make","model","trim","paintCode","profile","season","origin","sourceKind"].map(k=>assetText(a,k) ?? "")].join(" ").toLowerCase();
+const sameReplacementScope = (a: ArtworkItem, b: ArtworkItem) => a.tenantId === b.tenantId && a.assetKind === b.assetKind && a.libraryKind === b.libraryKind && a.family === b.family && a.assetId !== b.assetId;
 
 export function ArtworkSection(props: SectionProps) {
   const { data } = props;
   const [kind, setKind] = useState("all");
   const [state, setState] = useState("all");
   const [family, setFamily] = useState("all");
+  const [query, setQuery] = useState("");
   const [open, setOpen] = useState<ArtworkItem | null>(null);
-  const items = data.artwork.filter((a) => (kind === "all" || a.libraryKind === kind) && (state === "all" || a.approval.state === state) && (family === "all" || (a.family ?? "none") === family));
+  const items = data.artwork.filter((a) => (kind === "all" || a.libraryKind === kind) && (state === "all" || a.approval.state === state) && (family === "all" || (a.family ?? "none") === family) && assetSearch(a).includes(query.trim().toLowerCase()));
+  const active = open ? data.artwork.find(x => x.assetId === open.assetId && x.assetKind === open.assetKind && x.tenantId === open.tenantId) : undefined;
   const sel = (label: string, value: string, set: (v: string) => void, opts: Array<[string, string]>) => (
     <label className="block min-w-0 text-[13px] font-bold text-[#132A42]">{label}
       <select value={value} onChange={(e) => set(e.target.value)} className="mt-1 block h-11 w-full rounded-[6px] border border-[#D7E1ED] bg-white px-3 text-[14px] font-normal">
@@ -274,11 +285,16 @@ export function ArtworkSection(props: SectionProps) {
   );
   return (
     <Panel id="mp-artwork" title="Artwork governance" helper="Approval binds the exact digest, the review policy revision, the reviewer and the time. Revoked artwork stays revoked.">
+      <ManualArtworkIntake fixture={props.cc.fixture} />
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         {sel("Library", kind, setKind, [["all", "All artwork"], ...LIBRARY_KINDS.map(([k, l]) => [k, l] as [string, string])])}
         {sel("Approval", state, setState, [["all", "Any state"], ...(Object.keys(STATE_LABEL) as ApprovalState[]).map((k) => [k, STATE_LABEL[k]] as [string, string])])}
         {sel("Family", family, setFamily, [["all", "Any family"], ["cinematic", "Cinematic"], ["retail-inventory", "Retail inventory"], ["none", "Not bound yet"]])}
       </div>
+      <label className="mt-3 block text-[13px] font-bold text-[#132A42]">Search artwork library
+        <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Asset ID, digest, OEM, vehicle, profile or source" className="mt-1 block h-11 w-full rounded-[6px] border border-[#D7E1ED] bg-white px-3 text-[14px] font-normal" />
+      </label>
+      <p className="mt-2 text-[12px] text-[#52677C]">Records returned by the server, not a verified storage inventory. Missing metadata is unknown; approval alone does not establish that bytes are present or deliverable.</p>
       <p className="mt-3 text-[12px] text-[#52677C]" role="status">{items.length} of {data.artwork.length} artwork records</p>
       <ul className="mt-2 grid gap-3 md:grid-cols-2 2xl:grid-cols-3 min-[2400px]:grid-cols-4">
         {items.map((a) => (
@@ -290,6 +306,12 @@ export function ArtworkSection(props: SectionProps) {
               </div>
               <p className="mt-1 text-[12px] text-[#52677C]">{a.family ? FAMILY_LABEL[a.family] : "Family not bound yet"} · decision revision {a.approval.decisionRevision}</p>
               {isIllustration(a) && <p className="mt-2 text-[12px] font-semibold text-[#885608]">{ILLUSTRATION_LABEL}</p>}
+              <dl className="mt-2 grid grid-cols-2 gap-2 text-[12px]">
+                <div><dt className="font-bold text-[#52677C]">OEM</dt><dd>{assetText(a,"oem") ?? assetText(a,"make") ?? "Unknown"}</dd></div>
+                <div><dt className="font-bold text-[#52677C]">Dimensions</dt><dd>{assetDimensions(a)}</dd></div>
+                <div><dt className="font-bold text-[#52677C]">Profile</dt><dd className="break-words">{assetText(a,"profile") ?? "Unknown"}</dd></div>
+                <div><dt className="font-bold text-[#52677C]">Origin</dt><dd>{assetText(a,"origin") ?? "Unknown"}</dd></div>
+              </dl>
               <p className="mt-2 break-all font-mono text-[12px] text-[#52677C]">sha256 {a.sha256.slice(0, 16)}…</p>
               <p className="mt-1 text-[12px] text-[#52677C]">Valid until {a.approval.validUntil ? new Date(a.approval.validUntil).toLocaleDateString() : "Unknown"}</p>
               <div className="mt-auto pt-3"><Btn onClick={() => setOpen(a)}>Lineage and approval</Btn></div>
@@ -298,7 +320,7 @@ export function ArtworkSection(props: SectionProps) {
         ))}
       </ul>
       {items.length === 0 && <p className="mt-3 text-[13px] text-[#52677C]">No artwork matches these filters.</p>}
-      {open && <ArtworkDrawer {...props} item={data.artwork.find((x) => x.assetId === open.assetId && x.assetKind === open.assetKind) ?? open} onClose={() => setOpen(null)} />}
+      {active && <ArtworkDrawer key={active.tenantId + "/" + active.assetKind + "/" + active.assetId} {...props} item={active} onClose={() => setOpen(null)} />}
     </Panel>
   );
 }
@@ -319,9 +341,9 @@ function ArtworkDrawer(props: SectionProps & { item: ArtworkItem; onClose: () =>
   const revoked = item.approval.state === "revoked";
   const base = { tenantId: item.tenantId, assetKind: item.assetKind };
   const validUntil = `${until}T23:59:59Z`;
-  const candidates = data.artwork.filter((x) => x.assetKind === item.assetKind && x.libraryKind === item.libraryKind && x.family === item.family && x.assetId !== item.assetId && x.approval.state !== "revoked");
+  const candidates = data.artwork.filter((x) => sameReplacementScope(item,x) && x.approval.state !== "revoked");
   const replacedFrom = item.approval.state === "approved" ? detail?.events.find((e) => e.action === "replace" && e.relatedAssetId)?.relatedAssetId ?? null : null;
-  const previous = replacedFrom ? data.artwork.find((x) => x.assetId === replacedFrom) : undefined;
+  const previous = replacedFrom ? data.artwork.find((x) => x.assetId === replacedFrom && sameReplacementScope(item,x)) : undefined;
   const policyOk = policy.trim().length > 0;
   const field = (label: string, input: ReactNode) => <label className="block text-[13px] font-bold text-[#132A42]">{label}{input}</label>;
   const cls = "mt-1 block h-11 w-full rounded-[6px] border border-[#D7E1ED] bg-white px-3 text-[14px] font-normal";
@@ -375,14 +397,14 @@ function ArtworkDrawer(props: SectionProps & { item: ArtworkItem; onClose: () =>
           <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
             {field("Replace with (same library and family)", <select value={replacement} onChange={(e) => setReplacement(e.target.value)} className={cls}>
               <option value="">Choose artwork</option>{candidates.map((c) => <option key={c.assetId} value={c.assetId}>{c.assetId.slice(0, 8)} · {STATE_LABEL[c.approval.state]}</option>)}</select>)}
-            <Btn disabled={!replacement || !policyOk} onClick={() => { const n = candidates.find((c) => c.assetId === replacement); if (!n) return; ask({ title: "Replace artwork", confirmLabel: "Replace",
-              body: <>This artwork is rejected as superseded and the replacement is approved for its exact digest.</>,
-              run: async (reason) => { await exec("Replacement", "artwork-replace", { ...base, oldId: item.assetId, oldExpectedRevision: item.approval.decisionRevision, oldSha256: item.sha256, newId: n.assetId, newExpectedRevision: n.approval.decisionRevision, newSha256: n.sha256, policyRevision: policy.trim(), validUntil, reason }); } }); }}>Replace</Btn>
+            <Btn disabled={!candidates.some(c => c.assetId === replacement) || !policyOk} onClick={() => { const n = candidates.find((c) => c.assetId === replacement); if (!n) return; ask({ title: "Replace artwork", confirmLabel: "Replace",
+              body: <>This rejects the current approval and approves the replacement’s exact digest. It does not transfer a composition binding or switch the artwork customers see.</>,
+              run: async (reason) => { await exec("Approval replacement", "artwork-replace", { ...base, oldId: item.assetId, oldExpectedRevision: item.approval.decisionRevision, oldSha256: item.sha256, newId: n.assetId, newExpectedRevision: n.approval.decisionRevision, newSha256: n.sha256, policyRevision: policy.trim(), validUntil, reason }); } }); }}>Replace</Btn>
           </div>
           {previous && (
-            <Btn disabled={!policyOk || previous.approval.state === "revoked"} title={previous.approval.state === "revoked" ? "Revoked artwork cannot be restored." : undefined} onClick={() => ask({ title: "Roll back to the previous artwork", confirmLabel: "Roll back",
-              body: <>Restores {previous.assetId.slice(0, 8)} and rejects this replacement.</>,
-              run: async (reason) => { await exec("Rollback", "artwork-rollback", { ...base, replacementId: item.assetId, replacementExpectedRevision: item.approval.decisionRevision, previousId: previous.assetId, previousExpectedRevision: previous.approval.decisionRevision, previousSha256: previous.sha256, policyRevision: policy.trim(), validUntil, reason }); } })}>Roll back to {previous.assetId.slice(0, 8)}</Btn>
+            <Btn disabled={!policyOk || previous.approval.state === "revoked"} title={previous.approval.state === "revoked" ? "Revoked artwork cannot be restored." : undefined} onClick={() => ask({ title: "Roll back artwork approvals", confirmLabel: "Roll back approvals",
+              body: <>Rejects this replacement and records a new approval for {previous.assetId.slice(0, 8)}. It does not restore a previous composition binding. If no single eligible master remains, delivery falls back to original photography or approved neutral scenery.</>,
+              run: async (reason) => { await exec("Approval rollback", "artwork-rollback", { ...base, replacementId: item.assetId, replacementExpectedRevision: item.approval.decisionRevision, previousId: previous.assetId, previousExpectedRevision: previous.approval.decisionRevision, previousSha256: previous.sha256, policyRevision: policy.trim(), validUntil, reason }); } })}>Roll back approvals to {previous.assetId.slice(0, 8)}</Btn>
           )}
         </div>
       )}

@@ -1,0 +1,18 @@
+name: AutoSpy management performance candidate
+on:
+  push:
+    branches: [autospy/management-performance]
+permissions:
+  contents: read
+jobs:
+  management-performance-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc -p tsconfig.app.json --noEmit
+      - run: bun run test src/lib/autospyDealer/managementPerformance.test.ts src/components/autospyDealer/ManagementPerformancePanel.test.tsx src/lib/autospyDealer/sampleAssignments.test.ts src/components/autospyDealer/DealerAssignmentPresentationFixture.test.tsx src/components/autospyDealer/DailyDecisionsPanel.test.tsx src/lib/autospyDealer/dailyDecisions.test.ts src/components/autospyDealer/SalesObjectivesPanel.test.tsx src/components/autospyDealer/DealerCompetitiveReportsFixture.test.tsx

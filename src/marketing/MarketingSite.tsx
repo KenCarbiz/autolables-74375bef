@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import Seo from "@/components/Seo";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  DEMO_CALENDAR_URL,
   INTEREST_KEYS,
   MARKETING_DESCRIPTIONS,
   MARKETING_PATHS,
@@ -20,11 +21,15 @@ import {
   type MarketingPage,
   type PlanKey,
 } from "./content";
+import { createCalNamespace, parseCalUrl, whenCalScript } from "./calEmbed";
 import "./marketing.css";
 
 type Theme = "light" | "dark";
 
 const INQUIRY_SOURCE = "marketing_dealer_inquiry";
+// Long enough for a slow dealership network, short enough that nobody is left
+// watching a spinner; a late linkReady still wins over the failure card.
+const CAL_LOAD_DEADLINE_MS = 10000;
 
 function mountScene(root: HTMLElement, page: MarketingPage) {
   const main = root.querySelector<HTMLElement>(".page");
@@ -130,12 +135,81 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
       dialog.showModal();
     };
 
+    const demo = q<HTMLDialogElement>("#alm-demo");
+    let demoTrigger: HTMLElement | null = null;
+    let stopEmbed: (() => void) | null = null;
+    const startEmbed = () => {
+      const host = demo?.querySelector<HTMLElement>("[data-cal-embed]");
+      if (!demo || !host) return;
+      let live = true;
+      const setState = (state: "loading" | "ready" | "blocked") => {
+        if (live) demo.dataset.state = state;
+      };
+      setState("loading");
+      const { origin, calLink, params } = parseCalUrl(DEMO_CALENDAR_URL);
+      const ns = createCalNamespace(origin);
+      const onReady = () => setState("ready");
+      const onFailed = () => setState("blocked");
+      ns.api("on", { action: "linkReady", callback: onReady });
+      ns.api("on", { action: "linkFailed", callback: onFailed });
+      ns.api("inline", { elementOrSelector: host, calLink, config: { ...params, layout: "month_view", theme: "light" } });
+      ns.api("ui", { theme: "light", hideEventTypeDetails: false, layout: "month_view" });
+      void whenCalScript().then((ok) => {
+        if (!ok) onFailed();
+      });
+      const timer = window.setTimeout(() => {
+        if (demo.dataset.state === "loading") setState("blocked");
+      }, CAL_LOAD_DEADLINE_MS);
+      stopEmbed = () => {
+        live = false;
+        window.clearTimeout(timer);
+        ns.api("off", { action: "linkReady", callback: onReady });
+        ns.api("off", { action: "linkFailed", callback: onFailed });
+        host.replaceChildren();
+        stopEmbed = null;
+      };
+    };
+    const onDemoClose = () => {
+      stopEmbed?.();
+      document.documentElement.classList.remove("alm-demo-open");
+      demoTrigger?.focus({ preventScroll: true });
+      demoTrigger = null;
+    };
+    demo?.addEventListener("close", onDemoClose);
+    const openDemo = (trigger: HTMLElement) => {
+      closeMenus();
+      if (!demo) {
+        q<HTMLInputElement>("#inquiry input[name=name]")?.focus();
+        return;
+      }
+      if (demo.open) return;
+      demoTrigger = trigger;
+      document.documentElement.classList.add("alm-demo-open");
+      demo.showModal();
+      startEmbed();
+    };
+
     const onClick = (e: MouseEvent) => {
       const target = e.target as Element;
+      const plainClick = !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+      const demoLink = target.closest<HTMLAnchorElement>("a[data-demo]");
+      if (demoLink && plainClick) {
+        e.preventDefault();
+        openDemo(demoLink);
+        return;
+      }
+      if (target.closest("[data-demo-close]") || (demo?.open && target === demo)) {
+        demo?.close();
+        return;
+      }
       const a = target.closest<HTMLAnchorElement>("a[data-link]");
-      if (a && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      if (a && plainClick) {
         e.preventDefault();
         q<HTMLDialogElement>("#original-addendum-dialog")?.close();
+        if (demo?.open) {
+          demoTrigger = null;
+          demo.close();
+        }
         closeMenus();
         navigate(a.getAttribute("href") ?? "/");
         return;
@@ -232,11 +306,12 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
       if (wasOpen) q<HTMLButtonElement>(".menu-toggle")?.focus();
     };
 
-    const form = q<HTMLFormElement>("#inquiry");
+    const forms = qa<HTMLFormElement>("form[data-inquiry]");
     const onSubmit = async (e: SubmitEvent) => {
       e.preventDefault();
+      const form = e.currentTarget as HTMLFormElement | null;
       if (!form || submitting) return;
-      const status = q("#form-status");
+      const status = form.querySelector<HTMLElement>(".form-status");
       const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
       if (!form.reportValidity()) return;
       if (field(form, "website")) {
@@ -279,7 +354,7 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
       form.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select").forEach((el) => (el.disabled = true));
       if (status) status.textContent = "Thank you. Your request was received and we will be in touch shortly.";
     };
-    form?.addEventListener("submit", onSubmit);
+    forms.forEach((f) => f.addEventListener("submit", onSubmit));
 
     root.addEventListener("click", onClick);
     document.addEventListener("keydown", onKey);
@@ -291,7 +366,10 @@ const MarketingSite = ({ page }: { page: MarketingPage }) => {
     return () => {
       root.removeEventListener("click", onClick);
       document.removeEventListener("keydown", onKey);
-      form?.removeEventListener("submit", onSubmit);
+      forms.forEach((f) => f.removeEventListener("submit", onSubmit));
+      demo?.removeEventListener("close", onDemoClose);
+      stopEmbed?.();
+      document.documentElement.classList.remove("alm-demo-open");
       hoverStages.forEach((el) => {
         el.removeEventListener("mouseenter", enter);
         el.removeEventListener("mouseleave", leave);

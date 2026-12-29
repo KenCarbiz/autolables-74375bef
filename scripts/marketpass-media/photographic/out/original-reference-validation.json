@@ -1,0 +1,384 @@
+{
+ "schema": "mp-original-reference-validation-v1",
+ "provisional_marketpass": {
+  "azimuth_deg": 27.0,
+  "camera_height_m": 1.1,
+  "focal_mm": 70.0,
+  "roll_deg": 0.0
+ },
+ "proposed_rms_fraction": 0.006,
+ "marketpass": [
+  {
+   "measurement": "m-orig-qx65-autograph-deep-emerald",
+   "reference": "orig-qx65-autograph-deep-emerald",
+   "vehicle": "2027 INFINITI QX65",
+   "at_provisional_27deg_1_10m": {
+    "azimuth_deg": 27.0,
+    "camera_height_m": 1.1,
+    "distance_m": 8.06,
+    "rms_px": 99.13,
+    "rms_fraction_of_width": 0.0645,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 132.22,
+     "front_driver_wheel_centre": 92.73,
+     "front_passenger_contact": 55.75,
+     "rear_driver_contact": 103.32,
+     "rear_driver_wheel_centre": 96.26
+    }
+   },
+   "at_previous_38deg_1_10m": {
+    "azimuth_deg": 38.0,
+    "camera_height_m": 1.1,
+    "distance_m": 8.63,
+    "rms_px": 32.5,
+    "rms_fraction_of_width": 0.0212,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 43.32,
+     "front_driver_wheel_centre": 19.11,
+     "front_passenger_contact": 14.78,
+     "rear_driver_contact": 47.17,
+     "rear_driver_wheel_centre": 24.41
+    }
+   },
+   "free_yaw_at_1_10m": {
+    "azimuth_deg": 39.58,
+    "camera_height_m": 1.1,
+    "distance_m": 8.76,
+    "rms_px": 30.77,
+    "rms_fraction_of_width": 0.02,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 35.86,
+     "front_driver_wheel_centre": 26.87,
+     "front_passenger_contact": 20.7,
+     "rear_driver_contact": 44.17,
+     "rear_driver_wheel_centre": 18.6
+    }
+   },
+   "free_yaw_and_height": {
+    "azimuth_deg": 38.68,
+    "camera_height_m": 0.523,
+    "distance_m": 8.57,
+    "rms_px": 16.03,
+    "rms_fraction_of_width": 0.0104,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 15.95,
+     "front_driver_wheel_centre": 21.66,
+     "front_passenger_contact": 14.92,
+     "rear_driver_contact": 16.22,
+     "rear_driver_wheel_centre": 8.68
+    }
+   },
+   "provisional_within_proposed_band": false
+  },
+  {
+   "measurement": "m-orig-qx65-sport-grand-blue",
+   "reference": "orig-qx65-sport-grand-blue",
+   "vehicle": "2027 INFINITI QX65",
+   "at_provisional_27deg_1_10m": {
+    "azimuth_deg": 27.0,
+    "camera_height_m": 1.1,
+    "distance_m": 7.81,
+    "rms_px": 103.56,
+    "rms_fraction_of_width": 0.0674,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 123.79,
+     "front_driver_wheel_centre": 113.43,
+     "front_passenger_contact": 60.11,
+     "rear_driver_contact": 108.25,
+     "rear_driver_wheel_centre": 100.52
+    }
+   },
+   "at_previous_38deg_1_10m": {
+    "azimuth_deg": 38.0,
+    "camera_height_m": 1.1,
+    "distance_m": 8.33,
+    "rms_px": 29.97,
+    "rms_fraction_of_width": 0.0195,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 36.87,
+     "front_driver_wheel_centre": 15.86,
+     "front_passenger_contact": 18.23,
+     "rear_driver_contact": 40.88,
+     "rear_driver_wheel_centre": 29.61
+    }
+   },
+   "free_yaw_at_1_10m": {
+    "azimuth_deg": 39.74,
+    "camera_height_m": 1.1,
+    "distance_m": 8.46,
+    "rms_px": 27.45,
+    "rms_fraction_of_width": 0.0179,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 33.0,
+     "front_driver_wheel_centre": 14.98,
+     "front_passenger_contact": 23.5,
+     "rear_driver_contact": 36.19,
+     "rear_driver_wheel_centre": 24.34
+    }
+   },
+   "free_yaw_and_height": {
+    "azimuth_deg": 38.9,
+    "camera_height_m": 0.596,
+    "distance_m": 8.3,
+    "rms_px": 12.36,
+    "rms_fraction_of_width": 0.008,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 7.51,
+     "front_driver_wheel_centre": 15.72,
+     "front_passenger_contact": 18.77,
+     "rear_driver_contact": 10.21,
+     "rear_driver_wheel_centre": 1.74
+    }
+   },
+   "provisional_within_proposed_band": false
+  },
+  {
+   "measurement": "m-orig-qx65-luxe-radiant-white",
+   "reference": "orig-qx65-luxe-radiant-white",
+   "vehicle": "2027 INFINITI QX65",
+   "at_provisional_27deg_1_10m": {
+    "azimuth_deg": 27.0,
+    "camera_height_m": 1.1,
+    "distance_m": 8.35,
+    "rms_px": 118.65,
+    "rms_fraction_of_width": 0.0772,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 140.84,
+     "front_driver_wheel_centre": 137.87,
+     "front_passenger_contact": 78.61,
+     "rear_driver_contact": 115.51,
+     "rear_driver_wheel_centre": 109.65
+    }
+   },
+   "at_previous_38deg_1_10m": {
+    "azimuth_deg": 38.0,
+    "camera_height_m": 1.1,
+    "distance_m": 8.82,
+    "rms_px": 41.58,
+    "rms_fraction_of_width": 0.0271,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 48.21,
+     "front_driver_wheel_centre": 42.1,
+     "front_passenger_contact": 35.36,
+     "rear_driver_contact": 45.12,
+     "rear_driver_wheel_centre": 35.51
+    }
+   },
+   "free_yaw_at_1_10m": {
+    "azimuth_deg": 44.01,
+    "camera_height_m": 1.1,
+    "distance_m": 9.27,
+    "rms_px": 19.75,
+    "rms_fraction_of_width": 0.0129,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 21.19,
+     "front_driver_wheel_centre": 13.12,
+     "front_passenger_contact": 15.83,
+     "rear_driver_contact": 28.96,
+     "rear_driver_wheel_centre": 15.5
+    }
+   },
+   "free_yaw_and_height": {
+    "azimuth_deg": 43.34,
+    "camera_height_m": 0.641,
+    "distance_m": 9.15,
+    "rms_px": 9.53,
+    "rms_fraction_of_width": 0.0062,
+    "horizon_residual_px": null,
+    "per_point_px": {
+     "front_driver_contact": 3.16,
+     "front_driver_wheel_centre": 8.11,
+     "front_passenger_contact": 15.95,
+     "rear_driver_contact": 10.99,
+     "rear_driver_wheel_centre": 1.73
+    }
+   },
+   "provisional_within_proposed_band": false
+  }
+ ],
+ "customer_room": [
+  {
+   "measurement": "m-orig-cr-qx60-white-dealership",
+   "reference": "orig-cr-qx60-white-dealership",
+   "vehicle": "2026 INFINITI QX60",
+   "independent_free_fit": {
+    "azimuth_deg": 27.89,
+    "camera_height_m": 0.625,
+    "distance_m": 34.11,
+    "rms_px": 4.63,
+    "rms_fraction_of_width": 0.0021,
+    "horizon_residual_px": -0.7,
+    "per_point_px": {
+     "front_driver_contact": 2.38,
+     "front_driver_wheel_centre": 6.98,
+     "front_passenger_contact": 0.99,
+     "rear_driver_contact": 6.67,
+     "rear_driver_wheel_centre": 2.7
+    }
+   },
+   "building": {
+    "rms_px": 3.7807210051127895,
+    "per_point_px": {
+     "far_base": 6.12,
+     "far_roof": 0.24,
+     "near_base": 3.66,
+     "near_roof": 2.5
+    },
+    "facade_yaw_deg_to_image_plane": 74.26,
+    "projected_roofline_deg": 9.08,
+    "vanishing_point_px": [
+     382.2,
+     441.3
+    ],
+    "vanishing_point_sigma_x_px": 53.4,
+    "building_height_m": 16.56
+   }
+  },
+  {
+   "measurement": "m-orig-cr-qx80-white-dealership",
+   "reference": "orig-cr-qx80-white-dealership",
+   "vehicle": "2025+ INFINITI QX80",
+   "independent_free_fit": {
+    "azimuth_deg": 28.14,
+    "camera_height_m": 0.645,
+    "distance_m": 36.31,
+    "rms_px": 3.96,
+    "rms_fraction_of_width": 0.0018,
+    "horizon_residual_px": -0.52,
+    "per_point_px": {
+     "front_driver_contact": 4.79,
+     "front_driver_wheel_centre": 4.42,
+     "front_passenger_contact": 3.55,
+     "rear_driver_contact": 4.61,
+     "rear_driver_wheel_centre": 1.39
+    }
+   },
+   "building": {
+    "rms_px": 0.9826049469750201,
+    "per_point_px": {
+     "far_base": 1.76,
+     "far_roof": 0.03,
+     "near_base": 0.87,
+     "near_roof": 0.01
+    },
+    "facade_yaw_deg_to_image_plane": 74.18,
+    "projected_roofline_deg": 9.79,
+    "vanishing_point_px": [
+     392.4,
+     444.5
+    ],
+    "vanishing_point_sigma_x_px": 14.5,
+    "building_height_m": 41.47
+   }
+  }
+ ],
+ "illustrations_at_provisional": [
+  {
+   "measurement": "mp-dusk",
+   "vehicle_fit": {
+    "azimuth_deg": 27.0,
+    "camera_height_m": 1.1,
+    "distance_m": 15.01,
+    "rms_px": 9.41,
+    "rms_fraction_of_width": 0.0056,
+    "horizon_residual_px": -2.43,
+    "per_point_px": {
+     "front_driver_contact": 10.01,
+     "front_driver_wheel_centre": 9.51,
+     "front_passenger_contact": 12.29,
+     "rear_driver_contact": 8.75,
+     "rear_driver_wheel_centre": 4.91
+    }
+   },
+   "building": {
+    "rms_px": 69.35604225544489,
+    "facade_yaw_deg_to_image_plane": 72.31,
+    "projected_roofline_deg": 12.65,
+    "vanishing_point_px": [
+     -130.9,
+     469.6
+    ],
+    "building_height_m": 3.58
+   }
+  },
+  {
+   "measurement": "mp-daylight",
+   "vehicle_fit": {
+    "azimuth_deg": 27.0,
+    "camera_height_m": 1.1,
+    "distance_m": 18.74,
+    "rms_px": 4.09,
+    "rms_fraction_of_width": 0.0024,
+    "horizon_residual_px": -7.05,
+    "per_point_px": {
+     "front_driver_contact": 2.87,
+     "front_driver_wheel_centre": 3.76,
+     "front_passenger_contact": 5.85,
+     "rear_driver_contact": 4.78,
+     "rear_driver_wheel_centre": 2.08
+    }
+   },
+   "building": {
+    "rms_px": 12.108314506034471,
+    "facade_yaw_deg_to_image_plane": 71.5,
+    "projected_roofline_deg": 15.29,
+    "vanishing_point_px": [
+     -82.7,
+     482.9
+    ],
+    "building_height_m": 5.77
+   }
+  }
+ ],
+ "summary": {
+  "marketpass_originals": 3,
+  "marketpass_free_yaw_at_1_10m_deg": {
+   "min": 39.58,
+   "max": 44.01,
+   "mean": 41.11
+  },
+  "marketpass_free_height_m": {
+   "min": 0.523,
+   "max": 0.641,
+   "mean": 0.587
+  },
+  "provisional_rms_fraction": [
+   0.0645,
+   0.0674,
+   0.0772
+  ],
+  "previous_38deg_rms_fraction": [
+   0.0212,
+   0.0195,
+   0.0271
+  ],
+  "customer_room_independent": [
+   {
+    "m": "m-orig-cr-qx60-white-dealership",
+    "yaw": 27.89,
+    "height": 0.625,
+    "facade_to_image_plane": 74.26,
+    "roofline_deg": 9.08
+   },
+   {
+    "m": "m-orig-cr-qx80-white-dealership",
+    "yaw": 28.14,
+    "height": 0.645,
+    "facade_to_image_plane": 74.18,
+    "roofline_deg": 9.79
+   }
+  ],
+  "standing": "image-space estimates on by-eye markings; comparison evidence only; nothing verified, certified or registered"
+ }
+}

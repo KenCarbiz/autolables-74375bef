@@ -71,7 +71,7 @@ export function productEligibility(rules: ProductRule[], vehicle: VehicleContext
 
 const productRulesKey = ["product_rules"] as const;
 
-export const useProductRules = () => {
+export const useProductRules = (enabled = true) => {
   const qc = useQueryClient();
 
   const q = useQuery({
@@ -84,6 +84,7 @@ export const useProductRules = () => {
       return ((data as ProductRule[]) || []);
     },
     staleTime: 60_000,
+    enabled,
   });
 
   const rules = q.data ?? [];
@@ -98,6 +99,7 @@ export const useProductRules = () => {
   useRealtimeInvalidate({
     table: "product_rules",
     queryKey: productRulesKey,
+    enabled,
   });
 
   const addRuleMutation = useMutation({

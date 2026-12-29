@@ -69,7 +69,7 @@ Disposition vocabulary
 
 ### I08 Feed schedule vs enrichment cadence - Partially supported (split)
 - MarketCheck sync: editable per tenant (enabled, source, cap, frequency nightly|weekly|biweekly|monthly, day_of_week, run_hour) via `save_marketcheck_config` -> `marketcheck_sync_config` (`FeedSettingsCard.tsx`, `queries.ts:386`). Gate: platform admin or tenant owner/admin. Cron `marketcheck-sync` runs hourly and each tenant fires at its run_hour (`marketcheck-sync/index.ts:67`).
-- Files.com import worker: schedule is manual only (`supabase/manual/files_inventory_worker_schedule.sql`). `WorkerSetupPage.tsx` keeps controls disabled (`WORKER_APPROVAL_REASON`).
+- Files.com import worker: schedule is manual only, turned on with `schedule_files_inventory_worker()` (migration 0087). `WorkerSetupPage.tsx` keeps controls disabled (`WORKER_APPROVAL_REASON`).
 - `integration_timing` (RPC `inv_admin_save_timing`, `drizzle/0008:311`; `DeliveriesSection.tsx:112`, platform admin) stores delivery, import, reconciliation, enrichment cron/mode. Nothing in `supabase/functions` or crons reads `import_cron`, `reconciliation_cron`, `enrichment_cron` (only the lateness check in 0008 ~line 295 and the UI). Treat as recorded expectations, not schedulers.
 - A guard trigger blocks paid enrichment without a verified catalog and blocks enrichment for filescom.
 - Enrichment cron `enrich-sweep-nightly` is paused (`20261027204000_pause_enrich_sweep_nightly.sql`) and not editable in UI.

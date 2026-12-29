@@ -1,0 +1,48 @@
+{
+ "schema": "mp-owner-design-schematics-v1",
+ "source": "owner final photographic handoff 2026-12-17 22:13 (Diagrams/ of the handoff package)",
+ "class": "visual-design-target",
+ "standing": "newly drawn schematic diagrams of the owner's design direction; not photographs, not calibration evidence, never a measurement, never a generation input, master, background or coverage; the bytes are not committed",
+ "schematics": [
+  {
+   "id": "schematic-cr-native-framing",
+   "file": "Customer_Room_Native_Framing.png",
+   "sha256": "465fc83766239ecd05794cb56bf86e29912e56dfe49cbc8f88eabbbd544db35e",
+   "canvas": [
+    1600,
+    1000
+   ],
+   "layouts": [
+    "CR-G01",
+    "CR-G02"
+   ],
+   "direction": "independent desktop/panoramic and mobile compositions; no cropping or stretching; 2172x724 historical only; roofline follows consistent scene geometry; pitch upward"
+  },
+  {
+   "id": "schematic-ri-steering-profiles",
+   "file": "Inventory_Signature_Sport_Steering.png",
+   "sha256": "52e6591774baa8d88d77e317fc25d0d947cc368bbab57f66ade7a14d6f448e18",
+   "canvas": [
+    1600,
+    1000
+   ],
+   "layouts": [
+    "RI-G01",
+    "RI-G02"
+   ],
+   "direction": "Signature 0 deg and Sport 18 deg on frontal and off-angle backgrounds; shared baseline 1.00 m, 60 mm, 33 deg; inner and outer steering calibrated independently; no Hyundai geometry"
+  }
+ ],
+ "package_originals": {
+  "rule": "the seven Originals/ files of the package are byte-identical to the seven authenticated references of approved-visual-references-v1.json",
+  "sha256": [
+   "4109e2ca24fccd76b038d5c45ddef2139c86b975c8dc650c96a2df4fa104db9e",
+   "63700970494d045b9f378a844396a9ffc87fd033b0463821c5de0328f34710ca",
+   "72cc2b1589d738479b79ef24b94c59bc26b21f4bf0ee27afa7e3832db06fc4dc",
+   "73433010c07ce57f8a029b725a279ea555d606263a703e4000e91c14e3c391bf",
+   "9b04feb0c638199dfaf7c4c39fcf84ecb79102fa8be50d5b9590b0ac4abcba1f",
+   "e75d316881134d7ddbf402b33488e87eb2f561fcb69a4ecc6d7a44deeef690e6",
+   "f2300ba1a01d69b333b696bd50053711049affa0c818e122e15b6663eaf3bcfc"
+  ]
+ }
+}

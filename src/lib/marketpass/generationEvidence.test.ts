@@ -1,0 +1,8 @@
+import {describe,it,expect} from "vitest";
+import {parseGenerationEvidence} from "./generationEvidence";
+const sample=()=>({schema:"mp-admin-generation-projection-v1",version:"v1",readOnly:true,generatedAt:"2026-12-15T12:00:00Z",control:{mode:"disabled",emergencyStop:false,exclusionsImported:true,realProviderLocked:true},cameras:[],oemCoverage:[],backgroundMasters:[],library:[],jobs:{byState:{failed:2},recent:[]},spend:{budgets:[],authorizations:[],reconciledCharges:[]},missingArtwork:[],releaseBlockers:[{id:"real-provider-locked",detail:"held"}]});
+describe("generation evidence display projection",()=>{
+ it("accepts a v1 observation and preserves known empty state counts",()=>{const e=parseGenerationEvidence(sample());expect(e?.jobs.find(j=>j.state==="queued")?.count).toBe(0);expect(e?.jobs.find(j=>j.state==="failed")?.count).toBe(2);expect(e?.providerLocked).toBe(true);expect(e?.blockers).toHaveLength(1)});
+ it("rejects unknown contract or missing authority fields",()=>{expect(parseGenerationEvidence({...sample(),version:"v2"})).toBeNull();expect(parseGenerationEvidence({...sample(),readOnly:false})).toBeNull();expect(parseGenerationEvidence({...sample(),jobs:null})).toBeNull();expect(parseGenerationEvidence({...sample(),jobs:{byState:{failed:-1},recent:[]}})).toBeNull();expect(parseGenerationEvidence({...sample(),releaseBlockers:[{}]})).toBeNull()});
+ it("does not expose dispatch keys, object keys or raw provider data",()=>{const raw={...sample(),jobs:{byState:{},recent:[{dispatchKey:"private"}]},privateKey:"private"};expect(JSON.stringify(parseGenerationEvidence(raw))).not.toContain("private")});
+});

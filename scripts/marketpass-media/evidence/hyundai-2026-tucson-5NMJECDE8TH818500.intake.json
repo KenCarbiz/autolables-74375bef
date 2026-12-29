@@ -1,0 +1,126 @@
+{
+ "schema": "mp-oem-document-intake-v1",
+ "received": "2026-12-15",
+ "received_from": "Ken (owner), chat upload 5NMJECDE8TH818500_windowSticker.pdf",
+ "document": {
+  "sha256": "58706813faf9f317132dcf9934783902384a8aa72d373747cb81eaa617c968b1",
+  "bytes": 168313,
+  "pages": 1,
+  "text_layer": true,
+  "producer": "SAP NetWeaver 758, form ZSSDD40100 EN, created 2026-10-29",
+  "original_committed": false,
+  "classification": "oem-window-sticker-print",
+  "printed_statements": [
+   "Affix FULL Label to driver side Left-Rear",
+   "This label has been affixed to this vehicle by Hyundai Motor America, pursuant to the requirements of 15 U.S.C. 1231 et seq."
+  ],
+  "watermark": "none",
+  "standing": "manufacturer-generated print of the Monroney label for this VIN, no unofficial-copy disclaimer. Qualifies as oem-window-sticker source; independent reviewer confirms transcription before registration."
+ },
+ "pilot_vehicle": "hyundai Tucson Limited (owner selection 2026-12-15 15:08; VIN supplied by this document)",
+ "transcription": {
+  "transcribed_by": "claude (from the PDF text layer, checked against a 150 dpi render)",
+  "reviewed_by": null,
+  "vin": "5NMJECDE8TH818500",
+  "vin_check_digit_valid": true,
+  "vin_model_year_char": "T",
+  "title": "2026 TUCSON LIMITED AWD",
+  "model": "TC7AAL9AWDAS",
+  "ext": "PHANTOM BLACK",
+  "int_seat": "BLACK/BLACK",
+  "port_of_entry": "MA",
+  "transport": "TRUCK",
+  "accessory_weight": "13 lbs./6 kgs.",
+  "emissions": "California emissions, SULEV",
+  "msrp_base_usd": 41175.0,
+  "added_features": [
+   {
+    "name": "Carpeted Floor Mats",
+    "usd": 240.0
+   },
+   {
+    "name": "Mud Guards",
+    "usd": 140.0
+   },
+   {
+    "name": "Cargo Tray",
+    "usd": 130.0
+   },
+   {
+    "name": "First Aid Kit",
+    "usd": 45.0
+   },
+   {
+    "name": "Cargo Blocks",
+    "usd": 30.0
+   }
+  ],
+  "freight_usd": 1650.0,
+  "total_usd": 43410.0,
+  "standard_wheels": "19\" Alloy Wheels",
+  "exterior_standard": [
+   "Panoramic Sunroof",
+   "Roof Side Rails",
+   "Automatic LED Headlights",
+   "LED Daytime Running Lights",
+   "LED Tail Lamps"
+  ],
+  "powertrain": "Smartstream 2.5L 4-Cylinder w/ Idle Stop & Go; 8-Speed Automatic w/ SHIFTRONIC; HTRAC AWD",
+  "final_assembly": "MONTGOMERY, ALABAMA U.S.A.",
+  "engine_origin": "U.S.A",
+  "transmission_origin": "U.S.A",
+  "parts_content": {
+   "us_canada_pct": 51,
+   "korea_pct": 31
+  },
+  "dealer": "CT045 HARTE HYUNDAI OF OLD SAYBROOK, 235 MIDDLESEX TURNPIKE, OLD SAYBROOK CT 06475",
+  "fuel_economy_mpg": {
+   "combined": 26,
+   "city": 24,
+   "highway": 30
+  },
+  "nhtsa_stars": {
+   "overall": 5,
+   "frontal_driver": 4,
+   "frontal_passenger": 5,
+   "side_front": 5,
+   "side_rear": 5,
+   "rollover": 4
+  },
+  "label_code": "299 A"
+ },
+ "not_printed": {
+  "note": "absent from this label; resolved only from the 2026 Tucson order guide or build record, never inferred",
+  "fields": [
+   "paint_code (only the name PHANTOM BLACK)",
+   "interior trim code",
+   "wheel_code (only 19-inch alloy)",
+   "accessory option codes",
+   "meaning of model code TC7AAL9AWDAS"
+  ],
+  "single_tone": "no roof colour printed; single exterior colour name"
+ },
+ "hosted_inventory": "VIN not present in hosted vehicle_listings on 2026-12-15 (read-only query); no provider decode to cross-check",
+ "status": {
+  "configuration_registered": false,
+  "holds": [
+   "model-catalog-missing: 2026 Tucson order guide needed for paint, trim, wheel and model-code mapping",
+   "independent-review: the technical reviewer checks this transcription against the document before registration"
+  ]
+ },
+ "third_party_decodes": [
+  {
+   "source": "MarketCheck NeoVIN decode of 5NMJECDE8TH818500 (2026-12-16)",
+   "authority": "third-party VIN decode",
+   "code": "S3B",
+   "name": "Phantom Black Pearl",
+   "confidence": 0.83,
+   "interior": {
+    "code": "NNB",
+    "name": "Black Leather",
+    "confidence": 0.77
+   },
+   "standing": "supporting only; never sets a code"
+  }
+ ]
+}

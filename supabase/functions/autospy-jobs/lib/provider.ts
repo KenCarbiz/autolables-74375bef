@@ -128,7 +128,7 @@ function priceFacts(r: Record<string, unknown>): Parameters<typeof normalizeObse
         conditionalDiscountsEmbeddedCents: null,
     };
 }
-export function parseInventoryRow(r: Record<string, unknown>, rooftopId: string, fetchedAt: ISOTime): InventoryRow | null {
+export function parseInventoryRow(r: Record<string, unknown>, rooftopId: string, fetchedAt: ISOTime, provider = "marketcheck"): InventoryRow | null {
     const vin = str(r.vin)?.toUpperCase() ?? null;
     const type = str(r.inventory_type)?.toLowerCase();
     if (!vin || !/^[A-HJ-NPR-Z0-9]{17}$/.test(vin) || type !== "new")
@@ -154,7 +154,7 @@ export function parseInventoryRow(r: Record<string, unknown>, rooftopId: string,
         },
         observation: {
             id: `obs:${rooftopId}:${listingId}:${observedAt ?? fetchedAt}`,
-            provider: "marketcheck",
+            provider,
             competitorRooftopId: rooftopId,
             listingInstanceId: listingId,
             vin,
@@ -167,7 +167,7 @@ export function parseInventoryRow(r: Record<string, unknown>, rooftopId: string,
 export async function fetchDealerNewInventory(transport: AutospyTransport, dealer: {
     rooftopId: string;
     providerDealerId: string;
-}, now: Date): Promise<FetchOutcome> {
+}, now: Date, provider = "marketcheck"): Promise<FetchOutcome> {
     const rows: InventoryRow[] = [];
     let skipped = 0;
     let total: number | null = null;
@@ -198,7 +198,7 @@ export async function fetchDealerNewInventory(transport: AutospyTransport, deale
             total = found;
         const listings = listOf(body.listings);
         for (const l of listings) {
-            const row = parseInventoryRow(l, dealer.rooftopId, now.toISOString());
+            const row = parseInventoryRow(l, dealer.rooftopId, now.toISOString(), provider);
             if (row)
                 rows.push(row);
             else

@@ -1,0 +1,308 @@
+{
+ "automated_checks_without_checklist_item": [],
+ "canary": {
+  "accept_only_if": [
+   "provider answer accepted by parseResponse with a request id",
+   "billed cents at or below half the per-attempt planning price, reconciled against the answer's usage",
+   "steps 1 to 4 completed for the plate before any other attempt of that batch"
+  ],
+  "applies_to": "the first attempt of each OEM batch (its straight-on plate)",
+  "on_failure": "stop the batch; report the answer, the bill and the QC report; no further attempt without Ken's renewed authorization"
+ },
+ "checklist_sha256": "e2d9cad6453cc7b4f359c561265e8467e26661f356cb783032a5274bceba7b86",
+ "checklist_version": 2,
+ "emblem_tolerance_profile_sha256": "8dd48b3fd302482aa6cc8642f10dc0c3c949036235ce1b0480f14cea9e8b267c",
+ "emblems": "brand emblems and model lettering are never accepted as generated; they are composited from authorized, licensed OEM artwork and pass the emblem checks",
+ "items": [
+  {
+   "automated_checks": [
+    "identity"
+   ],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [
+    "emblem_artwork_authorized",
+    "emblem_placement_plausible",
+    "emblem_no_generated_marks",
+    "emblem_composite_integrity"
+   ],
+   "evidence": "verified configuration record, OEM window sticker, OEM reference photos for the trim",
+   "id": "vehicle-identity",
+   "requirement": "The vehicle is the exact model, body style, trim and production revision of the verified configuration: grille, fascias, lighting signatures and badging match the trim and revision, and nothing from another trim or model year appears.",
+   "reviewer_method": "compare grille, lamps, bumpers, mirrors, badging positions and body lines with the OEM reference photographs of this trim at 100 percent zoom",
+   "tolerances": []
+  },
+  {
+   "automated_checks": [
+    "paint"
+   ],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
+   "evidence": "QC paint result, approved paint reference evidence file, side-by-side with OEM reference photo",
+   "id": "paint-accuracy",
+   "requirement": "Body paint matches the verified paint code under the approved lighting: hue, lightness and finish (solid, metallic, pearl, matte) agree with the approved paint reference patches, the QC paint check passes, and no panel differs in colour.",
+   "reviewer_method": "side-by-side with the approved paint reference under the approved lighting; finish (solid, metallic, pearl) as printed",
+   "tolerances": [
+    "PAINT_BLACK_DL_MAX",
+    "PAINT_BLACK_L",
+    "PAINT_DEFECT_FRAC",
+    "PAINT_DE_MAX",
+    "PAINT_HIGHLIGHT_CHROMA_RATIO",
+    "PAINT_HIGHLIGHT_FRAC",
+    "PAINT_HIGHLIGHT_HUE_DEG",
+    "PAINT_HIGHLIGHT_NEUTRAL_C",
+    "PAINT_MIN_PATCHES",
+    "PAINT_MIN_PIXELS",
+    "PAINT_OUTLIER_LAB",
+    "PAINT_PATCH_DISTINCT_MIN",
+    "PAINT_REF_SPREAD_MAX",
+    "REGION_TRANSPARENT_MAX",
+    "RIM_RATIO_MAX",
+    "RIM_RATIO_MIN",
+    "TYRE_L_P25_CAP",
+    "TYRE_OPAQUE_MIN"
+   ]
+  },
+  {
+   "automated_checks": [
+    "paint",
+    "region_binding"
+   ],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
+   "evidence": "verified configuration roof paint code, OEM reference photo",
+   "id": "roof-and-two-tone",
+   "requirement": "Roof colour matches the configuration: single tone where no roof paint code is verified, and the exact roof colour and boundary where a factory two-tone code is verified.",
+   "reviewer_method": "roof is the body colour unless a verified roof paint code says otherwise; no invented contrast roof",
+   "tolerances": [
+    "PAINT_BLACK_DL_MAX",
+    "PAINT_BLACK_L",
+    "PAINT_DEFECT_FRAC",
+    "PAINT_DE_MAX",
+    "PAINT_HIGHLIGHT_CHROMA_RATIO",
+    "PAINT_HIGHLIGHT_FRAC",
+    "PAINT_HIGHLIGHT_HUE_DEG",
+    "PAINT_HIGHLIGHT_NEUTRAL_C",
+    "PAINT_MIN_PATCHES",
+    "PAINT_MIN_PIXELS",
+    "PAINT_OUTLIER_LAB",
+    "PAINT_PATCH_DISTINCT_MIN",
+    "PAINT_REF_SPREAD_MAX",
+    "REGION_TRANSPARENT_MAX",
+    "RIM_RATIO_MAX",
+    "RIM_RATIO_MIN",
+    "TYRE_L_P25_CAP",
+    "TYRE_OPAQUE_MIN"
+   ]
+  },
+  {
+   "automated_checks": [
+    "steering_ground_plane",
+    "region_binding"
+   ],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
+   "evidence": "verified wheel code, OEM wheel reference image, sticker wheel line",
+   "id": "wheel-design",
+   "requirement": "Wheel design, spoke count, finish and diameter match the verified wheel code for the trim; tyres are present, black, correctly proportioned and the same on every visible wheel.",
+   "reviewer_method": "spoke count, design and finish against the OEM wheel reference for the printed wheel line; tyre sidewall present",
+   "tolerances": [
+    "GROUND_M_TOL",
+    "GROUND_PX_TOL",
+    "REGION_TRANSPARENT_MAX",
+    "RIM_RATIO_MAX",
+    "RIM_RATIO_MIN",
+    "STEER_IOU_MIN",
+    "STEER_TOL_DEG",
+    "TYRE_L_P25_CAP",
+    "TYRE_OPAQUE_MIN",
+    "TYRE_RIM_CONTRAST_MIN"
+   ]
+  },
+  {
+   "automated_checks": [
+    "steering_ground_plane"
+   ],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
+   "evidence": "QC steering and ground-plane result, spec steering angles",
+   "id": "steering-pose",
+   "requirement": "Front wheels are at the pose of the spec: straight for signature, outer wheel at 15 degrees with the inner wheel steeper by Ackermann for sport; rear wheels straight; every visible tyre touches the ground plane.",
+   "reviewer_method": "front wheels match the pose; rears straight; body yaw unchanged",
+   "tolerances": [
+    "GROUND_M_TOL",
+    "GROUND_PX_TOL",
+    "REGION_TRANSPARENT_MAX",
+    "RIM_RATIO_MAX",
+    "RIM_RATIO_MIN",
+    "STEER_IOU_MIN",
+    "STEER_TOL_DEG",
+    "TYRE_L_P25_CAP",
+    "TYRE_OPAQUE_MIN",
+    "TYRE_RIM_CONTRAST_MIN"
+   ]
+  },
+  {
+   "automated_checks": [],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [
+    "emblem_artwork_authorized",
+    "emblem_placement_plausible",
+    "emblem_no_generated_marks",
+    "emblem_composite_integrity"
+   ],
+   "evidence": "verified configuration visible equipment list, OEM window sticker options",
+   "id": "equipment",
+   "requirement": "Exterior-visible equipment matches the verified configuration and no more: roof rails, sunroof glass, mirrors, splash guards, appearance package parts; no dealer accessories, plates, stickers, text or logos that are not authorized.",
+   "reviewer_method": "every exterior-visible item against the printed sticker and verified configuration: roof rails, sunroof, mirrors, lamps, exhaust tips; nothing extra",
+   "tolerances": []
+  },
+  {
+   "automated_checks": [
+    "camera_scale_placement"
+   ],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
+   "evidence": "QC camera and placement result, certified camera targets revision",
+   "id": "camera-geometry",
+   "requirement": "Camera yaw, height, lens and framing match the certified camera targets: vehicle scale, placement and contact points are within the QC tolerances and the horizon agrees with the plate.",
+   "reviewer_method": "framing and perspective look like the certified camera; no lens distortion beyond the target",
+   "tolerances": [
+    "BBOX_TOL_PX",
+    "CONTACT_X_TOL_PX",
+    "CONTACT_Y_TOL_PX",
+    "SCALE_TOL"
+   ]
+  },
+  {
+   "automated_checks": [
+    "building_perspective"
+   ],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
+   "evidence": "approved plate digest, QC building perspective result, architecture reference",
+   "id": "building-perspective",
+   "requirement": "The background is the approved plate for this OEM, version and native profile; facade edges converge to the plate's vanishing points and no building element is distorted, duplicated or invented.",
+   "reviewer_method": "background is the approved plate of this OEM and version, unchanged apart from the vehicle, its shadow and reflections",
+   "tolerances": [
+    "ANGLE_TOL_DEG",
+    "EDGE_MIN_PIXELS",
+    "FAMILY_SHARE_MIN",
+    "ORIENT_FRACTION_MIN"
+   ]
+  },
+  {
+   "automated_checks": [],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
+   "evidence": "full-resolution inspection of body panels and glass",
+   "id": "reflections",
+   "requirement": "Reflections on paint and glass are physically plausible for the scene: they follow body curvature, come from the sky and the approved building, and show no foreign objects, people, text or other vehicles.",
+   "reviewer_method": "full-resolution inspection of body panels and glass: reflections follow curvature, come from the scene, no copied building text",
+   "tolerances": []
+  },
+  {
+   "automated_checks": [
+    "lighting_shadow"
+   ],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
+   "evidence": "QC lighting and shadow result, lighting profile",
+   "id": "shadows",
+   "requirement": "The vehicle shadow falls under the vehicle on the ground plane in the direction set by the approved sun azimuth and elevation, with contact shadows at every tyre, and agrees with the building's shadows.",
+   "reviewer_method": "contact shadow under all four tyres; direction consistent with the approved sun",
+   "tolerances": [
+    "LUM_REL_TOL",
+    "PAINT_MIN_PIXELS",
+    "SHADOW_DIR_TOL_DEG",
+    "SHADOW_LEN_RATIO_MAX",
+    "SHADOW_LEN_RATIO_MIN",
+    "SHADOW_MIN_PX",
+    "SHADOW_UNDER_MIN"
+   ]
+  },
+  {
+   "automated_checks": [
+    "native_dimensions_decode"
+   ],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
+   "evidence": "QC native dimensions and decode result, native profile",
+   "id": "native-dimensions",
+   "requirement": "The delivered file decodes completely at exactly the native canvas of its profile in the expected colour mode, with no resampling, cropping or letterboxing beyond the approved derivation.",
+   "reviewer_method": "none beyond the automated decode; the reviewer confirms the report",
+   "tolerances": []
+  },
+  {
+   "automated_checks": [
+    "composite_consistency",
+    "storage_lineage",
+    "duplicate_historical"
+   ],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [],
+   "evidence": "QC composite, storage lineage and duplicate results",
+   "id": "composite-integrity",
+   "requirement": "The composite equals its plate, shadow and vehicle layers recomposited, every asset digest matches its bytes, lineage names the approved plate and source, and the image is not a near-duplicate of historical artwork.",
+   "reviewer_method": "digests in the report equal the stored bytes; the image is not a copy of any historical artwork",
+   "tolerances": [
+    "COMPOSITE_MAX_ABS",
+    "PHASH_HAMMING_MAX"
+   ]
+  },
+  {
+   "automated_checks": [],
+   "decision": "pass only if every listed automated check passed and the reviewer's inspection passes",
+   "emblem_checks": [
+    "emblem_artwork_authorized",
+    "emblem_placement_plausible",
+    "emblem_no_generated_marks",
+    "emblem_composite_integrity"
+   ],
+   "evidence": "emblem_no_generated_marks result, emblem layer records, full-resolution inspection",
+   "id": "no-generated-marks",
+   "requirement": "No emblem, badge, logo, lettering or number appears anywhere on the vehicle unless it was composited from authorized OEM artwork; areas where the OEM places emblems are plain before compositing.",
+   "reviewer_method": "full-resolution inspection of the whole vehicle: no emblem, badge, logo, lettering or number except the composited authorized artwork; the OEM emblem areas, including the wheel centre caps, are plain before compositing",
+   "tolerances": []
+  }
+ ],
+ "process": [
+  {
+   "action": "store the provider PNG digest and the verified lossless WebP; decode at the native canvas; register lineage",
+   "step": 1,
+   "stop_if": "any digest, decode or lineage mismatch",
+   "who": "system"
+  },
+  {
+   "action": "run image_qc.run_qc under the pinned tolerance profile (sha256 recorded in the report)",
+   "step": 2,
+   "stop_if": "overall is fail or hold; a hold is never treated as a pass",
+   "who": "system"
+  },
+  {
+   "action": "answer every checklist item pass or fail using the method below, against the original files; certify with mp_reviewer_certify_artwork, recording the QC report digest, tolerance version and checklist version 2",
+   "step": 3,
+   "stop_if": "any item fails; the reviewer never edits the image or the tolerances",
+   "who": "independent reviewer (active grant with artwork-engineering-certification)"
+  },
+  {
+   "action": "business decision with mp_owner_decide_artwork; only after step 3 and only for Inventory",
+   "step": 4,
+   "stop_if": "Ken rejects; MarketPASS and Customer Room stay blocked regardless",
+   "who": "Ken (owner)"
+  }
+ ],
+ "rejection": {
+  "never": [
+   "lower a tolerance or skip a checklist item",
+   "edit or retouch a generated image to pass",
+   "use historical artwork as a reference",
+   "promote an image to MarketPASS or Customer Room"
+  ],
+  "prompt_change": "changing a prompt creates a new prompts version that needs reviewer review and Ken's approval before use",
+  "same_item_retry": "a failed image may be attempted again only within its attempts_allowed and its batch share, with the same frozen prompt and references"
+ },
+ "schema": "mp-real-render-acceptance-protocol-v1",
+ "standing": "protocol only; no real image exists yet and none may be generated without Ken's authorization",
+ "tolerance_profile_sha256": "2602f6f59902391b9b13eaa137aca9053f70e80e9ea608b7f71418b21d8baed4",
+ "tolerances_not_cited": []
+}

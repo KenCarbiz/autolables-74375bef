@@ -1,0 +1,1373 @@
+{
+ "approved_scope": "4 background masters ($20) + 8 vehicle images ($40) = $60",
+ "authorized_references": {
+  "hyundai": [],
+  "infiniti": []
+ },
+ "batches": {
+  "hyundai": {
+   "authorizations": [
+    {
+     "id": "pilot-plates-2026-12-15.hyundai",
+     "kind": "plate",
+     "max_attempts_per_item": 3,
+     "max_attempts_total": 6,
+     "max_items": 2,
+     "max_per_attempt_cents": 500,
+     "max_total_cents": 1000
+    },
+    {
+     "id": "pilot-vehicles-2026-12-15.hyundai",
+     "kind": "vehicle",
+     "max_attempts_per_item": 3,
+     "max_attempts_total": 12,
+     "max_items": 4,
+     "max_per_attempt_cents": 500,
+     "max_total_cents": 2000
+    }
+   ],
+   "batch_holds": [
+    "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "independent-review: reviewer confirms the transcription",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "paint-code-unverified (see paint_verification)",
+    "plate-not-yet-approved: plate-hyundai-straight-on",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations",
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated"
+   ],
+   "independent_of": [
+    "infiniti"
+   ],
+   "items": [
+    "plate-hyundai-straight-on",
+    "plate-hyundai-angled",
+    "vehicle-tucson-signature-3x2",
+    "vehicle-tucson-signature-4x3",
+    "vehicle-tucson-sport-3x2",
+    "vehicle-tucson-sport-4x3"
+   ],
+   "oem_specific_holds": [
+    "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "independent-review: reviewer confirms the transcription",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "paint-code-unverified (see paint_verification)",
+    "plate-not-yet-approved: plate-hyundai-straight-on",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated"
+   ],
+   "plan": {
+    "authorizations": [
+     {
+      "id": "pilot-plates-2026-12-15.hyundai",
+      "kind": "plate",
+      "max_attempts_per_item": 3,
+      "max_attempts_total": 6,
+      "max_items": 2,
+      "max_per_attempt_cents": 500,
+      "max_total_cents": 1000
+     },
+     {
+      "id": "pilot-vehicles-2026-12-15.hyundai",
+      "kind": "vehicle",
+      "max_attempts_per_item": 3,
+      "max_attempts_total": 12,
+      "max_items": 4,
+      "max_per_attempt_cents": 500,
+      "max_total_cents": 2000
+     }
+    ],
+    "dispatch_authorized": false,
+    "excluded": [
+     {
+      "id": "plate-hyundai-angled",
+      "kind": "plate",
+      "reason": "not-ready:held"
+     },
+     {
+      "id": "plate-hyundai-straight-on",
+      "kind": "plate",
+      "reason": "not-ready:held"
+     },
+     {
+      "id": "vehicle-tucson-signature-3x2",
+      "kind": "vehicle",
+      "reason": "not-ready:held"
+     },
+     {
+      "id": "vehicle-tucson-signature-4x3",
+      "kind": "vehicle",
+      "reason": "not-ready:held"
+     },
+     {
+      "id": "vehicle-tucson-sport-3x2",
+      "kind": "vehicle",
+      "reason": "not-ready:held"
+     },
+     {
+      "id": "vehicle-tucson-sport-4x3",
+      "kind": "vehicle",
+      "reason": "not-ready:held"
+     }
+    ],
+    "items": [],
+    "plan_sha256": "93ecd0d46696aad4e84565d84cbe62e5d4787b109187378ec5e28ce494c0a0be",
+    "price": {
+     "cents_per_attempt": {
+      "plate": 75,
+      "vehicle": 80
+     },
+     "model": "gpt-image-2.5-sunburst-2026-09-08",
+     "provider": "openai",
+     "source_sha256": "bf015f7d179a4f27656d223ab7b4bf338a38c5975f0eeadd5869c2ade84ab017"
+    },
+    "schema": "mp-generation-batch-plan-v1",
+    "totals": {
+     "plate": {
+      "attempts": 0,
+      "authorization_id": "pilot-plates-2026-12-15.hyundai",
+      "expected_cents": 0,
+      "items": 0,
+      "max_total_cents": 1000,
+      "worst_case_cents": 0
+     },
+     "vehicle": {
+      "attempts": 0,
+      "authorization_id": "pilot-vehicles-2026-12-15.hyundai",
+      "expected_cents": 0,
+      "items": 0,
+      "max_total_cents": 2000,
+      "worst_case_cents": 0
+     }
+    },
+    "worst_case_cents": 0
+   },
+   "stages": [
+    {
+     "continue_only_if": [
+      "the answer was accepted (completed, request id, PNG of the asked size)",
+      "billed cents at or below half the per-attempt planning price",
+      "the ledger entry reconciles with the provider usage in the answer"
+     ],
+     "sends": "one attempt of the straight-on plate",
+     "stage": "canary"
+    },
+    {
+     "continue_only_if": [
+      "the independent reviewer certifies each plate against its 4:3 spec and its 3:2 crop",
+      "Ken approves each plate for production use"
+     ],
+     "sends": "remaining plate attempts within the batch's plate share",
+     "stage": "plates"
+    },
+    {
+     "continue_only_if": [
+      "each image passes automated QC under the pinned profile",
+      "the independent reviewer certifies it against the real-render acceptance checklist",
+      "Ken approves it; it then becomes eligible for Inventory only"
+     ],
+     "sends": "vehicle images referencing only that batch's approved plates",
+     "stage": "vehicles"
+    }
+   ],
+   "what_if_all_ready": {
+    "items": 6,
+    "label": "illustration only; not an authorization",
+    "plan_sha256": "35d6732e8411c4ec97e0cece780f25c7beace21a14c592cbb9136ec00b9118a7",
+    "totals": {
+     "plate": {
+      "attempts": 6,
+      "authorization_id": "pilot-plates-2026-12-15.hyundai",
+      "expected_cents": 150,
+      "items": 2,
+      "max_total_cents": 1000,
+      "worst_case_cents": 450
+     },
+     "vehicle": {
+      "attempts": 12,
+      "authorization_id": "pilot-vehicles-2026-12-15.hyundai",
+      "expected_cents": 320,
+      "items": 4,
+      "max_total_cents": 2000,
+      "worst_case_cents": 960
+     }
+    },
+    "worst_case_cents": 1410
+   }
+  },
+  "infiniti": {
+   "authorizations": [
+    {
+     "id": "pilot-plates-2026-12-15.infiniti",
+     "kind": "plate",
+     "max_attempts_per_item": 3,
+     "max_attempts_total": 6,
+     "max_items": 2,
+     "max_per_attempt_cents": 500,
+     "max_total_cents": 1000
+    },
+    {
+     "id": "pilot-vehicles-2026-12-15.infiniti",
+     "kind": "vehicle",
+     "max_attempts_per_item": 3,
+     "max_attempts_total": 12,
+     "max_items": 4,
+     "max_per_attempt_cents": 500,
+     "max_total_cents": 2000
+    }
+   ],
+   "batch_holds": [
+    "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "independent-review: reviewer confirms the transcription",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "plate-not-yet-approved: plate-infiniti-straight-on",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations",
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated"
+   ],
+   "independent_of": [
+    "hyundai"
+   ],
+   "items": [
+    "plate-infiniti-straight-on",
+    "plate-infiniti-angled",
+    "vehicle-qx60-signature-3x2",
+    "vehicle-qx60-signature-4x3",
+    "vehicle-qx60-sport-3x2",
+    "vehicle-qx60-sport-4x3"
+   ],
+   "oem_specific_holds": [
+    "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "independent-review: reviewer confirms the transcription",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "plate-not-yet-approved: plate-infiniti-straight-on",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated"
+   ],
+   "plan": {
+    "authorizations": [
+     {
+      "id": "pilot-plates-2026-12-15.infiniti",
+      "kind": "plate",
+      "max_attempts_per_item": 3,
+      "max_attempts_total": 6,
+      "max_items": 2,
+      "max_per_attempt_cents": 500,
+      "max_total_cents": 1000
+     },
+     {
+      "id": "pilot-vehicles-2026-12-15.infiniti",
+      "kind": "vehicle",
+      "max_attempts_per_item": 3,
+      "max_attempts_total": 12,
+      "max_items": 4,
+      "max_per_attempt_cents": 500,
+      "max_total_cents": 2000
+     }
+    ],
+    "dispatch_authorized": false,
+    "excluded": [
+     {
+      "id": "plate-infiniti-angled",
+      "kind": "plate",
+      "reason": "not-ready:held"
+     },
+     {
+      "id": "plate-infiniti-straight-on",
+      "kind": "plate",
+      "reason": "not-ready:held"
+     },
+     {
+      "id": "vehicle-qx60-signature-3x2",
+      "kind": "vehicle",
+      "reason": "not-ready:held"
+     },
+     {
+      "id": "vehicle-qx60-signature-4x3",
+      "kind": "vehicle",
+      "reason": "not-ready:held"
+     },
+     {
+      "id": "vehicle-qx60-sport-3x2",
+      "kind": "vehicle",
+      "reason": "not-ready:held"
+     },
+     {
+      "id": "vehicle-qx60-sport-4x3",
+      "kind": "vehicle",
+      "reason": "not-ready:held"
+     }
+    ],
+    "items": [],
+    "plan_sha256": "07ec1012837602d40233485005cf75aff3f413f16366fad80d598be79bbd7dcc",
+    "price": {
+     "cents_per_attempt": {
+      "plate": 75,
+      "vehicle": 80
+     },
+     "model": "gpt-image-2.5-sunburst-2026-09-08",
+     "provider": "openai",
+     "source_sha256": "bf015f7d179a4f27656d223ab7b4bf338a38c5975f0eeadd5869c2ade84ab017"
+    },
+    "schema": "mp-generation-batch-plan-v1",
+    "totals": {
+     "plate": {
+      "attempts": 0,
+      "authorization_id": "pilot-plates-2026-12-15.infiniti",
+      "expected_cents": 0,
+      "items": 0,
+      "max_total_cents": 1000,
+      "worst_case_cents": 0
+     },
+     "vehicle": {
+      "attempts": 0,
+      "authorization_id": "pilot-vehicles-2026-12-15.infiniti",
+      "expected_cents": 0,
+      "items": 0,
+      "max_total_cents": 2000,
+      "worst_case_cents": 0
+     }
+    },
+    "worst_case_cents": 0
+   },
+   "stages": [
+    {
+     "continue_only_if": [
+      "the answer was accepted (completed, request id, PNG of the asked size)",
+      "billed cents at or below half the per-attempt planning price",
+      "the ledger entry reconciles with the provider usage in the answer"
+     ],
+     "sends": "one attempt of the straight-on plate",
+     "stage": "canary"
+    },
+    {
+     "continue_only_if": [
+      "the independent reviewer certifies each plate against its 4:3 spec and its 3:2 crop",
+      "Ken approves each plate for production use"
+     ],
+     "sends": "remaining plate attempts within the batch's plate share",
+     "stage": "plates"
+    },
+    {
+     "continue_only_if": [
+      "each image passes automated QC under the pinned profile",
+      "the independent reviewer certifies it against the real-render acceptance checklist",
+      "Ken approves it; it then becomes eligible for Inventory only"
+     ],
+     "sends": "vehicle images referencing only that batch's approved plates",
+     "stage": "vehicles"
+    }
+   ],
+   "what_if_all_ready": {
+    "items": 6,
+    "label": "illustration only; not an authorization",
+    "plan_sha256": "165e9fdf159fb67b2915a9031711283e9ff67bebc593655b6b31332034e68d0c",
+    "totals": {
+     "plate": {
+      "attempts": 6,
+      "authorization_id": "pilot-plates-2026-12-15.infiniti",
+      "expected_cents": 150,
+      "items": 2,
+      "max_total_cents": 1000,
+      "worst_case_cents": 450
+     },
+     "vehicle": {
+      "attempts": 12,
+      "authorization_id": "pilot-vehicles-2026-12-15.infiniti",
+      "expected_cents": 320,
+      "items": 4,
+      "max_total_cents": 2000,
+      "worst_case_cents": 960
+     }
+    },
+    "worst_case_cents": 1410
+   }
+  }
+ },
+ "evidence_state": {
+  "cleared": [],
+  "rule": "an item enters a plan only when it has no open holds; runtime holds are enforced by the controller and the runner",
+  "runtime_holds": [
+   "generation-execution-authorization",
+   "plate-not-yet-approved"
+  ]
+ },
+ "manifest_sha256": "cebe1426f8e1e485d1667f29d18563d146d182a16b97ee695910de41af04700a",
+ "plan": {
+  "authorizations": [
+   {
+    "id": "pilot-plates-2026-12-15",
+    "kind": "plate",
+    "max_attempts_per_item": 3,
+    "max_attempts_total": 12,
+    "max_items": 4,
+    "max_per_attempt_cents": 500,
+    "max_total_cents": 2000
+   },
+   {
+    "id": "pilot-vehicles-2026-12-15",
+    "kind": "vehicle",
+    "max_attempts_per_item": 3,
+    "max_attempts_total": 24,
+    "max_items": 8,
+    "max_per_attempt_cents": 500,
+    "max_total_cents": 4000
+   }
+  ],
+  "dispatch_authorized": false,
+  "excluded": [
+   {
+    "id": "plate-hyundai-angled",
+    "kind": "plate",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "plate-hyundai-straight-on",
+    "kind": "plate",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "plate-infiniti-angled",
+    "kind": "plate",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "plate-infiniti-straight-on",
+    "kind": "plate",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "vehicle-qx60-signature-3x2",
+    "kind": "vehicle",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "vehicle-qx60-signature-4x3",
+    "kind": "vehicle",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "vehicle-qx60-sport-3x2",
+    "kind": "vehicle",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "vehicle-qx60-sport-4x3",
+    "kind": "vehicle",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "vehicle-tucson-signature-3x2",
+    "kind": "vehicle",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "vehicle-tucson-signature-4x3",
+    "kind": "vehicle",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "vehicle-tucson-sport-3x2",
+    "kind": "vehicle",
+    "reason": "not-ready:held"
+   },
+   {
+    "id": "vehicle-tucson-sport-4x3",
+    "kind": "vehicle",
+    "reason": "not-ready:held"
+   }
+  ],
+  "items": [],
+  "plan_sha256": "2b522ccfe77327740b1e97b505e8de24c6f909ddcb79156822236e22cb71457f",
+  "price": {
+   "cents_per_attempt": {
+    "plate": 75,
+    "vehicle": 80
+   },
+   "model": "gpt-image-2.5-sunburst-2026-09-08",
+   "provider": "openai",
+   "source_sha256": "bf015f7d179a4f27656d223ab7b4bf338a38c5975f0eeadd5869c2ade84ab017"
+  },
+  "schema": "mp-generation-batch-plan-v1",
+  "totals": {
+   "plate": {
+    "attempts": 0,
+    "authorization_id": "pilot-plates-2026-12-15",
+    "expected_cents": 0,
+    "items": 0,
+    "max_total_cents": 2000,
+    "worst_case_cents": 0
+   },
+   "vehicle": {
+    "attempts": 0,
+    "authorization_id": "pilot-vehicles-2026-12-15",
+    "expected_cents": 0,
+    "items": 0,
+    "max_total_cents": 4000,
+    "worst_case_cents": 0
+   }
+  },
+  "worst_case_cents": 0
+ },
+ "plates": [
+  {
+   "background_version": "straight-on",
+   "camera": {
+    "camera_height_m": 1.24,
+    "distance_m": 16.8972,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane",
+    "shift": [
+     0.02026,
+     -0.00659
+    ],
+    "yaw_deg_from_head_on": 25.5
+   },
+   "canvas": [
+    1920,
+    1440
+   ],
+   "derived_without_generation": {
+    "canvas": [
+     1920,
+     1280
+    ],
+    "crop_top_px": 80,
+    "horizon_residual_px": 1.054,
+    "id": "infiniti-inventory-straight-on-inventory-oem-signature-3x2",
+    "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
+    "spec_sha256": "c2d8590a2e50216f64015d2311001bef392d308715b5bf5fc5bc518326d8ccb8"
+   },
+   "generate": "infiniti-inventory-straight-on-inventory-oem-signature-4x3",
+   "holds": [
+    "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "plate-infiniti-straight-on",
+   "oem": "infiniti",
+   "open_holds": [
+    "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "spec_sha256": "9bbcc6fb3f921d3f0307b2034c60951b3842f953de147d5987e7fc1f6fa3e041"
+  },
+  {
+   "background_version": "angled",
+   "camera": {
+    "camera_height_m": 1.24,
+    "distance_m": 16.5078,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane",
+    "shift": [
+     0.02126,
+     -0.00816
+    ],
+    "yaw_deg_from_head_on": 25.5
+   },
+   "canvas": [
+    1920,
+    1440
+   ],
+   "derived_without_generation": {
+    "canvas": [
+     1920,
+     1280
+    ],
+    "crop_top_px": 80,
+    "horizon_residual_px": 1.306,
+    "id": "infiniti-inventory-angled-inventory-oem-signature-3x2",
+    "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
+    "spec_sha256": "60cce22b352ec02e0435ba6da1f7708c86524692d0bac290f170b12f6bf95ac8"
+   },
+   "generate": "infiniti-inventory-angled-inventory-oem-signature-4x3",
+   "holds": [
+    "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "plate-infiniti-angled",
+   "oem": "infiniti",
+   "open_holds": [
+    "architecture-reference-missing: authorized IREDI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "spec_sha256": "07b9b25280b0c731bb6a0be354f96b65a65cfc363ff4a04f691da57c60c3cdcb"
+  },
+  {
+   "background_version": "straight-on",
+   "camera": {
+    "camera_height_m": 1.24,
+    "distance_m": 16.8972,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane",
+    "shift": [
+     0.02026,
+     -0.00659
+    ],
+    "yaw_deg_from_head_on": 25.5
+   },
+   "canvas": [
+    1920,
+    1440
+   ],
+   "derived_without_generation": {
+    "canvas": [
+     1920,
+     1280
+    ],
+    "crop_top_px": 80,
+    "horizon_residual_px": 1.054,
+    "id": "hyundai-inventory-straight-on-inventory-oem-signature-3x2",
+    "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
+    "spec_sha256": "7b40f2cfb6b98241ef4f6f51e782945d0b2dfc4cc6e3ac3b93af9903395c3db3"
+   },
+   "generate": "hyundai-inventory-straight-on-inventory-oem-signature-4x3",
+   "holds": [
+    "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "plate-hyundai-straight-on",
+   "oem": "hyundai",
+   "open_holds": [
+    "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "spec_sha256": "07ba583431ac582a718dbf54e78d49ea47f9f8513d4359629ca5918ed0ab39d3"
+  },
+  {
+   "background_version": "angled",
+   "camera": {
+    "camera_height_m": 1.24,
+    "distance_m": 16.5078,
+    "lens_equivalent_mm": 70,
+    "pitch_deg": 0,
+    "roll_deg": 0,
+    "rule": "the plate is captured with exactly the vehicle camera; vehicle and building share one ground plane",
+    "shift": [
+     0.02126,
+     -0.00816
+    ],
+    "yaw_deg_from_head_on": 25.5
+   },
+   "canvas": [
+    1920,
+    1440
+   ],
+   "derived_without_generation": {
+    "canvas": [
+     1920,
+     1280
+    ],
+    "crop_top_px": 80,
+    "horizon_residual_px": 1.306,
+    "id": "hyundai-inventory-angled-inventory-oem-signature-3x2",
+    "rule": "centred 80 px crop of the approved 4:3 master; the crop's horizon differs from the 3:2 spec by the residual shown, so each crop is certified against its own 3:2 spec (QC placement tolerance) at zero cost before use",
+    "spec_sha256": "7a2a8e77a0290aa36aa6fd8b15caf38106a4934e9477c051134f37d0991057b3"
+   },
+   "generate": "hyundai-inventory-angled-inventory-oem-signature-4x3",
+   "holds": [
+    "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "plate-hyundai-angled",
+   "oem": "hyundai",
+   "open_holds": [
+    "architecture-reference-missing: authorized GDSI elevation or signage reference for the rooftop",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "reviewer-not-provisioned: a named independent reviewer holds an active grant",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "spec_sha256": "0d18091804381d7e792e0407f6ceaae7a3456dfd4c085eae21502e26dc114191"
+  }
+ ],
+ "price_estimate": {
+  "basis": "estimate-unconfirmed",
+  "candidates": [
+   {
+    "model": "gpt-image-2.5-sunburst-2026-09-08",
+    "readiness_blockers": [
+     "price-not-on-official-pricing-page",
+     "tokens-per-image-unconfirmed"
+    ],
+    "role": "primary",
+    "why": "custom 1920x1440 and 1920x1280 sizes documented in both the guide and the API reference; dated snapshot"
+   },
+   {
+    "model": "gpt-image-2.6-sunburst",
+    "readiness_blockers": [
+     "no-dated-snapshot-pinned",
+     "custom-size-support-conflicts-in-openai-docs",
+     "tokens-per-image-unconfirmed"
+    ],
+    "role": "alternate",
+    "why": "published token rates; no dated snapshot listed and the API reference does not list custom sizes for it"
+   }
+  ],
+  "cents_per_attempt": {
+   "plate": 75,
+   "vehicle": 80
+  },
+  "model": "gpt-image-2.5-sunburst-2026-09-08",
+  "provider": "openai",
+  "reference_policy": {
+   "max_references_plate": 1,
+   "max_references_vehicle": 2,
+   "rule": "a plate takes at most its architecture reference; a vehicle at most its plate and one OEM reference"
+  }
+ },
+ "registered_configurations": {},
+ "schema": "mp-pilot-generation-manifest-v2",
+ "standing": "preparation only: nothing generated, dispatched or spent; real dispatch disabled",
+ "vehicle_images": [
+  {
+   "holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "plate-not-yet-approved: plate-infiniti-straight-on",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "vehicle-qx60-signature-3x2",
+   "oem": "infiniti",
+   "open_holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "plate_reference": "plate-infiniti-straight-on",
+   "spec": {
+    "camera": {
+     "camera_height_m": 1.24,
+     "distance_m": 16.8972,
+     "lens_equivalent_mm": 70,
+     "pitch_deg": 0,
+     "roll_deg": 0,
+     "shift": [
+      0.02026,
+      -0.00659
+     ],
+     "yaw_deg_from_head_on": 25.5
+    },
+    "canvas": [
+     1920,
+     1280
+    ],
+    "device_profile": "inventory-oem-signature-3x2",
+    "evidence_document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+    "pose": "signature",
+    "steering": {
+     "inner_deg": 0.0,
+     "outer_deg": 0.0,
+     "rule": "Ackermann right turn; rears aligned; body yaw unchanged"
+    },
+    "vin": "5N1AL1F83VC332112"
+   },
+   "spec_sha256": "739f926dba9a2a0cfe66446d3be08a35b61aa61fcd30998b3d35720a7ac78430",
+   "vehicle_condition": {
+    "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO",
+    "value": null
+   }
+  },
+  {
+   "holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "plate-not-yet-approved: plate-infiniti-straight-on",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "vehicle-qx60-signature-4x3",
+   "oem": "infiniti",
+   "open_holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "plate_reference": "plate-infiniti-straight-on",
+   "spec": {
+    "camera": {
+     "camera_height_m": 1.24,
+     "distance_m": 16.8972,
+     "lens_equivalent_mm": 70,
+     "pitch_deg": 0,
+     "roll_deg": 0,
+     "shift": [
+      0.02026,
+      -0.00659
+     ],
+     "yaw_deg_from_head_on": 25.5
+    },
+    "canvas": [
+     1920,
+     1440
+    ],
+    "device_profile": "inventory-oem-signature-4x3",
+    "evidence_document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+    "pose": "signature",
+    "steering": {
+     "inner_deg": 0.0,
+     "outer_deg": 0.0,
+     "rule": "Ackermann right turn; rears aligned; body yaw unchanged"
+    },
+    "vin": "5N1AL1F83VC332112"
+   },
+   "spec_sha256": "0c94b30178d9b646ca7ea42308ea49110a9b6c0fb2c7454c41ec00e7afc863e7",
+   "vehicle_condition": {
+    "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO",
+    "value": null
+   }
+  },
+  {
+   "holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "plate-not-yet-approved: plate-infiniti-straight-on",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "vehicle-qx60-sport-3x2",
+   "oem": "infiniti",
+   "open_holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "plate_reference": "plate-infiniti-straight-on",
+   "spec": {
+    "camera": {
+     "camera_height_m": 1.24,
+     "distance_m": 16.8972,
+     "lens_equivalent_mm": 70,
+     "pitch_deg": 0,
+     "roll_deg": 0,
+     "shift": [
+      0.02026,
+      -0.00659
+     ],
+     "yaw_deg_from_head_on": 25.5
+    },
+    "canvas": [
+     1920,
+     1280
+    ],
+    "device_profile": "inventory-oem-signature-3x2",
+    "evidence_document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+    "pose": "sport",
+    "steering": {
+     "inner_deg": 17.6315,
+     "outer_deg": 15.0,
+     "rule": "Ackermann right turn; rears aligned; body yaw unchanged"
+    },
+    "vin": "5N1AL1F83VC332112"
+   },
+   "spec_sha256": "63c3c551887447ab0568ea17132a729e8a96b48c84770bb6b708602e0673f918",
+   "vehicle_condition": {
+    "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO",
+    "value": null
+   }
+  },
+  {
+   "holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "plate-not-yet-approved: plate-infiniti-straight-on",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "vehicle-qx60-sport-4x3",
+   "oem": "infiniti",
+   "open_holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized INFINITI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "plate_reference": "plate-infiniti-straight-on",
+   "spec": {
+    "camera": {
+     "camera_height_m": 1.24,
+     "distance_m": 16.8972,
+     "lens_equivalent_mm": 70,
+     "pitch_deg": 0,
+     "roll_deg": 0,
+     "shift": [
+      0.02026,
+      -0.00659
+     ],
+     "yaw_deg_from_head_on": 25.5
+    },
+    "canvas": [
+     1920,
+     1440
+    ],
+    "device_profile": "inventory-oem-signature-4x3",
+    "evidence_document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+    "pose": "sport",
+    "steering": {
+     "inner_deg": 17.6315,
+     "outer_deg": 15.0,
+     "rule": "Ackermann right turn; rears aligned; body yaw unchanged"
+    },
+    "vin": "5N1AL1F83VC332112"
+   },
+   "spec_sha256": "50db2dc5c3d132c782cce7b337ce57ea04b29af768f6b5f027a0f0e99cec0e7b",
+   "vehicle_condition": {
+    "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO",
+    "value": null
+   }
+  },
+  {
+   "holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "plate-not-yet-approved: plate-hyundai-straight-on",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "vehicle-tucson-signature-3x2",
+   "oem": "hyundai",
+   "open_holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "plate_reference": "plate-hyundai-straight-on",
+   "spec": {
+    "camera": {
+     "camera_height_m": 1.24,
+     "distance_m": 16.8972,
+     "lens_equivalent_mm": 70,
+     "pitch_deg": 0,
+     "roll_deg": 0,
+     "shift": [
+      0.02026,
+      -0.00659
+     ],
+     "yaw_deg_from_head_on": 25.5
+    },
+    "canvas": [
+     1920,
+     1280
+    ],
+    "device_profile": "inventory-oem-signature-3x2",
+    "evidence_document_sha256": "58706813faf9f317132dcf9934783902384a8aa72d373747cb81eaa617c968b1",
+    "pose": "signature",
+    "steering": {
+     "inner_deg": 0.0,
+     "outer_deg": 0.0,
+     "rule": "Ackermann right turn; rears aligned; body yaw unchanged"
+    },
+    "vin": "5NMJECDE8TH818500"
+   },
+   "spec_sha256": "857f560e6b6bca11e1a59b8b662676fd88448ee97770bf55c75562a3ad9dfcf8",
+   "vehicle_condition": {
+    "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO",
+    "value": null
+   }
+  },
+  {
+   "holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "plate-not-yet-approved: plate-hyundai-straight-on",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "vehicle-tucson-signature-4x3",
+   "oem": "hyundai",
+   "open_holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "plate_reference": "plate-hyundai-straight-on",
+   "spec": {
+    "camera": {
+     "camera_height_m": 1.24,
+     "distance_m": 16.8972,
+     "lens_equivalent_mm": 70,
+     "pitch_deg": 0,
+     "roll_deg": 0,
+     "shift": [
+      0.02026,
+      -0.00659
+     ],
+     "yaw_deg_from_head_on": 25.5
+    },
+    "canvas": [
+     1920,
+     1440
+    ],
+    "device_profile": "inventory-oem-signature-4x3",
+    "evidence_document_sha256": "58706813faf9f317132dcf9934783902384a8aa72d373747cb81eaa617c968b1",
+    "pose": "signature",
+    "steering": {
+     "inner_deg": 0.0,
+     "outer_deg": 0.0,
+     "rule": "Ackermann right turn; rears aligned; body yaw unchanged"
+    },
+    "vin": "5NMJECDE8TH818500"
+   },
+   "spec_sha256": "39070c97ac2229e9dae1e46721bc2d9fe3f917090898b491f6cfaea43e7dc419",
+   "vehicle_condition": {
+    "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO",
+    "value": null
+   }
+  },
+  {
+   "holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "plate-not-yet-approved: plate-hyundai-straight-on",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "vehicle-tucson-sport-3x2",
+   "oem": "hyundai",
+   "open_holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "plate_reference": "plate-hyundai-straight-on",
+   "spec": {
+    "camera": {
+     "camera_height_m": 1.24,
+     "distance_m": 16.8972,
+     "lens_equivalent_mm": 70,
+     "pitch_deg": 0,
+     "roll_deg": 0,
+     "shift": [
+      0.02026,
+      -0.00659
+     ],
+     "yaw_deg_from_head_on": 25.5
+    },
+    "canvas": [
+     1920,
+     1280
+    ],
+    "device_profile": "inventory-oem-signature-3x2",
+    "evidence_document_sha256": "58706813faf9f317132dcf9934783902384a8aa72d373747cb81eaa617c968b1",
+    "pose": "sport",
+    "steering": {
+     "inner_deg": 17.6447,
+     "outer_deg": 15.0,
+     "rule": "Ackermann right turn; rears aligned; body yaw unchanged"
+    },
+    "vin": "5NMJECDE8TH818500"
+   },
+   "spec_sha256": "eb14a43ae658de958a96258bd398ab5bb78e1dc452fc6348fe7127a97c090408",
+   "vehicle_condition": {
+    "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO",
+    "value": null
+   }
+  },
+  {
+   "holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "plate-not-yet-approved: plate-hyundai-straight-on",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "generation-execution-authorization: Ken separately authorizes executing this batch",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "id": "vehicle-tucson-sport-4x3",
+   "oem": "hyundai",
+   "open_holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription",
+    "camera-calibration-uncertified: independent reviewer certifies the camera targets",
+    "emblem-artwork-missing: authorized HYUNDAI emblem and model lettering artwork with licence in photographic/oem-emblem-registry-v1.json",
+    "provider-model-not-ready: OpenAI confirms the model's price, custom-size support and tokens per image (see price_estimate.candidates)",
+    "staging-not-activated: hosted migrations applied and live mode enabled under their own authorizations"
+   ],
+   "plate_reference": "plate-hyundai-straight-on",
+   "spec": {
+    "camera": {
+     "camera_height_m": 1.24,
+     "distance_m": 16.8972,
+     "lens_equivalent_mm": 70,
+     "pitch_deg": 0,
+     "roll_deg": 0,
+     "shift": [
+      0.02026,
+      -0.00659
+     ],
+     "yaw_deg_from_head_on": 25.5
+    },
+    "canvas": [
+     1920,
+     1440
+    ],
+    "device_profile": "inventory-oem-signature-4x3",
+    "evidence_document_sha256": "58706813faf9f317132dcf9934783902384a8aa72d373747cb81eaa617c968b1",
+    "pose": "sport",
+    "steering": {
+     "inner_deg": 17.6447,
+     "outer_deg": 15.0,
+     "rule": "Ackermann right turn; rears aligned; body yaw unchanged"
+    },
+    "vin": "5NMJECDE8TH818500"
+   },
+   "spec_sha256": "10a59e138388b7d4a76894c596f35605309f3138fac587ef2557786539b59784",
+   "vehicle_condition": {
+    "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO",
+    "value": null
+   }
+  }
+ ],
+ "vehicles": [
+  {
+   "classification": "oem-window-sticker-print",
+   "document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "model-catalog-missing: 2027 QX60 order guide (codes 84217, E09, C03, L11, S55, wheel and powertrain)",
+    "independent-review: reviewer confirms the transcription"
+   ],
+   "key": "qx60",
+   "oem": "infiniti",
+   "paint_verification": {
+    "code": "QBE",
+    "discrepancies": [
+     "premium paint option: sticker OPT carries E09 at $900; hosted provider decode lists E10 at $695; research registry describes E09 as super-premium. Order guide decides."
+    ],
+    "name_printed": "RADIANT WHITE",
+    "status": "printed-on-oem-sticker"
+   },
+   "printed": {
+    "exterior": "RADIANT WHITE",
+    "interior": "GRAPHITE",
+    "model_code": "84217",
+    "option_tokens": [
+     "C03",
+     "M92",
+     "B10",
+     "E09",
+     "L11",
+     "S55"
+    ],
+    "paint_code": "QBE",
+    "wheels": "20-Inch Aluminum-Alloy Wheels"
+   },
+   "sport_inner_deg": 17.6315,
+   "title": "2027 INFINITI QX60 LUXE AWD",
+   "vehicle_condition": {
+    "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO",
+    "value": null
+   },
+   "vin": "5N1AL1F83VC332112"
+  },
+  {
+   "classification": "oem-window-sticker-print",
+   "document_sha256": "58706813faf9f317132dcf9934783902384a8aa72d373747cb81eaa617c968b1",
+   "holds": [
+    "vehicle-condition-unknown: the dealer inventory record must show the unit as new before factory artwork is generated",
+    "paint-code-unverified (see paint_verification)",
+    "model-catalog-missing: 2026 Tucson order guide (TC7AAL9AWDAS, paint, interior, wheel and powertrain codes)",
+    "independent-review: reviewer confirms the transcription"
+   ],
+   "key": "tucson",
+   "oem": "hyundai",
+   "paint_verification": {
+    "discrepancies": [
+     "no OEM document for this VIN prints a paint code",
+     "the only VIN-specific code (S3B) is third-party at 0.83 confidence",
+     "the decoder names it Phantom Black Pearl; the OEM sticker prints PHANTOM BLACK",
+     "the owner list scopes S3B to Santa Fe, Santa Fe Hybrid and Santa Cruz, not the 2026 Tucson"
+    ],
+    "evidence": [
+     {
+      "authority": "oem-window-sticker",
+      "code": null,
+      "name": "PHANTOM BLACK",
+      "source": "OEM window sticker 5NMJECDE8TH818500"
+     },
+     {
+      "authority": "third-party VIN decode",
+      "code": "S3B",
+      "confidence": 0.83,
+      "interior": {
+       "code": "NNB",
+       "confidence": 0.77,
+       "name": "Black Leather"
+      },
+      "name": "Phantom Black Pearl",
+      "source": "MarketCheck NeoVIN decode of 5NMJECDE8TH818500 (2026-12-16)",
+      "standing": "supporting only; never sets a code"
+     },
+     {
+      "authority": "research",
+      "code": "S3B",
+      "name": "Phantom Black",
+      "scope": "researched 2027 Santa Fe, Santa Fe Hybrid and Santa Cruz only",
+      "source": "owner Hyundai paint research list (2026-12-15)"
+     },
+     {
+      "authority": "research",
+      "codes": [
+       "BN",
+       "MJB",
+       "NKA",
+       "S3",
+       "9417"
+      ],
+      "note": "aliases and retailer numbers; not OEM codes",
+      "source": "third-party paint catalogs (handoff and touch-up retailers)"
+     }
+    ],
+    "needed": "a photo of the paint code on the driver door-jamb label of this vehicle, or the Hyundai build record or 2026 Tucson order guide",
+    "status": "unverified"
+   },
+   "printed": {
+    "exterior": "PHANTOM BLACK",
+    "interior": "BLACK/BLACK",
+    "model_code": "TC7AAL9AWDAS",
+    "paint_code": null,
+    "wheels": "19\" Alloy Wheels"
+   },
+   "sport_inner_deg": 17.6447,
+   "title": "2026 TUCSON LIMITED AWD",
+   "vehicle_condition": {
+    "source": "dealer inventory record not supplied; a window sticker does not show whether the unit is new, used or CPO",
+    "value": null
+   },
+   "vin": "5NMJECDE8TH818500"
+  }
+ ],
+ "what_if_all_ready": {
+  "items": 12,
+  "label": "illustration only; not an authorization",
+  "plan_sha256": "0504fcdbc4c07b1590276d5c785b3d96df374686ff609ad29dd742be3b084e33",
+  "totals": {
+   "plate": {
+    "attempts": 12,
+    "authorization_id": "pilot-plates-2026-12-15",
+    "expected_cents": 300,
+    "items": 4,
+    "max_total_cents": 2000,
+    "worst_case_cents": 900
+   },
+   "vehicle": {
+    "attempts": 24,
+    "authorization_id": "pilot-vehicles-2026-12-15",
+    "expected_cents": 640,
+    "items": 8,
+    "max_total_cents": 4000,
+    "worst_case_cents": 1920
+   }
+  },
+  "worst_case_cents": 2820
+ }
+}

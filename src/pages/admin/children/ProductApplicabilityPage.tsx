@@ -140,7 +140,7 @@ export default function ProductApplicabilityPage() {
   const live = !fixture;
 
   const productQuery = useProduct(productId, live);
-  const { rules, loading: rulesLoading, addRule, updateRule } = useProductRules();
+  const { rules, loading: rulesLoading, addRule, updateRule } = useProductRules(live);
   // The design fixture gets the preview adapter: every write rejects before a client is called.
   const writer = useMemo(() => applicabilityWriter(!!fixture, {
     updateRule,

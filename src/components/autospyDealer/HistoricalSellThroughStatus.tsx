@@ -1,0 +1,9 @@
+import {sampleHistoricalSellThrough,type HistoryPreferences} from "@/lib/autospyDealer/historicalSellThrough";
+import type {DemoVehicle} from "./DealerVinFixture";
+export function HistoricalSellThroughStatus({vehicle,preferences}:{vehicle:DemoVehicle;preferences:HistoryPreferences}){
+ const r=sampleHistoricalSellThrough(vehicle,preferences);
+ if(r.state==="disabled")return null;
+ return <section className="mt-3 rounded border border-slate-200 bg-[#F7F6F2] p-3 text-xs" aria-label="Historical sell-through intelligence"><h3 className="font-semibold text-[#102438]">Smart Sell-Through</h3>
+ {r.state==="available"?<><p className="mt-1">Illustrative exact-equipment cohort · {r.count} sample retail sales · {r.lookbackDays}-day window</p><dl className="mt-2 grid grid-cols-2 gap-2"><div><dt>Historical average</dt><dd className="text-lg font-bold">{r.mean.toFixed(1)} days</dd></div><div><dt>Historical median</dt><dd className="text-lg font-bold">{r.median.toFixed(1)} days</dd></div><div><dt>75th percentile</dt><dd className="font-semibold">{r.p75} days</dd></div><div><dt>Stock age minus average</dt><dd className="font-semibold">{r.delta===null?"Unavailable":r.delta.toFixed(1)+" days"}</dd></div></dl>{r.aboveP75&&<p className="mt-2 font-semibold text-[#925400]">Slow-mover review candidate</p>}</>:r.state==="insufficient_exact"?<p className="mt-1 text-slate-600">Insufficient exact equipment history ({r.exactCount}/{r.minimumSample} sample sales). {r.trimContext?"Broader trim-only context: "+r.trimContext.mean.toFixed(1)+" days across "+r.trimContext.count+" sales; not an exact match.":"No reliable broader cohort."}</p>:<p className="mt-1 text-slate-600">Historical sale evidence unavailable.</p>}
+ <p className="mt-2 text-slate-600">Synthetic history only. Completed-sales duration is not a predicted sale date. No automatic markdown or verified dealer sales history.</p></section>;
+}

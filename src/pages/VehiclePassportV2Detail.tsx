@@ -24,7 +24,8 @@ import { resolveTodaysPrice } from "@/lib/todaysPrice";
 import TodaysPriceExperience from "@/components/passport/TodaysPriceExperience";
 import TestDriveExperience from "@/components/passport/TestDriveExperience";
 import { listingGallery, listingHero } from "@/lib/photos";
-import { MOCK_LISTING } from "./VehiclePassportV3";
+import { previewFixtureFor } from "./passportPreviewFixtures";
+import { previewQuery, previewScenarioFrom } from "@/lib/passport/previewScenario";
 import { presentLegacyPosition } from "@/lib/market/presentation";
 import LegalNotice from "@/components/legal/LegalNotice";
 
@@ -88,7 +89,7 @@ const Unavailable = ({ what, hint }: { what: string; hint?: string }) => {
   const params = useParams<{ vehicleSlug?: string; slug?: string }>();
   const slug = params.vehicleSlug ?? params.slug;
   const base = location.pathname.startsWith("/v/") ? "v" : location.pathname.startsWith("/passport-v3") ? "passport-v3" : "passport-v2";
-  const q = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview") ? "?preview=1" : "";
+  const q = typeof window !== "undefined" ? previewQuery(window.location.search, "?") : "";
   return (
     <Card className="p-6 text-center">
       <span className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3"><Package className="w-6 h-6" /></span>
@@ -295,7 +296,7 @@ const ReserveExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
   const heroSrc = listingHero(listing);
   const stockNo = (() => { const s = (listing.mc_attributes as Record<string, unknown> | null)?.stock_no; return s ? String(s) : null; })();
 
-  const q = isPreview ? "?preview=1" : "";
+  const q = isPreview ? previewQuery(window.location.search, "?") : "";
   const goBack = () => { if (!isPreview) trackFlow(listing, "back_to_passport_clicked"); navigate(resolvePassportBack(window.location.search, listing.slug, isPreview)); };
   const goTrade = () => { if (!isPreview) trackFlow(listing, "trade_value_clicked"); navigate(passportForwardPath(listing.slug, "trade", window.location.search, isPreview)); };
 
@@ -601,7 +602,7 @@ const ContactExperience = ({ listing, d, navigate }: { listing: VehicleListing; 
   const topicDef = CONTACT_TOPICS.find((t) => t.key === topic) ?? CONTACT_TOPICS[0];
   const dealerTel = d.dealerPhone ? d.dealerPhone.replace(/[^\d+]/g, "") : null;
 
-  const q = isPreview ? "?preview=1" : "";
+  const q = isPreview ? previewQuery(window.location.search, "?") : "";
   const goBack = () => { if (!isPreview) trackFlow(listing, "back_to_passport_clicked"); navigate(resolvePassportBack(window.location.search, listing.slug, isPreview)); };
   const goTrade = () => { if (!isPreview) trackFlow(listing, "trade_value_clicked"); navigate(passportForwardPath(listing.slug, "trade", window.location.search, isPreview)); };
   const goReserve = () => { if (!isPreview) trackFlow(listing, "reserve_vehicle_clicked"); navigate(passportForwardPath(listing.slug, "reserve", window.location.search, isPreview)); };
@@ -1520,7 +1521,7 @@ const VehiclePassportV2Detail = () => {
   // The sample passport (/v/demo?preview=1) links into these detail pages;
   // without preview support they dead-end at "Vehicle unavailable".
   const isPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview");
-  const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData: MOCK_LISTING as unknown as VehicleListing });
+  const { listing, loading, notFound } = usePublicListing(vehicleSlug, { preview: isPreview, previewData: previewFixtureFor(previewScenarioFrom(window.location.search)) });
 
   // Old shared links to the V2-era features/specifications pages redirect to
   // the passport's richer slide-out panels (deep-linked via ?panel=).

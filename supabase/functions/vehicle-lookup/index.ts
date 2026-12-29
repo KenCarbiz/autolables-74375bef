@@ -15,6 +15,7 @@
 // Both carry a canonical passport_url of https://autolabels.io/v/<slug>.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { constantTimeEquals } from "../_shared/functionAuth.ts";
 import { applyRecallProjection } from "../_shared/lotFeedRow.ts";
 import { shapeLotRow, type LotFeedFile } from "../_shared/lotFeedRow.ts";
 
@@ -166,7 +167,8 @@ Deno.serve(async (req) => {
   try {
     const secret = Deno.env.get("AUTOLABELS_LOOKUP_SECRET");
     const provided = req.headers.get("x-lookup-secret");
-    if (!secret || !provided || provided !== secret) {
+    // Constant time: the same secret is a sister credential elsewhere (instant-vin accepts it only while INSTANT_VIN_SISTER_SECRET is unset).
+    if (!secret || !provided || !(await constantTimeEquals(provided, secret))) {
       return json(401, { matches: [], error: "unauthorized" });
     }
 

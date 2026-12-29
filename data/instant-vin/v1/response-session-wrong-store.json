@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "contract": "instant-vin/1",
+    "state": "unauthorized",
+    "reason": "session_wrong_store",
+    "want": "pdf",
+    "store_id": "5a000000-0000-4000-8000-0000000000b2"
+  }
+}

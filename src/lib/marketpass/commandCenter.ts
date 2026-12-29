@@ -80,6 +80,7 @@ export interface CameraGeometry { vehicleYawDeg: number; cameraHeightM: number; 
 export interface CameraProfile {
   id: string; family: Family; wheels: "straight" | "turned"; label: string; calibration: "pending-spec" | "calibrated";
   geometry: CameraGeometry | null; specRef: string | null; revision: string; updatedAt: string | null;
+  calibrationFingerprint?: string | null;
 }
 export interface DeviceProfileRow { id: string; family: Family; width: number; height: number; sourceRevision: string }
 export interface CompositionProgram {
@@ -158,6 +159,7 @@ export function parseCompositions(raw: unknown): CompositionProgram | null {
     && ["pending-spec", "calibrated"].includes(c.calibration as string) && strs(c.requirements) && typeof c.enabled === "boolean" && str(c.revision) && REV.test(c.revision as string) && strs(c.deviceProfiles))) return null;
   if (!raw.cameraProfiles.every((k) => isObj(k) && str(k.id) && family(k.family) && ["straight", "turned"].includes(k.wheels as string) && str(k.label)
     && ["pending-spec", "calibrated"].includes(k.calibration as string) && str(k.revision) && REV.test(k.revision as string) && nstr(k.specRef) && nstr(k.updatedAt)
+    && (k.calibrationFingerprint === undefined || k.calibrationFingerprint === null || (typeof k.calibrationFingerprint === "string" && SHA.test(k.calibrationFingerprint)))
     && (k.geometry === null || (isObj(k.geometry) && ["vehicleYawDeg", "cameraHeightM", "lensMm", "steeringDeg"].every((f) => finite((k.geometry as Record<string, unknown>)[f])))))) return null;
   if (!raw.deviceProfiles.every((d) => isObj(d) && str(d.id) && family(d.family) && Number.isSafeInteger(d.width) && Number.isSafeInteger(d.height) && str(d.sourceRevision))) return null;
   if (!Object.values(raw.bindings).every((n) => nnum(n) && n !== null)) return null;

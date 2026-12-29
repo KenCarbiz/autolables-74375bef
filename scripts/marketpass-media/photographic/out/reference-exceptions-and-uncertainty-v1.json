@@ -1,0 +1,95 @@
+{
+ "schema": "mp-reference-exceptions-and-uncertainty-v1",
+ "evidence_classes": {
+  "1_original_approved_visual_reference": "original artwork in KenCarbiz/marketpass-artwork at 48be5ade, digest-checked; never modified, never a generation input",
+  "2_image_space_measurement": "by-eye landmarks (two independent markers where available) and detected facade segments",
+  "3_proposed_design_specification": "owner design pairings: MarketPASS 38 deg / 0.61 m / 70 mm; Customer Room 28.3 deg / 70 mm with 0.73 m start and 0.82 m alternative (0.82 m selected for approval); Sport 15 deg lead, 20 deg comparison; showroom comparison heights 5-9 m",
+  "4_reproduced_virtual_scene_parameter": "virtual cameras, buildings and steering in the ten composition specs",
+  "5_verified_physical_measurement": "none exist",
+  "6_independently_approved_photographic_composition": "none exist"
+ },
+ "reference_exceptions": [
+  {
+   "ref": "orig-qx65-luxe-radiant-white",
+   "family": "marketpass",
+   "reason": "individual yaw about 43.5 deg vs family 38 deg; preserved unmodified; future artwork follows the standardized profile"
+  },
+  {
+   "ref": "orig-qx80-pure-radiant-white",
+   "family": "marketpass",
+   "reason": "individual yaw about 34.6 deg vs family 38 deg; preserved unmodified; future artwork follows the standardized profile"
+  },
+  {
+   "ref": "orig-cr-qx65-white-dealership",
+   "family": "customer-room",
+   "reason": "different building massing (two-facade corner with stone block); vehicle-only evidence"
+  },
+  {
+   "ref": "ref-inventory-blueprint (6ba7d286)",
+   "family": "inventory",
+   "reason": "illustration shows the MarketPASS rear-right building; superseded for Inventory"
+  },
+  {
+   "ref": "annotated illustrations (all)",
+   "family": "all",
+   "reason": "AI-generated proposals; printed values are illustrative and internally inconsistent; never outrank the originals"
+  }
+ ],
+ "owner_pairings_on_originals": {
+  "marketpass_38deg_0_61m_70mm": {
+   "rms_px": 29.57,
+   "rms_fraction_of_width": 0.01729,
+   "per_reference_rms_px": {
+    "orig-qx65-autograph-deep-emerald": 15.06,
+    "orig-qx65-sport-grand-blue": 15.39,
+    "orig-qx65-luxe-radiant-white": 45.61,
+    "orig-qx80-autograph-radiant-white": 32.41,
+    "orig-qx80-sport-radiant-white": 11.99,
+    "orig-qx80-pure-radiant-white": 38.84
+   }
+  },
+  "customer_room_28_3deg_0_73m_70mm": {
+   "rms_px": 4.23,
+   "rms_fraction_of_width": 0.00194
+  }
+ },
+ "unresolved_uncertainty": [
+  {
+   "item": "camera height vs focal length",
+   "detail": "not separable on any original; MarketPASS: paired; not separable from these images: 50 mm -> 0.50 m, 70 mm -> 0.61 m, 85 mm -> 0.69 m, 105 mm -> 0.80 m, 135 mm -> 0.95 m"
+  },
+  {
+   "item": "Customer Room horizon",
+   "detail": "facade vanishing-point rows: orig-cr-qx60-white-dealership: 428.4 px (90% 402.4-459.7), orig-cr-qx80-white-dealership: 440.4 px (90% 412.2-449.3)",
+   "camera_height_effect_70mm_m": {
+    "p05": 0.939,
+    "estimate": 0.716,
+    "p95": 0.55
+   },
+   "owner_starting_pairing_within_interval": true
+  },
+  {
+   "item": "front-passenger contact",
+   "detail": "partly hidden; markers differ by up to about 33 px; it is the main yaw lever"
+  },
+  {
+   "item": "MarketPASS building",
+   "detail": "no original building reference available (background candidates and REF-02 held, bytes not received); reconstructed with constrained 5-9 m showroom heights from the illustration; the illustration's base line is not reproducible from a 0.61 m eye height"
+  },
+  {
+   "item": "Customer Room camera height",
+   "detail": "0.82 m with a common horizon at row 420 reproduces the QX60 and QX80 originals more closely than 0.73 m (out/customer-room-height-comparison-v1.json); selected for owner approval, not verified"
+  },
+  {
+   "item": "vehicle dimensions",
+   "detail": "published third-party values; none verified; +/-10% changes do not alter conclusions"
+  },
+  {
+   "item": "Inventory camera",
+   "detail": "calibrated only on annotated illustrations (yaw about 24-26 deg, height about 1.0-1.1 m at 70 mm); no original Inventory artwork with architecture exists"
+  }
+ ],
+ "independent_reproduction": [
+  "out/independent-reproduction-r2.json"
+ ]
+}

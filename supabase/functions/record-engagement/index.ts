@@ -23,10 +23,11 @@ import { redactPrivatePathsInText, redactPrivateUrl, redactReferrer } from "./pr
 //   POST /functions/v1/record-engagement
 //   Body: { events: EngagementEvent[] }  (or { event: EngagementEvent })
 //   - up to 20 events per request; extras are ignored.
-//   Returns: 200 { ok: true, inserted: n } — always, even on a
-//   validation miss or DB error, so the shopper UI never sees a
-//   failure. 429 { ok: false, error: "rate_limited" } when an IP
-//   exceeds 300 events / 5 min.
+//   Returns: 200 { ok: true, inserted: n } when stored or deliberately
+//   left out; 503 { ok: false, error: "not_stored" } when the database
+//   refused. The browser never waits for or shows the answer, so a
+//   failure is safe to report. It answered 200 to both for a month
+//   while every event was being lost.
 //
 // Never throws to the client. Fire-and-forget from the browser.
 // ──────────────────────────────────────────────────────────────
@@ -42,6 +43,11 @@ const json = (status: number, body: unknown, extraHeaders: Record<string, string
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json", ...extraHeaders },
   });
+
+const notStored = (err: unknown) => {
+  console.error("[record-engagement] not stored:", (err as { message?: string })?.message || err);
+  return json(503, { ok: false, error: "not_stored" });
+};
 
 const clientIp = (req: Request) =>
   req.headers.get("cf-connecting-ip") ||
@@ -129,7 +135,6 @@ interface ResolvedListing {
   tenant_id: string;
   store_id: string | null;
   vin: string | null;
-  stock_number: string | null;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -182,7 +187,6 @@ const buildRow = (
     store_id: listing.store_id,
     vehicle_id: listing.id,
     vin: listing.vin,
-    stock: listing.stock_number,
     session_id: str(e.session_id, 200) || `srv_${crypto.randomUUID()}`,
     visitor_id: str(e.visitor_id, 200),
     source,
@@ -276,21 +280,23 @@ serve(async (req) => {
     const byId = new Map<string, ResolvedListing>();
     const byVin = new Map<string, ResolvedListing>();
     if (vehicleIds.length > 0) {
-      const { data: idRows } = await admin
+      const { data: idRows, error: idError } = await admin
         .from("vehicle_listings")
-        .select("id, tenant_id, store_id, vin, stock_number")
+        .select("id, tenant_id, store_id, vin")
         .in("id", vehicleIds)
         .eq("status", "published");
+      if (idError) return notStored(idError);
       for (const r of (idRows || []) as ResolvedListing[]) {
         if (r.id && r.tenant_id) byId.set(r.id, r);
       }
     }
     if (vins.length > 0) {
-      const { data: vinRows } = await admin
+      const { data: vinRows, error: vinError } = await admin
         .from("vehicle_listings")
-        .select("id, tenant_id, store_id, vin, stock_number")
+        .select("id, tenant_id, store_id, vin")
         .in("vin", vins)
         .eq("status", "published");
+      if (vinError) return notStored(vinError);
       for (const r of (vinRows || []) as ResolvedListing[]) {
         const key = String(r.vin || "").toUpperCase();
         if (key && r.tenant_id && !byVin.has(key)) byVin.set(key, r);
@@ -301,6 +307,9 @@ serve(async (req) => {
     for (const e of batch) {
       const vid = typeof e?.vehicle_id === "string" ? e.vehicle_id.trim() : "";
       const vin = typeof e?.vin === "string" ? e.vin.trim().toUpperCase() : "";
+      // Preview pages show sample cars, whose id is a word ("mock"). Their VINs
+      // can match a real car, so the VIN alone must not count them.
+      if (vid && !UUID_RE.test(vid)) continue;
       const resolved = (vid ? byId.get(vid) : undefined) ?? (vin ? byVin.get(vin) : undefined);
       if (!resolved) continue;
       const built = buildRow(e, resolved, ip, ua, geo);
@@ -309,11 +318,10 @@ serve(async (req) => {
     if (!rows.length) return json(200, { ok: true, inserted: 0 });
 
     const { error } = await admin.from("customer_engagement_events").insert(rows);
-    if (error) return json(200, { ok: true, inserted: 0 });
+    if (error) return notStored(error);
 
     return json(200, { ok: true, inserted: rows.length });
-  } catch (_err) {
-    // Never surface an error to the shopper — engagement is best-effort.
-    return json(200, { ok: true, inserted: 0 });
+  } catch (err) {
+    return notStored(err);
   }
 });

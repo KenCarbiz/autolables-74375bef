@@ -3,7 +3,7 @@
 // bundle the engine (Supabase ships only supabase/functions/). Edit the
 // source file and run `bun run sync:edge-sticker`.
 import type { OemId } from "./identity.ts";
-import { OEM_REGISTRY } from "./identity.ts";
+import { CATALOG_TEMPLATE_MAKES, OEM_REGISTRY } from "./identity.ts";
 export type TemplateFamilyId = "KOREAN_PREMIUM" | "KOREAN_MAINSTREAM" | "PREMIUM_LUXURY" | "AMERICAN_MAINSTREAM" | "EUROPEAN_TECHNICAL" | "JAPANESE_MAINSTREAM" | "JAPANESE_FACTORY" | "PREMIUM_FACTORY" | "LUXURY_FACTORY" | "GERMAN_FACTORY" | "SCANDINAVIAN_FACTORY" | "COMMERCIAL_FACTORY" | "SPORT_FACTORY" | "BRITISH_FACTORY" | "AMERICAN_FACTORY" | "MUSCLE_FACTORY" | "REFINED_FACTORY" | "MINIMAL_FACTORY" | "PERFORMANCE" | "AUTOLABELS_FALLBACK";
 export const TEMPLATE_FAMILY_IDS: TemplateFamilyId[] = [
     "KOREAN_PREMIUM",
@@ -581,6 +581,7 @@ const theme = (oemId: OemId, family: TemplateFamilyId, colors: OemColorSpec, ove
     ...(overrides?.totalLabel ? { totalLabel: overrides.totalLabel } : {}),
     ...(overrides?.accentSegments ? { accentSegments: overrides.accentSegments } : {}),
 });
+const NEUTRAL = palette({ header: "#14161a", accent: "#6e7681", sectionHeading: "#2c313a", totalBg: "#2c313a" });
 export const THEME_REGISTRY: Record<OemId, OemStickerTheme> = {
     INFINITI: theme("INFINITI", "LUXURY_FACTORY", {
         headerBackground: "#171717",
@@ -852,12 +853,8 @@ export const THEME_REGISTRY: Record<OemId, OemStickerTheme> = {
         totalMsrpBackground: "#171a20",
         totalMsrpText: "#ffffff",
     }, { totalLabel: "TOTAL MSRP" }),
-    AUTOLABELS_FALLBACK: theme("AUTOLABELS_FALLBACK", "AUTOLABELS_FALLBACK", palette({
-        header: "#14161a",
-        accent: "#6e7681",
-        sectionHeading: "#2c313a",
-        totalBg: "#2c313a",
-    })),
+    AUTOLABELS_FALLBACK: theme("AUTOLABELS_FALLBACK", "AUTOLABELS_FALLBACK", NEUTRAL),
+    ...Object.fromEntries(CATALOG_TEMPLATE_MAKES.map((id) => [id, theme(id, "AUTOLABELS_FALLBACK", NEUTRAL)])) as Record<typeof CATALOG_TEMPLATE_MAKES[number], OemStickerTheme>,
 };
 export function getTheme(oemId: OemId | string): OemStickerTheme {
     return THEME_REGISTRY[oemId as OemId] ?? THEME_REGISTRY.AUTOLABELS_FALLBACK;

@@ -6,6 +6,7 @@ import { resolveAdminTab } from "@/lib/admin/sections";
 import { ADMIN_VIEWS } from "@/pages/admin/views";
 import type { AdminTransport } from "@/lib/marketpass/adminTransport";
 import type { StudioFixture } from "./marketpass/useImageStudio";
+import { cleanStartPreferenceIssue, CUSTOMER_ROOM_HOLD, USED_SOURCE_HOLD } from "@/lib/marketpass/studioDocument";
 
 const tenant = vi.hoisted(() => ({ currentStore: null as null | { id: string; name: string } }));
 vi.mock("@/contexts/TenantContext", () => ({ useTenant: () => tenant }));
@@ -48,6 +49,22 @@ describe("MarketPASS Image Studio", () => {
     expect(screen.queryByRole("button", { name: /publish|generate|approve/i })).toBeNull();
   });
 
+  it("shows six planned versions and separate Customer Room canvases without changing dealer settings", async () => {
+    const f = show("mp-image-studio");
+    await ready();
+    const section = within(card("New artwork program"));
+    for (const label of ["Frontal OEM building — daylight", "Angled OEM building — daylight", "Angled dealership — cinematic dusk", "Angled dealership — daylight", "Premium hero — daylight", "Premium hero — cinematic dusk"]) {
+      expect(section.getByText(label)).toBeInTheDocument();
+    }
+    expect(section.getByText("780 × 576")).toBeInTheDocument();
+    expect(section.getByText("1920 × 382")).toBeInTheDocument();
+    expect(section.getByRole("status")).toHaveTextContent("remain locked");
+    expect(section.getByText(/Previously generated artwork is excluded/)).toBeInTheDocument();
+    expect(section.queryByRole("button")).toBeNull();
+    expect(section.queryByRole("radio")).toBeNull();
+    expect(saves(f)).toHaveLength(0);
+  });
+
   it("verified New England climate shows only the reviewed snow months", async () => {
     show("mp-image-studio");
     await ready();
@@ -77,6 +94,46 @@ describe("MarketPASS Image Studio", () => {
     await ready();
     expect(within(card("Native screen artwork profiles")).getByText("780 × 576")).toBeTruthy();
     expect(within(card("Dealership background composition")).queryByRole("radio", { name: /MP-01/ })).toBeNull();
+  });
+
+  it("holds newly granted Customer Room and representative modes while retaining the saved document", async () => {
+    const read = studioRead("open");
+    read.document.channels = ["marketpass"];
+    read.limits.usedModes = ["original", "actual-enhanced", "representative", "intelligent"];
+    read.limits.cpoModes = ["original", "actual-enhanced", "representative", "intelligent"];
+    const f = mount({ ...studioFixture("mp-image-studio"), transport: createStudioFixtureTransport(read) });
+    await ready();
+    expect(within(card("Distribution channels")).getByRole("switch", { name: "Customer Room" })).toBeDisabled();
+    expect(within(card("Distribution channels")).getByText(CUSTOMER_ROOM_HOLD)).toBeTruthy();
+    for (const title of ["Pre-owned actual vehicle photography", "Certified pre-owned vehicles"]) {
+      expect(within(card(title)).getByRole("radio", { name: /Representative imagery/ })).toBeDisabled();
+      expect(within(card(title)).getByRole("radio", { name: /Intelligent selection/ })).toBeDisabled();
+    }
+    expect(saves(f)).toHaveLength(0);
+  });
+
+  it("allows removing a saved Customer Room selection without granting a new one", async () => {
+    const f = show("mp-image-studio");
+    await ready();
+    const toggle = within(card("Distribution channels")).getByRole("switch", { name: "Customer Room" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await screen.findByText(/Saved settings, revision 4\./);
+    expect(saves(f)[0]).toMatchObject({ channels: ["marketpass"] });
+  });
+
+  it("preflights held document mutations and never aliases Customer Room to MarketPASS", () => {
+    const saved = studioRead("open").document;
+    const baseline = { ...saved, channels: ["marketpass"] };
+    expect(cleanStartPreferenceIssue({ ...baseline, channels: ["marketpass", "customer-room"] }, baseline)).toBe(CUSTOMER_ROOM_HOLD);
+    expect(cleanStartPreferenceIssue({ ...baseline, usedMode: "representative" }, baseline)).toBe(USED_SOURCE_HOLD);
+    expect(cleanStartPreferenceIssue({ ...baseline, cpoMode: "intelligent" }, baseline)).toBe(USED_SOURCE_HOLD);
+    expect(cleanStartPreferenceIssue({ ...saved, channels: ["customer-room"], compositions: { marketpass: "MP-01", retailInventory: "default" } }, saved)).toMatch(/not a substitute/);
+    expect(cleanStartPreferenceIssue(saved, saved)).toBeUndefined();
+    expect(cleanStartPreferenceIssue(baseline, saved)).toBeUndefined();
   });
 
   describe("persistence", () => {

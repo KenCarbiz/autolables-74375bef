@@ -1,0 +1,17 @@
+name: AutoSpy daily decisions candidate
+on:
+  push:
+    branches: [autospy/daily-decisions]
+permissions:
+  contents: read
+jobs:
+  decisions-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run test src/lib/autospyDealer/dailyDecisions.test.ts src/components/autospyDealer/DailyDecisionsPanel.test.tsx src/lib/autospyDealer/grossRecovery.test.ts src/components/autospyDealer/SalesObjectivesPanel.test.tsx src/components/autospyDealer/MarketLeadershipPanel.test.tsx src/components/autospyDealer/SampleRankControls.test.tsx src/components/autospyDealer/MorningDealerFixture.test.tsx
