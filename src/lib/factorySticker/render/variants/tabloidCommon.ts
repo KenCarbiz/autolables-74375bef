@@ -81,10 +81,11 @@ export function underlined(p: Painter, s: string, x: number, y: number, size: nu
   bx(p, x0, y + size * 0.98, w, Math.max(0.8, size / 15), INK);
 }
 
-export function starsAt(p: Painter, x: number, y: number, count: number, size: number): void {
+export function starsAt(p: Painter, x: number, y: number, count: number, size: number, pitch?: number): void {
   const s = u(D(size));
+  const step = pitch === undefined ? s + u(D(3)) : u(D(pitch));
   for (let i = 0; i < 5; i++) {
-    p.path(starPath(s), u(D(x)) + i * (s + u(D(3))), u(D(y)), s, s, i < count ? INK : null, INK, Math.max(0.4, s / 22));
+    p.path(starPath(s), u(D(x)) + i * step, u(D(y)), s, s, i < count ? INK : null, INK, Math.max(0.4, s / 22));
   }
 }
 
@@ -363,6 +364,12 @@ export interface SafetyOpts {
   footSize: number;
   /** Vertical stretch of the row offsets (1 = Hyundai master spacing). */
   stretch?: number;
+  /** Row tops measured on a master, keyed by the standard offset they replace; other rows keep offset x stretch. */
+  rows?: Record<number, number>;
+  /** Star column measured on a master: start from the panel's left edge, star size and pitch. */
+  star?: { x: number; size: number; pitch: number };
+  /** Thickness of the divider rules (default 2). */
+  rule?: number;
 }
 
 export function paintSafetyPanel(p: Painter, d: FactoryStickerData, x: number, y: number, w: number, h: number, o: SafetyOpts): void {
@@ -386,12 +393,12 @@ export function paintSafetyPanel(p: Painter, d: FactoryStickerData, x: number, y
   const subX = x + w * o.subFrac;
   const valX = x + w * o.valFrac;
   const cell = (v: number | string, top: number): void => {
-    if (typeof v === "number") starsAt(p, valX, top + 1, v, o.labelSize * 1.05);
+    if (typeof v === "number") starsAt(p, o.star ? x + o.star.x : valX, top + 1, v, o.star?.size ?? o.labelSize * 1.05, o.star?.pitch);
     else tx(p, v, valX, top, o.labelSize, "bold");
   };
-  const at = (off: number): number => bodyTop + off * s;
+  const at = (off: number): number => bodyTop + (o.rows?.[off] ?? off * s);
   const note = (str: string, off: number): void => tx(p, str, L, at(off), o.noteSize, "body");
-  const rule = (off: number): void => bx(p, L, at(off), w - 22, 2, INK);
+  const rule = (off: number): void => bx(p, L, at(off), w - 22, o.rule ?? 2, INK);
 
   tx(p, "Overall Vehicle Score", L, at(5), o.labelSize, "bold");
   cell(value(r.overallRating), at(5));
@@ -529,6 +536,8 @@ export interface TabloidSpec {
   paintFirst: (p: Painter, ctx: FirstPageContext) => FirstPageResult | null;
   /** The approved master equipment type; the ladder never grows past it. */
   eqStyle: FlowStyle;
+  /** The template prints the reproduction disclosure inside its own frame, so no page footer is drawn. */
+  ownDisclosure?: boolean;
   /**
    * Keep the equipment at eqStyle in the template's own columns: no smaller
    * type and no added columns. Equipment that does not fit is left to the
@@ -579,7 +588,7 @@ export function assembleTabloid(input: VariantRenderInput, spec: TabloidSpec): L
     const p = new Painter(drawn);
     paintBanner(p, "PAGE 1 OF 1");
     spec.paintFirst(p, ctx);
-    paintDisclosure(p, disclosure, footerTop);
+    if (!spec.ownDisclosure) paintDisclosure(p, disclosure, footerTop);
     const model: LayoutModel = {
       width: TABLOID_WIDTH,
       height: TABLOID_HEIGHT,

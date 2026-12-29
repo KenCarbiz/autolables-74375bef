@@ -19,6 +19,7 @@ export interface CatalogSuiteConfig {
   make: string;
   model: string;
   stressLabel: string;
+  qrCaption?: string;
   /** The stress record is itself a supported configuration (the synthetic fixture). */
   stressMatches?: boolean;
   /** The stress record is another make, which has no catalog templates and so carries no routing flag. */
@@ -179,7 +180,7 @@ export function describeCatalogTemplate(c: CatalogSuiteConfig): void {
         expect(qr.size).toBeCloseTo(PASSPORT_QR_PT, 5);
         expect(qr.size / 72).toBeCloseTo(0.9, 5);
         expect(encodeQrMatrix(qr.payload).size).toBeGreaterThan(20);
-        expect(m.drawnStrings).toContain(PASSPORT_QR_CAPTION);
+        expect(m.drawnStrings).toContain(c.qrCaption ?? PASSPORT_QR_CAPTION);
         const hits = (x0: number, y0: number, x1: number, y1: number): boolean =>
           x0 < qr.x + qr.size && x1 > qr.x && y0 < qr.y + qr.size && y1 > qr.y;
         for (const t of texts(m)) {
