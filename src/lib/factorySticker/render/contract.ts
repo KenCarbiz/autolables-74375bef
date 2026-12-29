@@ -54,7 +54,9 @@ import type { MarketpassBrandingOutcome } from "./marketpassBranding/paint.ts";
 // fingerprint, so existing documents regenerate as new versions.
 // 1.8.0: routing reads hybrid and decode fuel evidence; the PHEV MPGe box prints only
 // combinedMpge; no CO2 is derived from MPG; an unreconciled total prints Not Available.
-export const RENDERER_VERSION = "1.8.0";
+// 1.9.0: the Silverado 2500HD, Sierra 3500HD and Escalade IQL layouts put the shared
+// equipment and regulatory boundary where their OEM references have it.
+export const RENDERER_VERSION = "1.9.0";
 
 /**
  * Make-wide master routing. Every vehicle of a make with verified data

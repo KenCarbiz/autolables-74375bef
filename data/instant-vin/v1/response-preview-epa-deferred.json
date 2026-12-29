@@ -160,7 +160,7 @@
       "decode": "neovin:ad440389b5f3",
       "epa": "none",
       "nhtsa": "live:api.nhtsa.gov",
-      "templates": "1.8.0+ad819ce0dc5e"
+      "templates": "1.9.0+ad819ce0dc5e"
     },
     "session": "ivs1.fixture-placeholder.sealed",
     "session_expires_at": "2026-12-22T00:30:00.000Z",
