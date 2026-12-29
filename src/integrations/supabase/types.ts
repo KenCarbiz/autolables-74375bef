@@ -28099,7 +28099,7 @@ export type Database = {
         Returns: number
       }
       record_passport_engagement: {
-        Args: { _modules: Json; _request_key?: string; _session: string; _slug: string }
+        Args: { _modules: Json; _session: string; _slug: string }
         Returns: Json
       }
       record_provider_payload_shape: {
