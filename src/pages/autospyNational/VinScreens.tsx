@@ -273,7 +273,7 @@ function VinMaster({ title, children }: { title: string; children: ReactNode }) 
   return (
     <DealerShell title={title}>
       <PageTitle title={title} />
-      <div className="text-[#0E1C2B] xl:-mx-1 xl:pt-2.5">
+      <div className="text-[#0E1C2B]">
         <StateBanner />
         {children}
       </div>
@@ -429,18 +429,18 @@ export function VinPrice() {
   const bad = gap !== null && gap < 0;
   const kpiLabel = "text-[15px] font-bold leading-[19px] tracking-[-0.02em] 2xl:text-[16px]";
   const kpiValue = "mt-auto whitespace-nowrap text-center text-[34px] font-extrabold leading-[48px] tracking-[-0.01em] tabular-nums xl:text-[42px]";
-  const kpi = `${PANEL} flex flex-col px-2 pb-[19px] pt-[17px]`;
+  const kpi = `${PANEL} flex flex-col px-2 pb-[24px] pt-[11px]`;
   return (
     <VinMaster title="VIN Comparable Price">
-      <div className="flex min-h-[66px] items-center gap-[21px] rounded-xl border border-[#BFE0D8] bg-[#E6F4F1] px-5 py-2 xl:h-[66px]">
-        <Icon name="target" tone="teal" size={46} />
-        <h2 className="text-[22px] font-extrabold tracking-[-0.015em] lg:text-[31px]">Normalized comparable selling price</h2>
+      <div className="flex min-h-[66px] items-center gap-[17px] rounded-xl border border-[#BFE0D8] bg-[#E6F4F1] px-5 py-2 xl:h-[66px] xl:pb-[13px]">
+        <Icon name="target-arrow" tone="teal" size={48} />
+        <h2 className="text-[22px] font-extrabold tracking-[-0.015em] lg:text-[29px] lg:tracking-[-0.035em]">Normalized comparable selling price</h2>
       </div>
       <div className="mt-[17px] grid grid-cols-2 gap-[11px] md:grid-cols-4 xl:h-[135px] xl:grid-cols-[338fr_228fr_218fr_179fr_185fr]">
         <div className={`${PANEL} col-span-2 flex items-center md:col-span-4 xl:col-span-1`}>
-          <VehicleArt art={v.art} size="desktop" label={`${v.model} ${v.trim}`} className="ml-4 w-[12vw] min-w-[110px] max-w-[182px] shrink [&>img]:scale-[1.53]" />
+          <VehicleArt art={v.art} size="desktop" label={`${v.model} ${v.trim}`} className="ml-4 w-[12vw] min-w-[110px] max-w-[182px] shrink [&>img]:scale-[1.65]" />
           <span aria-hidden="true" className="ml-2.5 h-[82%] w-px shrink-0 bg-[#D0D5DD]" />
-          <div className="min-w-0 flex-1 py-2 pl-[11px]">
+          <div className="min-w-0 flex-1 pb-[14px] pt-2 pl-[8px]">
             <div className="text-[22px] font-extrabold leading-7">{v.stock}</div>
             <div className="whitespace-nowrap text-[clamp(13px,1.05vw,15px)] font-medium leading-[21px] tracking-[-0.02em]">
               {v.modelYear} {v.oem}
@@ -459,7 +459,7 @@ export function VinPrice() {
         </div>
         <div className={kpi}>
           <div className="flex items-center gap-3 pl-1.5">
-            <Icon name="chart" tone="teal" size={34} />
+            <Icon name="bars" tone="green" size={36} />
             <span className={kpiLabel}>Lowest qualifying competitor</span>
           </div>
           <div className={`${kpiValue} text-[#0B6B45]`}>{formatMoney(leader?.comparable ?? null)}</div>
@@ -483,17 +483,17 @@ export function VinPrice() {
           <div className={kpiValue}>{compared}</div>
         </div>
       </div>
-      <div className="mt-5 grid gap-4 xl:h-[485px] xl:grid-cols-[725fr_451fr]">
+      <div className="mt-5 grid gap-4 xl:min-h-[485px] xl:grid-cols-[725fr_451fr]">
         <section className={`${PANEL} px-[17px] pb-3 pt-[11px]`}>
-          <h2 className="pl-0.5 text-[26px] font-extrabold leading-9 tracking-[-0.015em] lg:text-[32px] lg:leading-10">Eligible comparable offers</h2>
-          <ol className="mt-[17px] grid gap-[9.5px]">
+          <h2 className="-ml-1 text-[26px] font-extrabold leading-9 tracking-[-0.015em] lg:-mt-[5px] lg:text-[32px] lg:leading-10">Eligible comparable offers</h2>
+          <ol className="mt-[19px] grid gap-[9.5px]">
             {rows.map((r, i) => {
               const own = r.key === "own";
-              const cls = `flex items-center rounded-[10px] pl-[15px] pr-6 ${own ? "h-[52px] bg-[#056246] text-white" : "h-12 border border-[#D5DAE0] bg-[#E0E4E9]"}`;
+              const cls = `flex items-center rounded-[10px] pl-[15px] pr-4 ${own ? "h-[52px] bg-[#056246] text-white" : "h-12 border border-[#D5DAE0] bg-[#E0E4E9]"}`;
               const inner = (
                 <>
                   <span className={`inline-flex h-[34px] w-10 shrink-0 items-center justify-center rounded-md bg-white text-[22px] font-extrabold text-[#0E1C2B]`}>{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate pl-8 text-[20px] font-extrabold tracking-[-0.01em] lg:text-[27px]">{r.label}</span>
+                  <span className="min-w-0 flex-1 truncate pl-[29px] text-[20px] font-extrabold tracking-[-0.01em] lg:text-[27px]">{r.label}</span>
                   <span className="text-[22px] font-extrabold tabular-nums lg:text-[29px]">{formatMoney(r.value)}</span>
                 </>
               );
@@ -510,20 +510,20 @@ export function VinPrice() {
               );
             })}
           </ol>
-          <p className="mt-[17px] flex items-center gap-3 pl-0.5 text-[16px] leading-6 tracking-[0.01em] text-[#263746] lg:text-[18px]">
+          <p className="mt-[27px] flex items-center gap-3 xl:-ml-[7px] text-[16px] leading-6 tracking-[0.01em] text-[#263746] lg:text-[18px]">
             <Icon name="info" tone="navy" size={30} />
             Comparable selling price is distinct from advertised discount depth.
           </p>
           {p.excluded.length > 0 && <Notice tone="unavailable">{p.excluded.length} observations excluded: {[...new Set(p.excluded.flatMap((e) => e.match.reasons))].join(", ")}.</Notice>}
         </section>
         <section className={`${PANEL} flex flex-col px-[14px] pt-[17px]`}>
-          <div className={`rounded-lg border border-l-[6px] px-5 pb-[14px] pt-[10px] xl:h-[163px] ${good ? "border-[#BFE0CE] border-l-[#0B6B45] bg-[#E3F4EA]" : bad ? "border-[#E9B7C0] border-l-[#8A1A2E] bg-[#F8E1E6]" : "border-[#D0D5DD] border-l-[#667085] bg-[#EEF0F3]"}`}>
-            <div className={`text-[56px] font-extrabold leading-[74px] tracking-[-0.01em] tabular-nums lg:text-[72px] ${good ? "text-[#0B6B3A]" : bad ? "text-[#8A1A2E]" : "text-[#344054]"}`}>{gap === null ? "Unavailable" : formatMoney(Math.abs(gap))}</div>
+          <div className={`rounded-lg border border-l-[6px] px-5 pb-[14px] pt-[7px] xl:h-[163px] ${good ? "border-[#BFE0CE] border-l-[#0B6B45] bg-[#E3F4EA]" : bad ? "border-[#E9B7C0] border-l-[#8A1A2E] bg-[#F8E1E6]" : "border-[#D0D5DD] border-l-[#667085] bg-[#EEF0F3]"}`}>
+            <div className={`text-[56px] font-extrabold leading-[74px] tracking-[-0.035em] xl:-ml-[6px] tabular-nums lg:text-[72px] ${good ? "text-[#0B6B3A]" : bad ? "text-[#8A1A2E]" : "text-[#344054]"}`}>{gap === null ? "Unavailable" : formatMoney(Math.abs(gap))}</div>
             <div className="text-[22px] font-extrabold leading-[31px] tracking-[-0.015em] lg:text-[28px]">
               {gap === null ? "No qualifying comparison" : good ? "lower than the next-lowest qualifying offer" : bad ? "higher than the lowest qualifying offer" : "matches the lowest qualifying offer"}
             </div>
           </div>
-          <ul className="mb-3 mt-[21px] grid gap-[13px] text-[18px] font-medium leading-6 lg:text-[19px]">
+          <ul className="mb-3 mt-[17px] grid gap-[13px] text-[18px] font-medium leading-6 lg:text-[19px]">
             {(
               [
                 ["h-16", "box", `${compared} competitors compared`],
@@ -545,7 +545,7 @@ export function VinPrice() {
           </ul>
         </section>
       </div>
-      <VinMasterFooter p={p} current="price" className="mt-[21px] border-t border-[#D0D5DD] xl:mt-[21px]" />
+      <VinMasterFooter p={p} current="price" className="mt-[17px] border-t border-[#D0D5DD]" />
     </VinMaster>
   );
 }
@@ -574,20 +574,20 @@ export function VinDiscount() {
   const rule = "mt-[13px] border-t border-[#D0D5DD]";
   return (
     <VinMaster title="VIN Discount">
-      <div className="flex min-h-[83px] items-center gap-[24px] rounded-xl border border-[#BFE0D8] bg-[#E6F4F1] px-[38px] py-2 xl:h-[83px]">
+      <div className="flex min-h-[83px] items-center gap-[24px] rounded-xl border border-[#BFE0D8] bg-[#E6F4F1] px-[38px] py-2 xl:h-[83px] xl:pb-[15px] xl:pl-[34px]">
         <Icon name="tag" tone="teal" size={54} />
         <h2 className="text-[22px] font-extrabold tracking-[-0.02em] lg:text-[29.5px]">Advertised discount depth by approved competitor</h2>
       </div>
       <div className={`${PANEL} mt-5 grid grid-cols-2 items-center gap-y-2 py-2 md:grid-cols-4 xl:h-[168px] xl:grid-cols-[541fr_167fr_172fr_162fr_149fr] xl:gap-y-0 xl:py-0`}>
         <div className="col-span-2 flex h-full items-center md:col-span-4 xl:col-span-1">
           <VehicleArt art={v.art} size="desktop" label={`${v.model} ${v.trim}`} className="ml-6 w-[18vw] min-w-[130px] max-w-[260px] shrink [&>img]:scale-[1.8]" />
-          <div className="min-w-0 flex-1 pl-[22px]">
+          <div className="min-w-0 flex-1 pl-[26px] xl:-mt-3">
             <div className="text-[22px] font-extrabold leading-[29px] tracking-[-0.015em] lg:text-[27px]">
               {v.modelYear} {v.oem}
               <br />
               {v.model} {v.trim} {v.drivetrain}
             </div>
-            <div className="text-[19px] font-medium leading-7 text-[#1F3350]">Stock {v.stock}</div>
+            <div className="text-[19px] font-medium leading-7 text-[#1F3350] xl:relative xl:top-[3px]">Stock {v.stock}</div>
             <span className="mt-2 inline-flex h-[35px] min-w-[145px] items-center justify-center rounded-lg px-3 text-[18px] font-bold" style={{ background: "#D4F2DF", color: STATUS_COLOR[classify(gap, 0)].chipText }}>
               {STATUS_LABEL[classify(gap, 0)]}
             </span>
@@ -595,7 +595,7 @@ export function VinDiscount() {
           <span aria-hidden="true" className="hidden h-[130px] w-px shrink-0 bg-[#D0D5DD] xl:block" />
         </div>
         {stats.map(([label, value, color, pad], i) => (
-          <div key={label} className={`min-w-0 px-4 xl:-mt-1.5 xl:flex xl:h-[108px] xl:flex-col xl:justify-center xl:pb-4 xl:pr-0 ${pad} ${i ? "xl:border-l xl:border-[#D0D5DD]" : ""}`}>
+          <div key={label} className={`min-w-0 px-4 xl:-mt-3 xl:flex xl:h-[108px] xl:flex-col xl:justify-center xl:pb-4 xl:pr-0 ${pad} ${i ? "xl:border-l xl:border-[#D0D5DD]" : ""}`}>
             <div className="text-[clamp(16px,1.32vw,19px)] font-medium leading-6 tracking-[-0.01em]">{label}</div>
             <div className={`mt-[9px] whitespace-nowrap text-[28px] font-extrabold leading-10 tracking-[-0.01em] tabular-nums lg:text-[clamp(24px,2.12vw,30.5px)] ${color}`}>{value}</div>
           </div>
@@ -636,11 +636,11 @@ export function VinDiscount() {
           </ul>
         </section>
         <div className="grid content-start gap-[21px]">
-          <section className={`${PANEL} px-6 pt-[15px] xl:h-[305px]`}>
+          <section className={`${PANEL} px-6 pt-[14px] xl:min-h-[305px]`}>
             <h3 className="text-[21px] font-bold leading-6 tracking-[-0.01em]">Deepest competitor discount:</h3>
-            <div className="mt-0.5 text-[42px] font-extrabold leading-[52px] tabular-nums text-[#0B6B45]">{formatMoney(leader?.discount ?? null)}</div>
+            <div className="-mt-0.5 text-[42px] font-extrabold leading-[52px] tabular-nums text-[#0B6B45]">{formatMoney(leader?.discount ?? null)}</div>
             <div className="mt-1 border-t border-[#D0D5DD]" />
-            <h3 className="mt-[9px] text-[21px] font-bold leading-6 tracking-[-0.01em]">{gap !== null && gap < 0 ? "Our discount shortfall:" : "Our discount advantage:"}</h3>
+            <h3 className="mt-[15px] text-[21px] font-bold leading-6 tracking-[-0.01em]">{gap !== null && gap < 0 ? "Our discount shortfall:" : "Our discount advantage:"}</h3>
             <div className={`mt-0.5 text-[42px] font-extrabold leading-[52px] tabular-nums ${gap !== null && gap < 0 ? "text-[#8A1A2E]" : "text-[#0B6B45]"}`}>{formatMoney(gap, { signed: true })}</div>
             <div className={`${rule} !mt-0.5`} />
             <p className="mt-[9px] text-[22px] font-extrabold leading-8 tracking-[-0.015em] lg:text-[26px]">{compared} approved competitors</p>
@@ -649,7 +649,7 @@ export function VinDiscount() {
               <span className="font-extrabold">Method:</span> MSRP minus advertised price
             </p>
           </section>
-          <div role="note" className="flex min-h-[94px] items-center gap-[23px] rounded-xl border border-[#BCD3F0] bg-[#E8F1FC] px-[22px] py-3">
+          <div role="note" className="flex min-h-[94px] items-center gap-[15px] rounded-xl border border-[#BCD3F0] bg-[#E8F1FC] px-[22px] py-3 xl:pb-[25px]">
             <Tinted url={infoIcon} color="#1D4F91" size={38} />
             <p className="text-[18px] font-bold leading-[27px] tracking-[-0.01em] lg:text-[20.5px]">Discount depth is not the same as comparable selling price.</p>
           </div>

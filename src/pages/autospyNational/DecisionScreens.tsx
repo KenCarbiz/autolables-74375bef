@@ -591,7 +591,7 @@ export function Recommendation() {
   return (
     <DealerShell title="Pricing Recommendation">
       <PageTitle title="Pricing Recommendation" />
-      <div className="text-[#0E1C2B] xl:-ml-1 xl:-mr-2 xl:pt-2">
+      <div className="text-[#0E1C2B] xl:-mr-1 xl:-mt-[5px]">
         <section aria-label="Vehicle and prices" className={`${PANEL} flex flex-col gap-3 py-2 xl:h-[186px] xl:flex-row xl:items-center xl:gap-0 xl:py-0`}>
           <div className="flex items-center xl:w-[38.6%] xl:shrink-0">
             <VehicleArt art={v.art} size="desktop" label={`${v.model} ${v.trim}`} className="ml-5 w-[15.4vw] min-w-[130px] max-w-[222px] shrink [&>img]:scale-[1.75]" />
@@ -613,27 +613,27 @@ export function Recommendation() {
                 <dt className="pl-[17px] pr-2 text-[16px] font-bold leading-[18px] tracking-[-0.01em]">
                   <span className="block max-w-[92px]">{t.label}</span>
                 </dt>
-                <dd className={`mt-auto whitespace-nowrap pb-2 text-center text-[clamp(22px,2.1vw,30px)] font-extrabold leading-10 tracking-[-0.025em] tabular-nums ${t.tone}`}>{t.value}</dd>
+                <dd className={`mt-auto whitespace-nowrap pb-[20px] text-center text-[clamp(22px,2.1vw,30px)] font-extrabold leading-10 tracking-[-0.025em] tabular-nums ${t.tone}`}>{t.value}</dd>
               </div>
             ))}
           </dl>
         </section>
-        <div className="mt-[23px] grid gap-[17px] xl:h-[388px] xl:grid-cols-[600fr_580fr]">
-          <section className={`${PANEL} pt-[13px]`}>
+        <div className="mt-[23px] grid gap-[17px] xl:min-h-[388px] xl:grid-cols-[600fr_580fr]">
+          <section className={`${PANEL} pt-[8px]`}>
             <div className="px-[18px]">
               <h2 className="text-[28px] font-extrabold leading-[38px] tracking-[-0.025em] lg:text-[31px]">Price ladder</h2>
               <p className="text-[17px] leading-6 tracking-[-0.01em] text-[#2F4A6B] lg:text-[18px]">Current, proposed, and lowest competitor price</p>
             </div>
-            <div className="max-md:px-4 max-md:pb-3 xl:pt-[24px]">
+            <div className="max-md:px-4 max-md:pb-3 xl:pt-[29px]">
               <LadderChart d={d} />
             </div>
           </section>
           <section className={`${PANEL} px-4 pt-[13px]`}>
             <div className="flex flex-wrap items-center justify-between gap-2 pl-1.5">
-              <h2 className="text-[26px] font-extrabold leading-[38px] tracking-[-0.025em] lg:text-[30px]">Recommendation rationale</h2>
+              <h2 className="relative -top-[5px] text-[26px] font-extrabold leading-[38px] tracking-[-0.025em] lg:text-[30px]">Recommendation rationale</h2>
               <StateChip s={d.state} />
             </div>
-            <div className="mt-[9px] flex items-center gap-5 rounded-lg border border-[#BFE0CE] bg-[#E3F4EC] py-3 pl-[22px] pr-2 xl:h-[107px]">
+            <div className="mt-[9px] flex items-center gap-5 rounded-lg border border-[#BFE0CE] bg-[#E3F4EC] py-3 pl-[22px] pr-2 xl:min-h-[107px]">
               <Icon name="target" tone="teal" size={48} />
               <p className="text-[19px] font-extrabold leading-[27px] tracking-[-0.02em] lg:text-[21px]">{headline}</p>
             </div>
@@ -650,7 +650,7 @@ export function Recommendation() {
             </ul>
           </section>
         </div>
-        <div className="relative mt-[28px]">
+        <div className="relative mt-[25px]">
           {ask && !locked && (
             <div role="group" aria-label={`${ASK_LABEL[ask]} recommendation`} className="mb-2 flex flex-wrap items-end gap-3 rounded-xl border border-[#D0D5DD] bg-white p-3 shadow-lg xl:absolute xl:bottom-full xl:right-0 xl:w-[760px]">
               <label className="min-w-[220px] flex-1 text-[14px] font-semibold">
@@ -708,7 +708,7 @@ export function Recommendation() {
             </Btn>
           )}
         </div>
-        <DemoFooter className="mt-[9px] xl:-mb-2 xl:h-11">
+        <DemoFooter className="mt-[11px] xl:-mb-2 xl:h-11">
           <div className="flex flex-wrap items-center justify-end gap-x-1">
             <Link to={keep(`/decisions/${d.stock}/simulator`)} className={link}>
               Simulator
