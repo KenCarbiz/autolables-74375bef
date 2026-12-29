@@ -33,13 +33,13 @@ export function MobileHeader({ subtitle, left }: { subtitle: string; left: React
     <header className="sticky top-0 z-30 border-b-[3px] border-[#1FB29F] bg-[#112535] text-white">
       <div className="flex h-16 items-center gap-0 pl-1 pr-4">
         {left}
-        <div className="min-w-0 flex-1 pl-0.5">
-          <p className="text-[26px] font-bold leading-[28px] tracking-tight">
+        <div className="min-w-0 flex-1 pl-px">
+          <p className="relative top-[3px] text-[26px] font-bold leading-[28px] tracking-tight">
             auto<span className="text-[#2FB8A6]">(SPY)</span>
           </p>
-          <p className="truncate text-[10px] font-medium leading-4 text-[#E6ECF1]">{subtitle}</p>
+          <p className="relative top-[0.5px] truncate text-[10.1px] font-medium leading-4 text-[#E6ECF1]">{subtitle}</p>
         </div>
-        <span className="shrink-0 rounded-lg bg-[#E3F3EE] px-3.5 py-1.5 text-[11px] font-bold leading-4 text-[#0F6B5E]">Demo data</span>
+        <span className="h-[27px] w-[83px] shrink-0 rounded-md bg-[#E3F3EE] pt-0.5 text-center text-[11px] font-bold leading-4 text-[#0F6B5E]">Demo data</span>
       </div>
     </header>
   );
@@ -92,14 +92,14 @@ export interface TabItem {
 export function MobileTabs({ items, note, label }: { items: TabItem[]; note: string; label: string }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#D4D9E0] bg-white print:hidden">
-      <p className="px-4 pt-1.5 text-[10px] leading-3 text-[#5B6676]">{note}</p>
-      <nav aria-label={label} className="grid auto-cols-fr grid-flow-col justify-items-center pb-2 pt-0.5">
+      <p className="px-4 pt-[3px] text-[10px] leading-3 text-[#5B6676]">{note}</p>
+      <nav aria-label={label} className="grid auto-cols-fr grid-flow-col justify-items-center pb-[7px] pt-[6px]">
         {items.map((t) => (
           <Link
             key={t.label}
             to={t.to}
             aria-current={t.active ? "page" : undefined}
-            className={`flex h-[46px] w-[70px] flex-col items-center justify-start rounded-lg pt-[5px] text-[10px] leading-3 ${M_FOCUS} ${t.active ? "bg-[#E5F2EF] font-bold text-[#006B60]" : "text-[#263746]"}`}
+            className={`flex h-[46px] w-[71px] flex-col items-center justify-start rounded-lg pt-[2px] text-[10px] leading-3 ${M_FOCUS} ${t.active ? "bg-[#E5F2EF] font-bold text-[#006B60]" : "text-[#5B6676]"}`}
           >
             <Icon name={t.icon} tone={t.active ? "teal" : "navy"} size={22} />
             <span className="mt-[1px]">{t.label}</span>

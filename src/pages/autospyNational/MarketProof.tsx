@@ -151,8 +151,8 @@ function PhoneNote({ tone = "info", children, more }: { tone?: keyof typeof PHON
   const cls = `flex min-h-[50px] w-full items-start gap-3 rounded-[10px] py-[10px] pl-3 pr-3.5 text-left text-[13px] font-medium leading-[18px] text-[#112535] ${n.bg}`;
   const body = (
     <>
-      <Icon name={n.icon} tone={n.tone} size={20} className="mt-0.5" />
-      <span className="min-w-0 flex-1 self-center">{children}</span>
+      <Icon name={n.icon} tone={n.tone} size={23} className="-ml-px mt-0.5" />
+      <span className="-ml-0.5 min-w-0 flex-1 self-center">{children}</span>
     </>
   );
   if (!more) return <div className={cls}>{body}</div>;
@@ -242,9 +242,9 @@ function PhonePair({ items }: { items: { label: string; value: string; sub: stri
     <div className="grid grid-cols-2 gap-3">
       {items.map((k) => (
         <MCard key={k.label} className="px-[11px] pb-1.5 pt-2">
-          <p className="text-[12.5px] font-medium leading-5 text-[#5B6676]">{k.label}</p>
-          <p className={`mt-0.5 text-[30px] font-bold leading-9 tracking-[-0.01em] tabular-nums ${k.valueClass ?? "text-[#112535]"}`}>{k.value}</p>
-          <p className="mt-0.5 text-[11px] leading-4 tracking-[-0.01em] text-[#5B6676]">{k.sub}</p>
+          <p className="text-[12.2px] font-medium leading-5 text-[#5B6676]">{k.label}</p>
+          <p className={`mt-0.5 text-[29.4px] font-bold leading-9 tracking-[-0.01em] tabular-nums ${k.valueClass ?? "text-[#112535]"}`}>{k.value}</p>
+          <p className="mt-0.5 text-[10.4px] leading-4 tracking-[-0.01em] text-[#5B6676]">{k.sub}</p>
         </MCard>
       ))}
     </div>
@@ -659,7 +659,7 @@ const CARD_LINK = `flex min-h-[72px] items-center rounded-xl border border-[#C9C
 
 function AccentTitle({ children, as: H, className }: { children: ReactNode; as: "h1" | "h2"; className: string }) {
   return (
-    <H className={`flex items-center font-extrabold tracking-[-0.02em] text-[#0A1F33] ${className}`}>
+    <H className={`flex items-center font-extrabold tracking-[-0.02em] text-[#041020] ${className}`}>
       <span aria-hidden="true" className="h-[1.15em] w-[9px] shrink-0 rounded-full bg-[#01674E]" />
       {children}
     </H>
@@ -731,16 +731,16 @@ function Overview({ position, proj, link }: Proof) {
           <VehicleArt art={v.art} size="desktop" label={`${v.year} ${v.oem} ${modelLine(v)}`} className="mix-blend-multiply [&_img]:brightness-[1.03]" />
         </div>
         <div className="relative xl:pl-[47px] xl:pt-[53px]">
-          <h1 className="text-[28px] font-extrabold leading-9 tracking-[-0.025em] text-[#0A1F33] xl:ml-[4px] xl:whitespace-nowrap xl:text-[46.7px] xl:leading-[54px]">
+          <h1 className="text-[28px] font-extrabold leading-9 tracking-[-0.025em] text-[#041020] xl:ml-[4px] xl:whitespace-nowrap xl:text-[46.7px] xl:leading-[54px]">
             {v.year} {v.oem.toUpperCase()} {v.model} {v.trim} {v.drivetrain}
           </h1>
           <p className="text-[64px] font-extrabold leading-[72px] tracking-[-0.05em] tabular-nums text-[#01674E] xl:-ml-[4px] xl:mt-[1px] xl:text-[103px] xl:leading-[120px]">{formatMoney(proj.ourPrice)}</p>
-          <Link to={link("/compare")} className={`mt-2 flex min-h-[96px] items-center rounded-2xl border border-[#BFE3D9] bg-[#E6F5F1] py-3 xl:-ml-[6px] xl:mt-[14px] xl:h-[131px] xl:w-[598px] xl:py-0 ${FOCUS}`}>
+          <Link to={link("/compare")} className={`mt-2 flex min-h-[96px] items-center rounded-2xl border border-[#BFE3D9] bg-[#EAF8F3] py-3 xl:-ml-[9px] xl:mt-[17px] xl:h-[131px] xl:w-[600px] xl:py-0 ${FOCUS}`}>
             <span className="flex w-[84px] shrink-0 justify-center xl:w-[123px]">
               <Icon name={good ? "target-arrow" : "info"} tone={good ? "teal" : "navy"} size={76} className="!h-14 !w-14 xl:!h-[76px] xl:!w-[76px]" />
             </span>
             <span aria-hidden="true" className="h-[70px] w-px shrink-0 bg-[#98B5AE] xl:h-[88px]" />
-            <span className={`min-w-0 px-4 font-extrabold tracking-[-0.02em] text-[#0A1F33] xl:pl-[24px] ${good ? "text-[24px] leading-8 xl:text-[43.5px] xl:leading-[46px] xl:!tracking-[-0.025em]" : "text-[18px] leading-6 xl:text-[22px] xl:leading-8"}`}>
+            <span className={`min-w-0 px-4 font-extrabold tracking-[-0.02em] text-[#041020] xl:pl-[24px] ${good ? "text-[24px] leading-8 xl:text-[43.5px] xl:leading-[46px] xl:!tracking-[-0.025em]" : "text-[18px] leading-6 xl:text-[22px] xl:leading-8"}`}>
               {kind === "lowest" && amount !== null ? (
                 <>
                   <span className="text-[#01674E]">{formatMoney(amount)} lower</span> among <span className="xl:block">qualifying offers</span>
@@ -754,7 +754,7 @@ function Overview({ position, proj, link }: Proof) {
               )}
             </span>
           </Link>
-          <p className="mt-2 text-[16px] text-[#5B6676] xl:mt-[14px] xl:pl-[2px] xl:text-[22px] xl:leading-[28px]">
+          <p className="mt-2 text-[16px] text-[#5B6676] xl:mt-[11px] xl:pl-[2px] xl:text-[22px] xl:leading-[28px]">
             {kind === "unavailable"
               ? `${proj.observedDealers} of ${proj.approvedDealers} approved dealers checked.`
               : `Compared with ${proj.offers.length} similar vehicles in the same snapshot.`}
@@ -768,7 +768,7 @@ function Overview({ position, proj, link }: Proof) {
               <Icon name={f.icon} tone="teal" size={56} className="!h-11 !w-11 xl:!h-[58px] xl:!w-[58px]" />
             </span>
             <span aria-hidden="true" className="h-12 w-px bg-[#C9CFD8] xl:h-[60px]" />
-            <p className="min-w-0 pl-4 font-extrabold text-[#0A1F33] xl:pl-[26px]">
+            <p className="min-w-0 pl-4 font-extrabold text-[#041020] xl:pl-[26px]">
               <span className="block text-[15px] leading-5 xl:text-[21px] xl:leading-[26px]">{f.label}</span>
               <span className="block text-[24px] leading-7 tabular-nums xl:text-[33px] xl:leading-[40px]">{f.value}</span>
             </p>
@@ -779,7 +779,7 @@ function Overview({ position, proj, link }: Proof) {
             <Icon name="layers" tone="navy" size={60} className="!h-11 !w-11 xl:!h-[60px] xl:!w-[60px]" />
           </span>
           <span aria-hidden="true" className="h-12 w-px bg-[#C9CFD8] xl:h-[60px]" />
-          <span className="min-w-0 pl-4 text-[17px] font-bold text-[#0A1F33] xl:pl-[27px] xl:text-[23px]">Shared demo snapshot</span>
+          <span className="min-w-0 pl-4 text-[17px] font-bold text-[#041020] xl:pl-[27px] xl:text-[23px]">Shared demo snapshot</span>
         </Link>
       </div>
       <div className="px-4 pt-5 xl:pl-[43px] xl:pr-[31px] xl:pt-[45px]">
@@ -789,11 +789,11 @@ function Overview({ position, proj, link }: Proof) {
         <ul className="mt-3 grid gap-3 md:grid-cols-3 xl:-ml-[9px] xl:mt-[18px] xl:grid-cols-[442fr_418fr_476fr] xl:gap-[19px]">
           {means.map((m) => (
             <li key={m.to} className="grid">
-              <Link to={link(m.to)} className={`${CARD_LINK} py-2 xl:h-[101px] xl:py-0`}>
+              <Link to={link(m.to)} className={`${CARD_LINK} py-2 md:!bg-[#F7FAF9] xl:h-[101px] xl:py-0`}>
                 <span className={`flex w-[72px] shrink-0 justify-center ${m.icon === "layers" ? "xl:w-[114px]" : "xl:w-[121px]"}`}>
                   <Icon name={m.icon} tone="teal" size={66} className="!h-11 !w-11 xl:!h-[66px] xl:!w-[66px]" />
                 </span>
-                <span className="relative min-w-0 pr-3 text-[17px] font-bold leading-6 text-[#0A1F33] xl:-top-[3px] xl:pr-0 xl:text-[22.8px] xl:leading-[32px]">
+                <span className="relative min-w-0 pr-3 text-[17px] font-bold leading-6 text-[#041020] xl:-top-[3px] xl:pr-0 xl:text-[22.8px] xl:leading-[32px]">
                   {m.lines[0]} <span className="xl:block">{m.lines[1]}</span>
                 </span>
               </Link>
@@ -1627,9 +1627,9 @@ function OfferResult({ proj, link }: Proof) {
             { k: "Adjusted other price", v: shown(result.adjusted) },
           ]}
         />
-        <div role="status" className={`rounded-[10px] px-3 pb-3 pt-[9px] ${good ? "bg-[#E8F3EF]" : "bg-[#EAF1F7]"}`}>
-          <p className={`text-center text-[32px] font-bold leading-10 tracking-[-0.015em] ${good ? "text-[#006B60]" : "text-[#112535]"} ${d === null || d < 0 ? "!text-[22px] !leading-8" : ""}`}>{headline}</p>
-          <p className="mt-1 text-[13.5px] font-medium leading-[18px] text-[#112535]">Adjusted price difference only. Equipment is unknown; exact match not confirmed.</p>
+        <div role="status" className={`rounded-[10px] px-3.5 pb-3 pt-[9px] ${good ? "bg-[#E8F3EF]" : "bg-[#EAF1F7]"}`}>
+          <p className={`text-center text-[32.8px] font-bold leading-10 tracking-[-0.015em] ${good ? "text-[#006B60]" : "text-[#112535]"} ${d === null || d < 0 ? "!text-[22px] !leading-8" : ""}`}>{headline}</p>
+          <p className="mt-0.5 text-[13px] font-medium leading-[18px] text-[#112535]">Adjusted price difference only. Equipment is unknown; exact match not confirmed.</p>
         </div>
         {d !== null && d < 0 && (
           <PhoneButton to={link("/offer")} variant="secondary">
@@ -1659,14 +1659,14 @@ function OfferResult({ proj, link }: Proof) {
             <p className="absolute bottom-1 right-2 text-[11px] leading-4 text-[#344054]">Illustrative artwork</p>
           </div>
           <div className="pt-3 xl:pl-[65px] xl:pt-[18px]">
-            <h2 className="text-[24px] font-extrabold leading-8 tracking-[-0.015em] text-[#0A1F33] xl:text-[35px] xl:leading-[40px]">
+            <h2 className="text-[24px] font-extrabold leading-8 tracking-[-0.015em] text-[#041020] xl:text-[35px] xl:leading-[40px]">
               Our {proj.vehicle.model} {proj.vehicle.trim} {proj.vehicle.drivetrain}
             </h2>
             <p className="text-[16px] text-[#5B6676] xl:mt-[14px] xl:text-[23.5px] xl:leading-[30px]">Normalized comparable price</p>
-            <p className="text-[52px] font-extrabold leading-[60px] tracking-[-0.055em] tabular-nums text-[#0A1F33] xl:-ml-[6px] xl:mt-[2px] xl:text-[76px] xl:leading-[90px]">{formatMoney(proj.ourPrice)}</p>
+            <p className="text-[52px] font-extrabold leading-[60px] tracking-[-0.055em] tabular-nums text-[#041020] xl:-ml-[6px] xl:mt-[2px] xl:text-[76px] xl:leading-[90px]">{formatMoney(proj.ourPrice)}</p>
           </div>
-          <p role="status" className={`mt-3 flex min-h-[64px] items-center gap-4 rounded-xl px-4 font-extrabold tracking-[-0.02em] xl:mx-[5px] xl:mt-[24px] xl:h-[77px] xl:gap-[25px] xl:pl-[53px] ${good ? "bg-[#D9F6EC] text-[#01674E]" : "bg-[#EEF0F3] text-[#0A1F33]"} ${d !== null && d > 0 ? "text-[28px] leading-9 xl:text-[43px]" : "text-[20px] leading-7 xl:text-[26px]"}`}>
-            <Icon name={good ? "check-circle" : "info"} tone={good ? "teal" : "navy"} size={58} className="!h-11 !w-11 xl:!h-[58px] xl:!w-[58px]" />
+          <p role="status" className={`mt-3 flex min-h-[64px] items-center gap-4 rounded-xl px-4 font-extrabold tracking-[-0.02em] xl:mx-[5px] xl:mt-[24px] xl:h-[77px] xl:gap-[25px] xl:pl-[53px] ${good ? "bg-[#D9F6EC] text-[#01674E]" : "bg-[#EEF0F3] text-[#041020]"} ${d !== null && d > 0 ? "text-[28px] leading-9 xl:text-[43px]" : "text-[20px] leading-7 xl:text-[26px]"}`}>
+            <Icon name={good ? "check-circle" : "info"} tone={good ? "teal" : "navy"} size={62} className="!h-11 !w-11 xl:!h-[62px] xl:!w-[62px]" />
             {headline}
           </p>
         </section>
@@ -1684,10 +1684,10 @@ function OfferResult({ proj, link }: Proof) {
             <p className="absolute bottom-1 right-2 text-[11px] leading-4 text-[#344054]">Illustrative artwork</p>
           </div>
           <div className="pt-3 xl:pl-[108px] xl:pr-[49px] xl:pt-[5px]">
-            <h2 className="text-[22px] font-extrabold leading-8 text-[#0A1F33] xl:text-[30px] xl:leading-[36px]">Competing offer</h2>
+            <h2 className="text-[22px] font-extrabold leading-8 text-[#041020] xl:text-[30px] xl:leading-[36px]">Competing offer</h2>
             <p className="text-[15px] text-[#5B6676] xl:text-[19px] xl:leading-[25px]">Normalized comparable price</p>
-            <p className="text-[40px] font-extrabold leading-[48px] tracking-[-0.02em] tabular-nums text-[#0A1F33] xl:text-[55px] xl:leading-[56px]">{shown(result.adjusted)}</p>
-            <dl className="mt-1 overflow-hidden rounded-[10px] border border-[#BCC6D0] text-[14px] text-[#0A1F33] xl:ml-[5px] xl:text-[17px]">
+            <p className="text-[40px] font-extrabold leading-[48px] tracking-[-0.02em] tabular-nums text-[#041020] xl:text-[55px] xl:leading-[56px]">{shown(result.adjusted)}</p>
+            <dl className="mt-1 overflow-hidden rounded-[10px] border border-[#BCC6D0] text-[14px] text-[#041020] xl:ml-[5px] xl:text-[17px]">
               {rows.map(([k, val]) => (
                 <div key={k} className="mx-2 flex min-h-[34px] items-center justify-between gap-3 border-b border-[#D5DAE1] px-2 last:border-0 xl:mx-[11px] xl:h-[36px] xl:min-h-0">
                   <dt>{k}</dt>
@@ -1706,11 +1706,11 @@ function OfferResult({ proj, link }: Proof) {
           </div>
         </section>
       </div>
-      <div className="mt-4 flex min-h-[53px] items-center gap-3 rounded-xl border border-[#BFE3D9] bg-[#EAF8F6] px-4 py-2 xl:mt-[18px] xl:gap-[19px] xl:pl-[27px]">
-        <Icon name="info" tone="teal" size={34} />
-        <p className="text-[15px] font-bold leading-5 text-[#0A1F33] xl:text-[20.7px] xl:leading-7">Normalized comparison adjusts fees and conditional rebates exactly once.</p>
+      <div className="mt-4 flex min-h-[53px] items-center gap-3 rounded-xl border border-[#BFE3D9] bg-[#EAF8F6] px-4 py-2 xl:mt-[18px] xl:h-[52px] xl:py-0 xl:gap-[19px] xl:pl-[27px]">
+        <Icon name="info" tone="teal" size={38} />
+        <p className="text-[15px] font-bold leading-5 text-[#041020] xl:text-[20.7px] xl:leading-7">Normalized comparison adjusts fees and conditional rebates exactly once.</p>
       </div>
-      {result.priceOnly && <p className="mt-1 text-[13px] font-semibold leading-5 text-[#0A1F33] xl:sr-only">Price-only comparison: equipment unknown, not an exact match</p>}
+      {result.priceOnly && <p className="mt-1 text-[13px] font-semibold leading-5 text-[#041020] xl:sr-only">Price-only comparison: equipment unknown, not an exact match</p>}
       <footer className="mt-3 flex flex-wrap items-center justify-between gap-x-4 border-t border-[#D5DAE1] py-1 xl:mt-[10px] xl:h-[46px] xl:py-0">
         <p className="py-1 text-[13px] leading-5 text-[#5B6676] xl:text-[15px]">
           Demo data only. {incoming?.edited ? "Includes values entered by you." : "Sample offer."} Not verified by the dealership. Tax, title and registration excluded. Price-only comparison.

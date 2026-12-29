@@ -273,7 +273,7 @@ function VinMaster({ title, children }: { title: string; children: ReactNode }) 
   return (
     <DealerShell title={title}>
       <PageTitle title={title} />
-      <div className="text-[#0E1C2B]">
+      <div className="text-[#041020]">
         <StateBanner />
         {children}
       </div>
@@ -433,7 +433,7 @@ export function VinPrice() {
   return (
     <VinMaster title="VIN Comparable Price">
       <div className="flex min-h-[66px] items-center gap-[17px] rounded-xl border border-[#BFE0D8] bg-[#E6F4F1] px-5 py-2 xl:h-[66px] xl:pb-[13px]">
-        <Icon name="target-arrow" tone="teal" size={48} />
+        <Icon name="target-arrow" tone="teal" size={51} />
         <h2 className="text-[22px] font-extrabold tracking-[-0.015em] lg:text-[29px] lg:tracking-[-0.035em]">Normalized comparable selling price</h2>
       </div>
       <div className="mt-[17px] grid grid-cols-2 gap-[11px] md:grid-cols-4 xl:h-[135px] xl:grid-cols-[338fr_228fr_218fr_179fr_185fr]">
@@ -486,13 +486,13 @@ export function VinPrice() {
       <div className="mt-5 grid gap-4 xl:min-h-[485px] xl:grid-cols-[725fr_451fr]">
         <section className={`${PANEL} px-[17px] pb-3 pt-[11px]`}>
           <h2 className="-ml-1 text-[26px] font-extrabold leading-9 tracking-[-0.015em] lg:-mt-[5px] lg:text-[32px] lg:leading-10">Eligible comparable offers</h2>
-          <ol className="mt-[19px] grid gap-[9.5px]">
+          <ol className="mt-[22px] grid gap-[11px]">
             {rows.map((r, i) => {
               const own = r.key === "own";
-              const cls = `flex items-center rounded-[10px] pl-[15px] pr-4 ${own ? "h-[52px] bg-[#056246] text-white" : "h-12 border border-[#D5DAE0] bg-[#E0E4E9]"}`;
+              const cls = `flex items-center rounded-[10px] pl-[15px] pr-4 ${own ? "h-[48px] bg-[#016753] text-white" : "h-[47px] border border-[#CFD6DE] bg-[#DDE3E8]"}`;
               const inner = (
                 <>
-                  <span className={`inline-flex h-[34px] w-10 shrink-0 items-center justify-center rounded-md bg-white text-[22px] font-extrabold text-[#0E1C2B]`}>{i + 1}</span>
+                  <span className={`inline-flex h-[34px] w-10 shrink-0 items-center justify-center rounded-md bg-white text-[22px] font-extrabold text-[#041020]`}>{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate pl-[29px] text-[20px] font-extrabold tracking-[-0.01em] lg:text-[27px]">{r.label}</span>
                   <span className="text-[22px] font-extrabold tabular-nums lg:text-[29px]">{formatMoney(r.value)}</span>
                 </>
@@ -517,7 +517,7 @@ export function VinPrice() {
           {p.excluded.length > 0 && <Notice tone="unavailable">{p.excluded.length} observations excluded: {[...new Set(p.excluded.flatMap((e) => e.match.reasons))].join(", ")}.</Notice>}
         </section>
         <section className={`${PANEL} flex flex-col px-[14px] pt-[17px]`}>
-          <div className={`rounded-lg border border-l-[6px] px-5 pb-[14px] pt-[7px] xl:h-[163px] ${good ? "border-[#BFE0CE] border-l-[#0B6B45] bg-[#E3F4EA]" : bad ? "border-[#E9B7C0] border-l-[#8A1A2E] bg-[#F8E1E6]" : "border-[#D0D5DD] border-l-[#667085] bg-[#EEF0F3]"}`}>
+          <div className={`rounded-lg border border-l-[6px] px-5 pb-[14px] pt-[7px] xl:h-[163px] ${good ? "border-[#BFE0CE] border-l-[#0B6B45] bg-[#E5F8F0]" : bad ? "border-[#E9B7C0] border-l-[#8A1A2E] bg-[#F8E1E6]" : "border-[#D0D5DD] border-l-[#667085] bg-[#EEF0F3]"}`}>
             <div className={`text-[56px] font-extrabold leading-[74px] tracking-[-0.035em] xl:-ml-[6px] tabular-nums lg:text-[72px] ${good ? "text-[#0B6B3A]" : bad ? "text-[#8A1A2E]" : "text-[#344054]"}`}>{gap === null ? "Unavailable" : formatMoney(Math.abs(gap))}</div>
             <div className="text-[22px] font-extrabold leading-[31px] tracking-[-0.015em] lg:text-[28px]">
               {gap === null ? "No qualifying comparison" : good ? "lower than the next-lowest qualifying offer" : bad ? "higher than the lowest qualifying offer" : "matches the lowest qualifying offer"}
@@ -575,7 +575,7 @@ export function VinDiscount() {
   return (
     <VinMaster title="VIN Discount">
       <div className="flex min-h-[83px] items-center gap-[24px] rounded-xl border border-[#BFE0D8] bg-[#E6F4F1] px-[38px] py-2 xl:h-[83px] xl:pb-[15px] xl:pl-[34px]">
-        <Icon name="tag" tone="teal" size={54} />
+        <Icon name="tag" tone="teal" size={59} />
         <h2 className="text-[22px] font-extrabold tracking-[-0.02em] lg:text-[29.5px]">Advertised discount depth by approved competitor</h2>
       </div>
       <div className={`${PANEL} mt-5 grid grid-cols-2 items-center gap-y-2 py-2 md:grid-cols-4 xl:h-[168px] xl:grid-cols-[541fr_167fr_172fr_162fr_149fr] xl:gap-y-0 xl:py-0`}>
@@ -604,14 +604,14 @@ export function VinDiscount() {
       <div className="mt-[22px] grid gap-4 xl:grid-cols-[730fr_438fr] xl:gap-[23px]">
         <section className={`${PANEL} px-5 pb-3 pt-[12px] xl:h-[422px]`}>
           <h2 className="pl-0.5 text-[28px] font-extrabold leading-[44px] tracking-[-0.015em] lg:text-[34.5px]">Discount by listing</h2>
-          <ul aria-label="Discount from MSRP by dealer" className="mt-[21px]">
+          <ul aria-label="Discount from MSRP by dealer" className="mt-[21px] [&>li:first-child]:pb-[3px]">
             {rows.map((r) => {
               const inner = (
                 <>
                   <span className={`truncate text-[18px] font-extrabold tracking-[-0.015em] lg:text-[23px] ${r.own ? "text-[#056246]" : ""}`}>{r.label}</span>
                   <span className="min-w-0">
                     {r.value !== null ? (
-                      <span className="flex h-[37px] min-w-[84px] items-center justify-end rounded-md pr-[13px] text-[20px] font-extrabold tabular-nums text-white lg:text-[23px]" style={{ width: `${(Math.max(r.value, 0) / max) * 100}%`, background: r.own ? "#056246" : "#697380" }}>
+                      <span className="flex h-[34px] min-w-[84px] items-center justify-end rounded-md pr-[13px] text-[20px] font-extrabold tabular-nums text-white lg:text-[23px]" style={{ width: `${(Math.max(r.value, 0) / max) * 100}%`, background: r.own ? "#016849" : "#697380" }}>
                         {formatMoney(r.value)}
                       </span>
                     ) : (
@@ -620,7 +620,7 @@ export function VinDiscount() {
                   </span>
                 </>
               );
-              const cls = "grid h-[52.7px] grid-cols-[112px_minmax(0,1fr)] items-center md:grid-cols-[122px_minmax(0,1fr)]";
+              const cls = "grid h-[52.7px] grid-cols-[112px_minmax(0,1fr)] items-center md:grid-cols-[124px_minmax(0,1fr)]";
               return (
                 <li key={r.key} className="border-b border-dotted border-[#C3CAD3] last:border-0">
                   {r.to ? (

@@ -130,7 +130,7 @@ export function MToggle<V extends string>({ value, options, onChange, label }: {
     <div role="radiogroup" aria-label={label} className="grid h-11 grid-cols-2 rounded-[10px] bg-white ring-1 ring-inset ring-[#D4D9E0]">
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => value !== o.value && onChange(o.value)} className={`h-11 p-[3px] ${M_FOCUS}`}>
-          <span className={`flex h-full items-center justify-center rounded-[7px] pb-1.5 text-[13.3px] font-semibold ${value === o.value ? "bg-[#006B60] text-white" : "text-[#112535]"}`}>{o.label}</span>
+          <span className={`flex h-full items-center justify-center rounded-[6px] pb-1.5 text-[13.3px] font-semibold ${value === o.value ? "bg-[#006B60] text-white shadow-[0_0_0_1px_rgba(0,107,96,0.06)]" : "text-[#112535]"}`}>{o.label}</span>
         </button>
       ))}
     </div>
@@ -208,7 +208,7 @@ export function MBars({ rows, metric, tall = false }: { rows: DivergingRow[]; me
                   {g !== null && (
                     <span className="absolute inset-y-0 rounded-[3px]" style={{ left: `${Math.min(pos(g), 50)}%`, width: `${Math.abs(pos(g) - 50)}%`, minWidth: 3, background: STATUS_COLOR[r.status].bar }} />
                   )}
-                  <span className={`absolute left-1/2 w-px bg-[#A9B0BA] ${tall ? "-bottom-[20px] -top-[20px]" : "-bottom-[18px] -top-[11px]"}`} />
+                  <span className={`absolute left-1/2 w-px bg-[#A9B0BA] ${tall ? "-bottom-[29px] -top-[11px]" : "-bottom-[18px] -top-[11px]"}`} />
                 </span>
                 <span
                   className={`whitespace-nowrap text-right text-[13px] font-bold leading-[17px] ${tall ? "" : "mt-[3px]"}`}
