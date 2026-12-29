@@ -113,6 +113,11 @@ const EVENT_TYPES = new Set([
   "scroll_depth", "time_on_page", "engagement_ping",
   "customer_passport_opened", "customer_passport_closed", "customer_passport_reserve_clicked",
   "customer_passport_trade_clicked", "customer_passport_call_clicked", "customer_passport_contact_clicked",
+  "verification_report_viewed", "verification_exception_viewed", "verification_evidence_opened",
+  "verification_source_viewed", "verification_contact_clicked", "verification_pdf_downloaded",
+  "verification_report_shared", "verification_report_printed", "verification_methodology_opened",
+  "verification_traceability_opened", "verification_report_verified", "verification_official_source_opened",
+  "verification_bubble_opened", "verification_bubble_action_clicked",
 ]);
 const SOURCES = new Set(["passport", "window_sticker_qr", "website", "email", "sms", "direct", "unknown"]);
 const SURFACES = new Set([
