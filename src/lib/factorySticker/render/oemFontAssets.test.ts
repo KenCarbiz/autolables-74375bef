@@ -99,7 +99,7 @@ describe("AutoLabels Label Sans on the two approved Ram 2500 layouts", () => {
     for (const data of borrowed) {
       const model = buildRenderLayout(data, theme);
       expect(model.fit.ok).toBe(true);
-      expect(model.width).toBe(1224);
+      expect(model.width).toBe(792);
       expect(model.oemFace).toBeUndefined();
       expect(layoutToSvg(model)).not.toContain(OEM_FACE);
     }
