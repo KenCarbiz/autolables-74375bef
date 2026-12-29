@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { epaLookupDue, lookupEpa, EPA_RETRY_MS } from "../../../supabase/functions/_shared/epaLookup.ts";
+import { enrichEpaRecord, epaEnrichmentDue, epaLookupDue, lookupEpa, EPA_EMISSIONS_VERSION, EPA_RETRY_MS } from "../../../supabase/functions/_shared/epaLookup.ts";
 import { EPA_MATCHER_VERSION, type EpaClient } from "../../../supabase/functions/_shared/epaMatch.ts";
 
 const NOW = Date.parse("2026-12-01T22:00:00Z");
@@ -82,5 +82,35 @@ describe("lookupEpa", () => {
   it("records unavailable EV metrics as null rather than printing zero or inventing values", async () => {
     const r = await lookupEpa(eqsListing, eqs({ combE: "0.0", charge240: "" }));
     expect(r).toMatchObject({ vehicleId: 44785, kwhPer100Miles: null, chargeTimeHours: null });
+  });
+});
+
+describe("a saved EV record from before the consumption and charge fields", () => {
+  const legacy = {
+    vehicleId: 44785, combined: 97, rangeMiles: 350, fuelType: "Electricity", atvType: "EV",
+    matcherVersion: EPA_MATCHER_VERSION, checkedAt: ago(20 * 86400000),
+  };
+  const byId = (vehicle: EpaClient["vehicle"]): EpaClient => ({ models: async () => [], options: async () => [], vehicle });
+  const up = byId(async () => ({ id: "44785", atvType: "EV", comb08: "97", combE: "35.0", charge240: "12.5", range: "350" }));
+  const down = byId(async () => { throw new Error("fueleconomy_503"); });
+
+  it("is read again by EPA id on the next sticker run, without a re-match and keeping what was saved", async () => {
+    expect(epaLookupDue({ epa_economy: legacy, epa_checked_at: legacy.checkedAt }, null, NOW)).toBe(false);
+    expect(epaEnrichmentDue(legacy, NOW)).toBe(true);
+    const r = await enrichEpaRecord(legacy, up);
+    expect(r).toMatchObject({ ...legacy, kwhPer100Miles: 35, chargeTimeHours: 12.5, emissionsVersion: EPA_EMISSIONS_VERSION });
+    expect(epaEnrichmentDue(r, NOW)).toBe(false);
+  });
+
+  it("keeps the saved record when the read fails and tries again after a day, not on every run", async () => {
+    const failed = await enrichEpaRecord(legacy, down) as Record<string, unknown>;
+    expect(failed).toMatchObject(legacy);
+    expect(failed).not.toHaveProperty("kwhPer100Miles");
+    const at = Date.parse(String(failed.enrichFailedAt));
+    expect(epaEnrichmentDue(failed, at + EPA_RETRY_MS - 1)).toBe(false);
+    expect(epaEnrichmentDue(failed, at + EPA_RETRY_MS)).toBe(true);
+    const repaired = await enrichEpaRecord(failed as typeof legacy, up);
+    expect(repaired).toMatchObject({ kwhPer100Miles: 35, chargeTimeHours: 12.5 });
+    expect(epaEnrichmentDue(repaired, at + 2 * EPA_RETRY_MS)).toBe(false);
   });
 });

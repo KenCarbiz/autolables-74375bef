@@ -155,13 +155,14 @@ export async function enrichEpaRecord<T extends { vehicleId: number }>(
     fiveYearCostDifference: v ? signedDollars(v.youSaveSpend) : null,
     ...(v ? plugInFigures(v) : {}),
     ...smog,
-    emissionsVersion: EPA_EMISSIONS_VERSION,
+    ...(v ? { emissionsVersion: EPA_EMISSIONS_VERSION } : { enrichFailedAt: new Date().toISOString() }),
   };
 }
 
-/** True for a verified saved record that predates the emissions enrichment. */
-export const epaEnrichmentDue = (r: Record<string, unknown> | null | undefined): boolean =>
-  !!r && !r.error && Number.isFinite(Number(r.vehicleId)) && r.emissionsVersion !== EPA_EMISSIONS_VERSION;
+/** True for a verified saved record not yet enriched. A failed read of its EPA id waits a day before the next try. */
+export const epaEnrichmentDue = (r: Record<string, unknown> | null | undefined, now = Date.now()): boolean =>
+  !!r && !r.error && Number.isFinite(Number(r.vehicleId)) && r.emissionsVersion !== EPA_EMISSIONS_VERSION
+  && !(now - Date.parse(String(r.enrichFailedAt)) < EPA_RETRY_MS);
 
 /** The matcher's facts from a stored or just-decoded listing. */
 export function epaFactsFrom(l: { ymm: string | null; trim: string | null; mc: Record<string, unknown> }): ListingFacts {
