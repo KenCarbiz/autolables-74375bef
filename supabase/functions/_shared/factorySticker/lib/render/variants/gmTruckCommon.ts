@@ -20,7 +20,19 @@ export interface GmTruckBrand {
     site: string;
     siteX: number;
 }
-const g = gmGrid();
+const baseGrid = gmGrid();
+const BAND_Y_PX = 575;
+const FOOTER_ANCHOR_PX = 1045;
+const BAND_SHIFT_PT = 28;
+const g = {
+    ...baseGrid,
+    y(px: number): number {
+        const blend = px <= BAND_Y_PX
+            ? Math.max(0, px) / BAND_Y_PX
+            : Math.max(0, FOOTER_ANCHOR_PX - px) / (FOOTER_ANCHOR_PX - BAND_Y_PX);
+        return baseGrid.y(px) + BAND_SHIFT_PT * blend;
+    },
+};
 interface Placed {
     text: string;
     x: number;
