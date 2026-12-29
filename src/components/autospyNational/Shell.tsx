@@ -131,7 +131,7 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
             </select>
           </label>
           <div className="ml-auto flex items-center gap-2 md:gap-4">
-            <span className="hidden items-center gap-2 text-[15px] font-medium text-[#263746] lg:inline-flex">
+            <span className="hidden items-center gap-2 text-[15px] font-medium text-[#263746] xl:inline-flex">
               <Icon name="calendar" tone="navy" size={22} />
               {fmtDate(snapshot.asOf)} · {fmtTime(snapshot.asOf)}
             </span>

@@ -6,6 +6,7 @@ import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
 import { DivergingChart, LedgerChart, StatusLegend, type DivergingRow } from "@/components/autospyNational/charts";
 import { Btn, Card, CardHeader, Icon, Kpi, Money, Notice, Segmented, StatusChip, VehicleArt, fmtDate, fmtTime } from "@/components/autospyNational/ui";
 import { MODE_LABEL, usePreview } from "./data";
+import { OfferTable } from "./VinScreens";
 
 export function StateBanner() {
   const { state, snapshot, failed } = usePreview();
@@ -229,22 +230,24 @@ export function MarketPositionScreen() {
   );
 }
 
+const signedTone = (c: number | null) => (c === null ? "text-[#2C5A88]" : c < 0 ? "text-[#B4233C]" : "text-[#112535]");
+
 function VinTable({ positions, showGroup = true }: { positions: VehiclePosition[]; showGroup?: boolean }) {
   const { keep, mode } = usePreview();
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] text-left text-[14px]">
+      <table className="w-full min-w-[860px] text-left text-[15px]">
         <thead>
-          <tr className="border-b border-[#D0D5DD] text-[13px] text-[#5B6676]">
-            <th className="py-2 pl-2 font-semibold">Stock</th>
-            {showGroup && <th className="py-2 font-semibold">Model / trim</th>}
-            <th className="py-2 text-right font-semibold">Advertised</th>
-            <th className="py-2 text-right font-semibold">Age</th>
-            <th className={`py-2 text-right font-semibold ${mode === "price" ? "text-[#112535]" : ""}`}>Price gap</th>
-            <th className={`py-2 text-right font-semibold ${mode === "discount" ? "text-[#112535]" : ""}`}>Discount gap</th>
-            <th className="py-2 pl-4 font-semibold">Status</th>
-            <th className="py-2 font-semibold">Evidence</th>
-            <th className="py-2" />
+          <tr className="bg-[#F0F2F5] text-[14px] text-[#112535]">
+            <th className="rounded-l-lg py-2.5 pl-2 font-bold">Stock</th>
+            {showGroup && <th className="py-2.5 font-bold">Model / trim</th>}
+            <th className="py-2.5 text-right font-bold">Advertised</th>
+            <th className="py-2.5 text-right font-bold">Age</th>
+            <th className="py-2.5 text-right font-bold">Price gap{mode === "price" ? " (selected)" : ""}</th>
+            <th className="py-2.5 text-right font-bold">Discount gap{mode === "discount" ? " (selected)" : ""}</th>
+            <th className="py-2.5 pl-4 font-bold">Status</th>
+            <th className="py-2.5 font-bold">Evidence</th>
+            <th className="rounded-r-lg py-2.5" />
           </tr>
         </thead>
         <tbody>
@@ -252,36 +255,41 @@ function VinTable({ positions, showGroup = true }: { positions: VehiclePosition[
             const st = classify(gapFor(p, mode), p.proposal);
             return (
               <tr key={p.vehicle.id} className="border-b border-[#EEF0F3] hover:bg-[#F8F9FA]">
-                <td className="py-2 pl-2 font-semibold text-[#112535]">
-                  <Link to={keep(`/inventory/${p.vehicle.stock}/price`)} className="underline-offset-2 hover:underline">
-                    {p.vehicle.stock}
-                  </Link>
-                  <span className="block text-[12px] font-normal text-[#5B6676]">{p.vehicle.vinRef}</span>
+                <td className="py-1.5 pl-2">
+                  <span className="flex items-center gap-3">
+                    <VehicleArt art={p.vehicle.art} size="thumbnail" label={`${p.vehicle.model} ${p.vehicle.trim}`} className="w-[72px] shrink-0" />
+                    <span>
+                      <Link to={keep(`/inventory/${p.vehicle.stock}/price`)} className="whitespace-nowrap text-[17px] font-bold text-[#112535] underline-offset-2 hover:underline">
+                        {p.vehicle.stock}
+                      </Link>
+                      <span className="block whitespace-nowrap text-[12px] text-[#5B6676]">{p.vehicle.vinRef}</span>
+                    </span>
+                  </span>
                 </td>
                 {showGroup && (
-                  <td className="py-2">
+                  <td className="py-1.5 font-bold text-[#112535]">
                     {p.vehicle.model} {p.vehicle.trim}
                   </td>
                 )}
-                <td className="py-2 text-right tabular-nums">
+                <td className="py-1.5 text-right text-[17px] font-bold tabular-nums">
                   <Money cents={p.vehicle.advertised} />
                 </td>
-                <td className="py-2 text-right tabular-nums">{p.vehicle.ageDays ?? "Unknown"} d</td>
-                <td className="py-2 text-right font-semibold tabular-nums">
+                <td className="whitespace-nowrap py-1.5 text-right tabular-nums">{p.vehicle.ageDays ?? "Unknown"} d</td>
+                <td className={`py-1.5 text-right text-[17px] font-bold tabular-nums ${signedTone(p.priceGap)}`}>
                   <Money cents={p.priceGap} signed />
                 </td>
-                <td className="py-2 text-right font-semibold tabular-nums">
+                <td className={`py-1.5 text-right text-[17px] font-bold tabular-nums ${signedTone(p.discountGap)}`}>
                   <Money cents={p.discountGap} signed />
                 </td>
-                <td className="py-2 pl-4">
-                  <StatusChip status={st} compact />
+                <td className="py-1.5 pl-4">
+                  <StatusChip status={st} />
                 </td>
-                <td className="py-2 text-[13px] text-[#344054]">
+                <td className="py-1.5 text-[13px] text-[#344054]">
                   {p.qualifying.length} of 5 exact{p.excluded.length ? ` · ${p.excluded.length} excluded` : ""}
                 </td>
-                <td className="py-2 pr-2 text-right">
-                  <Link to={keep(`/inventory/${p.vehicle.stock}/price`)} aria-label={`Open ${p.vehicle.stock}`} className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-[#F4F6F7]">
-                    <Icon name="chevron" tone="muted" size={20} />
+                <td className="py-1.5 pr-2 text-right">
+                  <Link to={keep(`/inventory/${p.vehicle.stock}/price`)} aria-label={`Open ${p.vehicle.stock}`} className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#D0D5DD] hover:bg-[#F4F6F7]">
+                    <Icon name="chevron" tone="navy" size={20} />
                   </Link>
                 </td>
               </tr>
@@ -324,6 +332,11 @@ export function ModelDrill() {
       />
       <div className="grid gap-3">
         <StateBanner />
+        <div className="grid gap-3 md:grid-cols-3">
+          <Kpi icon="car" label="VINs in this view" value={list.length} valueClass="text-[#112535]" sub={trimFilter === "all" ? key : `${family} trims`} />
+          <Kpi icon="check-circle" iconTone="green" label="Ahead of the qualifying leader" value={ahead} valueClass="text-[#17603F]" sub="More than $100 ahead" />
+          <Kpi icon="unknown" iconTone="blue" label="Excluded" value={list.filter((p) => gapFor(p, mode) === null).length} valueClass="text-[#2C5A88]" sub="No qualifying evidence" />
+        </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
           <Card className="p-4">
             <CardHeader title={`${family} trims`} sub={`Worst eligible VIN per trim · ${metric.short}`} />
@@ -332,21 +345,15 @@ export function ModelDrill() {
             </div>
           </Card>
           <Card className="p-4">
-            <VehicleArt art={list[0]?.vehicle.art ?? null} size="tablet" label={key} className="w-full rounded-lg bg-[#F4F6F7]" />
-            <dl className="mt-3">
-              <div className="flex justify-between border-b border-[#EEF0F3] py-2 text-[14px]">
-                <dt className="text-[#5B6676]">VINs in this view</dt>
-                <dd className="font-semibold">{list.length}</dd>
+            <VehicleArt art={list[0]?.vehicle.art ?? null} size="tablet" label={key} className="w-full" />
+            <h2 className="mt-2 text-[22px] font-extrabold text-[#112535]">{key}</h2>
+            <p className="text-[15px] text-[#4A5565]">{g ? `${g.eligible} eligible of ${g.total} in stock` : "Not in this snapshot"}</p>
+            {g && (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <span className={`text-[34px] font-extrabold tabular-nums ${signedTone(g.worstGap)}`}>{formatMoney(g.worstGap, { signed: true })}</span>
+                <StatusChip status={g.status} />
               </div>
-              <div className="flex justify-between border-b border-[#EEF0F3] py-2 text-[14px]">
-                <dt className="text-[#5B6676]">Ahead of the qualifying leader</dt>
-                <dd className="font-semibold">{ahead}</dd>
-              </div>
-              <div className="flex justify-between py-2 text-[14px]">
-                <dt className="text-[#5B6676]">Excluded (no qualifying evidence)</dt>
-                <dd className="font-semibold">{list.filter((p) => gapFor(p, mode) === null).length}</dd>
-              </div>
-            </dl>
+            )}
             <p className="mt-2 text-[12px] text-[#5B6676]">Illustrative demo artwork, not a photo of these vehicles.</p>
           </Card>
         </div>
@@ -405,6 +412,12 @@ export function InventoryList() {
       />
       <div className="grid gap-3">
         <StateBanner />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Kpi icon="car" label="In stock" value={summary.total} valueClass="text-[#112535]" sub="New vehicles" />
+          <Kpi icon="check-circle" label="Qualifying comparison" value={summary.eligible} valueClass="text-[#112535]" sub={`of ${summary.total} vehicles`} />
+          <Kpi icon="alert" iconTone="red" label="Behind" value={positions.filter((p) => classify(gapFor(p, mode), p.proposal) === "behind").length} valueClass="text-[#B4233C]" sub={MODE_LABEL[mode].short} />
+          <Kpi icon="coins" iconTone="gold" label="Gross review" value={positions.filter((p) => classify(gapFor(p, mode), p.proposal) === "gross").length} valueClass="text-[#7A5713]" sub="Policy proposal open" />
+        </div>
         <Card className="p-4">
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-[#D0D5DD] px-3">
@@ -468,7 +481,7 @@ export function Lookup() {
   return (
     <DealerShell title="VIN and stock lookup">
       <PageTitle title="VIN and stock lookup" sub="Searches only this rooftop's authorized inventory" crumbs={[{ to: keep("/inventory"), label: "Inventory" }]} />
-      <div className="grid gap-3 lg:grid-cols-[420px_minmax(0,1fr)]">
+      <div className="grid gap-3">
         <Card className="p-4">
           <form
             onSubmit={(e) => {
@@ -476,42 +489,41 @@ export function Lookup() {
               setSubmitted(q);
             }}
           >
-            <label htmlFor="lk" className="text-[14px] font-semibold text-[#112535]">
+            <label htmlFor="lk" className="text-[16px] font-bold text-[#112535]">
               Stock number or 17-character VIN
             </label>
-            <div className="mt-2 flex gap-2">
-              <input id="lk" value={q} onChange={(e) => setQ(e.target.value)} className="min-h-[44px] flex-1 rounded-lg border border-[#D0D5DD] px-3 text-[15px]" />
-              <Btn type="submit" variant="primary" icon="search">
+            <div className="mt-2 flex flex-wrap gap-2">
+              <span className="flex min-w-[200px] flex-1 items-center gap-3 rounded-xl border-2 border-[#2F6FB8] bg-white px-4">
+                <Icon name="search" tone="muted" size={24} />
+                <input id="lk" value={q} onChange={(e) => setQ(e.target.value)} className="min-h-[52px] w-full min-w-0 bg-transparent text-[18px] outline-none focus-visible:outline-2 focus-visible:outline-[#2FB8A6]" />
+              </span>
+              <Btn type="submit" variant="primary" icon="search" className="min-h-[56px] px-6 text-[17px]">
                 Look up
               </Btn>
             </div>
           </form>
-          <p className="mt-3 text-[13px] text-[#5B6676]">Try N8142 (match), DEMO-999 (no result), W1234 (another rooftop) or a 17-character string with I, O or Q (invalid VIN).</p>
-          <Notice>Scanning a VIN barcode needs camera permission on a signed-in device; it is not available in this preview.</Notice>
+          <p className="mt-2 text-[13px] text-[#5B6676]">Try N8142 (match), DEMO-999 (no result), W1234 (another rooftop) or a 17-character string with I, O or Q (invalid VIN).</p>
         </Card>
-        <Card className="p-4" label="Lookup result">
+        <section aria-label="Lookup result">
           <div aria-live="polite">
             {result?.kind === "match" && own && (
-              <div className="grid gap-4 md:grid-cols-[300px_1fr]">
-                <VehicleArt art={own.vehicle.art} size="tablet" label={`${own.vehicle.model} ${own.vehicle.trim}`} className="rounded-lg bg-[#F4F6F7]" />
-                <div>
-                  <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#006B60]">Exact authorized match</p>
-                  <h2 className="text-[24px] font-bold text-[#112535]">
+              <div className="grid gap-3 xl:grid-cols-[320px_minmax(0,1fr)]">
+                <Card className="p-4">
+                  <VehicleArt art={own.vehicle.art} size="tablet" label={`${own.vehicle.model} ${own.vehicle.trim}`} className="w-full" />
+                  <p className="mt-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#006B60]">Exact authorized match</p>
+                  <h2 className="text-[26px] font-extrabold leading-8 text-[#112535]">
                     {own.vehicle.modelYear} {own.vehicle.oem} {own.vehicle.model} {own.vehicle.trim} {own.vehicle.drivetrain}
                   </h2>
-                  <p className="text-[14px] text-[#5B6676]">
+                  <p className="text-[15px] text-[#4A5565]">
                     Stock {own.vehicle.stock} · {own.vehicle.vinRef}
                   </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <span className="text-[28px] font-bold tabular-nums text-[#112535]">
+                  <div className="mt-3 rounded-xl border border-[#D0D5DD] bg-[#F8F9FA] px-4 py-2">
+                    <div className="text-[15px] font-bold text-[#263746]">Current price</div>
+                    <div className="text-[40px] font-extrabold leading-[48px] tabular-nums text-[#112535]">
                       <Money cents={own.vehicle.advertised} />
-                    </span>
-                    <StatusChip status={classify(own.priceGap, own.proposal)} />
-                    <span className="text-[14px] text-[#344054]">
-                      Price gap <Money cents={own.priceGap} signed className="font-semibold" />
-                    </span>
+                    </div>
                   </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <div className="mt-3 grid gap-2">
                     <Btn to={keep(`/inventory/${own.vehicle.stock}/price`)} variant="primary" icon="chart">
                       Open pricing evidence
                     </Btn>
@@ -522,14 +534,25 @@ export function Lookup() {
                       MarketProof
                     </Btn>
                   </div>
-                </div>
+                </Card>
+                <Card className="p-4">
+                  <CardHeader title="Matching market evidence" sub={`${own.qualifying.length} exact qualifying offers`} right={<StatusChip status={classify(own.priceGap, own.proposal)} />} />
+                  <div className="mt-3">
+                    <OfferTable p={own} />
+                  </div>
+                  <p className="mt-3 rounded-xl bg-[#F4F6F7] px-4 py-3 text-[18px] font-bold text-[#112535]">
+                    Price gap <Money cents={own.priceGap} signed className="text-[24px] font-extrabold" />
+                    <span className="block text-[13px] font-normal text-[#5B6676]">Lowest qualifying competitor comparable price minus ours. Positive means we are lower.</span>
+                  </p>
+                </Card>
               </div>
             )}
             {result?.kind === "none" && <Notice tone="unavailable">No vehicle with stock or VIN "{term}" in this rooftop's current inventory.</Notice>}
             {result?.kind === "invalid" && <Notice tone="warn">"{term}" is not a valid VIN. VINs never use the letters I, O or Q.</Notice>}
             {result?.kind === "rooftop" && <Notice tone="unavailable">That stock number belongs to a rooftop you are not granted. No details are shown.</Notice>}
           </div>
-        </Card>
+        </section>
+        <Notice>Scanning a VIN barcode needs camera permission on a signed-in device; it is not available in this preview.</Notice>
       </div>
     </DealerShell>
   );

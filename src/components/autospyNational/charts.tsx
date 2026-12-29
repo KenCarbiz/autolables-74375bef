@@ -27,7 +27,7 @@ export function DivergingChart({ rows, metricLabel, compact = false, showTable =
     <div>
       {table ? (
         <div>
-        <button type="button" onClick={() => setTable(false)} aria-pressed={true} className="mb-2 min-h-[36px] rounded-md px-1 text-[13px] font-semibold text-[#006B60] underline-offset-2 hover:underline">
+        <button type="button" onClick={() => setTable(false)} aria-pressed={true} className="mb-2 min-h-[44px] rounded-md px-1 text-[13px] font-semibold text-[#006B60] underline-offset-2 hover:underline">
           Show chart
         </button>
         <table className="w-full text-left text-[14px]">
@@ -125,7 +125,7 @@ export function DivergingChart({ rows, metricLabel, compact = false, showTable =
                 type="button"
                 onClick={() => setTable((t) => !t)}
                 aria-pressed={table}
-                className="min-h-[36px] justify-self-start rounded-md px-1 text-left text-[13px] font-semibold text-[#006B60] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]"
+                className="min-h-[44px] justify-self-start rounded-md px-1 text-left text-[13px] font-semibold text-[#006B60] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]"
               >
                 {table ? "Show chart" : "Show as table"}
               </button>
@@ -153,10 +153,10 @@ export function DivergingChart({ rows, metricLabel, compact = false, showTable =
 export function LedgerChart({ rows, metricLabel }: { rows: DivergingRow[]; metricLabel: string }) {
   const scale = symmetricScale(rows.map((r) => r.gap));
   const pos = (c: Cents) => 50 + (c / scale.maxAbs) * 50;
-  const cols = "grid-cols-[64px_minmax(120px,170px)_1fr_auto] md:grid-cols-[76px_minmax(140px,190px)_1fr_100px_80px_110px_40px]";
+  const cols = "grid-cols-[64px_minmax(120px,170px)_1fr_auto] lg:grid-cols-[76px_minmax(140px,190px)_1fr_100px_80px_110px_40px]";
   return (
     <div>
-      <div className={`hidden ${cols} items-center gap-3 rounded-lg bg-[#F0F2F5] px-2 py-2 text-[15px] font-semibold text-[#112535] md:grid`} aria-hidden="true">
+      <div className={`hidden ${cols} items-center gap-3 rounded-lg bg-[#F0F2F5] px-2 py-2 text-[15px] font-semibold text-[#112535] lg:grid`} aria-hidden="true">
         <span className="col-span-2 pl-3">Model / Trim</span>
         <span className="text-center">Your position vs. market ({metricLabel})</span>
         <span />
@@ -178,24 +178,24 @@ export function LedgerChart({ rows, metricLabel }: { rows: DivergingRow[]; metri
                 aria-label={`${r.label}, ${r.sub}. ${metricLabel} ${formatMoney(g, { signed: true })}. ${STATUS_LABEL[r.status]}. Open drilldown.`}
                 className={`grid ${cols} min-h-[46px] items-center gap-3 rounded-md px-2 hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]`}
               >
-                <VehicleArt art={r.art ?? null} size="thumbnail" label={r.label} className="w-[64px] md:w-[76px]" />
+                <VehicleArt art={r.art ?? null} size="thumbnail" label={r.label} className="w-[64px] lg:w-[76px]" />
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="truncate text-[17px] font-bold leading-5 text-[#112535]">{r.label}</span>
                   <span className="sr-only">{STATUS_LABEL[r.status]}</span>
                 </span>
-                <span className="relative hidden h-4 rounded-full bg-[#E4E7EC] md:block" aria-hidden="true">
+                <span className="relative hidden h-4 rounded-full bg-[#E4E7EC] lg:block" aria-hidden="true">
                   <span className="absolute -inset-y-2 left-1/2 w-px bg-[#263746]" />
                   {g !== null && <span className="absolute inset-y-0 rounded-full" style={{ left: pct(left), width: pct(width), background: c.bar, minWidth: 6 }} />}
                 </span>
-                <span className="text-right text-[18px] font-bold tabular-nums md:text-left" style={{ color: g === null ? "#2C5A88" : g < 0 ? "#B4233C" : g > 10000 ? (r.status === "gross" ? "#7A5713" : "#17603F") : "#344054" }}>
+                <span className="text-right text-[18px] font-bold tabular-nums lg:text-left" style={{ color: g === null ? "#2C5A88" : g < 0 ? "#B4233C" : g > 10000 ? (r.status === "gross" ? "#7A5713" : "#17603F") : "#344054" }}>
                   {formatMoney(g, { signed: true })}
                 </span>
-                <span className="hidden text-center text-[17px] tabular-nums text-[#263746] md:block">{r.inStock ?? ""}</span>
-                <span className="hidden items-center gap-2 text-[15px] text-[#263746] md:flex">
+                <span className="hidden text-center text-[17px] tabular-nums text-[#263746] lg:block">{r.inStock ?? ""}</span>
+                <span className="hidden items-center gap-2 text-[15px] text-[#263746] lg:flex">
                   {r.checked && <Icon name="check-circle" tone="green" size={20} />}
                   {r.checked ?? "Not checked"}
                 </span>
-                <span className="hidden h-9 w-9 items-center justify-center rounded-lg border border-[#D0D5DD] md:inline-flex">
+                <span className="hidden h-9 w-9 items-center justify-center rounded-lg border border-[#D0D5DD] lg:inline-flex">
                   <Icon name="chevron" tone="navy" size={20} />
                 </span>
               </Link>
@@ -203,7 +203,7 @@ export function LedgerChart({ rows, metricLabel }: { rows: DivergingRow[]; metri
           );
         })}
       </ul>
-      <div className={`hidden ${cols} gap-3 px-2 pt-2 md:grid`} aria-hidden="true">
+      <div className={`hidden ${cols} gap-3 px-2 pt-2 lg:grid`} aria-hidden="true">
         <span />
         <span />
         <span className="relative h-5">

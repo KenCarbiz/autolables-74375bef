@@ -3,7 +3,7 @@ import { NavLink, useParams } from "react-router-dom";
 import { classify, dollars, formatMoney, type VehiclePosition } from "@/lib/autospyNational/engine";
 import { FEATURES } from "@/lib/autospyNational/fixture";
 import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
-import { DiscountBars, PriceLadder, StepLine } from "@/components/autospyNational/charts";
+import { PriceLadder, StepLine } from "@/components/autospyNational/charts";
 import { Btn, Card, CardHeader, Icon, KV, Money, Notice, StatusChip, VehicleArt, fmtTime, stateUrl } from "@/components/autospyNational/ui";
 import { StateBanner } from "./DashboardScreens";
 import { usePreview } from "./data";
@@ -35,12 +35,7 @@ function VinLayout({ p, title, children }: { p: VehiclePosition | null; title: s
   return (
     <DealerShell title={`${v.stock} ${title}`}>
       <PageTitle
-        title={`${v.modelYear} ${v.model} ${v.trim} ${v.drivetrain}`}
-        sub={
-          <>
-            Stock {v.stock} · {v.vinRef} · advertised <Money cents={v.advertised} className="font-semibold text-[#112535]" /> · {v.ageDays} days in stock
-          </>
-        }
+        title={title.charAt(0).toUpperCase() + title.slice(1)}
         crumbs={[
           { to: keep("/inventory"), label: "Inventory" },
           { to: keep(`/inventory/model/${encodeURIComponent(`${v.model} ${v.trim}`)}`), label: `${v.model} ${v.trim}` },
@@ -58,13 +53,32 @@ function VinLayout({ p, title, children }: { p: VehiclePosition | null; title: s
           </div>
         }
       />
+      <div className="mb-3">
+        <VehicleHero
+          p={p}
+          tiles={
+            <>
+              <HeroTile label="Verified MSRP" value={<Money cents={v.msrp} />} />
+              <HeroTile label="Our discount" value={<Money cents={p.ownDiscount} />} tone="teal" />
+              <HeroTile label="Advertised price" value={<Money cents={v.advertised} />} tone="solid" />
+            </>
+          }
+          facts={[
+            ["car", `${v.drivetrain} · ${v.trim}`],
+            ["clock", v.ageDays === null ? "Days in stock unavailable" : `${v.ageDays} days in stock`],
+            ["tag", <>Comparable <Money cents={p.ownComparable} /></>],
+            ["chart", p.priceRank ? `Price rank ${p.priceRank} of ${p.qualifying.length + 1}` : "Price unranked"],
+            ["target", p.discountRank ? `Discount rank ${p.discountRank} of ${p.qualifying.length + 1}` : "Discount unranked"],
+          ]}
+        />
+      </div>
       <nav aria-label="Vehicle views" className="mb-3 flex gap-1 overflow-x-auto rounded-lg border border-[#D0D5DD] bg-white p-1">
         {TABS.map((t) => (
           <NavLink
             key={t.to}
             to={keep(`/inventory/${v.stock}/${t.to}`)}
             className={({ isActive }) =>
-              `inline-flex min-h-[40px] items-center whitespace-nowrap rounded-md px-3 text-[14px] font-semibold ${isActive ? "bg-[#112535] text-white" : "text-[#263746] hover:bg-[#F4F6F7]"}`
+              `inline-flex min-h-[44px] items-center whitespace-nowrap rounded-md px-4 text-[16px] font-bold ${isActive ? "bg-[#006B60] text-white" : "text-[#263746] hover:bg-[#F4F6F7]"}`
             }
           >
             {t.label}
@@ -79,45 +93,171 @@ function VinLayout({ p, title, children }: { p: VehiclePosition | null; title: s
   );
 }
 
-function SideSummary({ p }: { p: VehiclePosition }) {
+export function HeroTile({ label, value, tone = "plain" }: { label: string; value: ReactNode; tone?: "plain" | "teal" | "solid" | "gold" }) {
+  const box = tone === "solid" ? "border-[#006B60] bg-[#006B60] text-white" : tone === "gold" ? "border-[#E8C98F] bg-[#FDF6E7] text-[#7A5713]" : "border-[#D0D5DD] bg-[#F8F9FA] text-[#112535]";
   return (
-    <Card className="p-4">
-      <VehicleArt art={p.vehicle.art} size="tablet" label={`${p.vehicle.model} ${p.vehicle.trim}`} className="rounded-lg bg-[#F4F6F7]" />
+    <div className={`min-w-0 flex-1 rounded-xl border px-4 py-2.5 ${box}`}>
+      <div className={`text-[14px] font-bold ${tone === "solid" ? "text-white" : "text-[#263746]"}`}>{label}</div>
+      <div className={`text-[26px] font-extrabold leading-9 tracking-tight tabular-nums lg:text-[32px] lg:leading-10 ${tone === "teal" ? "text-[#006B60]" : ""}`}>{value}</div>
+    </div>
+  );
+}
+
+export function VehicleHero({ p, tiles, facts }: { p: VehiclePosition; tiles?: ReactNode; facts?: [string, ReactNode][] }) {
+  const v = p.vehicle;
+  return (
+    <Card className="p-3 lg:px-4" as="div">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <VehicleArt art={v.art} size="tablet" label={`${v.model} ${v.trim}`} className="w-full max-w-[260px] shrink-0 self-center" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="min-w-0">
+              <h2 className="text-[22px] font-extrabold leading-7 tracking-tight text-[#112535] lg:text-[28px] lg:leading-9">
+                {v.modelYear} {v.oem} {v.model} {v.trim} {v.drivetrain}
+              </h2>
+              <p className="text-[15px] text-[#4A5565] lg:text-[17px]">
+                Stock {v.stock} · {v.vinRef}
+              </p>
+              <p className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-[#EEF0F3] px-2.5 py-1 text-[14px] font-semibold text-[#263746]">
+                <Icon name="store" tone="muted" size={20} />
+                {p.qualifying.length} exact qualifying offers
+              </p>
+            </div>
+            {tiles && <div className="flex flex-col gap-2 sm:flex-row xl:w-[520px] xl:shrink-0">{tiles}</div>}
+          </div>
+          {facts && (
+            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 border-t border-[#E4E7EC] pt-2">
+              {facts.map(([icon, text], i) => (
+                <li key={i} className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#263746]">
+                  <Icon name={icon} tone="navy" size={22} />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
       <p className="mt-1 text-[12px] text-[#5B6676]">Illustrative demo artwork, not a photo of this VIN.</p>
-      <dl className="mt-2">
-        <KV k="Verified MSRP" v={<Money cents={p.vehicle.msrp} />} />
-        <KV k="Advertised price" v={<Money cents={p.vehicle.advertised} />} />
-        <KV k="Our discount" v={<Money cents={p.ownDiscount} />} />
-        <KV k="Comparable price" v={<Money cents={p.ownComparable} />} />
-        <KV k="Price rank" v={p.priceRank ? `${p.priceRank} of ${p.qualifying.length + 1}` : "Unranked"} />
-        <KV k="Discount rank" v={p.discountRank ? `${p.discountRank} of ${p.qualifying.length + 1}` : "Unranked"} />
-      </dl>
     </Card>
+  );
+}
+
+export function EquipmentList({ p }: { p: VehiclePosition }) {
+  return (
+    <ul className="mt-2">
+      {FEATURES.map((f) => {
+        const s = p.vehicle.equipment[f.key] ?? "unknown";
+        return (
+          <li key={f.key} className="flex min-h-[40px] items-center gap-2.5 border-b border-[#EEF0F3] py-1 last:border-0">
+            <Icon name={s === "included" ? "check-circle" : s === "absent" ? "minus" : "unknown"} tone={s === "included" ? "green" : s === "absent" ? "muted" : "blue"} size={22} />
+            <span className="min-w-0 flex-1 text-[15px] font-semibold text-[#112535]">{f.label}</span>
+            <span className="text-[13px] text-[#5B6676]">{STATE_TEXT[s]}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Callout({ gap, kind, leader }: { gap: number | null; kind: "price" | "discount"; leader: string | null }) {
+  const good = gap !== null && gap > 0;
+  const bad = gap !== null && gap < 0;
+  const title =
+    kind === "price"
+      ? bad
+        ? "Above the lowest comparable offer"
+        : "Below the lowest comparable offer"
+      : bad
+        ? "Less advertised discount than the deepest competitor"
+        : "Additional advertised discount versus the deepest competitor";
+  return (
+    <div className={`rounded-xl px-4 py-3 text-center ${good ? "bg-[#E3F2EA]" : bad ? "bg-[#F8E1E6]" : "bg-[#EEF0F3]"}`}>
+      <div className="text-[16px] font-bold text-[#112535] lg:text-[18px]">{gap === null ? "No qualifying comparison" : title}</div>
+      <div className={`text-[40px] font-extrabold leading-[48px] tracking-tight tabular-nums lg:text-[52px] lg:leading-[60px] ${good ? "text-[#17603F]" : bad ? "text-[#8A1A2E]" : "text-[#344054]"}`}>
+        {gap === null ? "Unavailable" : formatMoney(Math.abs(gap))}
+      </div>
+      {leader && <div className="text-[14px] text-[#344054]">Compared with {leader}</div>}
+      {kind === "discount" && <div className="text-[14px] text-[#344054]">This is a discount-depth comparison, not necessarily a selling-price advantage.</div>}
+    </div>
+  );
+}
+
+const TH = "py-2.5 text-[14px] font-bold text-[#112535]";
+
+export function OfferTable({ p }: { p: VehiclePosition }) {
+  const { keep } = usePreview();
+  const offers = [...p.qualifying].sort((a, b) => (a.comparable ?? 0) - (b.comparable ?? 0));
+  const max = Math.max(p.ownDiscount ?? 0, ...offers.map((o) => o.discount ?? 0), 1);
+  const bar = (value: number | null, own: boolean) => (
+    <span className="flex items-center gap-2">
+      <span className="w-[68px] text-[16px] font-bold tabular-nums">{formatMoney(value)}</span>
+      <span className="relative h-4 min-w-[60px] flex-1 rounded-full bg-[#E4E7EC]" aria-hidden="true">
+        {value !== null && <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(Math.max(value, 0) / max) * 100}%`, background: own ? "#006B60" : "#98A2B3" }} />}
+      </span>
+    </span>
+  );
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[720px] text-left text-[15px]">
+        <thead>
+          <tr className="bg-[#F0F2F5]">
+            <th className={`${TH} rounded-l-lg pl-3`}>Dealer</th>
+            <th className={`${TH} w-[30%]`}>Discount (from MSRP)</th>
+            <th className={`${TH} text-right`}>Comparable</th>
+            <th className={`${TH} text-right`}>vs. ours</th>
+            <th className={`${TH} rounded-r-lg pl-4`}>Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-b border-[#D0D5DD] bg-[#E6F4F2]">
+            <td className="py-3 pl-3 text-[16px] font-extrabold text-[#112535]">Our dealership (you)</td>
+            <td className="py-3">{bar(p.ownDiscount, true)}</td>
+            <td className="py-3 text-right text-[18px] font-extrabold tabular-nums">{formatMoney(p.ownComparable)}</td>
+            <td className="py-3 text-right text-[#5B6676]">Baseline</td>
+            <td className="py-3 pl-4 text-[13px] text-[#5B6676]">Dealer feed</td>
+          </tr>
+          {offers.map((o) => (
+            <tr key={o.obs.id} className="border-b border-[#EEF0F3]">
+              <td className="py-2 pl-3">
+                <span className="block text-[16px] font-bold text-[#112535]">{o.dealer.name}</span>
+                <span className="block text-[13px] text-[#5B6676]">
+                  {o.dealer.distanceMiles} mi · advertised {formatMoney(o.obs.advertised)} · fees not incl. {formatMoney(o.obs.mandatoryFeesNotIncluded)} · ineligible rebate {formatMoney(o.obs.includedIneligibleRebate)}
+                </span>
+              </td>
+              <td className="py-2">{bar(o.discount, false)}</td>
+              <td className="py-2 text-right text-[18px] font-bold tabular-nums">{formatMoney(o.comparable)}</td>
+              <td className={`py-2 text-right text-[16px] font-bold tabular-nums ${(o.priceDifference ?? 0) < 0 ? "text-[#8A1A2E]" : "text-[#112535]"}`}>{formatMoney(o.priceDifference, { signed: true })}</td>
+              <td className="py-2 pl-4">
+                <NavLink to={keep(`/inventory/${p.vehicle.stock}/evidence/${o.obs.id}`)} className="inline-flex min-h-[44px] items-center gap-1.5 font-bold text-[#006B60] underline-offset-2 hover:underline">
+                  <Icon name="document" tone="teal" size={20} /> Evidence
+                </NavLink>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
 export function VinPrice() {
   const p = useVin();
   const { keep } = usePreview();
-  if (!p) return <VinLayout p={null} title="price">{null}</VinLayout>;
+  if (!p) return <VinLayout p={null} title="comparable price">{null}</VinLayout>;
   const offers = [...p.qualifying].sort((a, b) => (a.comparable ?? 0) - (b.comparable ?? 0));
+  const leader = p.qualifying.find((q) => q.obs.id === p.priceLeaderId) ?? null;
   return (
     <VinLayout p={p} title="comparable price">
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="p-4">
-          <CardHeader
-            title="Comparable selling price"
-            sub="Qualifying exact matches ranked by normalized comparable price (lowest first)"
-            right={
-              <span className="flex items-center gap-2">
-                <StatusChip status={classify(p.priceGap, p.proposal)} />
-                <span className="text-[15px] font-bold tabular-nums">
-                  <Money cents={p.priceGap} signed /> vs. lowest
-                </span>
-              </span>
-            }
-          />
+          <CardHeader title="Competitor comparison" sub="Qualifying exact matches, lowest comparable price first" right={<StatusChip status={classify(p.priceGap, p.proposal)} />} />
           <div className="mt-3">
+            <Callout gap={p.priceGap} kind="price" leader={leader?.dealer.name ?? null} />
+          </div>
+          <div className="mt-3">
+            <OfferTable p={p} />
+          </div>
+          <div className="mt-4">
             <PriceLadder
               hideList
               caption="Comparable price ladder"
@@ -127,79 +267,103 @@ export function VinPrice() {
               ]}
             />
           </div>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-[14px]">
-              <thead>
-                <tr className="border-b border-[#D0D5DD] text-[13px] text-[#5B6676]">
-                  <th className="py-2 font-semibold">Dealer</th>
-                  <th className="py-2 text-right font-semibold">Advertised</th>
-                  <th className="py-2 text-right font-semibold">Fees not incl.</th>
-                  <th className="py-2 text-right font-semibold">Ineligible rebate</th>
-                  <th className="py-2 text-right font-semibold">Comparable</th>
-                  <th className="py-2 text-right font-semibold">vs. ours</th>
-                  <th className="py-2 pl-3 font-semibold">Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {offers.map((o) => (
-                  <tr key={o.obs.id} className="border-b border-[#EEF0F3]">
-                    <td className="py-2 font-semibold text-[#112535]">{o.dealer.name}</td>
-                    <td className="py-2 text-right tabular-nums">{formatMoney(o.obs.advertised)}</td>
-                    <td className="py-2 text-right tabular-nums">{formatMoney(o.obs.mandatoryFeesNotIncluded)}</td>
-                    <td className="py-2 text-right tabular-nums">{formatMoney(o.obs.includedIneligibleRebate)}</td>
-                    <td className="py-2 text-right font-semibold tabular-nums">{formatMoney(o.comparable)}</td>
-                    <td className="py-2 text-right tabular-nums">{formatMoney(o.priceDifference, { signed: true })}</td>
-                    <td className="py-2 pl-3">
-                      <NavLink to={keep(`/inventory/${p.vehicle.stock}/evidence/${o.obs.id}`)} className="inline-flex min-h-[32px] items-center gap-1 font-semibold text-[#006B60] underline-offset-2 hover:underline">
-                        <Icon name="document" tone="teal" size={18} /> Evidence
-                      </NavLink>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
           {p.excluded.length > 0 && <Notice tone="unavailable">{p.excluded.length} observations excluded: {[...new Set(p.excluded.flatMap((e) => e.match.reasons))].join(", ")}.</Notice>}
           <p className="mt-3 text-[13px] text-[#5B6676]">
             Comparable price = advertised + mandatory dealer charges not already included + ineligible conditional rebates already deducted. Tax, title, registration and optional products are excluded. A positive difference means the competitor is higher than us.
           </p>
         </Card>
-        <SideSummary p={p} />
+        <Card className="self-start p-4">
+          <CardHeader title="Equipment on this VIN" sub="Synthetic fixture fields" level={3} />
+          <EquipmentList p={p} />
+          <Btn className="mt-3 w-full" to={keep(`/inventory/${p.vehicle.stock}/equipment`)} icon="document">
+            Compare equipment
+          </Btn>
+        </Card>
       </div>
+      {offers.length > 0 && (
+        <Card className="p-4">
+          <CardHeader title="Source evidence" level={3} />
+          <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+            {offers.map((o) => (
+              <li key={o.obs.id}>
+                <NavLink to={keep(`/inventory/${p.vehicle.stock}/evidence/${o.obs.id}`)} className="flex min-h-[44px] items-start gap-3 rounded-xl border border-[#D0D5DD] p-3 hover:border-[#006B60] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]">
+                  <Icon name="document" tone="teal" size={28} />
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-bold text-[#112535]">{o.dealer.name}</span>
+                    <span className="block text-[20px] font-extrabold tabular-nums text-[#112535]">{formatMoney(o.comparable)}</span>
+                    <span className="block text-[13px] text-[#5B6676]">
+                      {fmtTime(o.obs.observedAt)} · {o.match.tier} match
+                    </span>
+                  </span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </VinLayout>
   );
 }
 
 export function VinDiscount() {
   const p = useVin();
-  if (!p) return <VinLayout p={null} title="discount">{null}</VinLayout>;
+  const { keep } = usePreview();
+  if (!p) return <VinLayout p={null} title="discount comparison">{null}</VinLayout>;
   const rows = [
-    { key: "own", label: "Our discount", value: p.ownDiscount, own: true, sub: `MSRP ${formatMoney(p.vehicle.msrp)}` },
-    ...[...p.qualifying].sort((a, b) => (b.discount ?? 0) - (a.discount ?? 0)).map((q) => ({ key: q.obs.id, label: q.dealer.name, value: q.discount, sub: `MSRP ${formatMoney(q.obs.msrp)} · 1 matching unit` })),
+    { key: "own", label: "Our dealership (you)", value: p.ownDiscount, own: true, msrp: p.vehicle.msrp, stock: "This VIN" },
+    ...[...p.qualifying].sort((a, b) => (b.discount ?? 0) - (a.discount ?? 0)).map((q) => ({ key: q.obs.id, label: q.dealer.name, value: q.discount, own: false, msrp: q.obs.msrp, stock: "1 matching unit" })),
   ];
+  const max = Math.max(...rows.map((r) => r.value ?? 0), 1);
+  const leader = p.qualifying.find((q) => q.obs.id === p.discountLeaderId) ?? null;
+  const cols = "grid-cols-[1fr_auto] md:grid-cols-[minmax(180px,260px)_100px_1fr_130px]";
   return (
-    <VinLayout p={p} title="discount">
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <Card className="p-4">
-          <CardHeader
-            title="Competitor discount comparison"
-            sub="Advertised discount from verified MSRP for each approved competitor"
-            right={
-              <span className="flex items-center gap-2">
-                <StatusChip status={classify(p.discountGap, p.proposal)} />
-                <span className="text-[15px] font-bold tabular-nums">
-                  <Money cents={p.discountGap} signed /> vs. deepest
-                </span>
+    <VinLayout p={p} title="discount comparison">
+      <Card className="p-4">
+        <CardHeader title="Advertised discount by dealer" sub="Discount from verified MSRP for each approved competitor" right={<StatusChip status={classify(p.discountGap, p.proposal)} />} />
+        <div className={`mt-3 hidden gap-3 rounded-lg bg-[#F0F2F5] px-4 py-2 text-[15px] font-bold text-[#112535] md:grid ${cols}`} aria-hidden="true">
+          <span>Dealership</span>
+          <span className="col-span-2">Advertised discount</span>
+          <span className="text-right">Units</span>
+        </div>
+        <ul aria-label="Discount from MSRP by dealer" className="mt-1 grid gap-1.5">
+          {rows.map((r) => (
+            <li key={r.key} className={`grid items-center gap-x-3 gap-y-1 rounded-lg px-4 py-2.5 ${cols} ${r.own ? "bg-[#112535] text-white" : "bg-[#F8F9FA] text-[#112535]"}`}>
+              <span className="min-w-0">
+                <span className="block text-[18px] font-bold">{r.label}</span>
+                <span className={`block text-[13px] ${r.own ? "text-[#D6DEE6]" : "text-[#5B6676]"}`}>MSRP {formatMoney(r.msrp)}</span>
               </span>
-            }
-          />
-          <div className="mt-4">
-            <DiscountBars rows={rows} caption="Discount from MSRP by dealer" />
-          </div>
+              <span className="text-right text-[22px] font-extrabold tabular-nums">{formatMoney(r.value)}</span>
+              <span className={`relative col-span-2 h-5 rounded-full md:col-span-1 ${r.own ? "bg-white/15" : "bg-[#E4E7EC]"}`} aria-hidden="true">
+                {r.value !== null && <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(Math.max(r.value, 0) / max) * 100}%`, background: r.own ? "#2FB8A6" : "#98A2B3" }} />}
+              </span>
+              <span className="text-[15px] md:text-right">{r.stock}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[12px] text-[#5B6676]">Bars start at $0. Discount = verified MSRP minus advertised price.</p>
+        <div className="mt-3">
+          <Callout gap={p.discountGap} kind="discount" leader={leader?.dealer.name ?? null} />
+        </div>
+        <div className="mt-3">
           <Notice>Discount rank and price rank are separate. A deeper discount off a higher MSRP can still be a higher price; see the Comparable price tab for the price ranking.</Notice>
-        </Card>
-        <SideSummary p={p} />
-      </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E7EC] pt-3">
+          <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#263746]">
+            <Icon name="calendar" tone="navy" size={22} />
+            {leader ? `Source captured ${fmtTime(leader.obs.observedAt)}` : "Source date unavailable"}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {leader && (
+              <Btn to={keep(`/inventory/${p.vehicle.stock}/evidence/${leader.obs.id}`)} icon="document">
+                Evidence
+              </Btn>
+            )}
+            <Btn to={keep(`/inventory/${p.vehicle.stock}/price`)} icon="chart">
+              Price ranking
+            </Btn>
+          </div>
+        </div>
+      </Card>
     </VinLayout>
   );
 }
@@ -212,13 +376,13 @@ export function VinEquipment() {
   const leader = p.qualifying.find((q) => q.obs.id === p.priceLeaderId) ?? null;
   return (
     <VinLayout p={p} title="equipment">
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-3">
         <Card className="p-4">
           <CardHeader title="Factory equipment and packages" sub={`This VIN vs. price leader ${leader?.dealer.name ?? "(none)"}; match tier ${leader?.match.tier ?? "unknown"}`} />
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-[14px]">
+            <table className="w-full min-w-[560px] text-left text-[16px]">
               <thead>
-                <tr className="border-b border-[#D0D5DD] text-[13px] text-[#5B6676]">
+                <tr className="border-b border-[#D0D5DD] bg-[#F0F2F5] text-[15px] text-[#112535]">
                   <th className="py-2 font-semibold">Feature</th>
                   <th className="py-2 font-semibold">This VIN</th>
                   <th className="py-2 font-semibold">{leader?.dealer.name ?? "Competitor"}</th>
@@ -256,7 +420,6 @@ export function VinEquipment() {
             MarketPASS OEM window sticker evidence is not attached in this preview. In production this table reads MarketPASS verified identity and the approved OEM sticker; generated vehicle art is never evidence. Unknown is never treated as absent.
           </Notice>
         </Card>
-        <SideSummary p={p} />
       </div>
     </VinLayout>
   );
@@ -288,7 +451,7 @@ export function Evidence() {
             <h3 className="mt-4 text-[16px] font-semibold text-[#112535]">Field reconciliation</h3>
             <table className="mt-2 w-full text-left text-[14px]">
               <thead>
-                <tr className="border-b border-[#D0D5DD] text-[13px] text-[#5B6676]">
+                <tr className="border-b border-[#D0D5DD] bg-[#F0F2F5] text-[15px] text-[#112535]">
                   <th className="py-2 font-semibold">Field</th>
                   <th className="py-2 text-right font-semibold">Extracted value</th>
                   <th className="py-2 pl-3 font-semibold">State</th>
@@ -383,9 +546,9 @@ export function Consistency() {
       <Card className="p-4">
         <CardHeader title="Price consistency across channels" sub="Synthetic scenario. AutoSpy reports differences; it never writes to a feed or marketplace." />
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-[14px]">
+          <table className="w-full min-w-[640px] text-left text-[16px]">
             <thead>
-              <tr className="border-b border-[#D0D5DD] text-[13px] text-[#5B6676]">
+              <tr className="border-b border-[#D0D5DD] bg-[#F0F2F5] text-[15px] text-[#112535]">
                 <th className="py-2 font-semibold">Channel</th>
                 <th className="py-2 text-right font-semibold">Observed price</th>
                 <th className="py-2 pl-4 font-semibold">Observed at</th>
@@ -398,7 +561,7 @@ export function Consistency() {
                 const res = r.value === null ? "Missing" : r.value === own ? "Matches" : "Mismatch";
                 return (
                   <tr key={r.channel} className="border-b border-[#EEF0F3]">
-                    <td className="py-2 font-semibold text-[#112535]">{r.channel}</td>
+                    <td className="py-3 text-[17px] font-bold text-[#112535]">{r.channel}</td>
                     <td className="py-2 text-right tabular-nums">{formatMoney(r.value)}</td>
                     <td className="py-2 pl-4">{r.at ? fmtTime(r.at) : "Not observed"}</td>
                     <td className="py-2">

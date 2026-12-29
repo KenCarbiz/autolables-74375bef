@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { dollars, formatMoney } from "@/lib/autospyNational/engine";
-import { positionByStock } from "@/lib/autospyNational/fixture";
+import { dollars, formatMoney, type VehiclePosition } from "@/lib/autospyNational/engine";
+import { FEATURES, positionByStock } from "@/lib/autospyNational/fixture";
 import { STATE_LABEL, policyCheck, type Actor, type DecisionState } from "@/lib/autospyNational/decisions";
 import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
-import { PriceLadder } from "@/components/autospyNational/charts";
-import { Btn, Card, CardHeader, Icon, KV, Money, Notice, Segmented, VehicleArt, fmtTime } from "@/components/autospyNational/ui";
+import { Btn, Card, CardHeader, Icon, Kpi, KV, Money, Notice, Segmented, VehicleArt, fmtTime } from "@/components/autospyNational/ui";
 import { ACTORS, ERROR_TEXT, actorName, store, useDecisions, type Entry } from "./decisionStore";
 import { usePreview } from "./data";
+import { VehicleHero } from "./VinScreens";
 
 const STATE_TONE: Record<DecisionState, string> = {
   recommended: "bg-[#EEF0F3] text-[#344054]",
@@ -22,7 +22,7 @@ const STATE_TONE: Record<DecisionState, string> = {
 };
 
 function StateChip({ s }: { s: DecisionState }) {
-  return <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[13px] font-semibold ${STATE_TONE[s]}`}>{STATE_LABEL[s]}</span>;
+  return <span className={`inline-flex whitespace-nowrap rounded-md px-2.5 py-1 text-[14px] font-bold ${STATE_TONE[s]}`}>{STATE_LABEL[s]}</span>;
 }
 
 type ViewAs = "manager" | "analyst" | "sales1";
@@ -96,18 +96,18 @@ export function DecisionsHome() {
               ["Verified", ["verified"]],
             ] as [string, DecisionState[]][]
           ).map(([k, s]) => (
-            <Card key={k} as="div" className="p-3">
-              <div className="text-[13px] text-[#5B6676]">{k}</div>
-              <div className="text-[28px] font-bold tabular-nums text-[#112535]">{counts(s)}</div>
+            <Card key={k} as="div" className="px-4 py-3">
+              <div className="text-[15px] font-bold text-[#112535]">{k}</div>
+              <div className="text-[40px] font-extrabold leading-[48px] tabular-nums text-[#112535]">{counts(s)}</div>
             </Card>
           ))}
         </div>
         <Card className="p-4">
           <CardHeader title="Recommendations" sub="Lifecycle: recommended, submitted, approved, assigned, completed, independently verified" right={<Segmented label="Filter" value={filter} onChange={setFilter} options={[{ value: "open", label: "Open" }, { value: "all", label: "All" }]} />} />
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-[14px]">
+            <table className="w-full min-w-[760px] text-left text-[16px]">
               <thead>
-                <tr className="border-b border-[#D0D5DD] text-[13px] text-[#5B6676]">
+                <tr className="border-b border-[#D0D5DD] bg-[#F0F2F5] text-[15px] text-[#112535]">
                   <th className="py-2 font-semibold">Stock</th>
                   <th className="py-2 font-semibold">Action</th>
                   <th className="py-2 text-right font-semibold">Current</th>
@@ -123,7 +123,7 @@ export function DecisionsHome() {
                   const p = positionByStock(d.stock);
                   return (
                     <tr key={d.id} className="border-b border-[#EEF0F3]">
-                      <td className="py-2 font-semibold text-[#112535]">
+                      <td className="py-2 pl-2 text-[17px] font-bold text-[#112535]">
                         {d.stock}
                         <span className="block text-[12px] font-normal text-[#5B6676]">
                           {p?.vehicle.model} {p?.vehicle.trim}
@@ -153,7 +153,9 @@ export function DecisionsHome() {
   );
 }
 
-function DecisionFrame({ entry, title, children }: { entry: Entry | null; title: string; children: (e: Entry) => React.ReactNode }) {
+const HEADLINE = { raise: "Protect your gross", lower: "Review a lower price", hold: "Hold the price" };
+
+function DecisionFrame({ entry, title, headline, children }: { entry: Entry | null; title: string; headline?: string; children: (e: Entry) => React.ReactNode }) {
   const { keep } = usePreview();
   if (!entry)
     return (
@@ -162,12 +164,11 @@ function DecisionFrame({ entry, title, children }: { entry: Entry | null; title:
         <Notice tone="unavailable">Policy produced no recommendation for this vehicle in this snapshot.</Notice>
       </DealerShell>
     );
-  const p = positionByStock(entry.decision.stock);
   return (
     <DealerShell title={`${entry.decision.stock} ${title}`}>
       <PageTitle
-        title={`${title} · ${entry.decision.stock}`}
-        sub={`${p?.vehicle.modelYear} ${p?.vehicle.model} ${p?.vehicle.trim} · ${entry.decision.vinRef}`}
+        title={headline ?? HEADLINE[entry.kind]}
+        sub={`${title} · ${entry.decision.stock} · Synthetic example`}
         crumbs={[{ to: keep("/decisions"), label: "Decisions" }]}
         right={<ViewAsSwitch />}
       />
@@ -176,19 +177,141 @@ function DecisionFrame({ entry, title, children }: { entry: Entry | null; title:
   );
 }
 
-function Ladder({ e, candidate }: { e: Entry; candidate?: number }) {
-  const d = e.decision;
+function PriceCard({ label, value, tone = "plain" }: { label: string; value: number; tone?: "plain" | "gold" }) {
   return (
-    <PriceLadder
-      caption="Price ladder"
-      points={[
-        { key: "cur", label: "Current advertised (unchanged)", value: d.currentPrice, kind: "own" },
-        ...(candidate !== undefined && candidate !== d.currentPrice ? [{ key: "new", label: "Proposal preview", value: candidate, kind: "proposal" as const }] : []),
-        { key: "cmp", label: "Lowest qualifying competitor", value: d.competitorPrice, kind: "competitor" },
-      ]}
-    />
+    <div className={`min-w-0 rounded-xl border px-4 py-3 ${tone === "gold" ? "border-[#E8C98F] bg-[#FDF6E7]" : "border-[#D0D5DD] bg-white"}`}>
+      <div className="text-[15px] font-bold text-[#112535] lg:text-[17px]">{label}</div>
+      <div className={`text-[34px] font-extrabold leading-[42px] tracking-tight tabular-nums lg:text-[44px] lg:leading-[52px] ${tone === "gold" ? "text-[#7A5713]" : "text-[#112535]"}`}>{formatMoney(value)}</div>
+    </div>
   );
 }
+
+function PriceBars({ e, candidate }: { e: Entry; candidate: number }) {
+  const d = e.decision;
+  const step = dollars(500);
+  const min = Math.floor((Math.min(d.currentPrice, candidate, d.competitorPrice) - dollars(500)) / step) * step;
+  const max = Math.ceil((Math.max(d.currentPrice, candidate, d.competitorPrice) + dollars(100)) / step) * step;
+  const x = (v: number) => ((v - min) / (max - min)) * 100;
+  const rows = [
+    { label: "Current price", value: d.currentPrice, color: "#112535" },
+    { label: "Proposed price", value: candidate, color: "#8A6418" },
+  ];
+  return (
+    <figure className="rounded-xl border border-[#D0D5DD] p-3">
+      <figcaption className="sr-only">
+        Price comparison: current {formatMoney(d.currentPrice)}, proposed {formatMoney(candidate)}, lowest qualifying competitor {formatMoney(d.competitorPrice)}
+      </figcaption>
+      <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 md:grid-cols-[130px_minmax(0,1fr)]">
+        <div className="grid content-start gap-2 pt-7">
+          {rows.map((r) => (
+            <span key={r.label} className="flex h-9 items-center text-[14px] font-bold text-[#112535] md:text-[16px]">
+              {r.label}
+            </span>
+          ))}
+        </div>
+        <div aria-hidden="true">
+          <div className="relative h-7">
+            <span className="absolute -translate-x-full whitespace-nowrap pr-1 text-[14px] font-bold text-[#344054]" style={{ left: `${x(d.competitorPrice)}%` }}>
+              Lowest competitor {formatMoney(d.competitorPrice)}
+            </span>
+          </div>
+          <div className="relative grid gap-2">
+            {rows.map((r) => (
+              <div key={r.label} className="h-9">
+                <div className="flex h-full items-center justify-end rounded-md px-2 text-[15px] font-bold tabular-nums text-white md:text-[17px]" style={{ width: `${x(r.value)}%`, background: r.color }}>
+                  {formatMoney(r.value)}
+                </div>
+              </div>
+            ))}
+            <span className="absolute -top-1 bottom-0 border-l-2 border-dashed border-[#667085]" style={{ left: `${x(d.competitorPrice)}%` }} />
+          </div>
+          <div className="mt-1 flex justify-between border-t border-[#D0D5DD] pt-1 text-[13px] tabular-nums text-[#5B6676]">
+            <span>{formatMoney(min)}</span>
+            <span>{formatMoney((min + max) / 2)}</span>
+            <span>{formatMoney(max)}</span>
+          </div>
+        </div>
+      </div>
+      <p className="mt-1 text-[12px] text-[#5B6676]">Axis starts at {formatMoney(min)}.</p>
+    </figure>
+  );
+}
+
+function Advantage({ e, candidate, children }: { e: Entry; candidate: number; children?: React.ReactNode }) {
+  const gap = e.decision.competitorPrice - candidate;
+  return (
+    <div className={`flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 ${gap > 0 ? "bg-[#E3F2EA] text-[#17603F]" : "bg-[#F8E1E6] text-[#8A1A2E]"}`}>
+      <Icon name={gap > 0 ? "check-circle" : "alert"} tone={gap > 0 ? "green" : "red"} size={34} />
+      <div className="min-w-0 flex-1 text-[18px] font-extrabold lg:text-[20px]">
+        {gap > 0 ? `Still ${formatMoney(gap)} below the lowest comparable competitor.` : gap < 0 ? `${formatMoney(-gap)} above the lowest comparable competitor.` : "Matches the lowest comparable competitor."}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function EvidencePanel({ e, p }: { e: Entry; p: VehiclePosition }) {
+  const { keep } = usePreview();
+  const offers = [...p.qualifying].sort((a, b) => (a.comparable ?? 0) - (b.comparable ?? 0));
+  const leader = offers[0] ?? null;
+  const mark = (s: string) => (
+    <span className="inline-flex flex-col items-center text-[11px] leading-4 text-[#344054]">
+      <Icon name={s === "included" ? "check-circle" : s === "absent" ? "minus" : "unknown"} tone={s === "included" ? "green" : s === "absent" ? "muted" : "blue"} size={22} />
+      {s === "included" ? "Yes" : s === "absent" ? "No" : "Unknown"}
+    </span>
+  );
+  return (
+    <div className="grid content-start gap-3">
+      <Card className="p-4">
+        <CardHeader title={`Source evidence (${offers.length})`} level={3} />
+        <ul className="mt-2 grid gap-2">
+          {offers.slice(0, 3).map((o, i) => (
+            <li key={o.obs.id}>
+              <Link to={keep(`/inventory/${p.vehicle.stock}/evidence/${o.obs.id}`)} className={`flex min-h-[56px] items-center gap-3 rounded-lg border px-3 py-2 ${i === 0 ? "border-[#006B60] bg-[#E6F4F2]" : "border-[#D0D5DD] hover:bg-[#F4F6F7]"}`}>
+                <Icon name="document" tone="teal" size={28} />
+                <span className="min-w-0 flex-1">
+                  {i === 0 && <span className="block text-[12px] font-bold text-[#004D45]">Lowest comparable offer</span>}
+                  <span className="block text-[18px] font-bold text-[#112535]">{o.dealer.name}</span>
+                  <span className="block text-[18px] font-extrabold tabular-nums text-[#112535]">{formatMoney(o.comparable)}</span>
+                </span>
+                <Icon name="chevron" tone="muted" size={20} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Btn variant="ghost" className="mt-2 w-full" to={keep(`/inventory/${p.vehicle.stock}/price`)}>
+          View all {offers.length} compared dealers
+        </Btn>
+      </Card>
+      <Card className="p-4">
+        <CardHeader title="VIN comparison" sub={leader ? `Against ${leader.dealer.name}` : "No qualifying competitor"} level={3} />
+        <table className="mt-2 w-full text-left text-[14px]">
+          <thead>
+            <tr className="bg-[#F0F2F5] text-[13px] text-[#112535]">
+              <th className="py-2 pl-2 font-bold">Equipment</th>
+              <th className="py-2 text-center font-bold">Ours</th>
+              <th className="py-2 text-center font-bold">Competitor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {FEATURES.map((f) => (
+              <tr key={f.key} className="border-b border-[#EEF0F3]">
+                <td className="py-1.5 pl-2 font-semibold text-[#112535]">{f.label}</td>
+                <td className="py-1.5 text-center">{mark(p.vehicle.equipment[f.key] ?? "unknown")}</td>
+                <td className="py-1.5 text-center">{mark(leader?.obs.equipment[f.key] ?? "unknown")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <Btn variant="ghost" className="mt-2 w-full" to={keep(`/inventory/${p.vehicle.stock}/equipment`)}>
+          View equipment details
+        </Btn>
+      </Card>
+    </div>
+  );
+}
+
+const FRAME = "grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]";
 
 export function Recommendation() {
   const { entry } = useEntry();
@@ -201,60 +324,61 @@ export function Recommendation() {
         const p = positionByStock(d.stock)!;
         const delta = d.proposedPrice - d.currentPrice;
         return (
-          <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <Card className="p-4">
-              <CardHeader title={KIND_LABEL[e.kind]} sub={e.reason} right={<StateChip s={d.state} />} />
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {[
-                  ["Current", d.currentPrice, "text-[#112535]"],
-                  ["Proposed", d.proposedPrice, "text-[#7A5713]"],
-                  ["Lowest competitor", d.competitorPrice, "text-[#344054]"],
-                ].map(([k, v, c]) => (
-                  <div key={k as string} className="rounded-lg border border-[#D0D5DD] p-3">
-                    <div className="text-[13px] text-[#5B6676]">{k}</div>
-                    <div className={`text-[24px] font-bold tabular-nums lg:text-[28px] ${c}`}>{formatMoney(v as number)}</div>
+          <div className={FRAME}>
+            <div className="grid content-start gap-3">
+              <VehicleHero
+                p={p}
+                facts={[
+                  ["clock", `${p.vehicle.ageDays} days in stock`],
+                  ["tag", <>Price gap today <Money cents={p.priceGap} signed /></>],
+                  ["target", <>Discount gap today <Money cents={p.discountGap} signed /></>],
+                ]}
+              />
+              <Card className="p-4">
+                <CardHeader title={KIND_LABEL[e.kind]} sub={e.reason} right={<StateChip s={d.state} />} />
+                <div className="mt-3 grid gap-3 md:grid-cols-3">
+                  <PriceCard label="Current selling price" value={d.currentPrice} />
+                  <PriceCard label="Proposed selling price" value={d.proposedPrice} tone="gold" />
+                  <PriceCard label="Lowest competitor" value={d.competitorPrice} />
+                </div>
+                <div className="mt-3">
+                  <PriceBars e={e} candidate={d.proposedPrice} />
+                </div>
+                {e.kind === "raise" && (
+                  <div className="mt-3">
+                    <Advantage e={e} candidate={d.proposedPrice} />
                   </div>
-                ))}
-              </div>
-              <div className="mt-4">
-                <Ladder e={e} candidate={d.proposedPrice} />
-              </div>
-              <dl className="mt-3">
-                <KV k="Change" v={formatMoney(delta, { signed: true })} />
-                {e.kind === "raise" && <KV k="Advantage kept after change" v={formatMoney(d.competitorPrice - d.proposedPrice)} />}
-                {e.kind === "raise" && <KV k="Potential incremental gross" v={`${formatMoney(delta)} if sold, costs unchanged`} />}
-                <KV k="Policy" v="preview-policy-1 · gross floor, per-vehicle limit, keep $200 advantage" />
-                <KV k="Evidence" v={`${p.qualifying.length} exact qualifying offers · snapshot rev ${d.snapshotRevision}`} />
-              </dl>
-              {e.error && <Notice tone="warn">{ERROR_TEXT[e.error] ?? e.error}</Notice>}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Btn to={keep(`/decisions/${d.stock}/simulator`)} variant="primary" icon="coins">
-                  Open simulator
-                </Btn>
-                {d.state === "recommended" && (
-                  <Btn onClick={() => store.act(d.stock, actor, { kind: "submit" })} icon="check">
-                    Submit for review
-                  </Btn>
                 )}
-                {["submitted", "held"].includes(d.state) && (
-                  <Btn to={keep(`/decisions/${d.stock}/review`)} icon="shield">
-                    Manager review
+                <dl className="mt-3">
+                  <KV k="Change" v={formatMoney(delta, { signed: true })} />
+                  {e.kind === "raise" && <KV k="Advantage kept after change" v={formatMoney(d.competitorPrice - d.proposedPrice)} />}
+                  {e.kind === "raise" && <KV k="Potential incremental gross" v={`${formatMoney(delta)} if sold, costs unchanged`} />}
+                  <KV k="Policy" v="preview-policy-1 · gross floor, per-vehicle limit, keep $200 advantage" />
+                  <KV k="Evidence" v={`${p.qualifying.length} exact qualifying offers · snapshot rev ${d.snapshotRevision}`} />
+                </dl>
+                {e.error && <Notice tone="warn">{ERROR_TEXT[e.error] ?? e.error}</Notice>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Btn to={keep(`/decisions/${d.stock}/simulator`)} variant="primary" icon="coins" className="min-h-[52px] flex-1 text-[17px]">
+                    Open simulator
                   </Btn>
-                )}
-                <Btn to={keep(`/inventory/${d.stock}/price`)} icon="document">
-                  Evidence
-                </Btn>
-              </div>
-              <p className="mt-3 text-[13px] text-[#5B6676]">The advertised price stays {formatMoney(d.currentPrice)} until an authorized person changes it in the source system. This preview has no price write.</p>
-            </Card>
-            <Card className="p-4">
-              <VehicleArt art={p.vehicle.art} size="tablet" label={`${p.vehicle.model} ${p.vehicle.trim}`} className="rounded-lg bg-[#F4F6F7]" />
-              <dl className="mt-2">
-                <KV k="Age" v={`${p.vehicle.ageDays} days`} />
-                <KV k="Price gap today" v={<Money cents={p.priceGap} signed />} />
-                <KV k="Discount gap today" v={<Money cents={p.discountGap} signed />} />
-              </dl>
-            </Card>
+                  {d.state === "recommended" && (
+                    <Btn onClick={() => store.act(d.stock, actor, { kind: "submit" })} icon="check" className="min-h-[52px]">
+                      Submit for review
+                    </Btn>
+                  )}
+                  {["submitted", "held"].includes(d.state) && (
+                    <Btn to={keep(`/decisions/${d.stock}/review`)} icon="shield" className="min-h-[52px]">
+                      Manager review
+                    </Btn>
+                  )}
+                  <Btn to={keep(`/inventory/${d.stock}/price`)} icon="document" className="min-h-[52px]">
+                    Evidence
+                  </Btn>
+                </div>
+                <p className="mt-3 text-[13px] text-[#5B6676]">The advertised price stays {formatMoney(d.currentPrice)} until an authorized person changes it in the source system. This preview has no price write.</p>
+              </Card>
+            </div>
+            <EvidencePanel e={e} p={p} />
           </div>
         );
       }}
@@ -271,60 +395,67 @@ export function Simulator() {
     <DecisionFrame entry={entry} title="Gross-retention simulator">
       {(e) => {
         const d = e.decision;
+        const p = positionByStock(d.stock)!;
         const lo = Math.min(d.currentPrice, d.proposedPrice) - dollars(1500);
         const hi = d.competitorPrice + dollars(500);
         const cand = val ?? d.proposedPrice;
         const breach = policyCheck(d, cand);
         const delta = cand - d.currentPrice;
         return (
-          <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <Card className="p-4">
-              <CardHeader title="Try a price" sub="Preview only. Moving the slider changes nothing until you save a recommendation." />
-              <label htmlFor="sim" className="mt-4 block text-[14px] font-semibold text-[#112535]">
-                Proposed price <span className="tabular-nums">{formatMoney(cand)}</span>
-              </label>
-              <input
-                id="sim"
-                type="range"
-                min={lo}
-                max={hi}
-                step={5000}
-                value={cand}
-                onChange={(ev) => {
-                  setVal(Number(ev.target.value));
-                  setSaved(false);
-                }}
-                className="mt-2 w-full accent-[#006B60]"
-                aria-valuetext={formatMoney(cand)}
-              />
-              <div className="flex justify-between text-[12px] tabular-nums text-[#5B6676]">
-                <span>{formatMoney(lo)}</span>
-                <span>{formatMoney(hi)}</span>
+          <div className={FRAME}>
+            <div className="grid content-start gap-3">
+              <VehicleHero p={p} />
+              <div className="grid gap-3 md:grid-cols-2">
+                <PriceCard label="Current selling price" value={d.currentPrice} />
+                <PriceCard label="Lowest comparable competitor" value={d.competitorPrice} />
               </div>
-              <div className="mt-4">
-                <Ladder e={e} candidate={cand} />
+              <Card className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label htmlFor="sim" className="text-[18px] font-bold text-[#112535]">
+                    Proposed price <span className="tabular-nums">{formatMoney(cand)}</span>
+                  </label>
+                  <span className="rounded-lg bg-[#F7EDD8] px-4 py-1 text-[28px] font-extrabold tabular-nums text-[#7A5713]">{formatMoney(delta, { signed: true })}</span>
+                </div>
+                <input
+                  id="sim"
+                  type="range"
+                  min={lo}
+                  max={hi}
+                  step={5000}
+                  value={cand}
+                  onChange={(ev) => {
+                    setVal(Number(ev.target.value));
+                    setSaved(false);
+                  }}
+                  className="mt-2 h-11 w-full accent-[#006B60]"
+                  aria-valuetext={formatMoney(cand)}
+                />
+                <div className="flex justify-between text-[14px] font-semibold tabular-nums text-[#344054]">
+                  <span>{formatMoney(lo)}</span>
+                  <span>{formatMoney(hi)}</span>
+                </div>
+              </Card>
+              <PriceBars e={e} candidate={cand} />
+              <div className="grid gap-3 md:grid-cols-2">
+                <PriceCard label="Proposed selling price" value={cand} />
+                <div className="rounded-xl border border-[#E8C98F] bg-[#FDF6E7] px-4 py-3">
+                  <div className="text-[15px] font-bold text-[#112535] lg:text-[17px]">Potential gross effect</div>
+                  <div className="text-[34px] font-extrabold leading-[42px] tracking-tight tabular-nums text-[#7A5713] lg:text-[44px] lg:leading-[52px]">{formatMoney(delta, { signed: true })}</div>
+                  <div className="text-[13px] text-[#5B6676]">If sold, costs unchanged</div>
+                </div>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
-                <div className="rounded-lg border border-[#D0D5DD] p-3">
-                  <div className="text-[13px] text-[#5B6676]">Change</div>
-                  <div className="text-[22px] font-bold tabular-nums">{formatMoney(delta, { signed: true })}</div>
+              <Advantage e={e} candidate={cand}>
+                <div className="text-[14px] font-semibold">
+                  Advantage remaining <span className="text-[20px] font-extrabold tabular-nums">{formatMoney(d.competitorPrice - cand, { signed: true })}</span>
                 </div>
-                <div className="rounded-lg border border-[#D0D5DD] p-3">
-                  <div className="text-[13px] text-[#5B6676]">Advantage remaining</div>
-                  <div className="text-[22px] font-bold tabular-nums">{formatMoney(d.competitorPrice - cand, { signed: true })}</div>
-                </div>
-                <div className="rounded-lg border border-[#D0D5DD] p-3">
-                  <div className="text-[13px] text-[#5B6676]">Potential gross effect</div>
-                  <div className="text-[22px] font-bold tabular-nums">{formatMoney(delta, { signed: true })}</div>
-                  <div className="text-[12px] text-[#5B6676]">If sold, costs unchanged</div>
-                </div>
-              </div>
+              </Advantage>
               {breach && <Notice tone="warn">Out of policy: {ERROR_TEXT[breach]}</Notice>}
               {saved && <Notice>Recommendation saved at {formatMoney(cand)}. The advertised price is still {formatMoney(d.currentPrice)}.</Notice>}
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-start gap-2">
                 <Btn
                   variant="primary"
                   icon="check"
+                  className="min-h-[52px] min-w-[260px] text-[17px]"
                   disabled={!!breach || !["recommended", "held"].includes(d.state)}
                   disabledReason={breach ? "Fix the policy issue first" : !["recommended", "held"].includes(d.state) ? `Already ${STATE_LABEL[d.state].toLowerCase()}` : undefined}
                   onClick={() => {
@@ -334,22 +465,24 @@ export function Simulator() {
                 >
                   Save recommendation
                 </Btn>
-                <Btn onClick={() => (setVal(null), setSaved(false))} icon="refresh">
+                <Btn onClick={() => (setVal(null), setSaved(false))} icon="refresh" className="min-h-[52px]">
                   Reset
                 </Btn>
-                <Btn to={keep(`/decisions/${d.stock}`)} icon="left">
+                <Btn to={keep(`/decisions/${d.stock}`)} icon="left" className="min-h-[52px]">
                   Back
                 </Btn>
               </div>
-            </Card>
-            <Card className="p-4">
-              <CardHeader title="Assumptions" level={3} />
-              <ul className="mt-2 grid gap-2 text-[14px] text-[#344054]">
-                <li>Gross effect is conditional on the sale and unchanged costs; it is an estimate, never realized gross.</li>
-                <li>Gross floor {formatMoney(d.grossFloor)} (synthetic).</li>
-                <li>Per-vehicle limit $2,000. Raises must stay below the lowest qualifying competitor.</li>
-              </ul>
-            </Card>
+              <Card className="p-4">
+                <CardHeader title="Assumptions" level={3} />
+                <ul className="mt-2 grid gap-1 text-[14px] text-[#344054]">
+                  <li>Preview only. Moving the slider changes nothing until you save a recommendation.</li>
+                  <li>Gross effect is conditional on the sale and unchanged costs; it is an estimate, never realized gross.</li>
+                  <li>Gross floor {formatMoney(d.grossFloor)} (synthetic).</li>
+                  <li>Per-vehicle limit $2,000. Raises must stay below the lowest qualifying competitor.</li>
+                </ul>
+              </Card>
+            </div>
+            <EvidencePanel e={e} p={p} />
           </div>
         );
       }}
@@ -368,8 +501,16 @@ export function Review() {
       {(e) => {
         const d = e.decision;
         const stale = d.snapshotRevision !== revision;
+        const p = positionByStock(d.stock)!;
         return (
           <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="grid content-start gap-3">
+            <VehicleHero p={p} />
+            <div className="grid gap-3 md:grid-cols-3">
+              <PriceCard label="Current selling price" value={d.currentPrice} />
+              <PriceCard label="Proposed selling price" value={d.proposedPrice} tone="gold" />
+              <PriceCard label="Lowest competitor" value={d.competitorPrice} />
+            </div>
             <Card className="p-4">
               <CardHeader title="Decide" sub={`Viewing as ${actor.name}. Approval records the decision only; it does not change the advertised price.`} right={<StateChip s={d.state} />} />
               {stale && (
@@ -381,7 +522,7 @@ export function Review() {
                 </Notice>
               )}
               <div className="mt-3">
-                <Ladder e={e} candidate={d.proposedPrice} />
+                <PriceBars e={e} candidate={d.proposedPrice} />
               </div>
               <label className="mt-3 block text-[14px] font-semibold" htmlFor="rsn">
                 Reason (required to modify, hold or reject)
@@ -393,16 +534,16 @@ export function Review() {
               <input id="mp" inputMode="numeric" value={price} onChange={(ev) => setPrice(ev.target.value.replace(/[^0-9]/g, ""))} placeholder={String(d.proposedPrice / 100)} className="mt-1 min-h-[44px] w-48 rounded-lg border border-[#D0D5DD] px-3 text-[15px]" />
               {e.error && <Notice tone="warn">{ERROR_TEXT[e.error] ?? e.error}</Notice>}
               <div className="mt-3 flex flex-wrap gap-2">
-                <Btn variant="primary" icon="check" onClick={() => store.act(d.stock, actor, { kind: "approve", revision })}>
+                <Btn className="min-h-[52px] flex-1 text-[17px]" variant="primary" icon="check" onClick={() => store.act(d.stock, actor, { kind: "approve", revision })}>
                   Approve {formatMoney(d.proposedPrice)}
                 </Btn>
-                <Btn icon="edit" onClick={() => store.act(d.stock, actor, { kind: "modify", revision, price: dollars(Number(price || 0)), reason })}>
+                <Btn className="min-h-[52px] flex-1 text-[17px]" icon="edit" onClick={() => store.act(d.stock, actor, { kind: "modify", revision, price: dollars(Number(price || 0)), reason })}>
                   Modify
                 </Btn>
-                <Btn icon="pause" onClick={() => store.act(d.stock, actor, { kind: "hold", reason })}>
+                <Btn className="min-h-[52px] flex-1 text-[17px]" icon="pause" onClick={() => store.act(d.stock, actor, { kind: "hold", reason })}>
                   Hold
                 </Btn>
-                <Btn icon="close" onClick={() => store.act(d.stock, actor, { kind: "reject", reason })}>
+                <Btn className="min-h-[52px] flex-1 text-[17px]" icon="close" onClick={() => store.act(d.stock, actor, { kind: "reject", reason })}>
                   Reject
                 </Btn>
               </div>
@@ -418,7 +559,8 @@ export function Review() {
                 </div>
               )}
             </Card>
-            <Card className="p-4">
+            </div>
+            <Card className="self-start p-4">
               <CardHeader title="Revision check" level={3} />
               <p className="mt-2 text-[14px] text-[#344054]">Decisions are pinned to the snapshot revision they were made on. Simulate a newer snapshot to see the conflict handling.</p>
               <Btn className="mt-2" icon="refresh" onClick={() => store.bumpRevision()}>
@@ -441,7 +583,7 @@ function Timeline({ e }: { e: Entry }) {
       {e.decision.events.map((ev) => (
         <li key={ev.seq} className="relative border-l-2 border-[#D0D5DD] pb-3 pl-4 last:pb-0">
           <span aria-hidden="true" className={`absolute -left-[7px] top-1 h-3 w-3 rounded-full ${ev.to === "verified" ? "bg-[#23835B]" : ev.to === "exception" ? "bg-[#B4233C]" : "bg-[#112535]"}`} />
-          <div className="text-[14px] font-semibold text-[#112535]">
+          <div className="text-[16px] font-bold text-[#112535]">
             {STATE_LABEL[ev.to]} <span className="font-normal text-[#5B6676]">· {ev.action.replace(/_/g, " ")}</span>
           </div>
           <div className="text-[12px] text-[#5B6676]">
@@ -465,6 +607,18 @@ export function AssignmentQueue() {
   return (
     <DealerShell title="Assignment queue">
       <PageTitle title="Assignment queue" sub={viewAs === "manager" ? "All assignments in this rooftop" : `Assignments for ${actor.name}`} crumbs={[{ to: keep("/decisions"), label: "Decisions" }]} right={<ViewAsSwitch />} />
+      <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {(
+          [
+            ["assigned", "clipboard", "navy"],
+            ["completed", "clock", "gold"],
+            ["verified", "check-circle", "green"],
+            ["exception", "alert", "red"],
+          ] as const
+        ).map(([s, icon, tone]) => (
+          <Kpi key={s} icon={icon} iconTone={tone} label={STATE_LABEL[s]} value={scoped.filter((e) => e.decision.state === s).length} valueClass="text-[#112535]" sub="in your view" />
+        ))}
+      </div>
       <Card className="p-4">
         <CardHeader
           title={`${list.length} assignments`}
@@ -489,17 +643,17 @@ export function AssignmentQueue() {
             const p = positionByStock(d.stock)!;
             return (
               <li key={d.id}>
-                <Link to={keep(`/decisions/assignments/${d.stock}`)} className="grid min-h-[44px] grid-cols-[88px_1fr_auto] items-center gap-3 rounded-lg border border-[#D0D5DD] p-2 hover:bg-[#F4F6F7] md:grid-cols-[88px_1fr_160px_150px_auto]">
-                  <VehicleArt art={p.vehicle.art} size="thumbnail" label={`${p.vehicle.model} ${p.vehicle.trim}`} className="w-[88px]" />
+                <Link to={keep(`/decisions/assignments/${d.stock}`)} className="grid min-h-[44px] grid-cols-[88px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-[#D0D5DD] p-2.5 hover:bg-[#F4F6F7] md:grid-cols-[120px_minmax(0,1fr)_170px_200px_auto]">
+                  <VehicleArt art={p.vehicle.art} size="thumbnail" label={`${p.vehicle.model} ${p.vehicle.trim}`} className="w-[88px] md:w-[120px]" />
                   <span>
                     <span className="block text-[15px] font-bold text-[#112535]">
                       {d.stock} · {p.vehicle.model} {p.vehicle.trim}
                     </span>
-                    <span className="block text-[13px] text-[#5B6676]">
+                    <span className="block text-[15px] text-[#4A5565]">
                       Set advertised price to {formatMoney(d.approvedPrice)} · due {d.dueAt ? fmtTime(d.dueAt) : "n/a"}
                     </span>
                   </span>
-                  <span className="hidden text-[13px] md:block">
+                  <span className="hidden text-[15px] font-semibold md:block">
                     <Icon name="person" tone="muted" size={18} className="mr-1 inline" />
                     {actorName(d.assigneeId)}
                   </span>
@@ -531,6 +685,7 @@ export function AssignmentDetail() {
       </DealerShell>
     );
   const d = e.decision;
+  const p = positionByStock(d.stock);
   const obs = (over: Partial<{ capturedAt: string; advertised: number; source: "dealer_feed" | "employee_report" }>) => ({
     id: `OBS-FEED-${d.stock}-DEMO`,
     source: "dealer_feed" as const,
@@ -545,6 +700,12 @@ export function AssignmentDetail() {
     <DealerShell title={`Assignment ${d.stock}`}>
       <PageTitle title={`Assignment · ${d.stock}`} sub={`Set advertised price ${formatMoney(d.currentPrice)} to ${formatMoney(d.approvedPrice)} · assigned to ${actorName(d.assigneeId)}`} crumbs={[{ to: keep("/decisions"), label: "Decisions" }, { to: keep("/decisions/assignments"), label: "Assignments" }]} right={<ViewAsSwitch />} />
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="grid content-start gap-3">
+        {p && <VehicleHero p={p} />}
+        <div className="grid gap-3 md:grid-cols-2">
+          <PriceCard label="Current selling price" value={d.currentPrice} />
+          {d.approvedPrice !== null && d.approvedPrice !== undefined && <PriceCard label="Approved price" value={d.approvedPrice} tone="gold" />}
+        </div>
         <Card className="p-4">
           <CardHeader title="Status" right={<StateChip s={d.state} />} />
           {e.error && <Notice tone="warn">{ERROR_TEXT[e.error] ?? e.error}</Notice>}
@@ -581,7 +742,8 @@ export function AssignmentDetail() {
             </div>
           )}
         </Card>
-        <Card className="p-4">
+        </div>
+        <Card className="self-start p-4">
           <CardHeader title="Immutable timeline" level={3} />
           <Timeline e={e} />
         </Card>

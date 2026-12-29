@@ -125,7 +125,7 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-[#F4F6F7] text-[15px] leading-6 text-[#263746] print:bg-white" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif" }}>
       <header className="bg-[#112535] text-white print:hidden">
-        <div className="mx-auto flex min-h-[56px] max-w-5xl items-center gap-3 px-4 py-2">
+        <div className="mx-auto flex min-h-[64px] max-w-6xl items-center gap-3 px-4 py-2">
           <img src={stateUrl("dealer_logo_placeholder")} alt="Dealer logo placeholder" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain" />
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold leading-5">{SNAPSHOT.rooftopName}</span>
@@ -185,7 +185,7 @@ export function MarketProofRoutes() {
   return (
     <Frame>
       <SubNav link={link} />
-      <main className="mx-auto w-full max-w-5xl px-4 py-5 print:max-w-none print:p-0">
+      <main className="mx-auto w-full max-w-6xl px-4 py-5 print:max-w-none print:p-0">
         <Routes>
           <Route index element={comparison(<Overview {...proof} />)} />
           <Route path="compare" element={comparison(<Compare {...proof} />)} />
@@ -219,7 +219,7 @@ function SubNav({ link }: { link: Proof["link"] }) {
   ];
   return (
     <nav aria-label="Vehicle comparison" className="border-b border-[#D0D5DD] bg-white print:hidden">
-      <ul className="mx-auto grid max-w-5xl grid-cols-3 px-2 sm:flex">
+      <ul className="mx-auto grid max-w-6xl grid-cols-3 px-2 sm:flex">
         {items.map(([path, label]) => {
           const to = link(path);
           const target = to.split("?")[0];
@@ -241,11 +241,14 @@ function SubNav({ link }: { link: Proof["link"] }) {
   );
 }
 
-function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+function Title({ children, sub, icon = "layers", center = false }: { children: ReactNode; sub?: ReactNode; icon?: string; center?: boolean }) {
   return (
-    <div className="mb-4">
-      <h1 className="text-[24px] font-bold leading-8 tracking-tight text-[#112535] md:text-[28px] md:leading-9">{children}</h1>
-      {sub && <p className="mt-1 text-[#5B6676]">{sub}</p>}
+    <div className={`mb-4 flex flex-col gap-2 md:flex-row md:items-center md:gap-4 ${center ? "items-center text-center md:flex-col md:gap-1" : ""}`}>
+      <h1 className="flex items-center gap-3 text-[28px] font-extrabold leading-9 tracking-tight text-[#112535] md:text-[34px] md:leading-10">
+        {!center && <Icon name={icon} tone="teal" size={36} />}
+        <span>{children}</span>
+      </h1>
+      {sub && <p className={`text-[15px] text-[#5B6676] ${center ? "" : "md:max-w-md md:border-l md:border-[#D0D5DD] md:pl-4"}`}>{sub}</p>}
     </div>
   );
 }
@@ -254,16 +257,57 @@ function scopeLine(proj: CustomerProjection) {
   return `${proj.observedDealers} of ${proj.approvedDealers} approved dealers checked · captured ${stamp(proj.capturedAt)}`;
 }
 
-function ClaimBox({ proj }: { proj: CustomerProjection }) {
+function ClaimBox({ proj, scope = true }: { proj: CustomerProjection; scope?: boolean }) {
   const good = proj.claim.kind === "lowest" || proj.claim.kind === "tied";
   return (
-    <div className={`rounded-xl border p-4 ${good ? "border-[#2FB8A6] bg-[#E6F4F2]" : "border-[#D0D5DD] bg-white"}`}>
-      <p className="flex items-start gap-3 text-[17px] font-semibold leading-6 text-[#112535]">
-        <Icon name={good ? "shield" : "info"} tone={good ? "teal" : "navy"} size={28} />
+    <div className={`rounded-xl border p-4 ${good ? "border-[#2FB8A6] bg-[#E6F4F2]" : "border-[#D0D5DD] bg-[#F8F9FA]"}`}>
+      <p className="flex items-center gap-3 text-[17px] font-bold leading-6 text-[#112535] md:text-[20px] md:leading-7">
+        <Icon name={good ? "shield" : "info"} tone={good ? "teal" : "navy"} size={36} />
         <span>{proj.claim.text}</span>
       </p>
-      <p className="mt-2 text-[14px] leading-5 text-[#263746]">{scopeLine(proj)}</p>
+      {scope && <p className="mt-2 text-[14px] leading-5 text-[#263746]">{scopeLine(proj)}</p>}
     </div>
+  );
+}
+
+function Savings({ proj }: { proj: CustomerProjection }) {
+  const { kind, amount } = proj.claim;
+  if ((kind !== "lowest" && kind !== "tied") || amount === null) return null;
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-[#E6F4F2] p-4">
+      <Icon name={kind === "lowest" ? "down" : "check-circle"} tone="teal" size={36} />
+      <p className="text-[#112535]">
+        <span className="block text-[34px] font-extrabold leading-10 tabular-nums text-[#006B60]">{kind === "lowest" ? formatMoney(amount) : "Tied"}</span>
+        <span className="block text-[14px] leading-5">{kind === "lowest" ? "below the next-lowest qualifying offer" : "with the lowest qualifying offer"}</span>
+      </p>
+    </div>
+  );
+}
+
+function Facts({ proj }: { proj: CustomerProjection }) {
+  const facts = [
+    { icon: "car", text: `${proj.observedDealers} of ${proj.approvedDealers} approved dealers checked` },
+    { icon: "calendar", text: `Captured ${stamp(proj.capturedAt)}` },
+    { icon: "shield", text: `${proj.offers.length} offers with matching factory equipment` },
+  ];
+  return (
+    <ul className="grid gap-2 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[#D0D5DD]">
+      {facts.map((f) => (
+        <li key={f.icon} className="flex items-center gap-3 text-[14px] font-semibold leading-5 text-[#112535] md:justify-center md:px-3">
+          <Icon name={f.icon} tone="navy" size={28} />
+          {f.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MatchChip({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full bg-[#E6F4F2] px-3 py-1 text-[14px] font-semibold text-[#112535]">
+      <Icon name="check-circle" tone="teal" size={20} />
+      {children}
+    </span>
   );
 }
 
@@ -281,13 +325,13 @@ function VehicleName({ proj, level = 1 }: { proj: CustomerProjection; level?: 1 
   const H = level === 1 ? "h1" : "h2";
   return (
     <div>
-      <p className="text-[17px] font-semibold text-[#263746]">
+      <p className="text-[20px] font-bold leading-6 text-[#112535]">
         {proj.vehicle.year} {proj.vehicle.oem}
       </p>
-      <H className="text-[28px] font-bold leading-9 tracking-tight text-[#112535]">
+      <H className="text-[32px] font-extrabold leading-10 tracking-tight text-[#112535] lg:text-[38px] lg:leading-[44px]">
         {proj.vehicle.model} {proj.vehicle.trim} {proj.vehicle.drivetrain}
       </H>
-      <p className="text-[14px] text-[#5B6676]">Stock {proj.vehicle.stock}</p>
+      <p className="text-[15px] text-[#5B6676]">Stock {proj.vehicle.stock}</p>
     </div>
   );
 }
@@ -296,55 +340,84 @@ function PriceBlock({ proj }: { proj: CustomerProjection }) {
   return (
     <div>
       <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#5B6676]">Our advertised price</p>
-      <p className="text-[48px] font-bold leading-[56px] tabular-nums text-[#112535]">{formatMoney(proj.ourPrice)}</p>
+      <p className="text-[48px] font-extrabold leading-[56px] tabular-nums text-[#112535]">{formatMoney(proj.ourPrice)}</p>
       <p className="text-[13px] leading-5 text-[#5B6676]">Tax, title and registration are not included.</p>
     </div>
   );
 }
 
+const ART_CLEAN = "[&_img]:scale-[1.35] [&_img]:brightness-[1.04]";
+
 function VehiclePicture({ proj }: { proj: CustomerProjection }) {
   const label = `${proj.vehicle.year} ${proj.vehicle.oem} ${modelLine(proj.vehicle)}`;
   return (
-    <figure className="rounded-xl border border-[#D0D5DD] bg-white p-2">
+    <figure className="min-w-0 overflow-hidden rounded-xl border border-[#D0D5DD] bg-white">
       <div className="hidden md:block">
-        <VehicleArt art={proj.vehicle.art} size="desktop" label={label} />
+        <VehicleArt art={proj.vehicle.art} size="desktop" label={label} className={ART_CLEAN} />
       </div>
       <div className="md:hidden">
-        <VehicleArt art={proj.vehicle.art} size="mobile" label={label} />
+        <VehicleArt art={proj.vehicle.art} size="mobile" label={label} className={ART_CLEAN} />
       </div>
-      <figcaption className="px-1 pt-1 text-[12px] text-[#5B6676]">Illustrative demo artwork, not a photo of this vehicle.</figcaption>
+      <figcaption className="px-3 pb-2 text-[12px] text-[#5B6676]">Illustrative demo artwork, not a photo of this vehicle.</figcaption>
     </figure>
+  );
+}
+
+function OfferTile({ offer }: { offer: CustomerOffer }) {
+  return (
+    <li className="flex items-center gap-3 rounded-xl border border-[#D0D5DD] bg-white p-3">
+      <VehicleArt art={null} size="thumbnail" label={`${offer.dealerName} vehicle`} className="w-20 shrink-0 md:w-16 lg:w-24" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[16px] font-bold leading-5 text-[#112535]">{offer.dealerName}</p>
+        <p className="text-[12px] leading-4 text-[#5B6676]">{offer.matchSummary}</p>
+        <p className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
+          <span className="text-[24px] font-extrabold tabular-nums text-[#112535]">{formatMoney(offer.comparablePrice)}</span>
+          <span className={`rounded-md px-2 py-0.5 text-[13px] font-semibold tabular-nums ${offer.differenceFromOurs < 0 ? "bg-[#F8E1E6] text-[#8A1A2E]" : "bg-[#EEF0F3] text-[#344054]"}`}>
+            {offer.differenceFromOurs === 0 ? "Same price" : offer.differenceFromOurs > 0 ? `${formatMoney(offer.differenceFromOurs)} more` : `${formatMoney(-offer.differenceFromOurs)} less`}
+          </span>
+        </p>
+      </div>
+    </li>
   );
 }
 
 function Overview({ proj, link }: Proof) {
   return (
     <div className="grid gap-4">
-      <div className="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <VehiclePicture proj={proj} />
-        <div className="grid content-start gap-4">
-          <VehicleName proj={proj} />
-          <PriceBlock proj={proj} />
-          <Btn to={link("/compare")} variant="primary" icon="car">
-            Compare vehicles
-          </Btn>
-        </div>
+      <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-4">
+        <p className="flex items-center gap-3 text-[32px] font-extrabold leading-10 tracking-tight text-[#112535]">
+          <Icon name="layers" tone="teal" size={40} />
+          MarketProof
+        </p>
+        <p className="text-[15px] text-[#5B6676] md:border-l md:border-[#D0D5DD] md:pl-4">Observed offers compared on the same factory equipment.</p>
       </div>
-      <ClaimBox proj={proj} />
+      <Card className="grid gap-4 p-3 md:p-4" as="div">
+        <div className="grid gap-4 md:grid-cols-2">
+          <VehiclePicture proj={proj} />
+          <div className="grid min-w-0 content-center gap-3">
+            <VehicleName proj={proj} />
+            {proj.offers.length > 0 && (
+              <p>
+                <MatchChip>Matching trim and equipment</MatchChip>
+              </p>
+            )}
+            <div className="grid items-center gap-3 lg:grid-cols-2">
+              <PriceBlock proj={proj} />
+              <Savings proj={proj} />
+            </div>
+            <Btn to={link("/compare")} variant="primary" icon="car">
+              Compare vehicles
+            </Btn>
+          </div>
+        </div>
+        <ClaimBox proj={proj} scope={false} />
+        <Facts proj={proj} />
+      </Card>
       {proj.claim.kind === "higher" && <ReviewOptions link={link} />}
       {proj.offers.length > 0 && (
         <ul className="grid gap-3 md:grid-cols-3" aria-label="Lowest qualifying offers">
           {proj.offers.slice(0, 3).map((o) => (
-            <li key={o.dealerName} className="rounded-xl border border-[#D0D5DD] bg-white p-3">
-              <p className="text-[15px] font-bold text-[#112535]">{o.dealerName}</p>
-              <p className="text-[13px] text-[#5B6676]">{o.matchSummary}</p>
-              <p className="mt-1 flex items-baseline justify-between gap-2">
-                <span className="text-[22px] font-bold tabular-nums text-[#112535]">{formatMoney(o.comparablePrice)}</span>
-                <span className={`rounded-md px-2 py-0.5 text-[13px] font-semibold tabular-nums ${o.differenceFromOurs < 0 ? "bg-[#F8E1E6] text-[#8A1A2E]" : "bg-[#EEF0F3] text-[#344054]"}`}>
-                  {o.differenceFromOurs === 0 ? "Same price" : o.differenceFromOurs > 0 ? `${formatMoney(o.differenceFromOurs)} more` : `${formatMoney(-o.differenceFromOurs)} less`}
-                </span>
-              </p>
-            </li>
+            <OfferTile key={o.dealerName} offer={o} />
           ))}
         </ul>
       )}
@@ -362,7 +435,7 @@ function Overview({ proj, link }: Proof) {
           Customer Room
         </Btn>
       </div>
-      <p className="text-[13px] text-[#5B6676]">
+      <p className="text-center text-[13px] text-[#5B6676]">
         Comparison covers qualifying observed offers only, not every vehicle for sale.{" "}
         <Link to={link("/source")} className={TEXT_LINK}>
           How we compare
@@ -390,24 +463,28 @@ function priceRows(proj: CustomerProjection): PriceRow[] {
   return rows.sort((a, b) => a.price - b.price || Number(b.own) - Number(a.own));
 }
 
-function PriceList({ proj, sources = true }: { proj: CustomerProjection; sources?: boolean }) {
+function PriceList({ proj, sources = true, detail = true }: { proj: CustomerProjection; sources?: boolean; detail?: boolean }) {
   return (
-    <ol className="grid gap-2">
-      {priceRows(proj).map((r) => (
+    <ol className="overflow-hidden rounded-xl border border-[#D0D5DD] bg-white">
+      {priceRows(proj).map((r, i) => (
         <li
           key={r.own ? "own" : r.offer.dealerName}
-          className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border p-3 ${r.own ? "border-2 border-[#006B60] bg-[#E6F4F2]" : "border-[#D0D5DD] bg-white"}`}
+          className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2 ${detail ? "md:grid-cols-[minmax(0,1fr)_160px_220px] md:px-4" : ""} ${r.own ? "bg-[#006B60] text-white" : i % 2 ? "bg-[#F4F6F7] text-[#112535]" : "text-[#112535]"}`}
         >
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-[#112535]">{r.own ? `${SNAPSHOT.rooftopName} (this vehicle)` : r.offer.dealerName}</p>
-            <p className="text-[13px] leading-5 text-[#5B6676]">
-              {r.own ? `Stock ${proj.vehicle.stock}` : `${r.offer.distanceMiles} miles · ${r.offer.matchSummary} · captured ${stamp(r.offer.capturedAt)}`}
-            </p>
+          <div className="min-w-0">
+            <p className={`font-bold ${r.own && detail ? "text-[18px]" : "text-[15px]"}`}>{r.own ? `${SNAPSHOT.rooftopName} (this vehicle)` : r.offer.dealerName}</p>
+            {detail && (
+              <p className={`text-[12px] leading-4 ${r.own ? "text-white" : "text-[#5B6676]"}`}>
+                {r.own ? `Stock ${proj.vehicle.stock}` : `${r.offer.distanceMiles} miles · ${r.offer.matchSummary} · captured ${stamp(r.offer.capturedAt)}`}
+              </p>
+            )}
             {!r.own && sources && <SourceLink offer={r.offer} />}
           </div>
-          <div className="text-right">
-            <p className="text-[20px] font-bold tabular-nums text-[#112535]">{formatMoney(r.price)}</p>
-            <p className="text-[13px] font-semibold tabular-nums text-[#263746]">{r.own ? "Our price" : difference(r.offer.differenceFromOurs)}</p>
+          <div className={`text-right ${detail ? "md:contents" : ""}`}>
+            <p className={`font-extrabold tabular-nums ${detail ? "text-[22px] md:text-right" : "text-[18px]"}`}>{formatMoney(r.price)}</p>
+            <p className={`text-[13px] font-semibold tabular-nums ${detail ? "md:text-right md:text-[15px]" : ""}`}>
+              {r.own ? <span className="inline-block rounded-full bg-white px-3 py-0.5 text-[#006B60]">Our price</span> : difference(r.offer.differenceFromOurs)}
+            </p>
           </div>
         </li>
       ))}
@@ -421,9 +498,16 @@ const METHOD =
 function Compare({ proj, link }: Proof) {
   return (
     <div className="grid gap-4">
-      <Title sub={scopeLine(proj)}>Price comparison: {modelLine(proj.vehicle)}</Title>
-      <ClaimBox proj={proj} />
-      {proj.claim.kind === "higher" && <ReviewOptions link={link} />}
+      <div className="grid items-center gap-4 md:grid-cols-2">
+        <VehiclePicture proj={proj} />
+        <div className="grid min-w-0 gap-3">
+          <h1 className="text-[24px] font-extrabold leading-8 tracking-tight text-[#112535] lg:text-[30px] lg:leading-9">Price comparison: {modelLine(proj.vehicle)}</h1>
+          <p className="text-[14px] text-[#5B6676]">{scopeLine(proj)}</p>
+          <PriceBlock proj={proj} />
+          <ClaimBox proj={proj} scope={false} />
+          {proj.claim.kind === "higher" && <ReviewOptions link={link} />}
+        </div>
+      </div>
       <PriceList proj={proj} />
       <Card className="p-4">
         <CardHeader title="Prices at a glance" />
@@ -450,22 +534,27 @@ function Compare({ proj, link }: Proof) {
 function Vehicles({ proj }: Proof) {
   return (
     <div>
-      <Title sub={`${proj.offers.length} qualifying offers, including any priced below ours. ${scopeLine(proj)}`}>Comparable vehicles</Title>
+      <Title icon="car" sub={`${proj.offers.length} qualifying offers, including any priced below ours. ${scopeLine(proj)}`}>Comparable vehicles</Title>
       <ul tabIndex={0} aria-label="Comparable vehicles" className={`flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible ${FOCUS}`}>
         {proj.offers.map((o) => (
-          <li key={o.dealerName} className="w-[82%] shrink-0 snap-start rounded-xl border border-[#D0D5DD] bg-white p-3 md:w-auto">
-            <VehicleArt art={null} size="thumbnail" label={`${o.dealerName} vehicle`} />
-            <h2 className="mt-2 text-[17px] font-semibold text-[#112535]">{o.dealerName}</h2>
-            <p className="text-[24px] font-bold tabular-nums text-[#112535]">{formatMoney(o.comparablePrice)}</p>
-            <p className="font-semibold tabular-nums">{difference(o.differenceFromOurs)}</p>
-            <p className="mt-1 text-[13px] leading-5 text-[#5B6676]">
-              {proj.vehicle.year} {proj.vehicle.model} {o.matchSummary}
-              <br />
-              {o.distanceMiles} miles · captured {stamp(o.capturedAt)}
-              <br />
-              Availability as observed at capture; not confirmed now.
-            </p>
-            <SourceLink offer={o} />
+          <li key={o.dealerName} className="flex w-[82%] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-[#D0D5DD] bg-white md:w-auto">
+            <div className="bg-[#F4F6F7]">
+              <VehicleArt art={null} size="thumbnail" label={`${o.dealerName} vehicle`} />
+            </div>
+            <div className="p-4">
+              <h2 className="text-[18px] font-bold text-[#112535]">{o.dealerName}</h2>
+              <p className="text-[13px] leading-5 text-[#5B6676]">
+                {proj.vehicle.year} {proj.vehicle.model} {o.matchSummary}
+              </p>
+              <p className="mt-2 text-[32px] font-extrabold leading-10 tabular-nums text-[#112535]">{formatMoney(o.comparablePrice)}</p>
+              <p className={`inline-block rounded-md px-2 py-0.5 text-[14px] font-semibold tabular-nums ${o.differenceFromOurs < 0 ? "bg-[#F8E1E6] text-[#8A1A2E]" : "bg-[#EEF0F3] text-[#344054]"}`}>{difference(o.differenceFromOurs)}</p>
+              <p className="mt-2 text-[13px] leading-5 text-[#5B6676]">
+                {o.distanceMiles} miles · captured {stamp(o.capturedAt)}
+                <br />
+                Availability as observed at capture; not confirmed now.
+              </p>
+              <SourceLink offer={o} />
+            </div>
           </li>
         ))}
       </ul>
@@ -489,63 +578,81 @@ function EquipmentCell({ state }: { state: EquipmentState }) {
   );
 }
 
+const leaderOf = (position: VehiclePosition) => position.qualifying.find((q) => q.obs.id === position.priceLeaderId) ?? null;
+
+function EquipmentTable({ position }: { position: VehiclePosition }) {
+  const leader = leaderOf(position);
+  return (
+    <Card className="overflow-hidden" as="div">
+      <table className="w-full table-fixed text-left">
+        <caption className="sr-only">Factory equipment for this vehicle and the price leader</caption>
+        <thead className="bg-[#EEF0F3] text-[14px] text-[#112535]">
+          <tr>
+            <th scope="col" className="w-[40%] p-2 md:px-4">
+              Equipment
+            </th>
+            <th scope="col" className="bg-[#006B60] p-2 text-white">
+              This vehicle
+            </th>
+            <th scope="col" className="p-2">
+              {leader?.dealer.name ?? "Other offer"}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {FEATURES.map((f) => (
+            <tr key={f.key} className="border-t border-[#D0D5DD]">
+              <th scope="row" className="p-2 text-[14px] font-bold leading-5 text-[#112535] md:px-4">
+                <span className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+                  <Icon name={f.icon} tone="navy" size={22} />
+                  {f.label}
+                </span>
+              </th>
+              <td className="bg-[#E6F4F2] p-2">
+                <EquipmentCell state={position.vehicle.equipment[f.key] ?? "unknown"} />
+              </td>
+              <td className="p-2">
+                <EquipmentCell state={leader?.obs.equipment[f.key] ?? "unknown"} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+function EquipmentVehicle({ art, label, tag, name, price, note, own = false }: { art: string | null; label: string; tag: string; name: string; price: string; note: string; own?: boolean }) {
+  return (
+    <div className={`grid min-w-0 content-start gap-2 rounded-xl border p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center ${own ? "border-2 border-[#006B60] bg-[#F3FAF9]" : "border-[#D0D5DD] bg-white"}`}>
+      <VehicleArt art={art} size="thumbnail" label={label} className={own ? `mix-blend-multiply ${ART_CLEAN}` : ""} />
+      <div className="min-w-0">
+        <p className={`inline-block rounded-full px-3 py-0.5 text-[12px] font-bold uppercase ${own ? "bg-[#006B60] text-white" : "bg-[#EEF0F3] text-[#344054]"}`}>{tag}</p>
+        <p className="mt-1 text-[15px] font-bold leading-5 text-[#112535]">{name}</p>
+        <p className={`text-[24px] font-extrabold leading-8 tabular-nums md:text-[32px] md:leading-10 ${own ? "text-[#006B60]" : "text-[#112535]"}`}>{price}</p>
+        <p className="text-[12px] text-[#5B6676]">{note}</p>
+      </div>
+    </div>
+  );
+}
+
 function Equipment({ position, proj }: Proof) {
-  const leader = position.qualifying.find((q) => q.obs.id === position.priceLeaderId) ?? null;
+  const leader = leaderOf(position);
   return (
     <div className="grid gap-4">
-      <Title sub={leader ? `This vehicle and the lowest-priced qualifying offer, ${leader.dealer.name}.` : "No qualifying offer is available to compare against."}>Factory equipment</Title>
+      <Title center sub={leader ? `This vehicle and the lowest-priced qualifying offer, ${leader.dealer.name}.` : "No qualifying offer is available to compare against."}>Factory equipment</Title>
       <div className="grid grid-cols-2 gap-3">
-        <Card className="p-2" as="div">
-          <VehicleArt art={proj.vehicle.art} size="thumbnail" label={modelLine(proj.vehicle)} />
-          <p className="mt-1 text-[14px] font-semibold text-[#112535]">This vehicle · {formatMoney(proj.ourPrice)}</p>
-          <p className="text-[12px] text-[#5B6676]">Illustrative artwork</p>
-        </Card>
-        <Card className="p-2" as="div">
-          <VehicleArt art={null} size="thumbnail" label="Other dealer vehicle" />
-          <p className="mt-1 text-[14px] font-semibold text-[#112535]">{leader ? `${leader.dealer.name} · ${formatMoney(leader.comparable)}` : "No offer"}</p>
-          <p className="text-[12px] text-[#5B6676]">No photo available</p>
-        </Card>
+        <EquipmentVehicle own art={proj.vehicle.art} label={modelLine(proj.vehicle)} tag="Our vehicle" name={`${proj.vehicle.year} ${modelLine(proj.vehicle)}`} price={formatMoney(proj.ourPrice)} note="Illustrative artwork" />
+        <EquipmentVehicle art={null} label="Other dealer vehicle" tag="Other dealer" name={leader?.dealer.name ?? "No offer"} price={leader?.comparable != null ? formatMoney(leader.comparable) : "Unknown"} note="No photo available" />
       </div>
-      <Card className="overflow-hidden">
-        <table className="w-full table-fixed text-left">
-          <caption className="sr-only">Factory equipment for this vehicle and the price leader</caption>
-          <thead className="bg-[#F4F6F7] text-[13px] text-[#112535]">
-            <tr>
-              <th scope="col" className="w-[40%] p-2">
-                Equipment
-              </th>
-              <th scope="col" className="p-2">
-                This vehicle
-              </th>
-              <th scope="col" className="p-2">
-                {leader?.dealer.name ?? "Other offer"}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {FEATURES.map((f) => (
-              <tr key={f.key} className="border-t border-[#EEF0F3]">
-                <th scope="row" className="p-2 text-[14px] font-semibold leading-5 text-[#112535]">
-                  <span className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-                    <Icon name={f.icon} tone="navy" size={22} />
-                    {f.label}
-                  </span>
-                </th>
-                <td className="p-2">
-                  <EquipmentCell state={position.vehicle.equipment[f.key] ?? "unknown"} />
-                </td>
-                <td className="p-2">
-                  <EquipmentCell state={leader?.obs.equipment[f.key] ?? "unknown"} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
-      <Notice>
-        Price alone does not establish that two vehicles are of equal value. No dollar value is assigned to any equipment. "Unknown" means it could not be verified, not that it is missing. Equipment shown is demo data; the OEM window sticker image is not
-        provided in this preview.
-      </Notice>
+      <EquipmentTable position={position} />
+      <div className="flex items-center gap-3 rounded-xl bg-[#E6F4F2] p-4 text-[#112535]">
+        <Icon name="info" tone="teal" size={28} />
+        <p className="text-[15px] font-semibold leading-6">
+          Price alone does not establish that two vehicles are of equal value. No dollar value is assigned to any equipment. "Unknown" means it could not be verified, not that it is missing. Equipment shown is demo data; the OEM window sticker image is
+          not provided in this preview.
+        </p>
+      </div>
     </div>
   );
 }
@@ -553,7 +660,8 @@ function Equipment({ position, proj }: Proof) {
 function Source({ proj, link }: Proof) {
   return (
     <div className="grid gap-4">
-      <Title>How we compare</Title>
+      <Title icon="info">How we compare</Title>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start">
       <Card className="p-4">
         <dl>
           <KV k="Vehicle compared" v={`${proj.vehicle.year} ${proj.vehicle.oem} ${modelLine(proj.vehicle)}`} />
@@ -581,6 +689,7 @@ function Source({ proj, link }: Proof) {
           <p>Demo data: these dealers and offers are synthetic, so no public listing links exist.</p>
         </div>
       </Card>
+      </div>
       <Btn to={link("/compare")} variant="primary" icon="car">
         Compare vehicles
       </Btn>
@@ -835,6 +944,49 @@ function OfferReview({ link }: Proof) {
   );
 }
 
+function OfferSide({
+  heading,
+  icon,
+  tint,
+  art,
+  label,
+  name,
+  dealer,
+  priceLabel,
+  price,
+  children,
+}: {
+  heading: string;
+  icon: string;
+  tint: string;
+  art: string | null;
+  label: string;
+  name: string;
+  dealer: string;
+  priceLabel: string;
+  price: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card className="overflow-hidden">
+      <h2 className={`flex items-center gap-3 px-4 py-3 text-[22px] font-extrabold text-[#112535] ${tint}`}>
+        <Icon name={icon} tone="navy" size={32} />
+        {heading}
+      </h2>
+      <div className="grid gap-3 p-4 sm:grid-cols-2 sm:items-center">
+        <VehicleArt art={art} size="thumbnail" label={label} className={`rounded-lg border border-[#EEF0F3] ${art ? ART_CLEAN : ""}`} />
+        <div className="min-w-0">
+          <p className="text-[18px] font-extrabold leading-6 text-[#112535]">{name}</p>
+          <p className="text-[13px] text-[#5B6676]">{dealer}</p>
+          <p className="mt-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5B6676]">{priceLabel}</p>
+          <p className="text-[36px] font-extrabold leading-[44px] tabular-nums text-[#112535]">{price}</p>
+        </div>
+      </div>
+      <dl className="border-t border-[#EEF0F3] px-4 py-1">{children}</dl>
+    </Card>
+  );
+}
+
 function OfferResult({ proj, link }: Proof) {
   const incoming = useLocation().state as { values?: OfferValues; edited?: boolean } | null;
   const values = incoming?.values ?? sampleOffer();
@@ -847,30 +999,30 @@ function OfferResult({ proj, link }: Proof) {
   const shown = (c: Cents | null) => (c === null ? "Unknown" : formatMoney(c));
   return (
     <div className="grid gap-4">
-      <Title sub={incoming?.values ? "Based on the values you reviewed." : "Sample offer. You have not reviewed these values yet."}>Offer comparison</Title>
-      <div className={`rounded-xl border p-4 ${d !== null && d > 0 ? "border-[#2FB8A6] bg-[#E6F4F2]" : "border-[#D0D5DD] bg-white"}`} role="status">
-        <p className="text-[40px] font-bold leading-[48px] tabular-nums text-[#112535]">{headline}</p>
-        <p className="mt-1">{result.statement}</p>
-        {result.priceOnly && <p className="mt-2 font-semibold text-[#112535]">Price-only comparison: equipment unknown, not an exact match</p>}
-      </div>
+      <Title icon="scale" sub={incoming?.values ? "Based on the values you reviewed." : "Sample offer. You have not reviewed these values yet."}>Offer comparison</Title>
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="p-4">
-          <CardHeader title="This vehicle" sub={`${proj.vehicle.year} ${modelLine(proj.vehicle)}`} />
-          <dl className="mt-2">
-            <KV k="Advertised price" v={formatMoney(proj.ourPrice)} />
-            <KV k="Comparable price" v={formatMoney(proj.ourPrice)} />
-          </dl>
-        </Card>
-        <Card className="p-4">
-          <CardHeader title="Other offer" sub={values.vehicle || "Vehicle unknown"} />
-          <dl className="mt-2">
-            <KV k="Advertised price" v={formatMoney(advertised)} />
-            <KV k="Plus mandatory fee" v={shown(fee)} />
-            <KV k="Plus rebate you do not qualify for" v={shown(rebate)} />
-            <KV k="Adjusted price" v={shown(result.adjusted)} />
-            <KV k="Factory equipment" v="Unknown" />
-          </dl>
-        </Card>
+        <OfferSide heading="Our vehicle" icon="shield" tint="bg-[#E6F4F2]" art={proj.vehicle.art} label={modelLine(proj.vehicle)} name={`${proj.vehicle.year} ${modelLine(proj.vehicle)}`} dealer={SNAPSHOT.rooftopName} priceLabel="Price" price={formatMoney(proj.ourPrice)}>
+          <KV k="Advertised price" v={formatMoney(proj.ourPrice)} />
+          <KV k="Comparable price" v={formatMoney(proj.ourPrice)} />
+        </OfferSide>
+        <OfferSide heading="Other offer" icon="layers" tint="bg-[#EEF4FA]" art={null} label="Other offer vehicle" name={values.vehicle || "Vehicle unknown"} dealer="Dealer not verified" priceLabel="Advertised price" price={formatMoney(advertised)}>
+          <KV k="Advertised price" v={formatMoney(advertised)} />
+          <KV k="Plus mandatory fee" v={shown(fee)} />
+          <KV k="Plus rebate you do not qualify for" v={shown(rebate)} />
+          <KV k="Adjusted price" v={shown(result.adjusted)} />
+          <KV k="Factory equipment" v="Unknown" />
+        </OfferSide>
+      </div>
+      <div className={`flex flex-col gap-3 rounded-xl border p-4 md:flex-row md:items-center md:gap-6 md:p-6 ${d !== null && d > 0 ? "border-[#2FB8A6] bg-[#E6F4F2]" : "border-[#D0D5DD] bg-white"}`} role="status">
+        <p className="flex items-center gap-3 text-[20px] font-bold leading-6 text-[#112535] md:max-w-[200px] md:border-r md:border-[#D0D5DD] md:pr-6">
+          <Icon name="scale" tone="teal" size={40} />
+          Adjusted comparison
+        </p>
+        <div className="min-w-0">
+          <p className="text-[36px] font-extrabold leading-[44px] tabular-nums text-[#112535] lg:text-[48px] lg:leading-[56px]">{headline}</p>
+          <p className="mt-1">{result.statement}</p>
+          {result.priceOnly && <p className="mt-2 font-semibold text-[#112535]">Price-only comparison: equipment unknown, not an exact match</p>}
+        </div>
       </div>
       {result.adjusted !== null && (
         <p className="text-[14px] tabular-nums">
@@ -911,30 +1063,45 @@ function Placeholder({ icon, title, image, children }: { icon: string; title: st
   );
 }
 
-function PersonalOffer({ proj, link, stale }: Proof) {
+function PersonalOffer({ position, proj, link, stale }: Proof) {
+  const compared = !stale && proj.offers.length > 0;
   return (
     <div className="grid gap-4">
-      <Title sub={`${proj.vehicle.year} ${proj.vehicle.oem} ${modelLine(proj.vehicle)} · Stock ${proj.vehicle.stock}`}>Your offer</Title>
+      <Title icon="tag" sub={`${proj.vehicle.year} ${proj.vehicle.oem} ${modelLine(proj.vehicle)} · Stock ${proj.vehicle.stock}`}>Your offer</Title>
       {stale && <Notice tone="unavailable">The last capture was {stamp(proj.capturedAt)}. Confirm the price with the dealership.</Notice>}
-      <div className="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <VehiclePicture proj={proj} />
-        <Card className="p-4">
-          <PriceBlock proj={proj} />
-        </Card>
+      <div className={`grid gap-4 lg:items-start ${compared ? "lg:grid-cols-2" : "lg:grid-cols-1"}`}>
+        <div className={`grid min-w-0 content-start gap-3 ${compared ? "" : "md:grid-cols-2"}`}>
+          <VehiclePicture proj={proj} />
+          <Card className="grid content-start gap-3 p-4" as="div">
+            <PriceBlock proj={proj} />
+            {compared && <ClaimBox proj={proj} />}
+          </Card>
+        </div>
+        {compared && (
+          <div className="grid min-w-0 content-start gap-3">
+            <h2 className="text-[22px] font-extrabold text-[#112535]">Market comparison</h2>
+            <PriceList proj={proj} sources={false} detail={false} />
+            <h2 className="text-[22px] font-extrabold text-[#112535]">Factory equipment</h2>
+            <EquipmentTable position={position} />
+          </div>
+        )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Placeholder icon="calculator" title="Payment estimate">
-          An estimate needs real terms, which are disclosed with it.
-        </Placeholder>
-        <Placeholder icon="swap" title="Trade estimate" />
-        <Placeholder icon="play" title="Vehicle video" image="video_unavailable" />
-        <Placeholder icon="document" title="Window sticker">
-          <Link to={link("/equipment")} className={TEXT_LINK}>
-            View equipment comparison
-          </Link>
-        </Placeholder>
-        <Placeholder icon="person" title="Salesperson contact" image="employee_placeholder" />
-      </div>
+      <Card className="overflow-hidden">
+        <h2 className="bg-[#EEF0F3] px-4 py-3 text-[22px] font-extrabold text-[#112535]">Your next steps</h2>
+        <div className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Placeholder icon="play" title="Vehicle video" image="video_unavailable" />
+          <Placeholder icon="calculator" title="Payment estimate">
+            An estimate needs real terms, which are disclosed with it.
+          </Placeholder>
+          <Placeholder icon="swap" title="Trade estimate" />
+          <Placeholder icon="person" title="Salesperson contact" image="employee_placeholder" />
+          <Placeholder icon="document" title="Window sticker">
+            <Link to={link("/equipment")} className={TEXT_LINK}>
+              View equipment comparison
+            </Link>
+          </Placeholder>
+        </div>
+      </Card>
       <div className="flex flex-wrap gap-2">
         <Btn to={link("/offer/new")} variant="primary" icon="scale">
           Compare an offer
@@ -947,10 +1114,46 @@ function PersonalOffer({ proj, link, stale }: Proof) {
   );
 }
 
-function Room({ proj }: Proof) {
+function RoomTile({ to, icon, label }: { to: string; icon: string; label: string }) {
   return (
-    <div className="mx-auto grid max-w-2xl gap-4">
-      <Title sub={`${proj.vehicle.year} ${proj.vehicle.oem} ${modelLine(proj.vehicle)} · Stock ${proj.vehicle.stock}`}>Your Customer Room</Title>
+    <Link to={to} className={`flex min-h-[64px] items-center gap-2 rounded-xl border border-[#D0D5DD] bg-white px-3 text-[15px] font-bold leading-5 text-[#112535] ${FOCUS}`}>
+      <Icon name={icon} tone="teal" size={28} />
+      <span className="min-w-0 flex-1">{label}</span>
+      <Icon name="chevron" tone="muted" size={20} />
+    </Link>
+  );
+}
+
+function Room({ proj, link }: Proof) {
+  const good = proj.claim.kind === "lowest" || proj.claim.kind === "tied";
+  return (
+    <div className="mx-auto grid max-w-2xl gap-3">
+      <h1 className="text-[28px] font-extrabold leading-9 tracking-tight text-[#112535] md:text-[34px] md:leading-10">Your Customer Room</h1>
+      <Card className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 p-3" as="div">
+        <div>
+          <VehicleArt art={proj.vehicle.art} size="mobile" label={modelLine(proj.vehicle)} className={ART_CLEAN} />
+          <p className="text-[12px] leading-4 text-[#5B6676]">Illustrative artwork</p>
+        </div>
+        <div className="min-w-0">
+          <p className="text-[15px] font-bold text-[#112535]">
+            {proj.vehicle.year} {proj.vehicle.oem}
+          </p>
+          <p className="text-[20px] font-extrabold leading-6 text-[#112535] md:text-[28px] md:leading-9">{modelLine(proj.vehicle)}</p>
+          <p className="text-[13px] text-[#5B6676]">Stock {proj.vehicle.stock}</p>
+          <p className="mt-1 text-[24px] font-extrabold tabular-nums text-[#112535]">{formatMoney(proj.ourPrice)}</p>
+        </div>
+      </Card>
+      {good && <ClaimBox proj={proj} />}
+      <div className="grid grid-cols-2 gap-2">
+        <RoomTile to={link("/equipment")} icon="document" label="Window sticker" />
+        <RoomTile to={link("")} icon="layers" label="MarketProof" />
+        <RoomTile to={link("/offer")} icon="calculator" label="Payments" />
+        <RoomTile to={link("/offer/new")} icon="scale" label="Compare another offer" />
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Placeholder icon="play" title="Vehicle video" />
+        <Placeholder icon="person" title="Salesperson contact" image="employee_placeholder" />
+      </div>
       <Card className="p-4">
         <p>This opens the dealership's existing AutoFILM Customer Room, for you and this vehicle only. It is not a new account.</p>
         <ul className="mt-3 list-disc space-y-1 pl-5">
@@ -971,16 +1174,29 @@ function Room({ proj }: Proof) {
 function MobileView({ proj, link }: Proof) {
   return (
     <div className="mx-auto grid max-w-[430px] gap-3">
-      <VehicleName proj={proj} />
-      <div className="rounded-xl border border-[#D0D5DD] bg-white p-2">
-        <VehicleArt art={proj.vehicle.art} size="mobile" label={modelLine(proj.vehicle)} />
-        <p className="text-[12px] text-[#5B6676]">Illustrative demo artwork, not a photo of this vehicle.</p>
+      <div>
+        <VehicleArt art={proj.vehicle.art} size="mobile" label={modelLine(proj.vehicle)} className={`rounded-xl border border-[#D0D5DD] bg-white ${ART_CLEAN}`} />
+        <p className="mt-1 text-center text-[12px] text-[#5B6676]">Illustrative demo artwork, not a photo of this vehicle.</p>
       </div>
-      <PriceBlock proj={proj} />
-      <ClaimBox proj={proj} />
+      <h1 className="text-center text-[24px] font-extrabold leading-8 text-[#112535]">
+        {proj.vehicle.year} {proj.vehicle.oem} {proj.vehicle.model} {proj.vehicle.trim} {proj.vehicle.drivetrain}
+      </h1>
+      <p className="-mt-3 text-center text-[13px] text-[#5B6676]">Stock {proj.vehicle.stock}</p>
+      <Card className="grid gap-3 p-3 text-center" as="div">
+        <PriceBlock proj={proj} />
+        <div className="text-left">
+          <ClaimBox proj={proj} />
+        </div>
+      </Card>
       {proj.claim.kind === "higher" && <ReviewOptions link={link} />}
-      <h2 className="text-[20px] font-semibold text-[#112535]">All qualifying prices</h2>
-      <PriceList proj={proj} />
+      <h2 className="text-[20px] font-bold text-[#112535]">All qualifying prices</h2>
+      <PriceList proj={proj} sources={false} detail={false} />
+      <p className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#263746]">
+        <span>Matching equipment · {proj.offers.length} qualifying offers · No public listing links (demo data)</span>
+        <Link to={link("/source")} className={TEXT_LINK}>
+          Source details
+        </Link>
+      </p>
       <Btn to={link("/compare")} variant="primary" icon="car">
         Compare vehicles
       </Btn>
@@ -992,6 +1208,12 @@ function MobileView({ proj, link }: Proof) {
 }
 
 function PrintView({ proj }: Proof) {
+  const checked = [
+    { icon: "car", title: "Dealers", text: `${proj.observedDealers} of ${proj.approvedDealers} approved dealers` },
+    { icon: "layers", title: "Trim and equipment", text: "Matching factory equipment" },
+    { icon: "tag", title: "Pricing", text: "Fees and conditions adjusted" },
+    { icon: "calendar", title: "Date captured", text: stamp(proj.capturedAt) },
+  ];
   return (
     <article className="mx-auto max-w-[8.5in] rounded-xl border border-[#D0D5DD] bg-white p-4 sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0">
       <style>{"@media print { @page { size: letter; margin: 0.5in; } }"}</style>
@@ -1003,13 +1225,30 @@ function PrintView({ proj }: Proof) {
       </div>
       <header className="border-b-2 border-[#112535] pb-3">
         <p className="font-semibold text-[#112535]">{SNAPSHOT.rooftopName} · MarketProof · Demo data</p>
-        <h1 className="text-[24px] font-bold leading-8 text-[#112535]">
-          {proj.vehicle.year} {proj.vehicle.oem} {modelLine(proj.vehicle)}
-        </h1>
+        <p className="flex items-center gap-2 text-[28px] font-extrabold leading-9 text-[#112535]">
+          <Icon name="layers" tone="teal" size={32} />
+          Your MarketProof report
+        </p>
         <p className="text-[13px]">
           Stock {proj.vehicle.stock} · Comparison version {proj.revision} · {scopeLine(proj)}
         </p>
       </header>
+      <div className="mt-3 grid break-inside-avoid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] print:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid grid-cols-2 items-center gap-2 rounded-xl border border-[#D0D5DD] p-2">
+          <div>
+            <VehicleArt art={proj.vehicle.art} size="mobile" label={modelLine(proj.vehicle)} className={ART_CLEAN} />
+            <p className="text-[11px] leading-4 text-[#5B6676]">Illustrative artwork</p>
+          </div>
+          <h1 className="text-[18px] font-extrabold leading-6 text-[#112535]">
+            {proj.vehicle.year} {proj.vehicle.oem} {modelLine(proj.vehicle)}
+          </h1>
+        </div>
+        <div className="rounded-xl border border-[#2FB8A6] bg-[#E6F4F2] p-3">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#112535]">Our advertised price</p>
+          <p className="text-[36px] font-extrabold leading-[44px] tabular-nums text-[#112535]">{formatMoney(proj.ourPrice)}</p>
+          <p className="text-[12px] leading-4 text-[#263746]">Tax, title and registration are not included.</p>
+        </div>
+      </div>
       <p className="mt-3 text-[17px] font-semibold text-[#112535]">{proj.claim.text}</p>
       <div className="mt-3 overflow-x-auto print:overflow-visible">
         <table className="w-full text-left text-[13px] leading-5">
@@ -1046,6 +1285,20 @@ function PrintView({ proj }: Proof) {
           </tbody>
         </table>
       </div>
+      <section className="mt-4 break-inside-avoid rounded-xl border border-[#D0D5DD] p-3">
+        <h2 className="text-[17px] font-bold text-[#112535]">What was checked</h2>
+        <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
+          {checked.map((c) => (
+            <li key={c.title} className="flex items-start gap-2 text-[12px] leading-4">
+              <Icon name={c.icon} tone="navy" size={24} />
+              <span>
+                <span className="block font-bold text-[#112535]">{c.title}</span>
+                {c.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section className="mt-4 text-[13px] leading-5">
         <h2 className="font-semibold text-[#112535]">Conditions</h2>
         <p>{METHOD}</p>

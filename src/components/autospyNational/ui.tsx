@@ -193,7 +193,7 @@ export function Segmented<V extends string>({ value, options, onChange, label }:
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-[36px] rounded-md px-3 text-[14px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${value === o.value ? "bg-[#006B60] text-white" : "text-[#263746] hover:bg-white"}`}
+          className={`min-h-[44px] rounded-md px-3 text-[14px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${value === o.value ? "bg-[#006B60] text-white" : "text-[#263746] hover:bg-white"}`}
         >
           {o.label}
         </button>
