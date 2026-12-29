@@ -66,8 +66,8 @@ export function CardHeader({ title, sub, right, level = 2 }: { title: string; su
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <H className={`font-semibold tracking-tight text-[#112535] ${level === 2 ? "text-[20px] leading-7 lg:text-[22px]" : "text-[17px] leading-6"}`}>{title}</H>
-        {sub && <p className="mt-0.5 text-[14px] leading-5 text-[#5B6676]">{sub}</p>}
+        <H className={`font-bold tracking-tight text-[#112535] ${level === 2 ? "text-[21px] leading-7 lg:text-[26px] lg:leading-8" : "text-[18px] leading-6"}`}>{title}</H>
+        {sub && <p className="mt-0.5 text-[14px] leading-5 text-[#344054] lg:text-[15px]">{sub}</p>}
       </div>
       {right}
     </div>
@@ -78,10 +78,9 @@ export function StatusChip({ status, compact = false }: { status: PositionStatus
   const c = STATUS_COLOR[status];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md font-medium ${compact ? "px-1.5 py-0.5 text-[12px]" : "px-2 py-1 text-[13px]"}`}
+      className={`inline-flex items-center justify-center whitespace-nowrap rounded-md font-semibold ${compact ? "px-2 py-0.5 text-[12px]" : "min-w-[104px] px-2.5 py-1 text-[14px]"}`}
       style={{ background: c.chipBg, color: c.chipText }}
     >
-      <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{ background: c.bar }} />
       {STATUS_LABEL[status]}
     </span>
   );
@@ -160,16 +159,16 @@ export function Btn({
   );
 }
 
-export function Kpi({ icon, iconTone = "navy", label, value, valueClass, sub, accent }: { icon: string; iconTone?: IconTone; label: string; value: ReactNode; valueClass: string; sub: ReactNode; accent?: string }) {
+export function Kpi({ icon, iconTone = "navy", label, value, valueClass, sub, accent, danger = false }: { icon: string; iconTone?: IconTone; label: string; value: ReactNode; valueClass: string; sub: ReactNode; accent?: string; danger?: boolean }) {
   return (
-    <Card className="relative flex min-w-0 flex-col gap-0.5 overflow-hidden px-4 py-3" as="div">
+    <Card className={`relative flex min-w-0 flex-col gap-1 overflow-hidden px-5 py-3.5 ${danger ? "!border-[#B4233C] ring-1 ring-[#F2C4CD]" : ""}`} as="div">
       {accent && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ background: accent }} />}
       <div className="flex items-center gap-2">
-        <Icon name={icon} tone={iconTone} size={24} />
-        <span className="text-[15px] font-semibold text-[#112535]">{label}</span>
+        <Icon name={icon} tone={iconTone} size={28} />
+        <span className="truncate text-[15px] font-bold leading-5 text-[#112535] 2xl:text-[17px]">{label}</span>
       </div>
-      <div className={`text-[32px] font-bold leading-[38px] tabular-nums lg:text-[34px] ${valueClass}`}>{value}</div>
-      <div className="text-[14px] leading-5 text-[#5B6676]">{sub}</div>
+      <div className={`text-[34px] font-extrabold leading-[42px] tracking-tight tabular-nums lg:text-[40px] lg:leading-[46px] 2xl:text-[44px] 2xl:leading-[50px] ${valueClass}`}>{value}</div>
+      <div className="truncate text-[14px] leading-5 text-[#344054] 2xl:text-[15px]">{sub}</div>
     </Card>
   );
 }

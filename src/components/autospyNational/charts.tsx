@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { STATUS_LABEL, formatMoney, symmetricScale, type Cents, type PositionStatus } from "@/lib/autospyNational/engine";
-import { Icon, STATUS_COLOR, StatusChip } from "./ui";
+import { Icon, STATUS_COLOR, StatusChip, VehicleArt } from "./ui";
 
 export interface DivergingRow {
   key: string;
@@ -11,6 +11,9 @@ export interface DivergingRow {
   status: PositionStatus;
   href: string;
   tooltip: string;
+  art?: string | null;
+  inStock?: number;
+  checked?: string;
 }
 
 const pct = (n: number) => `${n}%`;
@@ -19,7 +22,7 @@ export function DivergingChart({ rows, metricLabel, compact = false, showTable =
   const [table, setTable] = useState(false);
   const scale = symmetricScale(rows.map((r) => r.gap));
   const pos = (c: Cents) => 50 + (c / scale.maxAbs) * 50;
-  const rowH = compact ? "min-h-[44px] lg:min-h-[40px]" : "min-h-[48px]";
+  const rowH = compact ? "min-h-[44px] lg:min-h-[37px]" : "min-h-[48px]";
   return (
     <div>
       {table ? (
@@ -69,13 +72,13 @@ export function DivergingChart({ rows, metricLabel, compact = false, showTable =
                 to={r.href}
                 title={r.tooltip}
                 aria-label={`${r.label}, ${r.sub}. ${metricLabel} ${formatMoney(g, { signed: true })}. ${STATUS_LABEL[r.status]}. Open drilldown.`}
-                className={`group grid ${rowH} grid-cols-[minmax(96px,150px)_1fr_auto] items-center gap-3 rounded-md px-1 hover:bg-[#F4F6F7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] sm:grid-cols-[minmax(110px,150px)_1fr_86px_128px_20px]`}
+                className={`group grid ${rowH} grid-cols-[minmax(96px,150px)_1fr_auto] items-center gap-3 rounded-md px-1 hover:bg-[#F4F6F7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] sm:grid-cols-[minmax(110px,160px)_1fr_120px_20px]`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-semibold leading-5 text-[#112535]">{r.label}</span>
-                  <span className="block text-[12px] leading-4 text-[#5B6676]">{r.sub}</span>
+                  <span className="block truncate text-[16px] font-bold leading-5 text-[#112535]">{r.label}</span>
+                  <span className="block text-[13px] leading-4 text-[#4A5565]">{r.sub}</span>
                 </span>
-                <span className="relative h-7" aria-hidden="true">
+                <span className="relative h-8" aria-hidden="true">
                   {scale.ticks.map((t) => (
                     <span key={t} className="absolute inset-y-0 w-px" style={{ left: pct(pos(t)), background: t === 0 ? "#263746" : "#E4E7EC" }} />
                   ))}
@@ -84,14 +87,31 @@ export function DivergingChart({ rows, metricLabel, compact = false, showTable =
                       no comparison
                     </span>
                   ) : (
-                    <span className="absolute top-1 bottom-1 rounded-sm" style={{ left: pct(left), width: pct(width), background: c.bar, minWidth: g === 0 ? 2 : undefined }} />
+                    <>
+                      <span className="absolute top-0.5 bottom-0.5 rounded-[3px]" style={{ left: pct(left), width: pct(width), background: c.bar, minWidth: g === 0 ? 2 : undefined }} />
+                      {width >= 18 ? (
+                        <span
+                          className="absolute top-1/2 hidden -translate-y-1/2 px-2 text-[15px] font-bold tabular-nums sm:block"
+                          style={g < 0 ? { left: pct(left), color: r.status === "slight" ? "#8A1A2E" : "#FFFFFF" } : { left: pct(50 + width), transform: "translate(-100%, -50%)", color: r.status === "competitive" || r.status === "gross" ? "#FFFFFF" : "#263746" }}
+                        >
+                          {formatMoney(g, { signed: true })}
+                        </span>
+                      ) : (
+                        <span
+                          className="absolute top-1/2 hidden -translate-y-1/2 px-1.5 text-[15px] font-bold tabular-nums sm:block"
+                          style={g < 0 ? { right: pct(100 - left), color: "#8A1A2E" } : { left: pct(50 + width), color: g > 10000 ? "#17603F" : "#344054" }}
+                        >
+                          {formatMoney(g, { signed: true })}
+                        </span>
+                      )}
+                    </>
                   )}
                 </span>
-                <span className="text-right text-[15px] font-bold tabular-nums" style={{ color: g === null ? "#2C5A88" : g < 0 ? "#8A1A2E" : g > 100 * 100 ? "#17603F" : "#344054" }}>
+                <span className="text-right text-[15px] font-bold tabular-nums sm:sr-only" style={{ color: g === null ? "#2C5A88" : g < 0 ? "#8A1A2E" : g > 100 * 100 ? "#17603F" : "#344054" }}>
                   {formatMoney(g, { signed: true })}
                 </span>
                 <span className="hidden sm:block">
-                  <StatusChip status={r.status} compact />
+                  <StatusChip status={r.status} />
                 </span>
                 <span className="hidden sm:block">
                   <Icon name="chevron" tone="muted" size={20} />
@@ -99,7 +119,7 @@ export function DivergingChart({ rows, metricLabel, compact = false, showTable =
               </Link>
             );
           })}
-          <div className="grid grid-cols-[minmax(96px,150px)_1fr_auto] items-center gap-3 px-1 pt-1 sm:grid-cols-[minmax(110px,150px)_1fr_86px_128px_20px]">
+          <div className="grid grid-cols-[minmax(96px,150px)_1fr_auto] items-center gap-3 px-1 pt-1 sm:grid-cols-[minmax(110px,160px)_1fr_120px_20px]">
             {showTable ? (
               <button
                 type="button"
@@ -116,7 +136,7 @@ export function DivergingChart({ rows, metricLabel, compact = false, showTable =
               {scale.ticks.map((t, i) => (
                 <span
                   key={t}
-                  className={`absolute -translate-x-1/2 text-[11px] tabular-nums text-[#5B6676] ${i % 2 && scale.ticks.length > 7 ? "hidden md:inline" : ""}`}
+                  className={`absolute -translate-x-1/2 text-[13px] tabular-nums text-[#344054] ${i % 2 && scale.ticks.length > 7 ? "hidden md:inline" : ""}`}
                   style={{ left: pct(pos(t)) }}
                 >
                   {formatMoney(t, { signed: true })}
@@ -126,6 +146,74 @@ export function DivergingChart({ rows, metricLabel, compact = false, showTable =
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+export function LedgerChart({ rows, metricLabel }: { rows: DivergingRow[]; metricLabel: string }) {
+  const scale = symmetricScale(rows.map((r) => r.gap));
+  const pos = (c: Cents) => 50 + (c / scale.maxAbs) * 50;
+  const cols = "grid-cols-[64px_minmax(120px,170px)_1fr_auto] md:grid-cols-[76px_minmax(140px,190px)_1fr_100px_80px_110px_40px]";
+  return (
+    <div>
+      <div className={`hidden ${cols} items-center gap-3 rounded-lg bg-[#F0F2F5] px-2 py-2 text-[15px] font-semibold text-[#112535] md:grid`} aria-hidden="true">
+        <span className="col-span-2 pl-3">Model / Trim</span>
+        <span className="text-center">Your position vs. market ({metricLabel})</span>
+        <span />
+        <span className="text-center">In stock</span>
+        <span>Last checked</span>
+        <span />
+      </div>
+      <ul aria-label={metricLabel}>
+        {rows.map((r) => {
+          const c = STATUS_COLOR[r.status];
+          const g = r.gap;
+          const left = g === null ? 50 : Math.min(pos(g), 50);
+          const width = g === null ? 0 : Math.abs(pos(g) - 50);
+          return (
+            <li key={r.key} className="border-b border-[#EEF0F3]">
+              <Link
+                to={r.href}
+                title={r.tooltip}
+                aria-label={`${r.label}, ${r.sub}. ${metricLabel} ${formatMoney(g, { signed: true })}. ${STATUS_LABEL[r.status]}. Open drilldown.`}
+                className={`grid ${cols} min-h-[46px] items-center gap-3 rounded-md px-2 hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6]`}
+              >
+                <VehicleArt art={r.art ?? null} size="thumbnail" label={r.label} className="w-[64px] md:w-[76px]" />
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="truncate text-[17px] font-bold leading-5 text-[#112535]">{r.label}</span>
+                  <span className="sr-only">{STATUS_LABEL[r.status]}</span>
+                </span>
+                <span className="relative hidden h-4 rounded-full bg-[#E4E7EC] md:block" aria-hidden="true">
+                  <span className="absolute -inset-y-2 left-1/2 w-px bg-[#263746]" />
+                  {g !== null && <span className="absolute inset-y-0 rounded-full" style={{ left: pct(left), width: pct(width), background: c.bar, minWidth: 6 }} />}
+                </span>
+                <span className="text-right text-[18px] font-bold tabular-nums md:text-left" style={{ color: g === null ? "#2C5A88" : g < 0 ? "#B4233C" : g > 10000 ? (r.status === "gross" ? "#7A5713" : "#17603F") : "#344054" }}>
+                  {formatMoney(g, { signed: true })}
+                </span>
+                <span className="hidden text-center text-[17px] tabular-nums text-[#263746] md:block">{r.inStock ?? ""}</span>
+                <span className="hidden items-center gap-2 text-[15px] text-[#263746] md:flex">
+                  {r.checked && <Icon name="check-circle" tone="green" size={20} />}
+                  {r.checked ?? "Not checked"}
+                </span>
+                <span className="hidden h-9 w-9 items-center justify-center rounded-lg border border-[#D0D5DD] md:inline-flex">
+                  <Icon name="chevron" tone="navy" size={20} />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <div className={`hidden ${cols} gap-3 px-2 pt-2 md:grid`} aria-hidden="true">
+        <span />
+        <span />
+        <span className="relative h-5">
+          {scale.ticks.map((t) => (
+            <span key={t} className="absolute -translate-x-1/2 text-[14px] tabular-nums text-[#263746]" style={{ left: pct(pos(t)) }}>
+              {formatMoney(t, { signed: true })}
+            </span>
+          ))}
+        </span>
+      </div>
     </div>
   );
 }
@@ -140,10 +228,10 @@ export function StatusLegend({ className = "" }: { className?: string }) {
     ["missing", "no qualifying comparison"],
   ];
   return (
-    <ul className={`flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#344054] ${className}`} aria-label="Status legend">
+    <ul className={`flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#344054] ${className}`} aria-label="Status legend">
       {items.map(([s, d]) => (
         <li key={s} className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR[s].bar }} />
+          <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full" style={{ background: STATUS_COLOR[s].bar }} />
           <span className="font-semibold">{STATUS_LABEL[s]}</span> <span className="text-[#5B6676]">({d})</span>
         </li>
       ))}

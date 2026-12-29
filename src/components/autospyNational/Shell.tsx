@@ -35,9 +35,9 @@ function NavItems({ compact, onNavigate }: { compact: boolean; onNavigate?: () =
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         title={compact ? n.label : undefined}
-        className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${compact ? "justify-center" : ""} ${active ? "bg-[#006B60] text-white" : "text-[#D6DEE6] hover:bg-white/10"} ${secondary ? "text-[14px]" : "text-[15px] font-semibold"}`}
+        className={`flex min-h-[48px] items-center gap-3 rounded-lg px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2FB8A6] ${compact ? "justify-center" : ""} ${active ? "bg-[#006B60] text-white" : "text-[#D6DEE6] hover:bg-white/10"} ${secondary ? "text-[15px]" : "text-[17px] font-semibold"}`}
       >
-        <Icon name={n.icon} tone="white" size={secondary ? 20 : 22} />
+        <Icon name={n.icon} tone="white" size={secondary ? 22 : 26} />
         <span className={compact ? "sr-only" : ""}>{n.label}</span>
       </NavLink>
     );
@@ -82,87 +82,90 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
   const cov = snapshot.sourceCoverage;
   const covOk = cov.checked === cov.approved && state !== "stale";
   return (
-    <div className="flex min-h-screen flex-col bg-[#F4F6F7] font-sans text-[#263746] lg:h-screen lg:overflow-hidden" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif" }}>
+    <div className="flex min-h-screen bg-[#F4F6F7] font-sans text-[#263746] lg:h-screen lg:overflow-hidden" style={{ fontFamily: "Inter, -apple-system, system-ui, sans-serif" }}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 bg-[#112535] px-3 text-white md:px-4">
-        <button
-          ref={drawerBtn}
-          type="button"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-white/10 md:hidden"
-          aria-label="Open navigation"
-          aria-expanded={drawer}
-          onClick={() => setDrawer(true)}
-        >
-          <Icon name="menu" tone="white" size={24} />
-        </button>
-        <span className="hidden w-[192px] shrink-0 xl:block">
-          <Wordmark />
-        </span>
-        <span className="xl:hidden">
-          <Wordmark size={22} />
-        </span>
-        <label className="ml-1 hidden min-w-0 items-center gap-2 sm:flex">
-          <span className="sr-only">Store</span>
-          <Icon name="store" tone="white" size={20} />
-          <select
-            className="min-h-[40px] max-w-[260px] truncate rounded-md border border-white/20 bg-[#1B3346] px-2 text-[14px] font-semibold text-white"
-            defaultValue={snapshot.rooftopId}
-            aria-label="Store"
-          >
-            <option value={snapshot.rooftopId}>{snapshot.rooftopName}</option>
-            <option value="ROOFTOP-SYN-2" disabled>
-              Second rooftop (no preview access)
-            </option>
-          </select>
-        </label>
-        <div className="ml-auto flex items-center gap-2 md:gap-3">
-          <span className="hidden items-center gap-2 text-[13px] text-[#D6DEE6] lg:inline-flex">
-            <Icon name="calendar" tone="white" size={20} />
-            {fmtDate(snapshot.asOf)} · {fmtTime(snapshot.asOf)}
-          </span>
-          <span
-            className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold md:inline-flex ${covOk ? "bg-[#E3F2EA] text-[#17603F]" : "bg-[#FDF6E7] text-[#5C4210]"}`}
-            aria-label={`Source coverage ${cov.checked} of ${cov.approved} approved competitors${state === "stale" ? ", stale snapshot" : ""}`}
-          >
-            <Icon name={covOk ? "check-circle" : "alert"} tone={covOk ? "green" : "gold"} size={18} />
-            {state === "stale" ? "Stale snapshot" : `${cov.checked} of ${cov.approved} competitors`}
-          </span>
-          <DemoBadge dark />
-          <div className="relative">
-            <button
-              ref={menuBtn}
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={menu}
-              onClick={() => setMenu((m) => !m)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-[14px] font-bold hover:bg-white/20"
-              aria-label="Account menu, demo manager"
-            >
-              DM
-            </button>
-            {menu && (
-              <div role="menu" className="absolute right-0 top-12 w-64 rounded-xl border border-[#D0D5DD] bg-white p-2 text-[#263746] shadow-lg">
-                <p className="px-3 py-2 text-[13px] text-[#5B6676]">Demo manager · synthetic access to one rooftop</p>
-                <button role="menuitem" type="button" disabled className="w-full cursor-not-allowed rounded-md px-3 py-2 text-left text-[14px] text-[#667085]">
-                  Sign out (disabled in preview)
-                </button>
-              </div>
-            )}
-          </div>
+      <aside className="hidden w-16 shrink-0 flex-col bg-[#112535] px-2 pb-4 md:flex xl:w-[216px] xl:px-2.5" aria-label="Primary">
+        <div className="flex h-16 items-center justify-center xl:hidden">
+          <Wordmark size={15} />
         </div>
-      </header>
-      <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-16 shrink-0 flex-col bg-[#112535] px-2 py-4 md:flex xl:w-[216px] xl:px-3" aria-label="Primary">
-          <div className="flex flex-1 flex-col xl:hidden">
-            <NavItems compact />
+        <div className="hidden px-2 pb-6 pt-4 xl:block">
+          <Wordmark size={34} />
+          <p className="mt-2 text-[15px] font-medium leading-5 text-[#E6ECF1]">Market Intelligence &amp; Sales Enablement</p>
+        </div>
+        <div className="flex flex-1 flex-col xl:hidden">
+          <NavItems compact />
+        </div>
+        <div className="hidden flex-1 flex-col xl:flex">
+          <NavItems compact={false} />
+        </div>
+        <p className="mt-4 hidden px-2 text-[12px] leading-4 text-[#8FA0B3] xl:block">Private preview. Synthetic records only. No live calls, sends or price writes.</p>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[#E4E7EC] bg-white px-3 text-[#112535] md:px-5">
+          <button
+            ref={drawerBtn}
+            type="button"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#F4F6F7] md:hidden"
+            aria-label="Open navigation"
+            aria-expanded={drawer}
+            onClick={() => setDrawer(true)}
+          >
+            <Icon name="menu" tone="navy" size={24} />
+          </button>
+          <span className="md:hidden">
+            <Wordmark dark={false} size={22} />
+          </span>
+          <label className="hidden min-w-0 items-center gap-2 sm:flex">
+            <span className="sr-only">Store</span>
+            <select
+              className="min-h-[44px] max-w-[480px] truncate rounded-md border-0 bg-transparent pr-8 text-[18px] font-bold text-[#112535] hover:bg-[#F4F6F7] lg:text-[22px]"
+              defaultValue={snapshot.rooftopId}
+              aria-label="Store"
+            >
+              <option value={snapshot.rooftopId}>{snapshot.rooftopName}</option>
+              <option value="ROOFTOP-SYN-2" disabled>
+                Second rooftop (no preview access)
+              </option>
+            </select>
+          </label>
+          <div className="ml-auto flex items-center gap-2 md:gap-4">
+            <span className="hidden items-center gap-2 text-[15px] font-medium text-[#263746] lg:inline-flex">
+              <Icon name="calendar" tone="navy" size={22} />
+              {fmtDate(snapshot.asOf)} · {fmtTime(snapshot.asOf)}
+            </span>
+            <span
+              className={`hidden items-center gap-2 rounded-lg px-3.5 py-2 text-[15px] font-semibold md:inline-flex ${covOk ? "bg-[#E3F2EA] text-[#17603F]" : "bg-[#FDF6E7] text-[#5C4210]"}`}
+              aria-label={`Source coverage ${cov.checked} of ${cov.approved} approved competitors${state === "stale" ? ", stale snapshot" : ""}`}
+            >
+              <Icon name={covOk ? "check-circle" : "alert"} tone={covOk ? "green" : "gold"} size={22} />
+              {state === "stale" ? "Stale snapshot" : `${cov.checked} of ${cov.approved} Competitors Checked`}
+            </span>
+            <DemoBadge />
+            <div className="relative">
+              <button
+                ref={menuBtn}
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={menu}
+                onClick={() => setMenu((m) => !m)}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#112535] text-[15px] font-bold text-white hover:bg-[#1B3346]"
+                aria-label="Account menu, demo manager"
+              >
+                DM
+              </button>
+              {menu && (
+                <div role="menu" className="absolute right-0 top-12 w-64 rounded-xl border border-[#D0D5DD] bg-white p-2 text-[#263746] shadow-lg">
+                  <p className="px-3 py-2 text-[13px] text-[#5B6676]">Demo manager · synthetic access to one rooftop</p>
+                  <button role="menuitem" type="button" disabled className="w-full cursor-not-allowed rounded-md px-3 py-2 text-left text-[14px] text-[#667085]">
+                    Sign out (disabled in preview)
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-          <div className="hidden flex-1 flex-col xl:flex">
-            <NavItems compact={false} />
-          </div>
-          <p className="mt-4 hidden px-3 text-[12px] leading-4 text-[#8FA0B3] xl:block">Private preview. Synthetic records only. No live calls, sends or price writes.</p>
-        </aside>
+        </header>
         {drawer && (
           <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
             <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close navigation" onClick={() => setDrawer(false)} />
@@ -178,7 +181,7 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
           </div>
         )}
         <main id="main" className="min-w-0 flex-1 lg:overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1680px] p-3 md:p-4">{children}</div>
+          <div className="mx-auto w-full max-w-[1680px] p-3 md:px-5 md:py-4">{children}</div>
         </main>
       </div>
     </div>
@@ -203,8 +206,8 @@ export function PageTitle({ title, sub, right, crumbs }: { title: string; sub?: 
             </ol>
           </nav>
         )}
-        <h1 className="text-[24px] font-bold leading-8 tracking-tight text-[#112535] lg:text-[26px] lg:leading-8">{title}</h1>
-        {sub && <p className="text-[15px] leading-6 text-[#5B6676]">{sub}</p>}
+        <h1 className="text-[26px] font-extrabold leading-8 tracking-tight text-[#112535] lg:text-[34px] lg:leading-10">{title}</h1>
+        {sub && <p className="text-[15px] leading-6 text-[#4A5565] lg:text-[18px] lg:leading-7">{sub}</p>}
       </div>
       {right}
     </div>
