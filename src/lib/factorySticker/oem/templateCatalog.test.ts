@@ -313,6 +313,24 @@ describe("brand-wide routing (owner decision 2026-11-21)", () => {
     expect(brandWideTemplate(kia({ make: "Honda", model: "Pilot" }))?.id).toBe("honda_2026_odyssey_touring");
   });
 
+  it("does not put heavy-duty or special regulatory panels on other models", () => {
+    const trucks = [
+      ["Ram", "1500", "2500", "gasoline", "ram_2026_2500_gas"],
+      ["Ram", "1500", "2500", "diesel", "ram_2026_2500_limited"],
+      ["Ford", "F-150", "F-250", "diesel", "ford_2026_f250"],
+      ["Chevrolet", "Colorado", "Silverado 2500HD", "diesel", "chevrolet_2026_silverado_2500_high_country"],
+      ["GMC", "Canyon", "Sierra 3500HD", "diesel", "gmc_2026_sierra_3500_denali_ultimate"],
+    ] as const;
+    for (const [make, light, heavy, fuelClass, id] of trucks) {
+      const input = kia({ make, model: light, modelYear: 2026, trim: null, fuelClass, bodyClass: "Pickup" });
+      expect(resolveCatalogTemplate(input).status, `${make} ${light}`).toBe("configuration_unsupported");
+      expect(resolveCatalogTemplate({ ...input, model: heavy }).template?.id, `${make} ${heavy}`).toBe(id);
+    }
+    const lyriq = kia({ make: "Cadillac", model: "LYRIQ", modelYear: 2026, fuelClass: "ev" });
+    expect(resolveCatalogTemplate(lyriq).status).toBe("configuration_unsupported");
+    expect(brandWideTemplate({ ...lyriq, model: "Escalade IQL", modelYear: 2025 })).toBeNull();
+  });
+
   it("only ever returns routable templates of the vehicle's own make and fuel class", () => {
     for (const t of TEMPLATE_CATALOG) {
       for (const fuel of ["gasoline", "hybrid", "phev", "ev", "diesel"] as const) {
