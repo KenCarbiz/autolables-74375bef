@@ -2903,6 +2903,249 @@ export type Database = {
           },
         ]
       }
+      autospy_rollout_alert: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          alert_key: string
+          first_at: string
+          kind: string
+          last_at: string
+          message: string
+          occurrences: number
+          scope: string
+          severity: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          alert_key: string
+          first_at?: string
+          kind: string
+          last_at?: string
+          message: string
+          occurrences?: number
+          scope: string
+          severity: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          alert_key?: string
+          first_at?: string
+          kind?: string
+          last_at?: string
+          message?: string
+          occurrences?: number
+          scope?: string
+          severity?: string
+        }
+        Relationships: []
+      }
+      autospy_rollout_ceiling: {
+        Row: {
+          approved_at: string
+          approved_by: string
+          budget_revision: string
+          cap_count: number | null
+          cap_microusd: number | null
+          period: string
+          reason: string
+          scope_key: string
+          scope_kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string
+          approved_by: string
+          budget_revision: string
+          cap_count?: number | null
+          cap_microusd?: number | null
+          period: string
+          reason: string
+          scope_key: string
+          scope_kind: string
+        }
+        Update: {
+          approved_at?: string
+          approved_by?: string
+          budget_revision?: string
+          cap_count?: number | null
+          cap_microusd?: number | null
+          period?: string
+          reason?: string
+          scope_key?: string
+          scope_kind?: string
+        }
+        Relationships: []
+      }
+      autospy_rollout_ceiling_history: {
+        Row: {
+          approved_by: string
+          budget_revision: string
+          changed_at: string
+          id: number
+          new_cap_count: number | null
+          new_cap_microusd: number | null
+          old_cap_count: number | null
+          old_cap_microusd: number | null
+          period: string
+          reason: string
+          scope_key: string
+          scope_kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by: string
+          budget_revision: string
+          changed_at?: string
+          id?: number
+          new_cap_count?: number | null
+          new_cap_microusd?: number | null
+          old_cap_count?: number | null
+          old_cap_microusd?: number | null
+          period: string
+          reason: string
+          scope_key: string
+          scope_kind: string
+        }
+        Update: {
+          approved_by?: string
+          budget_revision?: string
+          changed_at?: string
+          id?: number
+          new_cap_count?: number | null
+          new_cap_microusd?: number | null
+          old_cap_count?: number | null
+          old_cap_microusd?: number | null
+          period?: string
+          reason?: string
+          scope_key?: string
+          scope_kind?: string
+        }
+        Relationships: []
+      }
+      autospy_rollout_controls: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          emergency_stop: boolean
+          environment: string
+          id: boolean
+          release_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          emergency_stop?: boolean
+          environment: string
+          id?: boolean
+          release_enabled?: boolean
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          emergency_stop?: boolean
+          environment?: string
+          id?: boolean
+          release_enabled?: boolean
+        }
+        Relationships: []
+      }
+      autospy_rollout_ledger: {
+        Row: {
+          caller: string
+          category: string
+          created_at: string
+          endpoint: string
+          environment: string
+          priority: string
+          product: string
+          reason: string | null
+          request_id: string
+          reserved_microusd: number
+          rooftop_id: string
+          run_id: string
+          settled_microusd: number | null
+          state: string
+          tenant_id: string
+          units: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          caller: string
+          category: string
+          created_at?: string
+          endpoint: string
+          environment: string
+          priority: string
+          product: string
+          reason?: string | null
+          request_id: string
+          reserved_microusd: number
+          rooftop_id: string
+          run_id: string
+          settled_microusd?: number | null
+          state: string
+          tenant_id: string
+          units: number
+          updated_at?: string
+        }
+        Update: {
+          caller?: string
+          category?: string
+          created_at?: string
+          endpoint?: string
+          environment?: string
+          priority?: string
+          product?: string
+          reason?: string | null
+          request_id?: string
+          reserved_microusd?: number
+          rooftop_id?: string
+          run_id?: string
+          settled_microusd?: number | null
+          state?: string
+          tenant_id?: string
+          units?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      autospy_rollout_rate: {
+        Row: {
+          approved_at: string
+          approved_by: string
+          basis: string
+          contract_ref: string
+          endpoint: string
+          max_units_per_request: number
+          microusd_per_unit: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at: string
+          approved_by: string
+          basis: string
+          contract_ref: string
+          endpoint: string
+          max_units_per_request: number
+          microusd_per_unit: number
+        }
+        Update: {
+          approved_at?: string
+          approved_by?: string
+          basis?: string
+          contract_ref?: string
+          endpoint?: string
+          max_units_per_request?: number
+          microusd_per_unit?: number
+        }
+        Relationships: []
+      }
       autospy_rooftop_competitor_capacity: {
         Row: {
           override_allowance: number | null
@@ -3554,6 +3797,125 @@ export type Database = {
             referencedColumns: ["tenant_id", "rooftop_id", "month_start"]
           },
         ]
+      }
+      autospy_vin_enrichment_claim: {
+        Row: {
+          claim_id: string
+          claimed_at: string
+          expires_at: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          claim_id: string
+          claimed_at?: string
+          expires_at: string
+          vin: string
+        }
+        Update: {
+          claim_id?: string
+          claimed_at?: string
+          expires_at?: string
+          vin?: string
+        }
+        Relationships: []
+      }
+      autospy_vin_registry: {
+        Row: {
+          base_msrp_cents: number | null
+          body: string | null
+          completeness: string
+          conflicts: string[]
+          decoder_revision: string | null
+          destination_cents: number | null
+          drivetrain: string | null
+          engine: string | null
+          exterior_color: string | null
+          factory_accessories: string[] | null
+          field_sources: NonNullable<Json>
+          installed_equipment: string[] | null
+          interior_color: string | null
+          make: string | null
+          model: string | null
+          model_year: number | null
+          oem_version: string | null
+          option_codes: string[] | null
+          option_msrp_cents: number | null
+          package_codes: string[] | null
+          retain_until: string | null
+          reuse_scope: string[]
+          standard_equipment: string[] | null
+          total_msrp_cents: number | null
+          transmission: string | null
+          trim_name: string | null
+          updated_at: string
+          verified_at: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_msrp_cents?: number | null
+          body?: string | null
+          completeness: string
+          conflicts?: string[]
+          decoder_revision?: string | null
+          destination_cents?: number | null
+          drivetrain?: string | null
+          engine?: string | null
+          exterior_color?: string | null
+          factory_accessories?: string[] | null
+          field_sources?: NonNullable<Json>
+          installed_equipment?: string[] | null
+          interior_color?: string | null
+          make?: string | null
+          model?: string | null
+          model_year?: number | null
+          oem_version?: string | null
+          option_codes?: string[] | null
+          option_msrp_cents?: number | null
+          package_codes?: string[] | null
+          retain_until?: string | null
+          reuse_scope: string[]
+          standard_equipment?: string[] | null
+          total_msrp_cents?: number | null
+          transmission?: string | null
+          trim_name?: string | null
+          updated_at?: string
+          verified_at: string
+          vin: string
+        }
+        Update: {
+          base_msrp_cents?: number | null
+          body?: string | null
+          completeness?: string
+          conflicts?: string[]
+          decoder_revision?: string | null
+          destination_cents?: number | null
+          drivetrain?: string | null
+          engine?: string | null
+          exterior_color?: string | null
+          factory_accessories?: string[] | null
+          field_sources?: NonNullable<Json>
+          installed_equipment?: string[] | null
+          interior_color?: string | null
+          make?: string | null
+          model?: string | null
+          model_year?: number | null
+          oem_version?: string | null
+          option_codes?: string[] | null
+          option_msrp_cents?: number | null
+          package_codes?: string[] | null
+          retain_until?: string | null
+          reuse_scope?: string[]
+          standard_equipment?: string[] | null
+          total_msrp_cents?: number | null
+          transmission?: string | null
+          trim_name?: string | null
+          updated_at?: string
+          verified_at?: string
+          vin?: string
+        }
+        Relationships: []
       }
       autospy_watchlist_members: {
         Row: {
@@ -23975,6 +24337,17 @@ export type Database = {
         }
         Returns: string
       }
+      autospy_claim_vin_enrichment: {
+        Args: {
+          p_claim: string
+          p_purpose: string
+          p_ttl_seconds?: number
+          p_vins: string[]
+        }
+        Returns: {
+          vin: string
+        }[]
+      }
       autospy_competitor_reserve: {
         Args: {
           p_context: Json
@@ -24311,6 +24684,69 @@ export type Database = {
         Returns: string
       }
       autospy_purge_expired: { Args: { p_now?: string }; Returns: Json }
+      autospy_rollout_dispatch: {
+        Args: { p_request_id: string }
+        Returns: boolean
+      }
+      autospy_rollout_emergency_stop: {
+        Args: { p_actor: string }
+        Returns: undefined
+      }
+      autospy_rollout_note: {
+        Args: {
+          p_key: string
+          p_kind: string
+          p_message: string
+          p_scope: string
+          p_severity: string
+        }
+        Returns: undefined
+      }
+      autospy_rollout_reconcile: {
+        Args: {
+          p_actor: string
+          p_charged_microusd: number
+          p_evidence_ref: string
+          p_request_id: string
+        }
+        Returns: boolean
+      }
+      autospy_rollout_reserve: {
+        Args: {
+          p_caller: string
+          p_category: string
+          p_endpoint: string
+          p_environment: string
+          p_estimate_microusd?: number
+          p_priority: string
+          p_product: string
+          p_request_id: string
+          p_rooftop_id: string
+          p_run_id: string
+          p_tenant_id: string
+          p_units: number
+        }
+        Returns: Json
+      }
+      autospy_rollout_settle: {
+        Args: {
+          p_charged_microusd?: number
+          p_outcome: string
+          p_request_id: string
+        }
+        Returns: string
+      }
+      autospy_rollout_summary: { Args: { p_at?: string }; Returns: Json }
+      autospy_rollout_used: {
+        Args: {
+          p_at: string
+          p_key: string
+          p_kind: string
+          p_period: string
+          p_run: string
+        }
+        Returns: number
+      }
       autospy_set_competitor_tier: {
         Args: {
           p_actor: string
