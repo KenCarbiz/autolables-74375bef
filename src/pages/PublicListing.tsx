@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
+import { submitPassportLead } from "@/lib/passport/submitPassportLead";
 import { useVehicleListing, type VehicleListing } from "@/hooks/useVehicleListing";
 import { deriveRecallView } from "@/lib/vehicleTruth/recallView";
 import { PublicLocaleProvider, usePublicLocale } from "@/lib/i18n/public";
@@ -134,20 +135,12 @@ const InquiryModal = ({
     if (!name.trim() || !email.trim()) { toast.error("Name and email are required"); return; }
     setSending(true);
     try {
-      // leads.source CHECK allows: qr_scan | signing_link | manual | website.
-      await (supabase as unknown as { from: (t: string) => { insert: (r: unknown) => Promise<unknown> } })
-        .from("leads")
-        .insert({
-          store_id: listing.store_id,
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim() || "",
-          vehicle_interest: listing.ymm || "Vehicle",
-          vehicle_vin: listing.vin,
-          source: "website",
-          status: "new",
-          notes: `[intent=info] ${message.trim()}`,
-        });
+      await submitPassportLead({
+        slug: listing.slug, vin: listing.vin, intent: "contact", name: name.trim(), phone: phone.trim() || null, email: email.trim(),
+        source: "website", sub_source: "contact",
+        vehicle_interest: listing.ymm || "Vehicle",
+        notes: `[intent=info] ${message.trim()}`,
+      });
       setSent(true);
     } catch {
       toast.error("Couldn't send — please call the dealer directly");

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { X, Send, CheckCircle2, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { submitPassportLead } from "@/lib/passport/submitPassportLead";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
 import type { PassportData } from "@/lib/passportV2Data";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
@@ -60,26 +60,13 @@ const ActionLeadForm = ({ listing, d, action, onClose }: { listing: VehicleListi
       let src = "website";
       let zip = "";
       try { if (sessionStorage.getItem("al_visit_src") === "qr") src = "qr_scan"; zip = sessionStorage.getItem("al_zip") || ""; } catch { /* storage unavailable */ }
-      const routing = (listing as unknown as { contact_routing?: Record<string, unknown> }).contact_routing || null;
       const subSource = action === "reserve" ? "reserve_vehicle" : action === "trade" ? "trade_appraisal" : "contact";
-      const basePayload = {
-        store_id: listing.store_id, name: name.trim(), email: email.trim() || "", phone: phone.trim() || "",
+      await submitPassportLead({
+        slug: listing.slug, vin: listing.vin, intent: meta.intent, name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: subSource,
         vehicle_interest: `${listing.ymm || "Vehicle"} (${meta.title})`,
-        vehicle_vin: listing.vin, source: src, status: "new",
         notes: `[intent=${meta.intent}] Passport V3 — ${meta.title}${zip ? ` · ZIP ${zip}` : ""}${message.trim() ? `: ${message.trim()}` : ""}`,
-      };
-      const routedPayload = { ...basePayload, sub_source: subSource, routing: routing ? {
-        source: "customer_passport", routingTargetType: routing.routingTargetType ?? null, routingTargetId: routing.routingTargetId ?? null,
-        routingReason: routing.routingReason ?? null, displayMode: routing.displayMode ?? null, afterHours: routing.afterHours ?? false,
-      } : null };
-      // Anonymous shoppers can INSERT but not SELECT leads; retry bare payload
-      // if the routing columns aren't migrated yet — a lead is never lost.
-      type LeadsTable = { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
-      let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
-      if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
-      if (insErr) throw insErr;
+      });
       trackLeadSubmitted({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: src === "qr_scan" ? "window_sticker_qr" : "passport", metadata: { intent: meta.intent, surface: "v3_action_drawer" } });
-      supabase.functions.invoke("lead-alert", { body: { slug: listing.slug, vin: listing.vin, intent: meta.intent, name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: subSource } }).catch(() => { /* alert failure never blocks the shopper */ });
       setSent(true);
     } catch {
       toast.error(leadErrorMessage(d.dealerPhone));

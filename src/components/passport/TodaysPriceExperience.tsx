@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { AutoLabelsSpecIcon, type AutoLabelsSpecIconKey } from "@/components/icons/AutoLabelsSpecIcons";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { submitPassportLead } from "@/lib/passport/submitPassportLead";
 import { type VehicleListing } from "@/hooks/useVehicleListing";
 import { formatPhone } from "@/components/addendum/CustomerInfoSection";
 import { trackLeadSubmitted, trackCustomerEngagement } from "@/lib/engagement/customerEngagement";
@@ -327,25 +327,12 @@ const TodaysPriceExperience = ({ listing, d }: { listing: VehicleListing; d: Pas
         : "";
       const dueLine = paymentAvailable ? `Due at signing (est.) ${fmt$(dueAtSigning.known)} (excl. tax/title/reg)` : "";
       const extras = [`Mode ${copy.mode}`, terms, method ? `Prefers ${method}` : "", zip ? `ZIP ${zip}` : "", dueLine, "via vehicle_passport_todays_price_page"].filter(Boolean).join(" · ");
-      const routing = (listing as unknown as { contact_routing?: Record<string, unknown> }).contact_routing || null;
-      const basePayload = {
-        store_id: listing.store_id, name: name.trim(), email: email.trim() || "", phone: phone.trim() || "",
+      await submitPassportLead({
+        slug: listing.slug, vin: listing.vin, intent: "todays_price", name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: "contact",
         vehicle_interest: `${listing.ymm || "Vehicle"} (Today's Price)`,
-        vehicle_vin: listing.vin, source: src, status: "new",
         notes: `[intent=todays_price] Passport V2 — Today's Price · ${extras}${message.trim() ? `: ${message.trim()}` : ""}${paymentSnapshot ? `\n[payment_calculation]${JSON.stringify(paymentSnapshot)}` : ""}${smsConsentNoteMarker(method)}`,
-      };
-      const routedPayload = {
-        ...basePayload, sub_source: "contact",
-        routing: routing ? { source: "customer_passport", routingTargetType: routing.routingTargetType ?? null, routingTargetId: routing.routingTargetId ?? null, routingReason: routing.routingReason ?? null, displayMode: routing.displayMode ?? null, afterHours: routing.afterHours ?? false } : null,
-      };
-      type LeadsTable = { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
-      let insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(routedPayload)).error;
-      if (insErr) insErr = (await (supabase as unknown as LeadsTable).from("leads").insert(basePayload)).error;
-      if (insErr) throw insErr;
+      });
       trackLeadSubmitted({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: src === "qr_scan" ? "window_sticker_qr" : "passport", metadata: { intent: "todays_price", event: "todays_price_form_submitted", mode: copy.mode, monthly: paymentAvailable ? monthly : null, term: paymentAvailable ? term : null, apr: paymentAvailable ? apr : null, down: paymentAvailable ? safeDown : null, calc_version: PAYMENT_CALC_VERSION } });
-      supabase.functions.invoke("lead-alert", {
-        body: { slug: listing.slug, vin: listing.vin, intent: "todays_price", name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, source: src, sub_source: "contact" },
-      }).catch(() => { /* alert failure never blocks the shopper */ });
       emit("payment_request_succeeded", { mode: copy.mode });
       setSent(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
