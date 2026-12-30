@@ -149,3 +149,9 @@ verify_jwt = true
 # routes re-check has_role admin inside the function; /site checks the link.
 [functions.autospy-studio]
 verify_jwt = false
+
+# integrity-evidence is called by AutoFilm's server with x-lookup-secret and no
+# Supabase JWT. It returns aggregate counts only; the handler authenticates the
+# secret before any read and answers 503 when no secret is set.
+[functions.integrity-evidence]
+verify_jwt = false
