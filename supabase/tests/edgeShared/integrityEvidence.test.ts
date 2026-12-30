@@ -182,7 +182,7 @@ describe("integrity-evidence: the reply", () => {
       },
       passport: { opened: 3, rendered_confirmed: null },
       dwell: { sessions: 3, seconds: 40, last_at: "2026-12-20T10:00:00.000Z" },
-      autofilm_linked: { events: 1, basis: "customer_engagement_events.referrer (autofilm.io origin; lower bound)" },
+      autofilm_linked: { events: 1, basis: "customer_engagement_events.referrer (autofilm.io origin; lower bound)", kind: "referrer_lower_bound" },
       not_recorded: expect.any(Array),
       unreadable: [],
     });
@@ -215,7 +215,7 @@ describe("integrity-evidence: the reply", () => {
     expect(r.body.events).toEqual({ total: 0, by_type: {}, by_surface: {}, sessions: 0, last_event_at: null });
     expect(r.body.passport.opened).toBe(0);
     expect(r.body.dwell).toEqual({ sessions: 0, seconds: 0, last_at: null });
-    expect(r.body.autofilm_linked).toEqual({ events: null, basis: null });
+    expect(r.body.autofilm_linked).toEqual({ events: null, basis: null, kind: null });
     expect(r.body.not_recorded.map((n: { field: string }) => n.field)).toContain("autofilm_linked.events");
   });
 
@@ -233,7 +233,7 @@ describe("integrity-evidence: the reply", () => {
     expect(r.body.complete).toBe(false);
     expect(r.body.events).toEqual({ total: null, by_type: null, by_surface: null, sessions: null, last_event_at: null });
     expect(r.body.passport.opened).toBeNull();
-    expect(r.body.autofilm_linked).toEqual({ events: null, basis: null });
+    expect(r.body.autofilm_linked).toEqual({ events: null, basis: null, kind: null });
     expect(r.body.unreadable.map((u: { field: string }) => u.field)).toEqual([
       "events.total", "events.by_type", "events.by_surface", "events.sessions", "events.last_event_at",
       "passport.opened", "autofilm_linked.events",

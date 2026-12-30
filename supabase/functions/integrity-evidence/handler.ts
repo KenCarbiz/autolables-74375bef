@@ -252,6 +252,9 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
     autofilm_linked: {
       events: linked,
       basis: linked === null ? null : "customer_engagement_events.referrer (autofilm.io origin; lower bound)",
+      // The caller compares counts only for "identifier" (an id AutoFilm issued, stored on the event).
+      // A referrer is a floor and says so; nothing here may ever claim "identifier" until that id is stored.
+      kind: linked === null ? null : "referrer_lower_bound",
     },
     not_recorded,
     unreadable,
