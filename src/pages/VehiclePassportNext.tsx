@@ -7,6 +7,7 @@ import { AssessmentCard } from "@/components/marketpass/marketpass-layouts/repor
 import { usePublicListing } from "@/hooks/usePublicListing";
 import { usePublishedWindowSticker } from "@/hooks/usePublishedWindowSticker";
 import { trackCustomerCtaClicked, trackPassportOpened, trackWindowStickerScanned } from "@/lib/engagement/customerEngagement";
+import { announcePassportRendered } from "@/lib/engagement/announceRendered";
 import { usePassportEngagement } from "@/lib/passportEngagement";
 import { toAutoFilmDisplay } from "@/components/marketpass/displayTypes";
 import { buildMarketPassPageView, type MarketPassPageView } from "@/lib/marketPass/pageView";
@@ -54,6 +55,11 @@ function withPublishedSticker(page: MarketPassPageView, sticker: ReturnType<type
     },
   };
 }
+
+// MarketPASS reports its open only once the vehicle is drawn. Module-level: the page's effect depends on it.
+const announceOpen = (kind: string) => {
+  if (kind === "marketpass_open") announcePassportRendered("marketpass");
+};
 
 export default function VehiclePassportNext({ customer = false }: { customer?: boolean } = {}) {
   const { slug = "" } = useParams<{ slug: string }>();
@@ -160,6 +166,7 @@ export default function VehiclePassportNext({ customer = false }: { customer?: b
         onClose={() => navigate(customer ? `/v3/${encodeURIComponent(currentSlug)}${location.search}` : legacyPath)}
         onAction={(kind) => { void action(kind); }}
         layout={layout} theme={theme} standalone
+        onTrack={countsAsShopper ? announceOpen : undefined}
       />
       {rateLimited && <p className="al-mp-message" role="status">Too many requests. Please wait a minute and try again.</p>}
       {shareStatus && <p className="al-mp-message" role="status">{shareStatus}</p>}

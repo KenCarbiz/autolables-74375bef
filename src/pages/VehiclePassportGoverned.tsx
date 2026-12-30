@@ -47,6 +47,7 @@ import { resolveMarketComparison, type MarketSeriesPoint } from "@/lib/passport/
 import { normalizeComparables } from "@/lib/passport/comparables";
 import { resolveFuelEconomy, FUEL_MODULE_HEADING } from "@/lib/passport/fuelEconomy";
 import { trackCustomerEngagement } from "@/lib/engagement/customerEngagement";
+import { announcePassportRendered } from "@/lib/engagement/announceRendered";
 import Logo from "@/components/brand/Logo";
 import { presentLegacyPosition } from "@/lib/market/presentation";
 import { publicMarketClaimForListing, MARKET_CLAIM_NO_SUBJECT_PRICE_MESSAGE } from "@/lib/market/publicClaim";
@@ -346,6 +347,12 @@ export default function VehiclePassportGoverned() {
   }, [listing?.id, isPreview]); // eslint-disable-line react-hooks/exhaustive-deps
 
   usePassportEngagement(listing?.slug || rawSlug, activePanel, !isPreview);
+
+  // A framing customer room records "opened" only once this vehicle is on screen.
+  useEffect(() => {
+    if (loading || rateLimited || notFound || !listing || !d || isPreview) return;
+    announcePassportRendered("passport_v3");
+  }, [loading, rateLimited, notFound, listing?.id, !d, isPreview]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Published window sticker only: a draft or review-required record is
   // never surfaced to a shopper, and the card is simply absent. This must
