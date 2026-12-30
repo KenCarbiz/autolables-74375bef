@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { staffBearer } from "@/lib/engagement/staffView";
 import { isGlobalPrivacyControlOn } from "@/lib/privacy/privacySignals";
+import { createDwellSender, type DwellReply } from "@/lib/engagement/dwellSender";
 
 // ──────────────────────────────────────────────────────────────────────
 // usePassportEngagement — measures how long a shopper spends on each passport
@@ -25,11 +26,31 @@ export function passportSessionId(): string {
   } catch { return `anon-${Math.random().toString(36).slice(2, 10)}`; }
 }
 
-let keyUnsupported = false;
+const RPC_URL = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/record_passport_engagement`;
+const RPC_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+// A request begun as the page goes away is cancelled with the page unless it is marked keepalive, and
+// the client library cannot mark one. So the leaving send makes the same call directly. A staff
+// browser never gets here (the sender asks first), so the public key is the right caller.
+const sendDwell = async (args: Record<string, unknown>, leaving: boolean): Promise<DwellReply> => {
+  if (!leaving || typeof fetch !== "function" || !RPC_KEY) {
+    const client = supabase as unknown as { rpc: (fn: string, a: Record<string, unknown>) => PromiseLike<DwellReply> };
+    return await client.rpc("record_passport_engagement", args);
+  }
+  const r = await fetch(RPC_URL, {
+    method: "POST", keepalive: true,
+    headers: { "Content-Type": "application/json", apikey: RPC_KEY, Authorization: `Bearer ${RPC_KEY}` },
+    body: JSON.stringify(args),
+  });
+  let body: unknown = null;
+  try { body = await r.json(); } catch { body = null; }
+  if (r.ok) return { data: body };
+  const code = body && typeof body === "object" ? String((body as { code?: unknown }).code ?? r.status) : String(r.status);
+  return { error: { code } };
+};
 
 export function usePassportEngagement(slug: string | undefined, activePanel: string | null, enabled = true) {
   const sid = useMemo(() => passportSessionId(), []);
-  const acc = useRef<Record<string, number>>({});
   const panelRef = useRef<string | null>(activePanel);
   useEffect(() => { panelRef.current = activePanel; }, [activePanel]);
 
@@ -52,61 +73,28 @@ export function usePassportEngagement(slug: string | undefined, activePanel: str
     }, { threshold: [0, 0.15, 0.5, 1] });
     document.querySelectorAll<HTMLElement>("[data-module]").forEach((el) => io.observe(el));
 
+    // Batching, request keys and what counts as a confirmation live in dwellSender.ts.
+    const sender = createDwellSender(slug, sid, {
+      staff: async () => !!(await staffBearer()),
+      stamp: () => Date.now().toString(36),
+      send: sendDwell,
+    });
     const tick = window.setInterval(() => {
       if (document.hidden) return;
       const m = panelRef.current || mostVisible;
-      if (m) acc.current[m] = (acc.current[m] || 0) + 1;
+      if (m) sender.add(m);
     }, 1000);
-
-    // One batch in flight, each with its own request key. A batch that was not confirmed is sent again
-    // UNCHANGED (same key), so the database applies it once even if the first reply was lost; seconds
-    // gathered meanwhile wait for the next batch. A signed-in staff browser sends nothing.
-    let inflight: { key: string; modules: Record<string, number>; tries: number } | null = null;
-    let seq = 0;
-    let busy = false;
-    const flush = () => {
-      if (busy) return;
-      if (!inflight) {
-        const payload = acc.current;
-        if (!Object.keys(payload).length) return;
-        acc.current = {};
-        inflight = { key: `${sid}-${Date.now().toString(36)}-${seq++}`, modules: payload, tries: 0 };
-      }
-      const batch = inflight;
-      busy = true;
-      void (async () => {
-        try {
-          if (await staffBearer()) { inflight = null; acc.current = {}; return; }
-          const args: Record<string, unknown> = { _slug: slug, _session: sid, _modules: batch.modules };
-          if (!keyUnsupported) args._request_key = batch.key;
-          // deno-lint-ignore no-explicit-any
-          const res = await (supabase as any).rpc("record_passport_engagement", args);
-          if (res?.error) {
-            // The key parameter does not exist until the migration is applied: send without it once.
-            if (!keyUnsupported && res.error.code === "PGRST202") { keyUnsupported = true; return; }
-            if (++batch.tries >= 5) inflight = null;
-            return;
-          }
-          const reason = res?.data?.ok === false ? String(res.data.reason ?? "") : "";
-          // not_found, bad_input and ambiguous will never succeed: drop them rather than retry forever.
-          inflight = null;
-          if (reason && !["not_found", "bad_input", "ambiguous"].includes(reason)) acc.current = { ...batch.modules };
-        } catch {
-          if (++batch.tries >= 5) inflight = null;
-        } finally {
-          busy = false;
-        }
-      })();
-    };
+    const flush = () => sender.flush(false);
+    const leave = () => sender.flush(true);
     const flushTimer = window.setInterval(flush, 15000);
-    const onVis = () => { if (document.hidden) flush(); };
+    const onVis = () => { if (document.hidden) leave(); };
     document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("pagehide", flush);
+    window.addEventListener("pagehide", leave);
 
     return () => {
       window.clearInterval(tick); window.clearInterval(flushTimer); io.disconnect();
-      document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", flush);
-      flush();
+      document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", leave);
+      leave();
     };
   }, [slug, sid, enabled]);
 }
