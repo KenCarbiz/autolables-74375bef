@@ -26098,6 +26098,16 @@ export type Database = {
         Args: { p_ids: string[]; p_reason: string; p_tenant: string }
         Returns: number
       }
+      integrity_evidence_counts: {
+        Args: {
+          _section: string
+          _since: string
+          _store: string
+          _tenant: string
+          _until: string
+        }
+        Returns: Json
+      }
       inv_admin_decide_mapping: {
         Args: {
           p_acknowledge_identity?: boolean
