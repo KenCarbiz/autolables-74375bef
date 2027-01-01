@@ -194,7 +194,7 @@
       },
       "reflection": {
         "ground_reflectance": 0.18,
-        "surface": "dry dark asphalt with soft specular sheen; facade lights reflect in paint and glass"
+        "surface": "dry light-grey concrete with a soft dusk sheen; facade lights reflect in paint and glass"
       }
     },
     "marketpass-angled-daylight": {

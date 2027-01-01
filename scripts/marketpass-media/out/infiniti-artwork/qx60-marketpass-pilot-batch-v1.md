@@ -4,78 +4,116 @@ Status: prepared for owner review; nothing generated, authorized or spent. Gener
 
 ## Batch at a glance
 
-- 1 configuration (serial ending 346379), 2 lightings, 2 placements.
-- 2 private calibration images at 2560x1440; 4 backgrounds and 4 vehicle images at 1920x1080. 10 outputs.
-- Paid renders permitted now: 0. Most on the path that has prompts: 6. Upper bound if every output were a paid provider render: 30.
-- Assumption: the recorded MP-G01 cap of three attempts applied to every output, and one paid render per output; a deterministic native render would add no paid renders.
-
-## Configuration
-
-| Field | Value | Status |
-|---|---|---|
-| model year | 2027 | printed on the sticker copy; not independently reviewed |
-| trim | AUTOGRAPH | printed on the sticker copy; not independently reviewed |
-| drivetrain | AWD | printed on the sticker copy; not independently reviewed |
-| model code | 84617 | read by position; meaning needs the order guide |
-| paint code | XKJ | read by position; meaning needs the order guide |
-| exterior printed | 2T RAD WHT | printed on the sticker copy; not independently reviewed |
-| roof | unverified: needs the 2027 QX60 order guide entry for XKJ, or the physical vehicle (the copy prints no roof colour) | unverified |
-| wheel code | unverified: needs the 2027 QX60 order guide or a wheel code label (the copy prints no wheel code) | unverified |
-| wheel candidate | 20 in machined tinted clear | web-read trim descriptor; exact design unpinned; not bound to this vehicle |
-| appearance options | roof-crossbars-black, splash-guards | printed on the sticker copy; not independently reviewed |
-| stock at pilot rooftop | unverified: needs Ken's DMS or on-lot confirmation recorded on #239 (the only rooftop listing is third-party and its page was not read) | unverified |
-| condition new | unverified: needs a dealer inventory record showing the unit as new (a sticker does not show this) | unverified |
-| configuration registration | unverified: needs a registered configuration digest in scripts/marketpass-media/pilot-evidence-state-v1.json (none is registered) | unverified |
-
-Evidence: `scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json`, document sha256 `1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27` (document not committed).
-
-Not selected: serial ending 332112 (LUXE, QBE): one configuration is the smallest batch; the MarketPASS pilot proposal names 346379 first.
+- One vehicle (not yet chosen), 2 lightings, 2 placements: 10 outputs.
+- 2 private calibration images at 2560x1440; 4 backgrounds and 4 vehicle images at 1920x1080.
+- Paid renders permitted now: 0. Most on the calibration path: 6. Upper bound if every output were a paid render: 30 (assumption: the recorded MP-G01 cap of three attempts applied to every output, and one paid render per output; a deterministic native render would add no paid renders).
 
 ## Outputs
 
-| Output | Class | Canvas | Lighting | Placement | Record | Send path |
+| Output | Canvas | Lighting | Placement | Record | Prompt | Send path |
 |---|---|---|---|---|---|---|
-| cal-mp-g01-center | private-calibration | 2560x1440 | dusk | center | bf22f404927d | calibration plan exists; refused today |
-| cal-mp-g02-center | private-calibration | 2560x1440 | daylight | center | e59be9863cb2 | unverified: needs a calibration plan and controller support (the controller pins MP-G01 only) |
-| background-mp-03 | native-marketpass | 1920x1080 | daylight | center | 92ce4eb5a46c | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
-| background-mp-04 | native-marketpass | 1920x1080 | daylight | right | d1963439ee94 | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
-| hero-mp-03 | native-marketpass | 1920x1080 | daylight | center | 92ce4eb5a46c | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
-| hero-mp-04 | native-marketpass | 1920x1080 | daylight | right | d1963439ee94 | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
-| background-mp-01 | native-marketpass | 1920x1080 | dusk | center | f8a86c99654e | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
-| background-mp-02 | native-marketpass | 1920x1080 | dusk | right | a9e07045587b | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
-| hero-mp-01 | native-marketpass | 1920x1080 | dusk | center | f8a86c99654e | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
-| hero-mp-02 | native-marketpass | 1920x1080 | dusk | right | a9e07045587b | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
+| cal-mp-g01-center | 2560x1440 | dusk | center | bf22f404927d | f2ec6f415450 | calibration plan exists; refused today |
+| cal-mp-g02-center | 2560x1440 | daylight | center | e59be9863cb2 | 4ecefbafd22d | unverified: needs a calibration plan and controller support (the controller pins MP-G01 only) |
+| background-mp-03 | 1920x1080 | daylight | center | 92ce4eb5a46c | 474f37ab5adc | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
+| background-mp-04 | 1920x1080 | daylight | right | d1963439ee94 | 5102609bc435 | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
+| hero-mp-03 | 1920x1080 | daylight | center | 92ce4eb5a46c | A b18ece6b86b0 / B f172c102932d | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
+| hero-mp-04 | 1920x1080 | daylight | right | d1963439ee94 | A 85de9b577f41 / B f88025c6b310 | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
+| background-mp-01 | 1920x1080 | dusk | center | f8a86c99654e | 1c43462e534c | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
+| background-mp-02 | 1920x1080 | dusk | right | a9e07045587b | a55b54e778a2 | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
+| hero-mp-01 | 1920x1080 | dusk | center | f8a86c99654e | A 6edc1efb075d / B 1e1e433088df | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
+| hero-mp-02 | 1920x1080 | dusk | right | a9e07045587b | A 736d72c8ef7a / B 8591ed538e60 | unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16) |
 
 ## Order and gates
 
 0. prerequisites. Gates: evidence for the pilot configuration (table below); three distinct registered accounts; provider project, confirmed price and hard cap; hosted migrations applied with generation disabled; reviewed live-switch commit.
-1. private calibration: dusk MP-G01, then daylight MP-G02 (2560x1440). Gates: record adoption; final prompt approval; V5, V6 and V7; seven-day authorization of the exact plan; per image: reviewer certifies, cost day reconciles, Ken approves; pair geometry check on the two real images.
+1. private calibration, dusk MP-G01 and daylight MP-G02 (2560x1440); their order is an open decision. Gates: record adoption; final prompt approval; V5, V6 and V7; seven-day authorization of the exact plan; per image: reviewer certifies, cost day reconciles, Ken approves; pair geometry check on the two real images.
 2. daylight backgrounds (1920x1080). Gates: calibration accepted; native method chosen and approved; certify, reconcile, approve each image.
 3. daylight vehicle (1920x1080). Gates: approved daylight background; registered verified configuration; OEM reference rights; emblem handling decided; its own authorization if anything is paid.
 4. dusk backgrounds (1920x1080). Gates: daylight batch approved; same geometry records as daylight; lighting only; certify, reconcile, approve each image.
 5. dusk vehicle (1920x1080). Gates: approved dusk background; same gates as step 3.
 
-## Cost controls
+## Itemized generation cost
 
-Locks in this repository:
+| Output | Attempts | Estimate per attempt | Ceiling per attempt | Estimate subtotal | Ceiling subtotal |
+|---|---|---|---|---|---|
+| cal-mp-g01-center | 3 | $0.87 | $2.25 | $2.61 | $6.75 |
+| cal-mp-g02-center | 3 | $0.87 | $2.25 | $2.61 | $6.75 |
+| background-mp-03 | 3 | price not recorded | price not recorded | price not recorded | price not recorded |
+| background-mp-04 | 3 | price not recorded | price not recorded | price not recorded | price not recorded |
+| hero-mp-03 | 3 | price not recorded | price not recorded | price not recorded | price not recorded |
+| hero-mp-04 | 3 | price not recorded | price not recorded | price not recorded | price not recorded |
+| background-mp-01 | 3 | price not recorded | price not recorded | price not recorded | price not recorded |
+| background-mp-02 | 3 | price not recorded | price not recorded | price not recorded | price not recorded |
+| hero-mp-01 | 3 | price not recorded | price not recorded | price not recorded | price not recorded |
+| hero-mp-02 | 3 | price not recorded | price not recorded | price not recorded | price not recorded |
 
-- REAL_DISPATCH_ENABLED = false: `services/marketpass-generation-providers/openai-image-provider.mjs:15`, `services/marketpass-media-storage/generation-provider-adapter.mjs:17`
-- worker accepts only a registered mock provider: `services/marketpass-media-storage/generation-worker.mjs:79`
-- mp_generation_control.mode may only be disabled or mock (migration): `supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql:13`
-- batch controller REAL_PROVIDER_CONDITIONS (six, together): `scripts/marketpass-media/pilot_batch_controller.py:61`
-- authorization window of at most seven days (controller): `scripts/marketpass-media/pilot_batch_controller.py:62`
-- cleared holds must name committed evidence: `scripts/marketpass-media/pilot_generation_manifest.py:94`
+Total: recorded subtotal $13.50 at the ceiling ($5.22 at the estimate) + 8 unpriced items.
+Price sources: `scripts/marketpass-media/provider-confirmation-v1.json:322`, `scripts/marketpass-media/provider-confirmation-v1.json:335`. Planning figures built on a proxy, not a provider quote; the calibration plan covers MP-G01 only, and the same canvas figures are applied to MP-G02.
 
-External cap: an OpenAI project spending limit at or below $60 (prerequisite P2); an account setting, not enforced by this repository.
+## Spend gates and caps
 
-Recorded figures:
+| Lock | Where | Opened by |
+|---|---|---|
+| REAL_DISPATCH_ENABLED = false | `services/marketpass-generation-providers/openai-image-provider.mjs:15` `services/marketpass-media-storage/generation-provider-adapter.mjs:17` | reviewed live-switch commit (decision: live switch) |
+| worker accepts only a mock provider | `services/marketpass-media-storage/generation-worker.mjs:79` | reviewed live-switch commit |
+| mp_generation_control.mode is disabled or mock | `supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql:13` | a further migration (decision: hosted staging) |
+| REAL_PROVIDER_CONDITIONS, six together | `scripts/marketpass-media/pilot_batch_controller.py:61` | prompt approval, V7, accounts, authorization, price, live switch |
+| MAX_AUTHORIZATION_DAYS = 7 | `scripts/marketpass-media/pilot_batch_controller.py:62` | first-generation authorization |
+| cleared holds need committed evidence | `scripts/marketpass-media/pilot_generation_manifest.py:94` | the owner-supplied documents |
+| spend ceiling 6000 cents (recorded for the Inventory pilot) | `scripts/marketpass-media/mp_g01_calibration_runbook.py:86` | spend ceiling for this batch |
+| provider project hard budget (account setting, not enforced here) | `scripts/marketpass-media/PILOT-FIRST-GENERATION-RUNBOOK.md:38` | provider account setup |
 
-- MP-G01 calibration plan worst case (planning estimate): 675 cents (`scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json`)
-- pilot spend ceiling carried by that runbook: 6000 cents (`scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json`)
-- per attempt in the 2026-12-15 Inventory pilot estimate: plate 75, vehicle 80 (other canvases) (`scripts/marketpass-media/pilot_generation_manifest.py:54`)
+## Vehicle configuration evidence
 
-Not recorded: a cost for the MP-G02 calibration image; a cost for any native 1920x1080 MarketPASS output; an owner-confirmed provider price at 2560x1440.
+| Vehicle | Fact | Held | Digest | Date | Review | Document to supply |
+|---|---|---|---|---|---|---|
+| A | model year | 2027 | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
+| A | model code | 84217 | 2b49ec40a0b5 | 2026-12-15 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
+| A | trim | LUXE | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
+| A | drivetrain | AWD | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
+| A | paint code | QBE | 2b49ec40a0b5 | 2026-12-15 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
+| A | paint name | RADIANT WHITE | 2b49ec40a0b5 | 2026-12-15 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
+| A | roof | not held | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or a photograph of the vehicle |
+| A | wheel code | not held | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or the wheel code label |
+| A | wheel design | not held | none | none | not held | an authorized image of the wheel on this configuration |
+| A | appearance options | splash-guards | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
+| A | authorized exterior reference image | not held | none | none | not held | a front three-quarter image of this exact configuration with written usage rights |
+| B | model year | 2027 | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
+| B | model code | 84617 | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
+| B | trim | AUTOGRAPH | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
+| B | drivetrain | AWD | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
+| B | paint code | XKJ | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
+| B | paint name | not held | none | none | not held | the 2027 QX60 order guide, pinned by sha256 |
+| B | roof | not held | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or a photograph of the vehicle |
+| B | wheel code | not held | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or the wheel code label |
+| B | wheel design | not held | none | none | not held | an authorized image of the wheel on this configuration |
+| B | appearance options | roof-crossbars-black, splash-guards | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
+| B | authorized exterior reference image | not held | none | none | not held | a front three-quarter image of this exact configuration with written usage rights |
 
-Approved separately: seven-day authorization of each exact plan; spend ceiling for this MarketPASS batch; provider project, key and hard cap; live-switch commit; hosted migrations (through Lovable).
+Held facts are recorded in `scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json`.
 
-Manifest digest `57b5b86415a9ea92f6f2e04a9b3d822bf28ed39157dc24900ea5a55ef7cbedff`.
+## Gate V5 dimensions (2027 QX60)
+
+| Dimension | Held | Digest | Date | Review | Document to supply |
+|---|---|---|---|---|---|
+| V5 wheelbase_m | 2.90068 m, printed 114.2" on p73 | d75bd105ac65 | 2026-12-19 | independent-review-required | the brochure bytes to commit (or approve a private verified original), and a registered reviewer |
+| V5 length_m | 5.0292 m, printed 198.0" on p73 | d75bd105ac65 | 2026-12-19 | independent-review-required | the brochure bytes to commit (or approve a private verified original), and a registered reviewer |
+| V5 width_m | 1.9812 m, printed 78.0" on p73 | d75bd105ac65 | 2026-12-19 | independent-review-required | the brochure bytes to commit (or approve a private verified original), and a registered reviewer |
+| V5 height_m | 1.77038 m, printed 69.7" on p74 | d75bd105ac65 | 2026-12-19 | independent-review-required | the brochure bytes to commit (or approve a private verified original), and a registered reviewer |
+| V5 track_m | 1.69926 m, printed 66.9" on p73 | d75bd105ac65 | 2026-12-19 | independent-review-required | the brochure bytes to commit (or approve a private verified original), and a registered reviewer |
+| V5 front_overhang_m | no printed source; owner-adopted non-OEM proxy (comment 7859667817) cannot satisfy V5 | none | 2026-12-19 | not held | an INFINITI dimensional drawing or specification sheet for the 2027 QX60, or the measured same-VIN protocol |
+| V5 tyre_radius_m | 0.3815 m derived from 255/50R20, not printed | d75bd105ac65 | 2026-12-19 | derived | a measured loaded radius, the tyre maker's data for the fitted tyre, or your decision to accept the derived value |
+
+Recorded in `scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json`.
+
+## Other evidence and rights
+
+| Item | Held | Missing |
+|---|---|---|
+| Owner photo intake | 141 intake photographs, 63 of the QX60. None establishes either pilot configuration: the only QX60 frames with an Autograph badge are 2 rear detail shots (P1-01, P1-04) from a set the record describes as one green two-tone vehicle, with no VIN or label. All were read from reduced previews, not the originals. Review only, never a generation input or reference. Recorded in scripts/marketpass-media/evidence/infiniti-2027/photo-evidence-intake-v1.json | nothing; it cannot serve as a reference |
+| Dealership architecture | a generic virtual building (direction B); no licensed elevation | independent check that it copies no rooftop |
+| INFINITI emblem and wordmark | your decision 7865331244 (Harte INFINITI's own marketing); black logo file, sha256 9f4b7fb09cbe0a6dc7e94741a665f2dea93283ee7d109315595b095169a1f901, not committed | placement step not built; white variant and cropping undecided; no written INFINITI permission |
+| INFINITI imagery standards | closed as your accepted risk (7859667817); the quoted rules bar non-INFINITI CGI; no legal conclusion | counsel or INFINITI confirmation, if you want the risk removed |
+| Provider terms | not reviewed | terms review before any paid output is used |
+
+Manifest digest `412c3563e130d5c8668a8f4403eb673ade837d522ec7c6bf9c9271fe41872d43`.

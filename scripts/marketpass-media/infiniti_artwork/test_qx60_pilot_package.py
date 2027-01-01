@@ -36,7 +36,6 @@ class Committed(unittest.TestCase):
 
     def test_smallest_batch_shape(self):
         b = self.b
-        self.assertEqual(len(b["configurations"]), 1)
         cal = [o for o in b["outputs"] if o["class"] == "private-calibration"]
         native = [o for o in b["outputs"] if o["class"] == "native-marketpass"]
         self.assertEqual((len(cal), len(native)), (2, 8))
@@ -48,17 +47,57 @@ class Committed(unittest.TestCase):
         self.assertEqual((r["paid_renders_permitted_now"], r["max_paid_renders_today_path"],
                           r["max_paid_renders_if_every_output_used_a_paid_provider"]), (0, 6, 30))
 
+    def test_no_configuration_is_chosen_for_the_owner(self):
+        self.assertEqual([c["id"] for c in self.b["configurations"]], ["A", "B"])
+        self.assertEqual(self.b["pilot"]["configuration"], "owner decision D1")
+        for o in self.b["outputs"]:
+            if o["id"].startswith("hero-"):
+                self.assertEqual(sorted(o["prompt_sha256"]), ["A", "B"])
+
     def test_calibration_then_daylight_then_dusk(self):
         lighting = {o["id"]: o["lighting"] for o in self.b["outputs"]}
         steps = [s["outputs"] for s in self.b["order_of_operations"] if s["outputs"]]
         self.assertTrue(all(i.startswith("cal-") for i in steps[0]))
         self.assertEqual([lighting[i] for s in steps[1:] for i in s], ["daylight"] * 4 + ["dusk"] * 4)
 
+    def test_costs_are_recorded_figures_or_say_so(self):
+        c = self.b["costs"]
+        self.assertEqual((c["recorded_ceiling_subtotal_cents"], c["recorded_estimate_subtotal_cents"], c["unpriced_items"]), (1350, 522, 8))
+        for row in c["rows"]:
+            priced = row["output"].startswith("cal-")
+            for k, v in row.items():
+                if k.endswith(("_attempt", "_cents")):
+                    self.assertEqual(isinstance(v, int), priced, (row["output"], k))
+                    if not priced:
+                        self.assertEqual(v, "price not recorded")
+        self.assertTrue(all(g["where"] and g["opened_by"] for g in self.b["spend_gates"]))
+
     def test_what_the_repository_cannot_show_stays_unverified(self):
-        c = self.b["configurations"][0]
-        for k in ("roof", "wheel_code", "stock_at_pilot_rooftop", "condition_new", "configuration_registration"):
-            self.assertEqual(c[k]["status"], "unverified", k)
-            self.assertTrue(c[k]["value"].startswith("unverified: needs "), k)
+        for c in self.b["configurations"]:
+            for k in ("roof", "wheel_code", "wheel_design", "stock_at_pilot_rooftop", "condition_new", "configuration_registration"):
+                self.assertEqual(c[k]["status"], "unverified", k)
+                self.assertTrue(c[k]["value"].startswith("unverified: needs "), k)
+        self.assertEqual(self.b["configurations"][1]["paint_name"]["status"], "unverified")
+        for e in self.b["evidence"] + self.b["dimensions"]:
+            self.assertTrue(e["supply"] and e["review"] and e["date"], e["fact"])
+        self.assertEqual({e["fact"] for e in self.b["dimensions"]}, {"V5 " + f for f in (
+            "wheelbase_m", "length_m", "width_m", "height_m", "track_m", "front_overhang_m", "tyre_radius_m")})
+
+    def test_no_2560x1440_destination_and_retirement_is_only_proposed(self):
+        self.assertNotIn("mp-ref02-desktop-hidpi", self.b["destinations"])
+        self.assertIn("nothing deleted", self.b["proposed_retirement"]["state"])
+        with mock.patch.object(Q, "destinations", return_value=["mp-ref02-desktop-hidpi"]):
+            with self.assertRaisesRegex(ValueError, "deliverable destination"):
+                Q.build()
+
+    def test_owner_page_ends_with_only_the_decisions(self):
+        page = self.files[Q.PACKAGE_OUT]
+        tail = page.split("\n## Decisions\n", 1)[1]
+        lines = [x for x in tail.splitlines() if x]
+        self.assertTrue(all(x.startswith("- [ ] **") or x in ("Now:", "Later, each when reached:") for x in lines), lines)
+        for i, q, a in Q.DECISIONS + Q.LATER:
+            self.assertIn(f"- [ ] **{i}** {q}: {a}.", tail)
+        self.assertLess(len(page.splitlines()), 75)
 
     def test_no_full_vin_is_copied(self):
         vins = [r["vin"] for r in load(Q.SRC["stickers"])["owner_held"]]
@@ -67,18 +106,27 @@ class Committed(unittest.TestCase):
             self.assertEqual([v[-6:] for v in vins if v in text], [], path.name)
 
     def test_no_table_cell_dumps_a_raw_structure(self):
-        for path in (Q.MD_OUT, Q.PACKAGE_OUT):
+        for path in (Q.MD_OUT, Q.APPENDIX_OUT):
             rows = [line for line in self.files[path].splitlines() if line.startswith("|")]
             self.assertGreater(len(rows), 5, path.name)
             self.assertEqual([r[:80] for r in rows if "{'" in r or "['" in r], [], path.name)
 
-    def test_package_quotes_both_frozen_prompts_and_every_approval(self):
-        text = self.files[Q.PACKAGE_OUT]
-        for p in load(Q.FREEZE)["prompts"].values():
+    def test_appendix_quotes_every_prompt_and_statement(self):
+        text = self.files[Q.APPENDIX_OUT]
+        prompts = list(load(Q.FREEZE)["prompts"].values()) + load(Q.SRC["candidate_prompts"])["items"]
+        self.assertEqual(len(prompts), 14)
+        for p in prompts:
             self.assertIn(p["prompt"], text)
             self.assertIn(p["prompt_sha256"], text)
-        for i, name, _ in Q.APPROVALS:
-            self.assertIn(f"- [ ] **{i} {name}.**", text)
+        say = load(Q.SRC["prompt_packet"])["approval_language"]
+        for k in ("record_adoption", "final_prompt_approval", "v7"):
+            self.assertIn(say[k], text)
+
+    def test_every_conflict_says_what_it_was_and_what_is_left(self):
+        ids = [x["id"] for x in self.b["conflict_resolutions"]]
+        self.assertEqual(ids, ["camera-height", "ground-surface", "model-order", "pilot-vehicle", "lighting-order", "per-attempt-price", "private-calibration"])
+        for x in self.b["conflict_resolutions"]:
+            self.assertTrue(x["before"] and x["changed"] and x["left_for_owner"] and x["now"], x["id"])
 
 
 class Refusals(unittest.TestCase):

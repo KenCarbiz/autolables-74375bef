@@ -12,7 +12,7 @@ for each camera, background family, native profile and placement:
   - wireframe proofs at every native canvas and a JSON record with digests.
 
 It also fits the design camera to the approved vehicle reference with the
-targets held fixed, to show how well 1.10 m / 38 deg / 70 mm reproduces it.
+targets held fixed, to show how well the scene contract's design targets reproduce it.
 Everything is virtual and proposed; nothing is measured, verified, generated
 or registered. No legacy artwork is an input to any scene.
 """
@@ -399,7 +399,7 @@ def write_packets(out, body, contract):
             if isinstance(v, dict) and "rms_px" in v:
                 c = v["camera"]
                 L.append(f"| {k} | {v['rms_px']:.1f} | {c['camera_height_m']:.2f} | {c['azimuth_deg']:.1f} | {c['pitch_deg']:.1f} | {c['distance_m']:.2f} |")
-        L += ["", "The free-height rows are comparisons only and are not substituted for the 1.10 m target.", ""]
+        L += ["", f"The free-height rows are comparisons only and are not substituted for the {t['camera_height_m']} m target.", ""]
     L += ["## Centred and right placement", "", "Maximum deviation of the vehicle's projection from a pure translation between placements (px):", ""]
     L += [f"- {k}: {v['max_deviation_px']} (window moved {v['translation_px']} px)" for k, v in body["placement_translation_check"].items()]
     L += ["", "## Scenes", "", "| Background | Profile | Placement | Horizon y | Vehicle width | Sky above facade | Checks |", "|---|---|---|---|---|---|---|"]
@@ -414,7 +414,7 @@ def write_packets(out, body, contract):
          "1. Confirm the governing contract digest at the pinned commit.",
          "2. Run `python3 marketpass_virtual_scene.py <dir> <approved reference>` and confirm every proof digest and virtual-scene-evidence.json match.",
          "3. Recompute three projected points of two scenes with your own pinhole code (35 mm equivalent on a 36 mm horizontal; principal point = canvas centre + shift; pitch 0; azimuth from head-on toward the driver side).", "",
-         "- [ ] The Signature targets are exactly 38 deg, 1.10 m, 70 mm, roll 0, wheels 0 in every MarketPASS scene.",
+         f"- [ ] The Signature targets are exactly {t['yaw_deg_from_head_on']} deg, {t['camera_height_m']} m, {t['lens_equivalent_mm']} mm, roll {t['roll_deg']}, wheels {t['wheel_steering_deg']} in every MarketPASS scene.",
          "- [ ] Centred and right differ by a pure translation (deviation 0).",
          "- [ ] Each native profile is its own composition; nothing is cropped or scaled from another.",
          "- [ ] Horizon, ground plane, contact points, light direction, shadow and reflection values agree between vehicle and background.",

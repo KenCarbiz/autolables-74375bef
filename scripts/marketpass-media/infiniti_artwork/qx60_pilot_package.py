@@ -1,10 +1,10 @@
-"""QX60 MarketPASS pilot: the smallest batch plan and the owner approval package (issue #239, owner directive 2027-01-01).
+"""QX60 MarketPASS pilot: the batch plan, the owner's decision page and its appendix (issue #239).
 
 Every value is read from a committed file, or is prose whose file and line are looked up at build time (a marker that is gone
 raises). What no committed file establishes is written as "unverified: needs <evidence>". Preparation only: nothing here
 generates, calls a provider, spends, migrates, activates or authorizes.
 
-    python3 qx60_pilot_package.py          # write the three outputs
+    python3 qx60_pilot_package.py          # write the outputs
     python3 qx60_pilot_package.py --check  # exit 1 if a committed output differs from a fresh build
 """
 import argparse
@@ -13,14 +13,18 @@ import sys
 
 from common import EVIDENCE, MEDIA, OUT, REPO, digest, dump, load, rel, sha_file, write
 
-SCHEMA = "mp-infiniti-qx60-marketpass-pilot-batch-v1"
+import native_render_proof as NRP  # noqa: E402
+import owner_approvals as OA  # noqa: E402
+import qx60_candidate_prompts as QP  # noqa: E402
+
+SCHEMA = "mp-infiniti-qx60-marketpass-pilot-batch-v2"
 JSON_OUT = OUT / "qx60-marketpass-pilot-batch-v1.json"
 MD_OUT = OUT / "qx60-marketpass-pilot-batch-v1.md"
 PACKAGE_OUT = OUT / "qx60-marketpass-owner-approval-package-v1.md"
+APPENDIX_OUT = OUT / "qx60-marketpass-owner-appendix-v1.md"
 STATUS = "prepared for owner review; nothing generated, authorized or spent"
 
-PILOT_SERIAL = "346379"
-ALTERNATE_SERIAL = "332112"
+SERIALS = QP.SERIALS
 FREEZE = OUT / "mp-g01-g02-freeze-candidate-v1.json"
 # The commit that last changed the freeze candidate, and the file's bytes there. A changed file is refused until both are re-read.
 FREEZE_COMMIT = "08098064215269ab6d9bcb146027c8531f11dbf6"
@@ -45,8 +49,19 @@ SRC = {
     "logo_receipt": MEDIA / "infiniti_methodology" / "official-logo-receipt-v1.json",
     "architecture_references": EVIDENCE / "architecture-references-v1.json",
     "photo_intake": EVIDENCE / "photo-evidence-intake-v1.json",
+    "candidate_prompts": QP.JSON_OUT,
+    "building_spec": QP.B.SPEC_OUT,
+    "scene_contract": MEDIA / "marketpass-virtual-scene-contract-v1.json",
+    "provider_confirmation": MEDIA / "provider-confirmation-v1.json",
+    "regeneration": MEDIA / "out" / "infiniti-regeneration-requirement-v1.json",
+    "dimension_draft": EVIDENCE / "qx60-dimension-intake-draft-v2.json",
     "trim_candidates": EVIDENCE / "trim-appearance-candidates-v1.json",
 }
+
+
+def unvin(text):
+    """A committed file name carries a full VIN; the outputs name it by its serial only."""
+    return text.replace("5N1AL1F83VC", "*")
 
 
 def at(path, marker):
@@ -54,7 +69,7 @@ def at(path, marker):
     p = REPO / path
     for n, line in enumerate(p.read_text().splitlines(), 1):
         if marker in line:
-            return f"{path}:{n}"
+            return unvin(f"{path}:{n}")
     raise ValueError(f"cited text not found in {path}: {marker}")
 
 
@@ -80,30 +95,31 @@ def _row(batch, serial):
     return hits[0]
 
 
-def configuration(src):
-    rec, row = _record(src["stickers"], PILOT_SERIAL), _row(src["configuration_batch"], PILOT_SERIAL)
+def configuration(src, key):
+    serial = SERIALS[key]
+    rec, row = _record(src["stickers"], serial), _row(src["configuration_batch"], serial)
     if not row["eligible"]:
-        raise ValueError("the pilot configuration is no longer an eligible candidate")
-    p, s, key = rec["printed"], rec["structural_reading"], row["appearance_key"]
+        raise ValueError("a pilot configuration is no longer an eligible candidate")
+    p, s, ak = rec["printed"], rec["structural_reading"], row["appearance_key"]
     copy = f"owner-held INFINITI informational sticker copy, sha256 {rec['document_sha256']}, transcribed in {rel(SRC['stickers'])} (unreviewed)"
     printed = "printed on the sticker copy; not independently reviewed"
     return {
-        "id": "qx60-autograph-xkj",
-        "appearance_key_sha256": row["appearance_key_sha256"],
-        "serial_suffix": PILOT_SERIAL,
+        "id": key, "serial_suffix": serial, "appearance_key_sha256": row["appearance_key_sha256"],
         "evidence_record": {"file": rel(SRC["stickers"]), "document_sha256": rec["document_sha256"], "document_committed": False},
         "model_year": read(p["title_year"], printed, copy),
+        "model_code": read(s["model_code"], "read by position; meaning needs the order guide", copy),
         "trim": read(p["trim"], printed, copy),
         "drivetrain": read(p["drivetrain"], printed, copy),
-        "model_code": read(s["model_code"], "read by position; meaning needs the order guide", copy),
         "paint_code": read(s["paint_code"], "read by position; meaning needs the order guide", copy),
-        "exterior_printed": read(p["exterior"], printed, copy),
-        "roof": unverified("the 2027 QX60 order guide entry for XKJ, or the physical vehicle (the copy prints no roof colour)"),
+        "paint_name": (read(p["exterior"], printed, copy) if p["exterior"].replace(" ", "").isalpha()
+                       else unverified(f"the order guide name for {s['paint_code']} (the copy prints only '{p['exterior']}')")),
+        "roof": unverified(f"the 2027 QX60 order guide entry for {s['paint_code']}, or the physical vehicle (the copy prints no roof colour)"),
         "wheel_code": unverified("the 2027 QX60 order guide or a wheel code label (the copy prints no wheel code)"),
-        "wheel_candidate": read(key["wheel"], "web-read trim descriptor; exact design unpinned; not bound to this vehicle",
+        "wheel_design": unverified("the order guide and an authorized image of the wheel"),
+        "wheel_candidate": read(ak["wheel"], "web-read trim descriptor; exact design unpinned; not bound to this vehicle",
                                 f"{rel(SRC['trim_candidates'])} claim {row['trim_mapping_claims']['wheel']}"),
-        "appearance_options": read(key["appearance_options"], printed, copy),
-        "stock_at_pilot_rooftop": unverified("Ken's DMS or on-lot confirmation recorded on #239 (the only rooftop listing is third-party and its page was not read)"),
+        "appearance_options": read(ak["appearance_options"], printed, copy),
+        "stock_at_pilot_rooftop": unverified("Ken's DMS or on-lot confirmation (no rooftop-level stock record is committed)"),
         "condition_new": unverified("a dealer inventory record showing the unit as new (a sticker does not show this)"),
         "configuration_registration": unverified(f"a registered configuration digest in {rel(SRC['pilot_state'])} (none is registered)"),
     }
@@ -113,7 +129,8 @@ def outputs(src):
     freeze, hidpi, virtual = src["freeze"], src["hidpi_records"], src["virtual_calibration"]
     comps = {c["code"]: c for c in src["composition_contract"]["compositions"]}
     profiles = {p["id"]: p for p in src["native_profiles"]["profiles"]}
-    desktop, calib = profiles["mp-ref02-desktop"], profiles["mp-ref02-desktop-hidpi"]
+    desktop, calib = profiles["mp-ref02-desktop"], profiles[OA.CALIBRATION_ONLY_PROFILE]
+    prompts = {i["id"]: i["prompt_sha256"] for i in src["candidate_prompts"]["items"]}
     records = {lid: {r["placement"]: r["record_sha256"] for r in virtual["layouts"][lid]["records"]} for lid in ("MP-G01", "MP-G02")}
     out = []
     for lid, lighting in (("MP-G01", "dusk"), ("MP-G02", "daylight")):
@@ -122,22 +139,24 @@ def outputs(src):
                     "canvas": [calib["width"], calib["height"]], "content": "empty showroom, no vehicle", "background_layout": lid,
                     "lighting": lighting, "placement": "center",
                     "calibration_record_sha256": hidpi["proposed_records"][lid]["primary"], "record_state": "proposed, not adopted",
-                    "prompt_sha256": freeze["prompts"][lid]["prompt_sha256"],
+                    "prompt_state": "frozen candidate; final approval pending", "prompt_sha256": freeze["prompts"][lid]["prompt_sha256"],
                     "send_path": "calibration plan exists; refused today" if planned else
                                  "unverified: needs a calibration plan and controller support (the controller pins MP-G01 only)"})
-    for code, lid in (("MP-03", "MP-G02"), ("MP-04", "MP-G02"), ("MP-01", "MP-G01"), ("MP-02", "MP-G01")):
+    for code in ("MP-03", "MP-04", "MP-01", "MP-02"):
         c = comps[code]
         lighting = {"daylight": "daylight", "cinematic": "dusk"}[c["scene"]]
-        anchor = {"centered": ("center", "primary"), "right": ("right", "right")}[c["anchor"]]
+        placement, record_key = {"centered": ("center", "primary"), "right": ("right", "right")}[c["anchor"]]
+        lid = {"daylight": "MP-G02", "dusk": "MP-G01"}[lighting]
         common = {"class": "native-marketpass", "canvas": [desktop["width"], desktop["height"]], "composition": code,
-                  "background_layout": lid, "lighting": lighting, "placement": anchor[0],
-                  "calibration_record_sha256": records[lid][anchor[1]], "record_state": "active virtual record, not certified",
+                  "background_layout": lid, "lighting": lighting, "placement": placement,
+                  "calibration_record_sha256": records[lid][record_key], "record_state": "active virtual record, not certified",
+                  "prompt_state": QP.STATUS,
                   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"}
         out.append(dict(common, id=f"background-{code.lower()}", content="empty showroom, no vehicle",
-                        prompt_sha256="unverified: needs a reviewed and approved native prompt or render specification"))
-        out.append(dict(common, id=f"hero-{code.lower()}", content="pilot QX60 on the approved background",
-                        prompt_sha256="unverified: needs a MarketPASS vehicle prompt or render specification (none is committed)"))
-    # Order of operations: calibration, then daylight (backgrounds, vehicle), then dusk.
+                        prompt_sha256=prompts[f"background-{lighting}-{placement}"]))
+        out.append(dict(common, id=f"hero-{code.lower()}", content="pilot QX60 on the approved background; configuration not chosen",
+                        prompt_sha256={k: prompts[f"vehicle-{k.lower()}-{lighting}-{placement}"] for k in SERIALS}))
+    # Daylight is the architectural master, so native work runs daylight first. The order of the two calibration images is open.
     rank = {"private-calibration": 0, ("daylight", "background"): 1, ("daylight", "hero"): 2, ("dusk", "background"): 3, ("dusk", "hero"): 4}
     return sorted(out, key=lambda o: (rank["private-calibration"] if o["class"] == "private-calibration"
                                       else rank[(o["lighting"], o["id"].split("-")[0])], o["id"]))
@@ -162,7 +181,7 @@ ORDER = [
     ("0", "prerequisites", [], ["evidence for the pilot configuration (table below)", "three distinct registered accounts",
                                 "provider project, confirmed price and hard cap", "hosted migrations applied with generation disabled",
                                 "reviewed live-switch commit"]),
-    ("1", "private calibration: dusk MP-G01, then daylight MP-G02 (2560x1440)", ["cal-mp-g01-center", "cal-mp-g02-center"],
+    ("1", "private calibration, dusk MP-G01 and daylight MP-G02 (2560x1440); their order is an open decision", ["cal-mp-g01-center", "cal-mp-g02-center"],
      ["record adoption", "final prompt approval", "V5, V6 and V7", "seven-day authorization of the exact plan",
       "per image: reviewer certifies, cost day reconciles, Ken approves", "pair geometry check on the two real images"]),
     ("2", "daylight backgrounds (1920x1080)", ["background-mp-03", "background-mp-04"],
@@ -176,146 +195,251 @@ ORDER = [
 ]
 
 
-def locks():
-    gen = "services/marketpass-generation-providers/openai-image-provider.mjs"
-    worker = "services/marketpass-media-storage/generation-worker.mjs"
-    return [
-        {"lock": "REAL_DISPATCH_ENABLED = false", "enforced_at": [at(gen, "export const REAL_DISPATCH_ENABLED = false"),
-            at("services/marketpass-media-storage/generation-provider-adapter.mjs", "export const REAL_DISPATCH_ENABLED = false")]},
-        {"lock": "worker accepts only a registered mock provider", "enforced_at": [at(worker, "only a mock provider is accepted")]},
-        {"lock": "mp_generation_control.mode may only be disabled or mock (migration)", "enforced_at": [
-            at("supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql", "CHECK (mode IN ('disabled','mock'))")]},
-        {"lock": "batch controller REAL_PROVIDER_CONDITIONS (six, together)", "enforced_at": [
-            at("scripts/marketpass-media/pilot_batch_controller.py", "REAL_PROVIDER_CONDITIONS = (")]},
-        {"lock": "authorization window of at most seven days (controller)", "enforced_at": [
-            at("scripts/marketpass-media/pilot_batch_controller.py", "MAX_AUTHORIZATION_DAYS = 7")]},
-        {"lock": "cleared holds must name committed evidence", "enforced_at": [
-            at("scripts/marketpass-media/pilot_generation_manifest.py", "def load_state(")]},
+def itemized(src, items):
+    """One row per output. A price appears only where the repository records one; nothing is guessed."""
+    attempts = src["calibration_runbook"]["plan"]["max_attempts"]
+    conf = "scripts/marketpass-media/provider-confirmation-v1.json"
+    cost = src["provider_confirmation"]["cost_comparison"]
+    estimate = cost["repository_estimate_cents_per_2560x1440_attempt"]["value"]
+    ceiling = cost["planner_ceiling_cents_per_attempt"]["value"]
+    rows = []
+    for o in items:
+        paid = o["class"] == "private-calibration"
+        rows.append({"output": o["id"], "attempts_allowed": attempts,
+                     "estimate_cents_per_attempt": estimate if paid else "price not recorded",
+                     "ceiling_cents_per_attempt": ceiling if paid else "price not recorded",
+                     "estimate_subtotal_cents": estimate * attempts if paid else "price not recorded",
+                     "ceiling_subtotal_cents": ceiling * attempts if paid else "price not recorded"})
+    priced = [r for r in rows if r["estimate_cents_per_attempt"] != "price not recorded"]
+    unpriced = len(rows) - len(priced)
+    e, c = sum(r["estimate_subtotal_cents"] for r in priced), sum(r["ceiling_subtotal_cents"] for r in priced)
+    return {"rows": rows, "recorded_estimate_subtotal_cents": e, "recorded_ceiling_subtotal_cents": c, "unpriced_items": unpriced,
+            "total": f"recorded subtotal {c} cents at the ceiling ({e} cents at the estimate) + {unpriced} unpriced items",
+            "price_sources": [at(conf, '"repository_estimate_cents_per_2560x1440_attempt"'), at(conf, '"planner_ceiling_cents_per_attempt"')],
+            "standing": "planning figures built on a proxy, not a provider quote; the calibration plan covers MP-G01 only, and the same "
+                        "canvas figures are applied to MP-G02"}
+
+
+def gates():
+    ctl, runner = "scripts/marketpass-media/pilot_batch_controller.py", "services/marketpass-generation-providers/openai-image-provider.mjs"
+    mig = "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql"
+    book = "scripts/marketpass-media/PILOT-FIRST-GENERATION-RUNBOOK.md"
+    rows = [
+        ("REAL_DISPATCH_ENABLED = false", [at(runner, "export const REAL_DISPATCH_ENABLED = false"),
+            at("services/marketpass-media-storage/generation-provider-adapter.mjs", "export const REAL_DISPATCH_ENABLED = false")],
+         "reviewed live-switch commit (decision: live switch)"),
+        ("worker accepts only a mock provider", [at("services/marketpass-media-storage/generation-worker.mjs", "only a mock provider is accepted")],
+         "reviewed live-switch commit"),
+        ("mp_generation_control.mode is disabled or mock", [at(mig, "CHECK (mode IN ('disabled','mock'))")], "a further migration (decision: hosted staging)"),
+        ("REAL_PROVIDER_CONDITIONS, six together", [at(ctl, "REAL_PROVIDER_CONDITIONS = (")], "prompt approval, V7, accounts, authorization, price, live switch"),
+        ("MAX_AUTHORIZATION_DAYS = 7", [at(ctl, "MAX_AUTHORIZATION_DAYS = 7")], "first-generation authorization"),
+        ("cleared holds need committed evidence", [at("scripts/marketpass-media/pilot_generation_manifest.py", "def load_state(")],
+         "the owner-supplied documents"),
+        ("spend ceiling 6000 cents (recorded for the Inventory pilot)", [at("scripts/marketpass-media/mp_g01_calibration_runbook.py", '"spend_ceiling_cents": 6000')],
+         "spend ceiling for this batch"),
+        ("provider project hard budget (account setting, not enforced here)", [at(book, "spending limit at or below $60")], "provider account setup"),
     ]
+    return [{"lock": a, "where": b, "opened_by": c} for a, b, c in rows]
 
 
-def costs(src):
-    plan = src["calibration_runbook"]["plan"]
-    pilot = at("scripts/marketpass-media/pilot_generation_manifest.py", '"cents_per_attempt": {"plate": 75, "vehicle": 80}')
+def native_method():
+    proof = NRP.run()
     return {
-        "locks": locks(),
-        "external_cap": "an OpenAI project spending limit at or below $60 (prerequisite P2); an account setting, not enforced by this repository",
-        "recorded_figures": [
-            {"what": "MP-G01 calibration plan worst case (planning estimate)", "cents": plan["worst_case_cents"],
-             "source": rel(SRC["calibration_runbook"])},
-            {"what": "pilot spend ceiling carried by that runbook", "cents": plan["spend_ceiling_cents"], "source": rel(SRC["calibration_runbook"])},
-            {"what": "per attempt in the 2026-12-15 Inventory pilot estimate: plate 75, vehicle 80 (other canvases)", "cents": None, "source": pilot},
+        "options": [
+            {"id": "O1", "what": "a provider that returns exactly 1920x1080", "bytes": "the provider's PNG or WebP, 1920x1080, unchanged",
+             "state": "not available: no such size is documented for the pinned model, and 1080 is not a multiple of 16"},
+            {"id": "O1b", "what": "Runway, whose SDK lists 1920:1080", "bytes": "unknown: delivered pixel size unverified",
+             "state": "needs one paid call to settle; prompts exceed its length limit; no camera control found"},
+            {"id": "O2a", "what": "the repository's flat renderer", "bytes": "a PNG encoded from a 1920x1080 canvas drawn once",
+             "state": "size and geometry proven below; flat colours only, not a usable picture"},
+            {"id": "O2b", "what": "physically based 3D render (for example Blender Cycles) at the locked camera",
+             "bytes": "a lossless image written by the renderer at 1920x1080", "state": "not proven: no renderer or 3D asset is in this environment or repository"},
+            {"id": "crop or downscale", "what": "generate larger, then transform", "bytes": "transformed pixels", "state": "excluded by your no-transformation rule"},
         ],
-        "not_recorded": ["a cost for the MP-G02 calibration image", "a cost for any native 1920x1080 MarketPASS output",
-                         "an owner-confirmed provider price at 2560x1440"],
-        "separate_approvals": ["seven-day authorization of each exact plan", "spend ceiling for this MarketPASS batch",
-                               "provider project, key and hard cap", "live-switch commit", "hosted migrations (through Lovable)"],
+        "proof": {"script": "scripts/marketpass-media/infiniti_artwork/native_render_proof.py", "checks": proof["checks"], "passed": proof["passed"],
+                  "horizon_y_px": proof["horizon_y_px"], "right_shift_px": proof["right_shift_px"], "not_shown": proof["not_shown"]},
+        "recommended": "O2b",
+        "recommendation": "Recommended: O2b for backgrounds, because it reaches 1920x1080 by construction. The choice is yours.",
+        "smallest_no_spend_proof": {
+            "inputs": ["the building specification (geometry, materials, daylight lighting)", "the active MP-G02 center camera solution",
+                       "a renderer and materials with recorded licences"],
+            "steps": ["model direction B from the specification, dry light-grey concrete apron", "render one empty daylight center frame at 1920x1080",
+                      "record the file's sha256, size, renderer version and scene digest"],
+            "acceptance": ["file is exactly 1920x1080 and no image was resized, cropped or scaled", "horizon row and facade corners within the "
+                           "pinned tolerances of the active record", "passes the photographic acceptance checklist for an empty background"],
+            "review": "an independent reviewer who is neither the author nor the owner; then the owner accepts or rejects the picture",
+        },
+        "vehicle_note": "no option is proven for the vehicle: a rendered vehicle needs an authorized 3D model of the exact configuration, and none is held",
     }
 
 
-def photo_summary(intake, exterior):
-    """The owner reads this cell, so it is counts and plain words drawn from the intake, never the records themselves."""
+def dimension_facts(src):
+    d = src["dimensions_package"]["sections"]["dimensions"]
+    doc = d["document"]
+    gaps = {g["id"]: g for g in d["v5_gaps"]}
+    rows = []
+    for field in ("wheelbase_m", "length_m", "width_m", "height_m", "track_m"):
+        x = d["brochure_printed"][field]
+        rows.append({"fact": f"V5 {field}", "held": f"{x['value_m']} m, printed {x['printed_text']} on {x['page']}", "file": rel(SRC["dimensions_package"]),
+                     "digest": doc["sha256"], "date": src["dimensions_package"]["prepared"], "review": x["review"],
+                     "supply": "the brochure bytes to commit (or approve a private verified original), and a registered reviewer"})
+    rows.append({"fact": "V5 front_overhang_m", "held": "no printed source; owner-adopted non-OEM proxy (comment 7859667817) cannot satisfy V5",
+                 "file": rel(SRC["dimensions_package"]), "digest": "none", "date": src["dimensions_package"]["prepared"], "review": "not held",
+                 "supply": "an INFINITI dimensional drawing or specification sheet for the 2027 QX60, or the measured same-VIN protocol"})
+    rows.append({"fact": "V5 tyre_radius_m", "held": f"{d['tyre_radius_m']['value_m']} m derived from {d['tyre_radius_m']['derived_from']}, not printed",
+                 "file": rel(SRC["dimensions_package"]), "digest": doc["sha256"], "date": src["dimensions_package"]["prepared"], "review": "derived",
+                 "supply": "a measured loaded radius, the tyre maker's data for the fitted tyre, or your decision to accept the derived value"})
+    if set(gaps) < {"front_overhang_m", "tyre_radius_m"}:
+        raise ValueError("the V5 gaps changed: rewrite the dimension rows")
+    return rows
+
+
+def evidence_facts(src):
+    """Every fact a pilot configuration must show, with what is held and the document that closes it."""
+    draft = load(QP.EVIDENCE.parent / "infiniti-2027-qx60-5N1AL1F83VC332112.intake.json")
+    rows = []
+    for key, serial in SERIALS.items():
+        rec = _record(src["stickers"], serial)
+        cfg = configuration(src, key)
+        date = draft["received"] if serial == "332112" else "issue 176 transcription 2026-12-13; re-read " + src["dimensions_package"]["prepared"]
+        label = f"an original Monroney label or the original copy for independent review"
+        guide = "the 2027 QX60 order guide, pinned by sha256"
+        supply = {"model_year": label, "model_code": guide, "trim": label, "drivetrain": label, "paint_code": guide,
+                  "paint_name": guide, "roof": guide + ", or a photograph of the vehicle", "wheel_code": guide + ", or the wheel code label",
+                  "wheel_design": "an authorized image of the wheel on this configuration", "appearance_options": label}
+        for field, need in supply.items():
+            v = cfg[field]
+            held = v["status"] != "unverified"
+            value = ", ".join(v["value"]) if isinstance(v["value"], list) else v["value"]
+            rows.append({"configuration": key, "fact": field.replace("_", " "), "held": value if held else "not held",
+                         "file": rel(SRC["stickers"]) if held else "none", "digest": rec["document_sha256"] if held else "none",
+                         "date": date if held else "none", "review": "independent review required" if held else "not held", "supply": need})
+        rows.append({"configuration": key, "fact": "authorized exterior reference image", "held": "not held", "file": "none", "digest": "none",
+                     "date": "none", "review": "not held", "supply": "a front three-quarter image of this exact configuration with written usage rights"})
+    return rows
+
+
+def other_evidence(src):
+    logo = src["logo_receipt"]
+    black = next(f for f in logo["files"] if f["id"] == "primary-black-png")
+    return [
+        {"item": "Owner photo intake", "held": photo_summary(src["photo_intake"]), "missing": "nothing; it cannot serve as a reference"},
+        {"item": "Dealership architecture", "held": "a generic virtual building (direction B); no licensed elevation", "missing": "independent check that it copies no rooftop"},
+        {"item": "INFINITI emblem and wordmark", "held": f"your decision 7865331244 (Harte INFINITI's own marketing); black logo file, sha256 {black['sha256']}, not committed",
+         "missing": "placement step not built; white variant and cropping undecided; no written INFINITI permission"},
+        {"item": "INFINITI imagery standards", "held": "closed as your accepted risk (7859667817); the quoted rules bar non-INFINITI CGI; no legal conclusion",
+         "missing": "counsel or INFINITI confirmation, if you want the risk removed"},
+        {"item": "Provider terms", "held": "not reviewed", "missing": "terms review before any paid output is used"},
+    ]
+
+
+def photo_summary(intake):
+    """Counts and plain words drawn from the intake, never the records themselves."""
+    if intake["use"] != {"background": False, "generation_input": False, "production_imagery": False, "reference_image": False}:
+        raise ValueError("the photo intake use rule changed")
     seen = intake["observations"]
     if not all("reduced previews, not the originals" in o["basis"] for o in seen):
         raise ValueError("the photo intake reading basis changed: rewrite the photo intake wording")
     model = [o for o in seen if o["model"]["value"] == "QX60"]
     badged = [o for o in model if o["grade"]["value"] == "AUTOGRAPH"]
-    packs = {o["id"].split("-")[0] for o in badged}
-    if packs != {"P1"} or not any("one green two-tone vehicle" in o["grade"].get("pack_context", "") for o in model):
+    if {o["id"].split("-")[0] for o in badged} != {"P1"} or not any("one green two-tone vehicle" in o["grade"].get("pack_context", "") for o in model):
         raise ValueError("the Autograph photographs changed: rewrite the photo intake wording")
-    return (f"{len(seen)} intake photographs, {len(model)} of the QX60. None establishes this configuration ({exterior}): the only QX60 frames "
-            f"with an Autograph badge are {len(badged)} rear detail shots ({', '.join(o['id'] for o in badged)}) from a set the record describes "
-            "as one green two-tone vehicle, with no VIN or label. All were read from reduced previews, not the originals. "
-            f"Review only, never a generation input or reference. Recorded in {rel(SRC['photo_intake'])}")
+    return (f"{len(seen)} intake photographs, {len(model)} of the QX60. None establishes either pilot configuration: the only QX60 frames with an "
+            f"Autograph badge are {len(badged)} rear detail shots ({', '.join(o['id'] for o in badged)}) from a set the record describes as one green "
+            "two-tone vehicle, with no VIN or label. All were read from reduced previews, not the originals. Review only, never a generation "
+            f"input or reference. Recorded in {rel(SRC['photo_intake'])}")
 
 
-def evidence_table(src):
-    rec = _record(src["stickers"], PILOT_SERIAL)
-    alt = _record(src["stickers"], ALTERNATE_SERIAL)
-    dims, logo = src["dimensions_package"], src["logo_receipt"]
-    brochure = "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa"
-    if brochure not in json.dumps(dims):
-        raise ValueError("the dimension package no longer cites the recorded brochure digest")
-    black = next(f for f in logo["files"] if f["id"] == "primary-black-png")
-    if src["photo_intake"]["use"] != {"background": False, "generation_input": False, "production_imagery": False, "reference_image": False}:
-        raise ValueError("the photo intake use rule changed")
-    rows = [
-        ("Window label for the pilot VIN", f"owner-held DBS informational copy, printed 'Not actual Monroney Label'; sha256 {rec['document_sha256']}; bytes not committed",
-         "independent review of the transcription against the original, or an original Monroney label"),
-        ("Window label for the alternate VIN", f"intake file committed, received 2026-12-15, sha256 {alt['document_sha256']}; bytes not committed",
-         "independent review; not used unless Ken switches configuration"),
-        ("2027 QX60 order guide (model, paint, roof, wheel, option codes)", "not held", "the order guide, pinned by sha256"),
-        ("2027 QX60 brochure", f"read visually, 127 pages, sha256 {brochure}; bytes not committed; dimensions only, not bound to a trim",
-         "commit or approve a private hash-verified original; bind the trim"),
-        ("OEM dimensions (gate V5)", "wheelbase, length, width, height and track read; front overhang has no printed source; tyre radius is derived",
-         "one OEM document printing all seven values, or a reviewed V5 gate change"),
-        ("Wheel design", "a web-read descriptor only; no part number, code or pinned photograph", "order guide or an authorized exact-configuration image"),
-        ("Exterior reference image of this configuration, with rights", "none: audit-manifest OEM images are side profiles with rights_verified false and no XKJ Autograph image",
-         "an authorized front three-quarter image of this exact configuration with written usage rights"),
-        ("Owner photo intake", photo_summary(src["photo_intake"], rec["printed"]["exterior"]),
-         "nothing; it cannot serve as a reference"),
-        ("Dealership architecture rights", f"the selected design is a generic virtual building ({src['architecture_references']['selected_direction']['id']}); no licensed elevation is held",
-         "confirmation that the design is generic and replicates no rooftop (independent review)"),
-        ("INFINITI emblem and wordmark permission", f"owner decision 7865331244, Harte INFINITI's own marketing only; logo file received (primary black sha256 {black['sha256']}), not committed",
-         "placement after generation is not implemented; white variant and lockup cropping undecided; no written INFINITI permission held"),
-        ("INFINITI Digital Program imagery standards", "closed as owner-accepted risk (comment 7859667817); the quoted rules bar non-INFINITI CGI and vehicle edits; no legal conclusion",
-         "counsel or INFINITI confirmation, if Ken wants the risk removed"),
-        ("Generation provider terms", "not reviewed (production-output methodology)", "terms review before any paid output is used"),
-    ]
-    return [{"item": a, "held": b, "missing": c} for a, b, c in rows]
+def destinations(src):
+    return [p["id"] for p in src["native_profiles"]["profiles"] if p["family"] == "marketpass-signature" and p["id"] != OA.CALIBRATION_ONLY_PROFILE]
 
 
-def conflicts(src):
-    auth = "services/marketpass-media-storage/CAMERA-AUTHORITY.md"
-    std = "scripts/marketpass-media/photographic/marketpass_camera_standard.py"
-    scene = "scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json"
-    book = "scripts/marketpass-media/mp_g01_calibration_runbook.py"
-    batch = "scripts/marketpass-media/infiniti_artwork/configuration_batch.py"
+def retirement():
+    m = "scripts/marketpass-media/"
+    return {"profile": OA.CALIBRATION_ONLY_PROFILE, "state": "proposed retirement as a destination; nothing deleted or changed",
+            "still_listed_in": [at(m + "native-screen-profiles-r2.pinned.json", '"mp-ref02-desktop-hidpi"'),
+                                at(m + "composition-contract-v1.json", '"mp-ref02-desktop-hidpi"'),
+                                at("supabase/migrations/20261211105500_marketpass_approved_compositions.sql", "mp-ref02-desktop-hidpi"),
+                                at("supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql", "mp-ref02-desktop-hidpi")],
+            "keeps": "the private calibration canvas of the same size"}
+
+
+def resolutions(src):
+    """Each conflict: what it was (file and line before), the approval relied on, what changed and what is left."""
+    m = "scripts/marketpass-media/"
     plan = src["calibration_runbook"]["plan"]
+    ap = OA.APPROVALS
+    def row(i, before, approval, changed, left, now):
+        return {"id": i, "before": before, "approval": ap[approval]["record"] if approval else "no explicit owner approval",
+                "approved_words": ap[approval]["words"] if approval else "", "changed": changed, "left_for_owner": left, "now": now}
     return [
-        {"id": "camera-height", "text": "Three MarketPASS camera heights are on file: 1.10 m (Ken, 2026-12-15, stale authority note), "
-         "0.61 m (Ken 2026-12-15 11:37, recorded as superseded) and 0.65 m (2026-12-17 and 18, and the 2027-01-01 directive). This package uses 0.65 m.",
-         "where": [at(auth, "1.10 m, 70 mm"), at(std, '"camera_height_m": 0.61'), at(std, '"camera_height_m": 0.65')]},
-        {"id": "ground-surface", "text": "The virtual scene contract still describes dusk ground as dry dark asphalt; the directive and the frozen prompts say dry light-grey concrete. The re-derived records are proposed, not adopted.",
-         "where": [at(scene, "dry dark asphalt"), at("scripts/marketpass-media/infiniti_artwork/building_direction.py", "one uniform dry light-grey concrete apron")]},
-        {"id": "model-order", "text": "The committed configuration batch orders QX60, QX80, QX65; the 2027-01-01 directive orders QX60, QX65, QX80. This package follows the directive.",
-         "where": [at(batch, '"order": "QX60 first, then QX80, then QX65"')]},
-        {"id": "lighting-order", "text": "Calibration starts with MP-G01, which is dusk, and the controller pins it. The directive's order (calibration, daylight, dusk) is applied to native outputs only.",
-         "where": [at("scripts/marketpass-media/pilot_batch_controller.py", 'CALIBRATION_LAYOUT = "MP-G01"')]},
-        {"id": "per-attempt-price", "text": f"The MP-G01 runbook records {plan['planning_cents_per_attempt']} cents per attempt and {plan['worst_case_cents']} for three. "
-         "That per-attempt figure is the regeneration calculator's three-attempt cost per item; the calculator and the pilot manifest record 75 cents per plate attempt. The higher figure is conservative; neither is confirmed.",
-         "where": [at(book, "per_item_worst = cost"), at("scripts/marketpass-media/pilot_generation_manifest.py", '"plate": 75, "vehicle": 80')]},
-        {"id": "pilot-vehicle", "text": "The 2026-12-15 frozen pilot is Inventory only and uses serial 332112; the 2026-12-19 MarketPASS proposal names 346379 first. This package takes 346379.",
-         "where": [at("scripts/marketpass-media/pilot_generation_manifest.py", "QX60_INTAKE = "),
-                   at("scripts/marketpass-media/infiniti_artwork/commissioning_package.py", "346379")]},
-        {"id": "stock-rooftop", "text": "Third-party listings place 332112 at another INFINITI dealer and 346379 at George Harte INFINITI; neither page was read. The stock snapshot records no rooftop.",
-         "where": [at(batch, "places 5N1AL1F83VC332112 at Kelly INFINITI")]},
-        {"id": "hidpi-canvas", "text": "2560x1440 is the private calibration canvas, never customer-facing; the native profile matrix also lists a 2560x1440 destination profile (mp-ref02-desktop-hidpi). A calibration image must never fill that destination slot.",
-         "where": [at("scripts/marketpass-media/calibration_canvas_authority.py", 'CALIBRATION_ONLY = "calibration-only"')]},
+        row("camera-height", "services/marketpass-media-storage/CAMERA-AUTHORITY.md:9 said 1.10 m; scripts/marketpass-media/marketpass_virtual_scene.py:15, 402 and 417 said 1.10 m",
+            "camera-height", "both now say 0.65 m (the script reads it from the scene contract); geometry code unchanged", "nothing",
+            [at("services/marketpass-media-storage/CAMERA-AUTHORITY.md", "0.65 m, 70 mm")]),
+        row("ground-surface", m + "marketpass-virtual-scene-contract-v1.json:197 said 'dry dark asphalt' for dusk",
+            "ground-surface", "contract text now says dry light-grey concrete; four digest pins regenerated; calibration records and prompts unchanged",
+            "the active MP-G01 records still carry 'wet-look dark asphalt' until you adopt the re-derived records",
+            [at(m + "marketpass-virtual-scene-contract-v1.json", "dry light-grey concrete with a soft dusk sheen"),
+             at(m + "photographic/virtual_layout_calibration.py", '"wet-look dark asphalt" if dusk')]),
+        row("model-order", m + "infiniti_artwork/configuration_batch.py:27 and :99, evidence_intake.py:109 ordered QX60, QX80, QX65",
+            "model-order", "both now order QX60, QX65, QX80; their outputs regenerated", "nothing",
+            [at(m + "infiniti_artwork/configuration_batch.py", "ORDER = {"), at(m + "infiniti_artwork/evidence_intake.py", "PRIORITY = {")]),
+        row("pilot-vehicle", m + "evidence/infiniti-2027-qx60-*332112.intake.json:21 records your 15 December selection for the Inventory pilot; "
+            "a later MarketPASS proposal you have not accepted names serial 346379 first", None,
+            "no configuration is chosen; prompts and evidence cover both", "which vehicle",
+            [at(m + "evidence/infiniti-2027-qx60-5N1AL1F83VC332112.intake.json", '"pilot_vehicle"'),
+             at(m + "infiniti_artwork/commissioning_package.py", "346379")]),
+        row("lighting-order", "the controller can send only MP-G01 (dusk); your records make daylight the architectural master (7857090326) and approve the MP-G02 "
+            "calibration canvas (7871614153), but set no calibration order", None,
+            "native work is planned daylight first, following the daylight master", "which calibration image goes first",
+            [at(m + "pilot_batch_controller.py", 'CALIBRATION_LAYOUT = "MP-G01"'), at(m + "infiniti_artwork/building_direction.py", '"daylight_master"')]),
+        row("per-attempt-price", m + f"mp_g01_calibration_runbook.py:46 takes the 3-attempt cost of one item ({plan['planning_cents_per_attempt']} = 3 x 75) "
+            "as the price of one attempt", None,
+            "comment corrected; the figure is kept as the recorded per-attempt ceiling. 75 is the Inventory plate price at 1920x1440; the recorded "
+            "estimate for 2560x1440 is 87, so 75 would be too low. Changing 225 would change the calibration plan digest", "nothing unless you want a lower ceiling",
+            [at(m + "mp_g01_calibration_runbook.py", "not a price; changing it"), at(m + "provider-confirmation-v1.json", '"planner_ceiling_cents_per_attempt"')]),
+        row("private-calibration", "the previous package listed mp-ref02-desktop-hidpi (2560x1440) among output sizes", "private-calibration",
+            "the package proposes no 2560x1440 destination", "whether to retire the destination profile",
+            [at(m + "calibration_canvas_authority.py", 'CALIBRATION_ONLY = "calibration-only"')]),
     ]
 
 
 GAPS = [
-    "No MarketPASS vehicle prompt or render specification exists; the frozen pair draws empty showrooms.",
-    "The frozen pair describes the center framing only; there is no prompt for a right-placement background.",
-    "No method produces native 1920x1080; resampling a 2560x1440 original (calibration Option B) stays held.",
+    "No method produces native 1920x1080 yet; resampling a 2560x1440 original stays held.",
+    "Vehicle prompts cannot be frozen: unfilled placeholders and unreviewed transcriptions.",
     "MP-G02 daylight calibration has a frozen prompt and canvas but no plan or controller path.",
     "No physical calibration measurement is recorded; all calibration records are virtual geometry.",
+    "No independent reviewer or generator account exists.",
 ]
 
-APPROVALS = [
-    ("A1", "Record adoption", "Adopt the dry-concrete and 2560x1440 calibration records (statement below)."),
-    ("A2", "Prompts", "Final approval of the frozen MP-G01/MP-G02 pair, after A1 (statement below)."),
-    ("A3", "Calibration render (V7)", "Authorize the MP-G01 scene digests for one private candidate (statement below; it names the center and right scenes, the prompt draws center only)."),
-    ("A4", "Pilot configuration and stock", "Confirm serial 346379 (or choose 332112), that it is on the Harte lot and that it is new."),
-    ("A5", "Accounts and reviewer", "Name three different people's accounts: owner, independent reviewer, generator."),
-    ("A6", "Provider, price and spend", "Confirm price in your own account, set the project hard cap, and state the spend ceiling for this batch."),
-    ("A7", "Staging and live switch", "Approve the hosted migration operation, then the reviewed live-switch commit, each separately."),
-    ("A8", "First-generation authorization", "Authorize the rebuilt calibration plan by its plan_sha256 for seven days or less. This is last."),
-    ("A9", "Calibration acceptance", "After generation, reviewer certification and cost reconciliation: approve or reject each exact image."),
-    ("A10", "Native method", "Choose how 1920x1080 is produced (options below)."),
-    ("A11", "Emblem and logo handling", "Decide white logo variant and lockup cropping, or keep sign zones blank for the pilot."),
-    ("A12", "Activation", "Approve any deployment and any MarketPASS activation, each separately, after the images are approved."),
+SUPPLY = [
+    "The 2027 QX60 order guide.",
+    "An authorized front three-quarter image of the chosen vehicle, with written usage rights.",
+    "The original window label (or original copy) for an independent reviewer.",
+    "Confirmation from the DMS or lot that the vehicle is at Harte and is new.",
+    "A front overhang source and a tyre radius (drawing, specification sheet or measurement).",
+    "Your provider account: confirmed price and a hard project budget.",
+]
+
+DECISIONS = [
+    ("D1", "Pilot vehicle", "A (serial 332112, LUXE, Radiant White) or B (serial 346379, Autograph, two-tone)"),
+    ("D2", "Adopt the dry-concrete calibration records (appendix statement A1)", "yes or no"),
+    ("D3", "Final approval of the frozen calibration prompt pair (statement A2), after D2", "yes or no"),
+    ("D4", "Which calibration image first", "dusk (sendable today) or daylight (needs a controller change)"),
+    ("D5", "Build the no-spend O2b render prototype", "yes or no"),
+    ("D6", "Retire the 2560x1440 destination profile mp-ref02-desktop-hidpi", "yes or no"),
+    ("D7", "Spend ceiling for the two calibration images (recorded ceiling $13.50)", "$13.50 or another amount"),
+    ("D8", "Keep the sign zones blank for the pilot", "yes or no"),
+    ("D9", "Independent reviewer (not you)", "a name"),
+    ("D10", "Generator account holder (not you, not the reviewer)", "a name"),
+]
+LATER = [
+    ("L1", "Authorize the calibration scene, V7 (statement A3)", "yes or no"),
+    ("L2", "Hosted migration, as its own operation", "yes or no"),
+    ("L3", "Live-switch commit", "yes or no"),
+    ("L4", "First-generation authorization of the exact plan, seven days or less", "yes or no"),
+    ("L5", "Each generated calibration image, after review and cost reconciliation", "approve or reject"),
+    ("L6", "Any deployment or MarketPASS activation", "yes or no"),
 ]
 
 
@@ -326,20 +450,27 @@ def build():
     for lid, p in src["freeze"]["prompts"].items():
         if digest(p["prompt"]) != p["prompt_sha256"]:
             raise ValueError(f"{lid}: prompt text does not match its digest")
+    for i in src["candidate_prompts"]["items"]:
+        if digest(i["prompt"]) != i["prompt_sha256"]:
+            raise ValueError(f"{i['id']}: prompt text does not match its digest")
+    problems = OA.destination_problems(destinations(src))
+    if problems:
+        raise ValueError("; ".join(problems))
     attempts = src["calibration_runbook"]["plan"]["max_attempts"]
     items = outputs(src)
-    alt, alt_row = _record(src["stickers"], ALTERNATE_SERIAL), _row(src["configuration_batch"], ALTERNATE_SERIAL)
     body = {
         "schema": SCHEMA, "issue": 239, "status": STATUS,
-        "pilot": {"oem": "INFINITI", "model": "QX60", "rooftop": "Harte INFINITI", "destination": "marketpass", "next_models": ["QX65", "QX80"]},
-        "configurations": [configuration(src)],
-        "not_selected": [{"serial_suffix": ALTERNATE_SERIAL, "appearance_key_sha256": alt_row["appearance_key_sha256"],
-                          "trim": alt["printed"]["trim"], "paint_code": alt["structural_reading"]["paint_code"],
-                          "reason": "one configuration is the smallest batch; the MarketPASS pilot proposal names 346379 first"}],
+        "pilot": {"oem": "INFINITI", "model": "QX60", "rooftop": "Harte INFINITI", "destination": "marketpass", "next_models": ["QX65", "QX80"],
+                  "configuration": "owner decision D1"},
+        "configurations": [configuration(src, k) for k in SERIALS],
         "backgrounds": ["daylight", "dusk"], "placements": ["center", "right"],
         "outputs": items, "render_counts": counts(items, attempts),
         "order_of_operations": [{"step": n, "name": name, "outputs": o, "gates": g} for n, name, o, g in ORDER],
-        "cost_controls": costs(src), "evidence_and_licensing": evidence_table(src), "conflicts": conflicts(src), "gaps": GAPS,
+        "costs": itemized(src, items), "spend_gates": gates(), "native_method": native_method(),
+        "evidence": evidence_facts(src), "dimensions": dimension_facts(src), "other_evidence": other_evidence(src),
+        "conflict_resolutions": resolutions(src), "owner_approvals": OA.APPROVALS, "destinations": destinations(src),
+        "proposed_retirement": retirement(), "gaps": GAPS,
+        "decisions": [{"id": i, "question": q, "answer": a} for i, q, a in DECISIONS + LATER],
         "fallback_rule": "used and CPO vehicles keep their own VIN photography; when exact matching fails, an authorized honest fallback; never another vehicle's artwork",
         "rooftop_authority": "Super Admin controls platform artwork authority; a rooftop chooses only among permitted preferences",
         "source_sha256": {rel(p): sha_file(p) for _, p in sorted(SRC.items())},
@@ -357,50 +488,53 @@ def _table(head, rows):
     return ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)] + ["| " + " | ".join(map(cell, r)) + " |" for r in rows]
 
 
-def _config_rows(c):
-    keys = ("model_year", "trim", "drivetrain", "model_code", "paint_code", "exterior_printed", "roof", "wheel_code", "wheel_candidate",
-            "appearance_options", "stock_at_pilot_rooftop", "condition_new", "configuration_registration")
-    return [(k.replace("_", " "), ", ".join(c[k]["value"]) if isinstance(c[k]["value"], list) else c[k]["value"], c[k]["status"]) for k in keys]
+def _money(cents):
+    return f"${cents / 100:.2f}"
 
 
 def markdown(b):
-    r = b["render_counts"]
-    c = b["configurations"][0]
+    """The batch summary: the long tables."""
+    r, costs = b["render_counts"], b["costs"]
     out = ["# QX60 MarketPASS pilot batch", "", f"Status: {b['status']}. Generated by `infiniti_artwork/qx60_pilot_package.py`; do not edit.", "",
            "## Batch at a glance", "",
-           f"- 1 configuration (serial ending {c['serial_suffix']}), 2 lightings, 2 placements.",
+           f"- One vehicle (not yet chosen), 2 lightings, 2 placements: {r['outputs']} outputs.",
            f"- {r['private_calibration_2560x1440']} private calibration images at 2560x1440; {r['native_backgrounds_1920x1080']} backgrounds and "
-           f"{r['native_heroes_1920x1080']} vehicle images at 1920x1080. {r['outputs']} outputs.",
-           f"- Paid renders permitted now: {r['paid_renders_permitted_now']}. Most on the path that has prompts: {r['max_paid_renders_today_path']}. "
-           f"Upper bound if every output were a paid provider render: {r['max_paid_renders_if_every_output_used_a_paid_provider']}.",
-           f"- Assumption: {r['assumptions']}.", "",
-           "## Configuration", ""] + _table(("Field", "Value", "Status"), _config_rows(c))
-    out += ["", f"Evidence: `{c['evidence_record']['file']}`, document sha256 `{c['evidence_record']['document_sha256']}` (document not committed).", "",
-            "Not selected: " + "; ".join(f"serial ending {n['serial_suffix']} ({n['trim']}, {n['paint_code']}): {n['reason']}" for n in b["not_selected"]) + ".",
-            "", "## Outputs", ""]
-    out += _table(("Output", "Class", "Canvas", "Lighting", "Placement", "Record", "Send path"),
-                  [(o["id"], o["class"], "x".join(map(str, o["canvas"])), o["lighting"], o["placement"], o["calibration_record_sha256"][:12],
-                    o["send_path"]) for o in b["outputs"]])
-    out += ["", "## Order and gates", ""]
-    for s in b["order_of_operations"]:
-        out += [f"{s['step']}. {s['name']}. Gates: {'; '.join(s['gates'])}."]
-    k = b["cost_controls"]
-    out += ["", "## Cost controls", "", "Locks in this repository:", ""]
-    out += [f"- {x['lock']}: " + ", ".join(f"`{w}`" for w in x["enforced_at"]) for x in k["locks"]]
-    out += ["", f"External cap: {k['external_cap']}.", "", "Recorded figures:", ""]
-    out += [f"- {x['what']}" + ("" if x["cents"] is None else f": {x['cents']} cents") + f" (`{x['source']}`)" for x in k["recorded_figures"]]
-    out += ["", "Not recorded: " + "; ".join(k["not_recorded"]) + ".", "", "Approved separately: " + "; ".join(k["separate_approvals"]) + ".", "",
-            f"Manifest digest `{b['manifest_sha256']}`.", ""]
+           f"{r['native_heroes_1920x1080']} vehicle images at 1920x1080.",
+           f"- Paid renders permitted now: {r['paid_renders_permitted_now']}. Most on the calibration path: {r['max_paid_renders_today_path']}. "
+           f"Upper bound if every output were a paid render: {r['max_paid_renders_if_every_output_used_a_paid_provider']} (assumption: {r['assumptions']}).",
+           "", "## Outputs", ""]
+    sha = lambda v: v[:12] if isinstance(v, str) else " / ".join(f"{k} {x[:12]}" for k, x in v.items())
+    out += _table(("Output", "Canvas", "Lighting", "Placement", "Record", "Prompt", "Send path"),
+                  [(o["id"], "x".join(map(str, o["canvas"])), o["lighting"], o["placement"], o["calibration_record_sha256"][:12],
+                    sha(o["prompt_sha256"]), o["send_path"]) for o in b["outputs"]])
+    out += ["", "## Order and gates", ""] + [f"{s['step']}. {s['name']}. Gates: {'; '.join(s['gates'])}." for s in b["order_of_operations"]]
+    out += ["", "## Itemized generation cost", ""]
+    money = lambda v: _money(v) if isinstance(v, int) else v
+    out += _table(("Output", "Attempts", "Estimate per attempt", "Ceiling per attempt", "Estimate subtotal", "Ceiling subtotal"),
+                  [(x["output"], x["attempts_allowed"], money(x["estimate_cents_per_attempt"]), money(x["ceiling_cents_per_attempt"]),
+                    money(x["estimate_subtotal_cents"]), money(x["ceiling_subtotal_cents"])) for x in costs["rows"]])
+    out += ["", f"Total: recorded subtotal {_money(costs['recorded_ceiling_subtotal_cents'])} at the ceiling "
+            f"({_money(costs['recorded_estimate_subtotal_cents'])} at the estimate) + {costs['unpriced_items']} unpriced items.",
+            f"Price sources: {', '.join('`' + w + '`' for w in costs['price_sources'])}. {costs['standing'][0].upper() + costs['standing'][1:]}.", "",
+            "## Spend gates and caps", ""]
+    out += _table(("Lock", "Where", "Opened by"), [(g["lock"], " ".join(f"`{w}`" for w in g["where"]), g["opened_by"]) for g in b["spend_gates"]])
+    out += ["", "## Vehicle configuration evidence", ""]
+    out += _table(("Vehicle", "Fact", "Held", "Digest", "Date", "Review", "Document to supply"),
+                  [(e["configuration"], e["fact"], e["held"], e["digest"][:12], e["date"], e["review"], e["supply"]) for e in b["evidence"]])
+    out += ["", f"Held facts are recorded in `{rel(SRC['stickers'])}`.", "", "## Gate V5 dimensions (2027 QX60)", ""]
+    out += _table(("Dimension", "Held", "Digest", "Date", "Review", "Document to supply"),
+                  [(e["fact"], e["held"], e["digest"][:12], e["date"], e["review"], e["supply"]) for e in b["dimensions"]])
+    out += ["", f"Recorded in `{rel(SRC['dimensions_package'])}`.", "", "## Other evidence and rights", ""]
+    out += _table(("Item", "Held", "Missing"), [(e["item"], e["held"], e["missing"]) for e in b["other_evidence"]])
+    out += ["", f"Manifest digest `{b['manifest_sha256']}`.", ""]
     return "\n".join(out)
 
 
-def package(b, src):
-    freeze, packet, hidpi = src["freeze"], src["prompt_packet"], src["hidpi_records"]
-    say = packet["approval_language"]
+def appendix(b, src):
+    freeze, hidpi, say = src["freeze"], src["hidpi_records"], src["prompt_packet"]["approval_language"]
     for lid, p in freeze["prompts"].items():
         if p["prompt_sha256"] not in say["final_prompt_approval"]:
             raise ValueError("the approval statement does not name the frozen prompt digests")
-    profiles = src["native_profiles"]["profiles"]
     spec = "scripts/marketpass-media/camera-calibration-spec-v1.json"
     building = "scripts/marketpass-media/infiniti_artwork/building_direction.py"
     native = rel(SRC["native_profiles"])
@@ -411,67 +545,91 @@ def package(b, src):
         ("Focal length", "70 mm", at(spec, '"lens_equivalent_mm": 70')),
         ("Vehicle angle", "38 degrees", at(spec, '"yaw_deg_from_head_on": 38')),
         ("Wheels", "straight (0 degrees)", at(spec, '"wheel_steering_deg": 0')),
-        ("Architecture", "contemporary luxury dealership (building direction B)", at(rel(SRC["architecture_references"]), "building-direction-b-contemporary-luxury")),
+        ("Architecture", "contemporary luxury dealership (direction B)", at(rel(SRC["architecture_references"]), "building-direction-b-contemporary-luxury")),
         ("Ground", "dry light-grey concrete", at(building, "one uniform dry light-grey concrete apron")),
         ("Daylight and dusk", "identical geometry; lighting only", at(rel(SRC["freeze"]), "identical-geometry")),
-        ("Placements", "center and right", at(rel(SRC["composition_contract"]), '"anchor": "right"')),
-        ("Transformation", "none: no crop, resize, resample, stretch or substitution", at("scripts/marketpass-media/calibration_canvas_authority.py", 'TRANSFORMATION = "none"')),
+        ("Transformation", "none", at("scripts/marketpass-media/calibration_canvas_authority.py", 'TRANSFORMATION = "none"')),
     ]
-    out = ["# QX60 MarketPASS pilot: owner approval package", "",
-           f"Status: {b['status']}. Signing or reading this page authorizes nothing by itself; each approval is a separate act, listed at the end.",
-           "Generated by `infiniti_artwork/qx60_pilot_package.py`; do not edit.", "",
-           "## What you are being asked to approve", "",
-           f"One 2027 QX60 AUTOGRAPH (serial ending {PILOT_SERIAL}) at Harte INFINITI, MarketPASS only: two private calibration images, then daylight, "
-           f"then dusk, each center and right. Detail: `{rel(MD_OUT)}`.", "",
+    out = ["# QX60 MarketPASS pilot: appendix", "", "Generated by `infiniti_artwork/qx60_pilot_package.py`; do not edit. Nothing here authorizes anything.", "",
            "## Photographic specification", ""] + _table(("Item", "Value", "Recorded in"), specification)
-    out += ["", "Every recorded MarketPASS output size is kept (candidates, none approved in the native matrix):", ""]
-    out += _table(("Profile", "Size"), [(p["id"], f"{p['width']}x{p['height']}") for p in profiles if p["family"] == "marketpass-signature"])
-    out += ["", "The pilot renders the 1920x1080 profile only. Other sizes stay unrendered.", "",
-            "## Frozen prompt pair (empty showroom, private calibration)", "",
-            f"Quoted from `{rel(FREEZE)}` at commit `{FREEZE_COMMIT}`. State: {freeze['status']}.",
-            f"Freeze candidate digest `{freeze['freeze_candidate_sha256']}`. Each prompt digest is over the JSON-encoded string.", ""]
+    sizes = {p["id"]: f"{p['width']}x{p['height']}" for p in src["native_profiles"]["profiles"]}
+    out += ["", "Destination sizes kept (candidates; the pilot renders 1920x1080 only):", ""] + _table(("Profile", "Size"), [(d, sizes[d]) for d in b["destinations"]])
+    ret = b["proposed_retirement"]
+    out += ["", f"Proposed retirement: `{ret['profile']}` as a destination. Still listed in " + ", ".join(f"`{w}`" for w in ret["still_listed_in"]) + ".", "",
+            "## Conflicts", ""]
+    for x in b["conflict_resolutions"]:
+        words = f" (\"{x['approved_words']}\")" if x["approved_words"] else ""
+        out += [f"### {x['id']}", "", f"- Before: {x['before']}.", f"- Approval: {x['approval']}{words}.", f"- Change: {x['changed']}.",
+                f"- Left for you: {x['left_for_owner']}.", "- Now: " + ", ".join(f"`{w}`" for w in x["now"]) + ".", ""]
+    n = b["native_method"]
+    out += ["## Native 1920x1080 method", ""] + _table(("Option", "What", "What it would deliver", "State"),
+                                                       [(o["id"], o["what"], o["bytes"], o["state"]) for o in n["options"]])
+    p = n["proof"]
+    out += ["", f"Proof run (`{p['script']}`), flat colours, building only: " + "; ".join(f"{k.replace('_', ' ')}: {'passed' if v else 'FAILED'}" for k, v in p["checks"].items()) + ".",
+            f"Horizon row {p['horizon_y_px']}, right placement moved {p['right_shift_px']} px. It does not show: {'; '.join(p['not_shown'])}.", "",
+            f"Recommendation: {n['recommendation']} {n['vehicle_note'][0].upper() + n['vehicle_note'][1:]}.", "", "Smallest no-spend proof:", ""]
+    pr = n["smallest_no_spend_proof"]
+    out += ["- Inputs: " + "; ".join(pr["inputs"]) + ".", "- Steps: " + "; ".join(pr["steps"]) + ".",
+            "- Acceptance: " + "; ".join(pr["acceptance"]) + ".", f"- Review: {pr['review']}.", "",
+            "## Statements to post on #239, each as its own comment", "",
+            "Copied from the current final prompt acceptance packet. If a digest changes, regenerate first.", "",
+            "A1 (record adoption):", "", "> " + say["record_adoption"], "", "A2 (prompts):", "", "> " + say["final_prompt_approval"], "",
+            "A3 (V7):", "", "> " + say["v7"], "",
+            "## Calibration records", "", "All are virtual geometry; none is measured or certified.", ""]
+    out += _table(("Layout", "Placement", "Active 1920x1080", "Proposed 2560x1440"),
+                  [(lid, "center" if pl == "primary" else "right", hidpi["active_records"][lid][pl], hidpi["proposed_records"][lid][pl])
+                   for lid in ("MP-G01", "MP-G02") for pl in ("primary", "right")])
+    out += ["", "Gates not met for the calibration render: " + "; ".join(hidpi["calibration_gate"]["unmet"]) + ".", "",
+            "## Frozen calibration prompt pair", "",
+            f"Quoted from `{rel(FREEZE)}` at commit `{FREEZE_COMMIT}`. State: {freeze['status']}.", ""]
     for lid in ("MP-G01", "MP-G02"):
-        p = freeze["prompts"][lid]
-        out += [f"### {lid} ({'dusk' if lid == 'MP-G01' else 'daylight'}), sha256 `{p['prompt_sha256']}`", "", "```", p["prompt"], "```", ""]
-    out += ["## Calibration records", "",
-            "All are virtual geometry. No physical measurement is recorded and none is certified "
-            "(`services/marketpass-media-storage/CAMERA-CALIBRATION-EVIDENCE-PACKET.md`).", ""]
-    rows = []
-    for lid in ("MP-G01", "MP-G02"):
-        for pl in ("primary", "right"):
-            rows.append((lid, "center" if pl == "primary" else "right", hidpi["active_records"][lid][pl], hidpi["proposed_records"][lid][pl]))
-    out += _table(("Layout", "Placement", "Active 1920x1080 record", "Proposed 2560x1440 record"), rows)
-    out += ["", f"Source: `{rel(SRC['hidpi_records'])}`. The re-derived 1920x1080 MP-G01 records on dry concrete are named in statement A1.", "",
-            "Gates not met for the calibration render: " + "; ".join(hidpi["calibration_gate"]["unmet"]) + ".", "",
-            "## Native 1920x1080 method: options on file, no decision recorded", ""]
-    out += _table(("Option", "What it is", "State"), [
-        ("O1 native provider", "a provider that accepts exactly 1920x1080", "none documented for the pinned model; 1080 is not a multiple of 16"),
-        ("O1b Runway", "SDK lists 1920:1080", "delivered size unverified; prompts exceed its length limit; no camera control found"),
-        ("O2a proof renderer", "the repository's numpy renderer", "exact geometry, not photorealistic"),
-        ("O2b physically based render", "for example Blender Cycles at the locked camera", "recommended as a no-spend prototype; not started, not approved"),
-        ("Crop or downscale", "generate larger, then transform", "excluded by the no-transformation rule"),
-    ])
-    out += ["", f"Source: `{rel(MEDIA / 'infiniti_methodology' / 'production-output-methodology-v1.md')}`; the recommendation is not a decision.", "",
-            "## OEM evidence and licensing", ""]
-    out += _table(("Item", "Held", "Missing"), [(e["item"], e["held"], e["missing"]) for e in b["evidence_and_licensing"]])
-    out += ["", "## Open conflicts", ""]
-    out += [f"- {x['text']} ({', '.join('`' + w + '`' for w in x['where'])})" for x in b["conflicts"]]
-    out += ["", "## Open gaps", ""] + [f"- {g}" for g in b["gaps"]]
-    out += ["", "## Fallback and authority", "", f"- {b['fallback_rule'][0].upper() + b['fallback_rule'][1:]}.", f"- {b['rooftop_authority']}.",
-            "- Historical generated vehicle images are not reused or recovered; historical fingerprints are kept only to exclude them.", "",
-            "## Statements to post on #239 (A1 to A3), each as its own comment", "",
-            "Copied from the current final prompt acceptance packet. If any digest changes first, regenerate and use the new text.", "",
-            "A1:", "", "> " + say["record_adoption"], "", "A2:", "", "> " + say["final_prompt_approval"], "", "A3:", "", "> " + say["v7"], "",
-            "## Approval checklist", ""]
-    out += [f"- [ ] **{i} {name}.** {what}" for i, name, what in APPROVALS]
-    out += ["", "Owner signature: ______________________   Date: ______________", "",
-            f"Batch manifest digest `{b['manifest_sha256']}`.", ""]
+        q = freeze["prompts"][lid]
+        out += [f"### {lid} ({'dusk' if lid == 'MP-G01' else 'daylight'}), sha256 `{q['prompt_sha256']}`", "", "```", q["prompt"], "```", ""]
+    cp = src["candidate_prompts"]
+    out += ["## Candidate native prompts (not frozen, not approved)", "",
+            f"From `{rel(SRC['candidate_prompts'])}`. Vehicle A is serial 332112, vehicle B serial 346379.", "",
+            "Placeholders that block freezing:", ""]
+    out += _table(("Placeholder", "Filled by"), list(cp["placeholders"].items()))
+    for i in cp["items"]:
+        blocks = "; ".join(i["freeze_refusals"]) or "none recorded; still needs review and approval"
+        out += ["", f"### {i['id']}, sha256 `{i['prompt_sha256']}`", "", f"Blocks freezing: {blocks}.", "", "```", i["prompt"], "```"]
+    out += [""]
+    return "\n".join(out)
+
+
+def package(b):
+    """The owner's page: short, and ending with only the decisions."""
+    costs, n = b["costs"], b["native_method"]
+    out = ["# QX60 MarketPASS pilot: your decisions", "", f"Status: {b['status']}. Reading or answering this page spends and sends nothing.", "",
+           "## What it is", "",
+           "One 2027 QX60 at Harte INFINITI, MarketPASS only: two private calibration images (2560x1440), then daylight and dusk, center and right "
+           "(1920x1080).", "",
+           "## Where it stands", ""] + [f"- {g}" for g in b["gaps"]]
+    out += ["", "## Settled from your earlier approvals", "",
+            "- Camera height 0.65 m. The stale 1.10 m statements are corrected.",
+            "- Daylight and dusk ground: dry light-grey concrete. The old dusk records still need your adoption (D2).",
+            "- Model order: QX60, QX65, QX80.",
+            "- 2560x1440 is calibration only. No destination of that size is proposed.",
+            f"- {b['fallback_rule'][0].upper() + b['fallback_rule'][1:]}.", "",
+            "## Cost", "",
+            f"Calibration: up to {_money(costs['recorded_ceiling_subtotal_cents'])} at the recorded ceiling "
+            f"({_money(costs['recorded_estimate_subtotal_cents'])} estimated). The other {costs['unpriced_items']} images have no recorded price. "
+            "These are planning figures, not a quote. Only the dusk image has a plan ($6.75); the daylight one is assumed to cost the same.", "",
+            "## Native size", "", f"{n['recommendation']} {n['vehicle_note'][0].upper() + n['vehicle_note'][1:]}.", "",
+            "## What only you can supply", ""] + [f"- {s}" for s in SUPPLY]
+    out += ["", f"Detail: `{rel(APPENDIX_OUT)}` (prompts, conflicts, statements) and `{rel(MD_OUT)}` (costs, gates, evidence). "
+            f"Batch digest `{b['manifest_sha256'][:12]}`.", "",
+            "## Decisions", "", "Now:", ""]
+    out += [f"- [ ] **{i}** {q}: {a}." for i, q, a in DECISIONS]
+    out += ["", "Later, each when reached:", ""] + [f"- [ ] **{i}** {q}: {a}." for i, q, a in LATER]
+    out += [""]
     return "\n".join(out)
 
 
 def render():
     b = build()
-    return {JSON_OUT: dump(b), MD_OUT: markdown(b), PACKAGE_OUT: package(b, {k: load(p) for k, p in SRC.items()})}
+    src = {k: load(p) for k, p in SRC.items()}
+    return {JSON_OUT: dump(b), MD_OUT: markdown(b), PACKAGE_OUT: package(b), APPENDIX_OUT: appendix(b, src)}
 
 
 def stale(files):
