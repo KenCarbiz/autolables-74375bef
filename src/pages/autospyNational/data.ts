@@ -1,8 +1,8 @@
 import { createContext, createElement, useContext, useMemo, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { groupPositions, positionVehicle, summarize, type Mode, type VehiclePosition } from "@/lib/autospyNational/engine";
+import { groupPositions, positionVehicle, summarize, type Mode, type Observation, type VehiclePosition } from "@/lib/autospyNational/engine";
 import { AS_OF, DEALERS, FEATURES, OBSERVATIONS, POSITIONS, SNAPSHOT, VEHICLES } from "@/lib/autospyNational/fixture";
-import { toEngineInputs, type NationalSnapshotResponse } from "@/lib/autospyNational/live";
+import { checkedDealer, toEngineInputs, type NationalSnapshotResponse } from "@/lib/autospyNational/live";
 import { useAutospyQuery, useAutospyScope } from "@/hooks/useAutospyCapabilities";
 
 export const BASE = "/autospy-national-preview";
@@ -19,8 +19,14 @@ export const useNationalSource = () => useContext(SourceContext);
 const FAILED_DEALERS = ["D", "E"];
 const EMPTY_SNAPSHOT: Snapshot = { ...SNAPSHOT, revision: 0, sourceCoverage: { checked: 0, approved: 0 }, qualityState: "stale" };
 
+export interface SourceRow { id: string; name: string; distanceMiles: number | null; status: string | null; reason: string | null; completedAt: string | null; checked: boolean }
+
 interface PreviewData {
   positions: VehiclePosition[];
+  /** Competitor offer rows in the snapshot, one per observation (not per comparison). */
+  offers: Observation[];
+  /** Approved competitors with their latest collection result (live only). */
+  sources: SourceRow[];
   snapshot: Snapshot;
   failed: string[];
   dealerName: (id: string) => string;
@@ -32,7 +38,7 @@ interface PreviewData {
 function useDemoData(state: PreviewState): PreviewData {
   return useMemo(() => {
     const dealerName = (id: string) => DEALERS.find((d) => d.id === id)?.name ?? "Unknown dealer";
-    const base = { dealerName, features: FEATURES, state, notices: [] as string[] };
+    const base = { dealerName, features: FEATURES, state, notices: [] as string[], offers: OBSERVATIONS as Observation[], sources: [] as SourceRow[] };
     if (state === "empty") {
       return { ...base, positions: [], snapshot: { ...SNAPSHOT, sourceCoverage: { checked: 5, approved: 5 }, qualityState: "complete" as const }, failed: [] as string[] };
     }
@@ -64,7 +70,7 @@ function useLiveData(enabled: boolean): PreviewData {
   const { rooftopId } = useAutospyScope();
   const q = useAutospyQuery<NationalSnapshotResponse>("national_snapshot", {}, enabled && !!rooftopId);
   return useMemo(() => {
-    const none = { positions: [], snapshot: EMPTY_SNAPSHOT, failed: [] as string[], dealerName: () => "Unknown dealer", features: [] as Feature[], notices: [] as string[] };
+    const none = { positions: [], offers: [] as Observation[], sources: [] as SourceRow[], snapshot: EMPTY_SNAPSHOT, failed: [] as string[], dealerName: () => "Unknown dealer", features: [] as Feature[], notices: [] as string[] };
     if (enabled && !rooftopId) return { ...none, state: "empty" as const, notices: ["Choose a rooftop to load its market snapshot."] };
     if (!enabled || q.isLoading) return { ...none, state: "loading" as const };
     if (q.error || !q.data) return { ...none, state: "error" as const };
@@ -88,8 +94,11 @@ function useLiveData(enabled: boolean): PreviewData {
     };
     const positions = live.quality === "empty" ? [] : live.vehicles.map((v) => positionVehicle(v, live.observations, live.dealers, live.asOf));
     const state: PreviewState = live.quality === "empty" ? "empty" : live.quality;
+    const seen = new Set<string>();
+    const offers = live.observations.filter((o) => !seen.has(o.id) && !!seen.add(o.id));
+    const sources: SourceRow[] = q.data.dealers.map((d) => ({ id: d.id, name: d.name, distanceMiles: d.distanceMiles, status: d.lastRun?.status ?? null, reason: d.lastRun?.reason ?? null, completedAt: d.lastRun?.completedAt ?? null, checked: checkedDealer(d, live.asOf) }));
     return {
-      positions, snapshot, failed: live.failed, notices, state,
+      positions, offers, sources, snapshot, failed: live.failed, notices, state,
       dealerName: (id: string) => names.get(id) ?? "Unknown dealer",
       features: keys.map((k) => ({ key: k, label: k, icon: "option" })),
     };

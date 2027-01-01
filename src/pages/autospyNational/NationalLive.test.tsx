@@ -50,3 +50,19 @@ describe("live national screens", () => {
     expect(screen.queryByText(/Example Dealer/)).toBeNull();
   });
 });
+
+describe("live competitor and supply screens", () => {
+  it("lists the real competitor set with why each was not checked", async () => {
+    invoke.mockResolvedValue({ snapshot: { oem: "INFINITI", rooftopId: "r1", rooftopName: "Harte INFINITI", watchlistActive: true, generatedAt: "2026-12-31T12:00:00.000Z" }, own: [], dealers: [{ id: "d1", name: "INFINITI of Norwood", distanceMiles: 95, lastRun: { status: "failed", reason: "refused_syndication_paused", completedAt: "2026-12-21T06:05:00.000Z" } }], observations: [] });
+    at("/admin/competitors");
+    expect(await screen.findByText("INFINITI of Norwood")).toBeTruthy();
+    expect(screen.getByText(/paused by the MarketCheck launch control/)).toBeTruthy();
+    expect(screen.queryByText(/Example Dealer/)).toBeNull();
+  });
+  it("counts supply from snapshot offers only", async () => {
+    invoke.mockResolvedValue({ snapshot: { oem: "INFINITI", rooftopId: "r1", rooftopName: "Harte INFINITI", watchlistActive: true, generatedAt: "2026-12-31T12:00:00.000Z" }, own: [], dealers: [], observations: [] });
+    at("/inventory/supply");
+    await screen.findAllByText(/./);
+    expect(screen.queryByText(/Example Dealer|Fixture offer rows/)).toBeNull();
+  });
+});

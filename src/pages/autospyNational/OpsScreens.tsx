@@ -174,9 +174,9 @@ export function Aging() {
 }
 
 export function Supply() {
-  const { positions, groups, keep } = usePreview();
+  const { positions, groups, keep, offers, snapshot, source } = usePreview();
   const listings = new Map<string, Set<string>>();
-  for (const o of OBSERVATIONS) {
+  for (const o of offers) {
     const key = `${o.model} ${o.trim}`;
     if (!listings.has(key)) listings.set(key, new Set());
     listings.get(key)!.add(`${o.dealerId}|${o.providerListingId}`);
@@ -191,10 +191,10 @@ export function Supply() {
           <MStats
             items={[
               { label: "Own inventory", value: positions.length, sub: "Eligible vehicles" },
-              { label: "Offers compared", value: OBSERVATIONS.length, sub: "Fixture offer rows", valueClass: "text-[#006B60]" },
+              { label: "Offers compared", value: offers.length, sub: source === "demo" ? "Demonstration offer rows" : "Offer rows in today's snapshot", valueClass: "text-[#006B60]" },
             ]}
           />
-          <MInfo>{OBSERVATIONS.length} offer rows are comparisons, not unique competitor inventory units. True market supply and sell-through require authorized inventory and sales history.</MInfo>
+          <MInfo>{offers.length} offer rows are comparisons, not unique competitor inventory units. True market supply and sell-through require authorized inventory and sales history.</MInfo>
           <MFacts label="Market supply" rows={["Unique market supply", "60-day retail sales", "Days supply"].map((k) => ({ k, v: "Unavailable" }))} />
           <MButton variant="secondary" to={keep("/admin/collection")}>
             View source coverage
@@ -208,7 +208,7 @@ export function Supply() {
       <div className="grid gap-3">
         <StateBanner />
         <Card className="p-4">
-          <CardHeader title="Supply by model / trim" sub={`Distinct approved-competitor listings observed in snapshot ${SNAPSHOT.id}`} />
+          <CardHeader title="Supply by model / trim" sub={`Distinct approved-competitor listings observed in snapshot ${snapshot.id}`} />
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-[16px]">
               <thead>
