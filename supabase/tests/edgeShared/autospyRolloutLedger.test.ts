@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { canonicalInventoryParams, cycleCollectionSelected, cycleRequested, ledgerDispatch, ledgerEnforced, productionLedgerReady, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerRpc } from "../../functions/autospy-jobs/rolloutLedger.ts";
+import { canonicalInventoryParams, cycleCollectionSelected, cycleCollectionWindowOpen, cycleRequested, ledgerDispatch, ledgerEnforced, productionLedgerReady, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerRpc } from "../../functions/autospy-jobs/rolloutLedger.ts";
 
 function rpcOf(replies: Record<string, { data: unknown; error?: unknown }>) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
@@ -89,5 +89,20 @@ describe("exclusive AutoSpy cycle selection", () => {
   it("blocks ambiguous legacy switches", () => {
     for (const key of ["AUTOSPY_COLLECTION_ENABLED","AUTOSPY_V2_COLLECTION_ENABLED"])
       expect(cycleCollectionSelected(k => k === key ? "true" : flags[k])).toBe(false);
+  });
+});
+
+describe("Hartford paid collection window", () => {
+  it.each(["2027-01-01","2027-07-01"])("holds preflight and opens at 11:30 UTC on %s", day => {
+    expect(cycleCollectionWindowOpen(new Date(day+"T08:30:00Z"),day)).toBe(false);
+    expect(cycleCollectionWindowOpen(new Date(day+"T09:30:00Z"),day)).toBe(false);
+    expect(cycleCollectionWindowOpen(new Date(day+"T11:29:59Z"),day)).toBe(false);
+    expect(cycleCollectionWindowOpen(new Date(day+"T11:30:00Z"),day)).toBe(true);
+  });
+  it("refuses mismatched business days and invalid input", () => {
+    expect(cycleCollectionWindowOpen(new Date("2027-01-02T01:00:00Z"),"2027-01-01")).toBe(false);
+    expect(cycleCollectionWindowOpen(new Date("2027-01-01T12:00:00Z"),"2027-01-02")).toBe(false);
+    expect(cycleCollectionWindowOpen(new Date("invalid"),"2027-01-01")).toBe(false);
+    expect(cycleCollectionWindowOpen(new Date(),"bad")).toBe(false);
   });
 });

@@ -13,10 +13,10 @@ import { adminClient, isServiceOrCron } from "../_shared/supabase.ts";
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
 import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import type { AutospyTransport } from "./lib/provider.ts";
-import { canonicalInventoryParams, cycleCollectionSelected, ledgerDispatch, ledgerReserve, ledgerSettle, productionLedgerReady } from "./rolloutLedger.ts";
+import { canonicalInventoryParams, cycleCollectionSelected, cycleCollectionWindowOpen, ledgerDispatch, ledgerReserve, ledgerSettle, productionLedgerReady } from "./rolloutLedger.ts";
 import { decideAccess, type EntitlementRecord } from "./lib/access.ts";
 import { buildCycleDeps, type CycleIO } from "./lib/rollout/cycleRuntime.ts";
-import { dailySchedule, rpcCycleStore, runDailyCycle } from "./lib/rollout/orchestrator.ts";
+import { rpcCycleStore, runDailyCycle } from "./lib/rollout/orchestrator.ts";
 import type { Watchlist } from "./lib/rollout/collection.ts";
 import type { NormalizedObservation } from "./lib/rollout/types.ts";
 
@@ -36,14 +36,14 @@ function ledgerTransport(admin: Admin, tenantId: string, rooftopId: string, runI
   return {
     async get(path, params) {
       if (path !== SYNDICATION || !cycleCollectionSelected(env) || !productionLedgerReady(env, MC_KEY) ||
-          day !== new Date().toISOString().slice(0,10) || !(Date.parse(licenseUntil) > Date.now())) return { status: 403, body: null };
+          !cycleCollectionWindowOpen(new Date(), day) || !(Date.parse(licenseUntil) > Date.now())) return { status: 403, body: null };
       const canonical = canonicalInventoryParams(params);
       const url = `${MC_BASE}${path}?${new URLSearchParams(canonical).toString()}`;
       const ticket = await ledgerReserve(rpc, { day, params: canonical, tenantId, rooftopId, path, runId, estimateMicrousd });
       if (!ticket) return { status: 403, body: null };
       const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, purpose: "autospy_competitor_inventory", autospyCompetitor: true, storeId: rooftopId, estimatedCostUsd: estimateMicrousd / 1000000 });
       if (!gate.admitted || gate.eventId == null || !gate.accountRequestId || !cycleCollectionSelected(env) ||
-          day !== new Date().toISOString().slice(0,10) || !(Date.parse(licenseUntil) > Date.now()) || !(await ledgerDispatch(rpc, ticket))) {
+          !cycleCollectionWindowOpen(new Date(), day) || !(Date.parse(licenseUntil) > Date.now()) || !(await ledgerDispatch(rpc, ticket))) {
         if (gate.admitted && gate.eventId != null) await recordProviderCall(admin, gate.eventId, null, null, "spend ledger closed before transport");
         await ledgerSettle(rpc, ticket, "never_sent");
         return { status: 403, body: null };
@@ -193,13 +193,13 @@ export async function runCycle(req: Request): Promise<Response> {
         watchlist.competitors.length > 5) { results[rooftopId] = { skipped: "competitor_capacity_unavailable" }; continue; }
     const timezone = "America/New_York";
     const runDay = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-    if (Date.parse(dailySchedule(runDay, timezone).preflightAt) > now.getTime()) { results[rooftopId] = { skipped: "before_preflight_time" }; continue; }
+    if (!cycleCollectionWindowOpen(now, runDay)) { results[rooftopId] = { skipped: "outside_collection_window" }; continue; }
     const io = cycleIO(admin, tenantId, rooftopId, now.toISOString());
     const deps = buildCycleDeps({
       rooftopId, tenantId, runDay, timezone, asOf: now.toISOString(), environment: "production",
       contractRevision: String(rate.contract_ref), budgetRevision: runDay.slice(0, 7), pageMicrousd: Number(rate.microusd_per_unit), maxPagesPerRun: 2,
       licensing: { inventoryRetentionSeconds: Number(license.retention_seconds), factoryEvidenceRetention: "unknown", crossTenantReuse: "unknown", customerDisplay: "unknown" },
-    }, io, ledgerTransport(admin, tenantId, rooftopId, `cycle:${rooftopId}:${runDay}`, now.toISOString().slice(0,10), Number(rate.microusd_per_unit), String(license.valid_until)), store, `edge:${crypto.randomUUID()}`, now.getTime());
+    }, io, ledgerTransport(admin, tenantId, rooftopId, `cycle:${rooftopId}:${runDay}`, runDay, Number(rate.microusd_per_unit), String(license.valid_until)), store, `edge:${crypto.randomUUID()}`, now.getTime());
     try {
       const watched = await loadWatchlist(admin, tenantId, rooftopId);
       const r = await runDailyCycle(deps, new Set([rooftopId, ...(watched?.competitors ?? []).map((c) => c.rooftopId)]));
