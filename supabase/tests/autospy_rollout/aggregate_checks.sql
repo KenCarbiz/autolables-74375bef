@@ -93,7 +93,7 @@ SELECT pg_temp.assert_ok(pg_temp.production_page('1')='true','reservation allowe
 GRANT SELECT, INSERT ON public.autospy_rollout_ledger TO sandbox_exec;
 SELECT pg_temp.assert_ok(NOT public.autospy_rollout_sandbox_isolated(),'sandbox table grant detected');
 SELECT pg_temp.assert_ok(NOT public.autospy_rollout_dispatch('autospy:page:v1:'||repeat('1',64)),'privilege drift refuses dispatch');
-SELECT pg_temp.assert_ok(public.autospy_rollout_reserve_approved('autospy:page:v1:'||repeat('2',64),'autospy-collect','production','autospy','T1','RT-0','/v2/dealerships/inventory','acl',1,'scheduled',0)->>'reason'='sandbox_isolation_failed','sandbox grant refuses new reservation');
+SELECT pg_temp.assert_ok(public.autospy_rollout_reserve_approved('autospy:page:v1:'||repeat('2',64),'autospy-collect','production','autospy','T1','RT-0','/v2/dealerships/inventory','syndication','acl',1,'scheduled',0)->>'reason'='sandbox_isolation_failed','sandbox grant refuses new reservation');
 REVOKE ALL ON public.autospy_rollout_ledger FROM sandbox_exec;
 GRANT SELECT (reserved_microusd) ON public.autospy_rollout_ledger TO sandbox_exec;
 SELECT pg_temp.assert_ok(NOT public.autospy_rollout_sandbox_isolated(),'column-only privilege drift detected');
