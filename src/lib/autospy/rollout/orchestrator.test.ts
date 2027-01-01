@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerSafeView, dailySchedule, memoryCycleStore, reportReadiness, runDailyCycle, type CycleDeps } from "./orchestrator.ts";
+import { customerSafeView, dailySchedule, memoryCycleStore, reportReadiness, rpcCycleStore, runDailyCycle, type CycleDeps } from "./orchestrator.ts";
 import { executeCollection, planCollection } from "./collection.ts";
 import { computeMarketPosition, POSITION_POLICY_V1 } from "./marketPosition.ts";
 import { VinRegistry } from "./vinRegistry.ts";
@@ -165,5 +165,33 @@ describe("cadence", () => {
   it("a report waits for fresh provider data and says it is late instead of buying stale inventory", () => {
     expect(reportReadiness(null, "2027-01-12", "America/New_York", "2027-01-12T12:30:00.000Z").state).toBe("late_waiting_for_provider");
     expect(reportReadiness("2027-01-12T06:00:00Z", "2027-01-12", "America/New_York", "2027-01-12T11:00:00.000Z").state).toBe("on_time");
+  });
+
+  it("runs on the durable RPC store and does not dispatch again after a restart", async () => {
+    const mem = memoryCycleStore();
+    const rpc = async (name: string, a: Record<string, unknown>) => {
+      const map: Record<string, () => unknown> = {
+        autospy_rollout_cycle_claim: () => mem.claim(a.p_cycle_id as string, a.p_worker as string, Date.parse(a.p_now as string), a.p_lease_ms as number),
+        autospy_rollout_cycle_release: () => mem.release(a.p_cycle_id as string, a.p_worker as string),
+        autospy_rollout_cycle_get_step: () => mem.getStep(a.p_cycle_id as string, a.p_step as never) ?? null,
+        autospy_rollout_cycle_put_step: () => mem.putStep({ cycleId: a.p_cycle_id as string, step: a.p_step as never, status: a.p_status as never, output: a.p_output, error: a.p_error as string | null, attempts: a.p_attempts as number }),
+        autospy_rollout_snapshot_put: () => mem.putSnapshot(a.p_body as never),
+        autospy_rollout_snapshot_get: () => mem.getSnapshot(a.p_snapshot_id as string) ?? null,
+      };
+      return { data: JSON.parse(JSON.stringify(map[name]() ?? null)), error: null };
+    };
+    const t = mockInventoryTransport(listings());
+    const g = guard();
+    const store = rpcCycleStore(rpc);
+    const first = await runDailyCycle({ ...deps({ transport: t, g }).d, store }, new Set(["RT-0", ...WATCH]));
+    expect(first.status).toBe("published");
+    const again = await runDailyCycle({ ...deps({ transport: t, g }).d, store: rpcCycleStore(rpc), worker: "restarted" }, new Set(["RT-0", ...WATCH]));
+    expect(again.status).toBe("already_published");
+    expect(t.calls).toHaveLength(1);
+  });
+
+  it("a store error stops the cycle instead of passing silently", async () => {
+    const store = rpcCycleStore(async () => ({ data: null, error: { message: "permission denied" } }));
+    await expect(runDailyCycle({ ...deps().d, store }, WATCH)).rejects.toThrow(/permission denied/);
   });
 });

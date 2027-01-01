@@ -13,13 +13,33 @@ export const STEPS: Step[] = ["preflight", "collect", "enrich", "position", "qa"
 
 export interface StepRecord<T = unknown> { cycleId: string; step: Step; status: "done" | "failed"; output: T | null; error: string | null; attempts: number }
 
+type MaybeAsync<T> = T | Promise<T>;
 export interface CycleStore {
-  claim(cycleId: string, worker: string, nowMs: number, leaseMs: number): boolean;
-  release(cycleId: string, worker: string): void;
-  getStep(cycleId: string, step: Step): StepRecord | undefined;
-  putStep(r: StepRecord): void;
-  putSnapshot(s: Snapshot): Snapshot;
-  getSnapshot(id: string): Snapshot | undefined;
+  claim(cycleId: string, worker: string, nowMs: number, leaseMs: number): MaybeAsync<boolean>;
+  release(cycleId: string, worker: string): MaybeAsync<void>;
+  getStep(cycleId: string, step: Step): MaybeAsync<StepRecord | undefined>;
+  putStep(r: StepRecord): MaybeAsync<void>;
+  putSnapshot(s: Snapshot): MaybeAsync<Snapshot>;
+  getSnapshot(id: string): MaybeAsync<Snapshot | undefined>;
+}
+
+type Rpc = (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+
+/** Durable store over the proposed autospy_rollout_cycle_* functions. Any error is fatal, never a silent pass. */
+export function rpcCycleStore(rpc: Rpc): CycleStore {
+  const call = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
+    const { data, error } = await rpc(name, args);
+    if (error) throw new Error(`${name}: ${error.message}`);
+    return data as T;
+  };
+  return {
+    claim: (id, worker, now, lease) => call<boolean>("autospy_rollout_cycle_claim", { p_cycle_id: id, p_worker: worker, p_now: new Date(now).toISOString(), p_lease_ms: lease }),
+    release: async (id, worker) => { await call("autospy_rollout_cycle_release", { p_cycle_id: id, p_worker: worker }); },
+    getStep: async (id, step) => (await call<StepRecord | null>("autospy_rollout_cycle_get_step", { p_cycle_id: id, p_step: step })) ?? undefined,
+    putStep: async (r) => { await call("autospy_rollout_cycle_put_step", { p_cycle_id: r.cycleId, p_step: r.step, p_status: r.status, p_output: r.output ?? null, p_error: r.error, p_attempts: r.attempts }); },
+    putSnapshot: (s) => call<Snapshot>("autospy_rollout_snapshot_put", { p_snapshot_id: s.snapshotId, p_cycle_id: s.cycleId, p_rooftop_id: s.rooftopId, p_business_date: s.businessDate, p_body: s }),
+    getSnapshot: async (id) => (await call<Snapshot | null>("autospy_rollout_snapshot_get", { p_snapshot_id: id })) ?? undefined,
+  };
 }
 
 export function memoryCycleStore(): CycleStore & { steps: Map<string, StepRecord>; snapshots: Map<string, Snapshot> } {
@@ -102,23 +122,23 @@ export function qualityAssurance(receipt: CollectionReceipt, vins: VinPosition[]
 
 export async function runDailyCycle(d: CycleDeps, watchlist: ReadonlySet<string>): Promise<{ status: "published" | "busy" | "halted" | "already_published"; executed: Step[]; snapshot: Snapshot | null; haltedAt: Step | null }> {
   const cycleId = cycleIdFor(d.rooftopId, d.businessDate);
-  if (!d.store.claim(cycleId, d.worker, d.nowMs, d.leaseMs ?? 30 * 60_000)) return { status: "busy", executed: [], snapshot: null, haltedAt: null };
+  if (!(await d.store.claim(cycleId, d.worker, d.nowMs, d.leaseMs ?? 30 * 60_000))) return { status: "busy", executed: [], snapshot: null, haltedAt: null };
   const executed: Step[] = [];
   try {
-    if (d.store.getStep(cycleId, "report")?.status === "done") {
-      const id = d.store.getStep(cycleId, "publish")?.output as string;
-      return { status: "already_published", executed, snapshot: d.store.getSnapshot(id) ?? null, haltedAt: null };
+    if ((await d.store.getStep(cycleId, "report"))?.status === "done") {
+      const id = (await d.store.getStep(cycleId, "publish"))?.output as string;
+      return { status: "already_published", executed, snapshot: (await d.store.getSnapshot(id)) ?? null, haltedAt: null };
     }
     const run = async <T>(step: Step, fn: () => Promise<T>): Promise<T> => {
-      const prior = d.store.getStep(cycleId, step) as StepRecord<T> | undefined;
+      const prior = (await d.store.getStep(cycleId, step)) as StepRecord<T> | undefined;
       if (prior?.status === "done") return prior.output as T;
       try {
         const output = await fn();
-        d.store.putStep({ cycleId, step, status: "done", output, error: null, attempts: (prior?.attempts ?? 0) + 1 });
+        await d.store.putStep({ cycleId, step, status: "done", output, error: null, attempts: (prior?.attempts ?? 0) + 1 });
         executed.push(step);
         return output;
       } catch (e) {
-        d.store.putStep({ cycleId, step, status: "failed", output: null, error: e instanceof Error ? e.message : "failed", attempts: (prior?.attempts ?? 0) + 1 });
+        await d.store.putStep({ cycleId, step, status: "failed", output: null, error: e instanceof Error ? e.message : "failed", attempts: (prior?.attempts ?? 0) + 1 });
         throw new HaltError(step);
       }
     };
@@ -138,7 +158,7 @@ export async function runDailyCycle(d: CycleDeps, watchlist: ReadonlySet<string>
       dealership: summarizeDealership(vins, "price"),
       collection: { planId: pre.plan?.planId ?? null, pagesDispatched: receipt.pagesDispatched, billingUncertain: receipt.billingUncertain },
     };
-    const stored = d.store.putSnapshot(snapshot);
+    const stored = await d.store.putSnapshot(snapshot);
     await run("publish", async () => { await d.publish(stored); return stored.snapshotId; });
     await run("report", async () => { await d.report(stored); return true; });
     return { status: "published", executed, snapshot: stored, haltedAt: null };
@@ -146,7 +166,7 @@ export async function runDailyCycle(d: CycleDeps, watchlist: ReadonlySet<string>
     if (e instanceof HaltError) return { status: "halted", executed, snapshot: null, haltedAt: e.step };
     throw e;
   } finally {
-    d.store.release(cycleId, d.worker);
+    await d.store.release(cycleId, d.worker);
   }
 }
 
