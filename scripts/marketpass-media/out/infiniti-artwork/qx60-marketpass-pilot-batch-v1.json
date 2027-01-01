@@ -1,0 +1,601 @@
+{
+ "backgrounds": [
+  "daylight",
+  "dusk"
+ ],
+ "configurations": [
+  {
+   "appearance_key_sha256": "65ab52b1ad5842472e9f93501de56782377bf1ab7b60bc309ad84af394d9caa5",
+   "appearance_options": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": [
+     "roof-crossbars-black",
+     "splash-guards"
+    ]
+   },
+   "condition_new": {
+    "status": "unverified",
+    "value": "unverified: needs a dealer inventory record showing the unit as new (a sticker does not show this)"
+   },
+   "configuration_registration": {
+    "status": "unverified",
+    "value": "unverified: needs a registered configuration digest in scripts/marketpass-media/pilot-evidence-state-v1.json (none is registered)"
+   },
+   "drivetrain": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "AWD"
+   },
+   "evidence_record": {
+    "document_committed": false,
+    "document_sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json"
+   },
+   "exterior_printed": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "2T RAD WHT"
+   },
+   "id": "qx60-autograph-xkj",
+   "model_code": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "read by position; meaning needs the order guide",
+    "value": "84617"
+   },
+   "model_year": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "2027"
+   },
+   "paint_code": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "read by position; meaning needs the order guide",
+    "value": "XKJ"
+   },
+   "roof": {
+    "status": "unverified",
+    "value": "unverified: needs the 2027 QX60 order guide entry for XKJ, or the physical vehicle (the copy prints no roof colour)"
+   },
+   "serial_suffix": "346379",
+   "stock_at_pilot_rooftop": {
+    "status": "unverified",
+    "value": "unverified: needs Ken's DMS or on-lot confirmation recorded on #239 (the only rooftop listing is third-party and its page was not read)"
+   },
+   "trim": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "AUTOGRAPH"
+   },
+   "wheel_candidate": {
+    "source": "scripts/marketpass-media/evidence/infiniti-2027/trim-appearance-candidates-v1.json claim 60-14",
+    "status": "web-read trim descriptor; exact design unpinned; not bound to this vehicle",
+    "value": "20 in machined tinted clear"
+   },
+   "wheel_code": {
+    "status": "unverified",
+    "value": "unverified: needs the 2027 QX60 order guide or a wheel code label (the copy prints no wheel code)"
+   }
+  }
+ ],
+ "conflicts": [
+  {
+   "id": "camera-height",
+   "text": "Three MarketPASS camera heights are on file: 1.10 m (Ken, 2026-12-15, stale authority note), 0.61 m (Ken 2026-12-15 11:37, recorded as superseded) and 0.65 m (2026-12-17 and 18, and the 2027-01-01 directive). This package uses 0.65 m.",
+   "where": [
+    "services/marketpass-media-storage/CAMERA-AUTHORITY.md:9",
+    "scripts/marketpass-media/photographic/marketpass_camera_standard.py:24",
+    "scripts/marketpass-media/photographic/marketpass_camera_standard.py:26"
+   ]
+  },
+  {
+   "id": "ground-surface",
+   "text": "The virtual scene contract still describes dusk ground as dry dark asphalt; the directive and the frozen prompts say dry light-grey concrete. The re-derived records are proposed, not adopted.",
+   "where": [
+    "scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json:197",
+    "scripts/marketpass-media/infiniti_artwork/building_direction.py:87"
+   ]
+  },
+  {
+   "id": "model-order",
+   "text": "The committed configuration batch orders QX60, QX80, QX65; the 2027-01-01 directive orders QX60, QX65, QX80. This package follows the directive.",
+   "where": [
+    "scripts/marketpass-media/infiniti_artwork/configuration_batch.py:99"
+   ]
+  },
+  {
+   "id": "lighting-order",
+   "text": "Calibration starts with MP-G01, which is dusk, and the controller pins it. The directive's order (calibration, daylight, dusk) is applied to native outputs only.",
+   "where": [
+    "scripts/marketpass-media/pilot_batch_controller.py:51"
+   ]
+  },
+  {
+   "id": "per-attempt-price",
+   "text": "The MP-G01 runbook records 225 cents per attempt and 675 for three. That per-attempt figure is the regeneration calculator's three-attempt cost per item; the calculator and the pilot manifest record 75 cents per plate attempt. The higher figure is conservative; neither is confirmed.",
+   "where": [
+    "scripts/marketpass-media/mp_g01_calibration_runbook.py:46",
+    "scripts/marketpass-media/pilot_generation_manifest.py:54"
+   ]
+  },
+  {
+   "id": "pilot-vehicle",
+   "text": "The 2026-12-15 frozen pilot is Inventory only and uses serial 332112; the 2026-12-19 MarketPASS proposal names 346379 first. This package takes 346379.",
+   "where": [
+    "scripts/marketpass-media/pilot_generation_manifest.py:25",
+    "scripts/marketpass-media/infiniti_artwork/commissioning_package.py:26"
+   ]
+  },
+  {
+   "id": "stock-rooftop",
+   "text": "Third-party listings place 332112 at another INFINITI dealer and 346379 at George Harte INFINITI; neither page was read. The stock snapshot records no rooftop.",
+   "where": [
+    "scripts/marketpass-media/infiniti_artwork/configuration_batch.py:105"
+   ]
+  },
+  {
+   "id": "hidpi-canvas",
+   "text": "2560x1440 is the private calibration canvas, never customer-facing; the native profile matrix also lists a 2560x1440 destination profile (mp-ref02-desktop-hidpi). A calibration image must never fill that destination slot.",
+   "where": [
+    "scripts/marketpass-media/calibration_canvas_authority.py:41"
+   ]
+  }
+ ],
+ "cost_controls": {
+  "external_cap": "an OpenAI project spending limit at or below $60 (prerequisite P2); an account setting, not enforced by this repository",
+  "locks": [
+   {
+    "enforced_at": [
+     "services/marketpass-generation-providers/openai-image-provider.mjs:15",
+     "services/marketpass-media-storage/generation-provider-adapter.mjs:17"
+    ],
+    "lock": "REAL_DISPATCH_ENABLED = false"
+   },
+   {
+    "enforced_at": [
+     "services/marketpass-media-storage/generation-worker.mjs:79"
+    ],
+    "lock": "worker accepts only a registered mock provider"
+   },
+   {
+    "enforced_at": [
+     "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql:13"
+    ],
+    "lock": "mp_generation_control.mode may only be disabled or mock (migration)"
+   },
+   {
+    "enforced_at": [
+     "scripts/marketpass-media/pilot_batch_controller.py:61"
+    ],
+    "lock": "batch controller REAL_PROVIDER_CONDITIONS (six, together)"
+   },
+   {
+    "enforced_at": [
+     "scripts/marketpass-media/pilot_batch_controller.py:62"
+    ],
+    "lock": "authorization window of at most seven days (controller)"
+   },
+   {
+    "enforced_at": [
+     "scripts/marketpass-media/pilot_generation_manifest.py:94"
+    ],
+    "lock": "cleared holds must name committed evidence"
+   }
+  ],
+  "not_recorded": [
+   "a cost for the MP-G02 calibration image",
+   "a cost for any native 1920x1080 MarketPASS output",
+   "an owner-confirmed provider price at 2560x1440"
+  ],
+  "recorded_figures": [
+   {
+    "cents": 675,
+    "source": "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json",
+    "what": "MP-G01 calibration plan worst case (planning estimate)"
+   },
+   {
+    "cents": 6000,
+    "source": "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json",
+    "what": "pilot spend ceiling carried by that runbook"
+   },
+   {
+    "cents": null,
+    "source": "scripts/marketpass-media/pilot_generation_manifest.py:54",
+    "what": "per attempt in the 2026-12-15 Inventory pilot estimate: plate 75, vehicle 80 (other canvases)"
+   }
+  ],
+  "separate_approvals": [
+   "seven-day authorization of each exact plan",
+   "spend ceiling for this MarketPASS batch",
+   "provider project, key and hard cap",
+   "live-switch commit",
+   "hosted migrations (through Lovable)"
+  ]
+ },
+ "evidence_and_licensing": [
+  {
+   "held": "owner-held DBS informational copy, printed 'Not actual Monroney Label'; sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27; bytes not committed",
+   "item": "Window label for the pilot VIN",
+   "missing": "independent review of the transcription against the original, or an original Monroney label"
+  },
+  {
+   "held": "intake file committed, received 2026-12-15, sha256 2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b; bytes not committed",
+   "item": "Window label for the alternate VIN",
+   "missing": "independent review; not used unless Ken switches configuration"
+  },
+  {
+   "held": "not held",
+   "item": "2027 QX60 order guide (model, paint, roof, wheel, option codes)",
+   "missing": "the order guide, pinned by sha256"
+  },
+  {
+   "held": "read visually, 127 pages, sha256 d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa; bytes not committed; dimensions only, not bound to a trim",
+   "item": "2027 QX60 brochure",
+   "missing": "commit or approve a private hash-verified original; bind the trim"
+  },
+  {
+   "held": "wheelbase, length, width, height and track read; front overhang has no printed source; tyre radius is derived",
+   "item": "OEM dimensions (gate V5)",
+   "missing": "one OEM document printing all seven values, or a reviewed V5 gate change"
+  },
+  {
+   "held": "a web-read descriptor only; no part number, code or pinned photograph",
+   "item": "Wheel design",
+   "missing": "order guide or an authorized exact-configuration image"
+  },
+  {
+   "held": "none: audit-manifest OEM images are side profiles with rights_verified false and no XKJ Autograph image",
+   "item": "Exterior reference image of this configuration, with rights",
+   "missing": "an authorized front three-quarter image of this exact configuration with written usage rights"
+  },
+  {
+   "held": "[{'badge_text_visible': ['Autograph'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'badge visible in this frame: Autograph', 'status': 'observed', 'value': 'AUTOGRAPH'}, 'id': 'P1-01', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior rear three-quarter detail (D-pillar, tail lamp)', 'wheel_visible': False}, {'badge_text_visible': ['INFINITI', 'QX60'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-02', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'rear wheel partly in frame; the rear placard reads QX60', 'view': 'exterior rear detail (tailgate)', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-03', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'wheel only partly in frame', 'view': 'exterior side sill detail', 'wheel_visible': True}, {'badge_text_visible': ['Autograph'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'badge visible in this frame: Autograph', 'status': 'observed', 'value': 'AUTOGRAPH'}, 'id': 'P1-04', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior rear pillar detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-05', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior grille and emblem detail', 'wheel_visible': False}, {'badge_text_visible': ['INFINITI'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-06', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'INFINITI text is a puddle-lamp projection on the ground; wheel partly in frame', 'view': 'exterior lower door and puddle-lamp projection', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-07', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior headlamp and grille detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-08', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'two-tone with a dark roof', 'view': 'exterior front three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-09', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior headlamp detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-10', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior front straight-on', 'wheel_visible': True}, {'badge_text_visible': ['BRIDGESTONE'], 'basis': 'visual reading of the review contact sheet and wheel_review.jpg (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-11', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'tyre sidewall text', 'view': 'wheel close-up (front)', 'wheel_visible': True}, {'badge_text_visible': ['BRIDGESTONE', 'ALENZA'], 'basis': 'visual reading of the review contact sheet and wheel_review.jpg (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-12', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'tyre sidewall text', 'view': 'wheel close-up (front, alternate viewpoint)', 'wheel_visible': True}, {'badge_text_visible': ['QX60'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-13', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior tailgate badge detail', 'wheel_visible': False}, {'badge_text_visible': ['INFINITI'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-14', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior rear straight-on', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-15', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior rear three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-16', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior grille and emblem detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-17', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'proportional reference only, not metrology', 'view': 'exterior side profile', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-18', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior overhead (top view)', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'pack_context': 'an Autograph badge is visible on P1-01 and P1-04 of the same pack, which shows one green two-tone vehicle throughout; context only, not an observation in this frame', 'status': 'unobserved', 'value': None}, 'id': 'P1-19', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior elevated three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-01', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'light-coloured quilted upholstery', 'view': 'interior front seats from the rear', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-02', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior second-row seats', 'wheel_visible': False}, {'badge_text_visible': ['INFINITI'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-03', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior floor mat detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-04', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior door trim detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-05', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior front seats from the rear', 'wheel_visible': False}, {'badge_text_visible': ['QX60'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-06', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'the rear placard reads QX60', 'view': 'cargo area with tailgate open', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-07', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'instrument cluster', 'wheel_visible': False}, {'badge_text_visible': ['INFINITI'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-08', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior kick plate detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-09', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior upholstery and trim detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-10', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior front seat', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-11', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior dashboard vent detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-12', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior rear-view mirror display', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-13', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior front seats from the rear', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-14', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior upholstery perforation and stitching detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-15', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior upholstery stitching and contrasting piping', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-16', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior headrest detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-17', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior centre display', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-18', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior centre display', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-19', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior shifter detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-20', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior cabin from the passenger side', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-21', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior rear cabin with seats folded', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-22', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior cockpit', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P2-23', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'interior centre display', 'wheel_visible': False}, {'badge_text_visible': ['INFINITI', 'QX60 S (partly legible)'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'archive name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-01', 'model': {'basis': 'archive name', 'value': 'QX60'}, 'view': 'exterior tailgate badge detail (studio image)', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'archive name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-02', 'model': {'basis': 'archive name', 'value': 'QX60'}, 'view': 'exterior front three-quarter (studio image)', 'wheel_visible': True}, {'badge_text_visible': ['BRIDGESTONE', 'ALENZA'], 'basis': 'visual reading of the review contact sheet and wheel_review.jpg (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-03', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'tyre sidewall text; a thin bright ring is visible at the rim lip', 'view': 'wheel close-up (front)', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-04', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior front straight-on', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'archive name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-05', 'model': {'basis': 'archive name', 'value': 'QX60'}, 'view': 'exterior rear three-quarter (studio image)', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-06', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'two-tone with a dark roof', 'view': 'exterior front three-quarter', 'wheel_visible': True}, {'badge_text_visible': ['QX60 SPORT (partly legible)'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'badge visible in this frame: QX60 SPORT', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-07', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior tailgate badge detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-08', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'dark upholstery', 'view': 'interior front seat', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-09', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'dark upholstery', 'view': 'interior cockpit', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-10', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'dark upholstery', 'view': 'interior cockpit', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-11', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior side profile', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-12', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior front three-quarter close', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'archive name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-13', 'model': {'basis': 'archive name', 'value': 'QX60'}, 'view': 'exterior side three-quarter (studio image)', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-14', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior front three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-15', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior rear three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-16', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior rear straight-on', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-17', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'dark upholstery', 'view': 'interior front cabin', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'archive name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-18', 'model': {'basis': 'archive name', 'value': 'QX60'}, 'view': 'exterior front straight-on (studio image)', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-19', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'view': 'exterior front three-quarter, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'archive name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-20', 'model': {'basis': 'archive name', 'value': 'QX60'}, 'view': 'exterior front three-quarter (studio image)', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'member file name names the SPORT grade', 'status': 'observed', 'value': 'SPORT'}, 'id': 'P3-21', 'model': {'basis': 'member file name', 'value': 'QX60'}, 'notes': 'dark upholstery', 'view': 'interior second row', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-01', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-02', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior side three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-03', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-04', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior side profile, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-05', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior side profile, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-06', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-07', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-08', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-09', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-10', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-11', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-12', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-13', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior side profile, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-14', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior side profile, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-15', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-16', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-17', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior side three-quarter, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P4-18', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-01 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-01', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-01', 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-02 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-02', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-02', 'view': 'exterior side three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-03 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-03', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-03', 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-04', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'notes': 'a licence plate is visible; not transcribed', 'view': 'cargo area with tailgate open', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-04 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-05', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-04', 'view': 'exterior side profile, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-05 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-06', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-05', 'view': 'exterior side profile, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-06 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-07', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-06', 'view': 'exterior front three-quarter, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-07 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-08', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-07', 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-08 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-09', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-08', 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-09 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-10', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-09', 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-11', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-10 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-12', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-10', 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-13', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front straight-on', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-14', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front straight-on', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-15', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'notes': 'a licence plate is visible; not transcribed', 'view': 'exterior rear straight-on', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-11 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-16', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-11', 'view': 'exterior front three-quarter, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-12 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-17', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-12', 'view': 'exterior front three-quarter, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-13 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-18', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-13', 'view': 'exterior side profile, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-14 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-19', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-14', 'view': 'exterior side profile, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-15 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-20', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-15', 'view': 'exterior front, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-16 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-21', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-16', 'view': 'exterior front, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-22', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-17 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-23', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-17', 'view': 'exterior side three-quarter, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals); byte-identical to P4-18 by the owner-recorded sha256, observation copied', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-24', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'same_as': 'P4-18', 'view': 'exterior front, moving', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-25', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior grille and emblem detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-26', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'notes': 'wheel only partly in frame', 'view': 'exterior rear three-quarter detail (roof and pillar)', 'wheel_visible': True}, {'badge_text_visible': ['BRIDGESTONE'], 'basis': 'visual reading of the review contact sheet and wheel_review.jpg (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-27', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'notes': 'tyre sidewall text; dark wheel with bright spoke edges', 'view': 'wheel close-up (front)', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-28', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'notes': 'two-tone with a dark roof', 'view': 'exterior front three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-29', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'notes': 'proportional reference only, not metrology', 'view': 'exterior side profile', 'wheel_visible': True}, {'badge_text_visible': ['INFINITI', 'QX65'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-30', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'notes': 'the rear placard reads QX65', 'view': 'exterior rear straight-on', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-31', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior side detail at night with puddle lamp', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-32', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'notes': 'a person is in frame; not identified', 'view': 'exterior overhead with a person in frame', 'wheel_visible': True}, {'badge_text_visible': ['QX65'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-33', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'notes': 'the rear placard reads QX65', 'view': 'exterior rear three-quarter detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-34', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-35', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front straight-on', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-36', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior side detail at night with puddle lamp', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-37', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior overhead', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-38', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior front three-quarter, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-39', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior rear three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P5-40', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'view': 'exterior elevated front three-quarter at dusk', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-01', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'notes': 'burgundy-appearing upholstery', 'view': 'interior dashboard', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-02', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'exterior front three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-03', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'exterior front three-quarter (studio, dark)', 'wheel_visible': True}, {'badge_text_visible': ['INFINITI'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-04', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'notes': 'burgundy-appearing trim', 'view': 'interior dashboard detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-05', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'interior rear controls detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-06', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'exterior overhead', 'wheel_visible': False}, {'badge_text_visible': ['INFINITI'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-07', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'exterior rear detail', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-08', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'exterior front straight-on (studio, dark)', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-09', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'notes': 'burgundy-appearing upholstery', 'view': 'interior seat', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-10', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'exterior side three-quarter, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-11', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'notes': 'burgundy-appearing upholstery', 'view': 'interior cabin through all rows', 'wheel_visible': False}, {'badge_text_visible': ['Autograph'], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'badge visible in this frame: Autograph', 'status': 'observed', 'value': 'AUTOGRAPH'}, 'id': 'P6-12', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'notes': 'wheel only partly in frame', 'view': 'exterior side and rear pillar detail', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-13', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'notes': 'two-tone with a dark roof', 'view': 'exterior rear three-quarter', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-14', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'notes': 'burgundy-appearing upholstery', 'view': 'interior sunroof and seats', 'wheel_visible': False}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-15', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'exterior front three-quarter, distant', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-16', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'exterior front straight-on', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-17', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'exterior front three-quarter close', 'wheel_visible': True}, {'badge_text_visible': ['BRIDGESTONE', 'ALENZA'], 'basis': 'visual reading of the review contact sheet and wheel_review.jpg (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-18', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'notes': 'tyre sidewall text; a thin bright ring is visible at the rim lip', 'view': 'wheel close-up (front, studio, dark)', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P6-19', 'model': {'basis': 'member file name', 'value': 'QX80'}, 'view': 'exterior front straight-on at dusk', 'wheel_visible': True}, {'badge_text_visible': [], 'basis': 'visual reading of the review contact sheet (reduced previews, not the originals)', 'grade': {'basis': 'no grade badge visible in this frame and neither the member nor the archive names a grade', 'status': 'unobserved', 'value': None}, 'id': 'P7-01', 'model': {'basis': 'member file name', 'value': 'QX65'}, 'notes': \"the member name matches P5-28 apart from ' (1)'; the bytes differ, so it is not recorded as a duplicate\", 'view': 'exterior front three-quarter (reduced image)', 'wheel_visible': True}] observations in scripts/marketpass-media/evidence/infiniti-2027/photo-evidence-intake-v1.json; review only, never a generation input or reference",
+   "item": "Owner photo intake",
+   "missing": "nothing; it cannot serve as a reference"
+  },
+  {
+   "held": "the selected design is a generic virtual building (building-direction-b-contemporary-luxury); no licensed elevation is held",
+   "item": "Dealership architecture rights",
+   "missing": "confirmation that the design is generic and replicates no rooftop (independent review)"
+  },
+  {
+   "held": "owner decision 7865331244, Harte INFINITI's own marketing only; logo file received (primary black sha256 9f4b7fb09cbe0a6dc7e94741a665f2dea93283ee7d109315595b095169a1f901), not committed",
+   "item": "INFINITI emblem and wordmark permission",
+   "missing": "placement after generation is not implemented; white variant and lockup cropping undecided; no written INFINITI permission held"
+  },
+  {
+   "held": "closed as owner-accepted risk (comment 7859667817); the quoted rules bar non-INFINITI CGI and vehicle edits; no legal conclusion",
+   "item": "INFINITI Digital Program imagery standards",
+   "missing": "counsel or INFINITI confirmation, if Ken wants the risk removed"
+  },
+  {
+   "held": "not reviewed (production-output methodology)",
+   "item": "Generation provider terms",
+   "missing": "terms review before any paid output is used"
+  }
+ ],
+ "fallback_rule": "used and CPO vehicles keep their own VIN photography; when exact matching fails, an authorized honest fallback; never another vehicle's artwork",
+ "gaps": [
+  "No MarketPASS vehicle prompt or render specification exists; the frozen pair draws empty showrooms.",
+  "The frozen pair describes the center framing only; there is no prompt for a right-placement background.",
+  "No method produces native 1920x1080; resampling a 2560x1440 original (calibration Option B) stays held.",
+  "MP-G02 daylight calibration has a frozen prompt and canvas but no plan or controller path.",
+  "No physical calibration measurement is recorded; all calibration records are virtual geometry."
+ ],
+ "issue": 239,
+ "manifest_sha256": "0a12f583921ae92b8119c769bd03e1899ee7342c90a8eaa4a8024d8070f169f3",
+ "not_selected": [
+  {
+   "appearance_key_sha256": "97e39da7000f636f0610a0e313c6f01aea36e72a6f0c983e6ac31fca3501a8f3",
+   "paint_code": "QBE",
+   "reason": "one configuration is the smallest batch; the MarketPASS pilot proposal names 346379 first",
+   "serial_suffix": "332112",
+   "trim": "LUXE"
+  }
+ ],
+ "order_of_operations": [
+  {
+   "gates": [
+    "evidence for the pilot configuration (table below)",
+    "three distinct registered accounts",
+    "provider project, confirmed price and hard cap",
+    "hosted migrations applied with generation disabled",
+    "reviewed live-switch commit"
+   ],
+   "name": "prerequisites",
+   "outputs": [],
+   "step": "0"
+  },
+  {
+   "gates": [
+    "record adoption",
+    "final prompt approval",
+    "V5, V6 and V7",
+    "seven-day authorization of the exact plan",
+    "per image: reviewer certifies, cost day reconciles, Ken approves",
+    "pair geometry check on the two real images"
+   ],
+   "name": "private calibration: dusk MP-G01, then daylight MP-G02 (2560x1440)",
+   "outputs": [
+    "cal-mp-g01-center",
+    "cal-mp-g02-center"
+   ],
+   "step": "1"
+  },
+  {
+   "gates": [
+    "calibration accepted",
+    "native method chosen and approved",
+    "certify, reconcile, approve each image"
+   ],
+   "name": "daylight backgrounds (1920x1080)",
+   "outputs": [
+    "background-mp-03",
+    "background-mp-04"
+   ],
+   "step": "2"
+  },
+  {
+   "gates": [
+    "approved daylight background",
+    "registered verified configuration",
+    "OEM reference rights",
+    "emblem handling decided",
+    "its own authorization if anything is paid"
+   ],
+   "name": "daylight vehicle (1920x1080)",
+   "outputs": [
+    "hero-mp-03",
+    "hero-mp-04"
+   ],
+   "step": "3"
+  },
+  {
+   "gates": [
+    "daylight batch approved",
+    "same geometry records as daylight; lighting only",
+    "certify, reconcile, approve each image"
+   ],
+   "name": "dusk backgrounds (1920x1080)",
+   "outputs": [
+    "background-mp-01",
+    "background-mp-02"
+   ],
+   "step": "4"
+  },
+  {
+   "gates": [
+    "approved dusk background",
+    "same gates as step 3"
+   ],
+   "name": "dusk vehicle (1920x1080)",
+   "outputs": [
+    "hero-mp-01",
+    "hero-mp-02"
+   ],
+   "step": "5"
+  }
+ ],
+ "outputs": [
+  {
+   "background_layout": "MP-G01",
+   "calibration_record_sha256": "bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21",
+   "canvas": [
+    2560,
+    1440
+   ],
+   "class": "private-calibration",
+   "content": "empty showroom, no vehicle",
+   "customer_facing": false,
+   "id": "cal-mp-g01-center",
+   "lighting": "dusk",
+   "placement": "center",
+   "prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",
+   "record_state": "proposed, not adopted",
+   "send_path": "calibration plan exists; refused today"
+  },
+  {
+   "background_layout": "MP-G02",
+   "calibration_record_sha256": "e59be9863cb21e9513d4f298ef876196d9eb1a536b24e8664e15feca2431308f",
+   "canvas": [
+    2560,
+    1440
+   ],
+   "class": "private-calibration",
+   "content": "empty showroom, no vehicle",
+   "customer_facing": false,
+   "id": "cal-mp-g02-center",
+   "lighting": "daylight",
+   "placement": "center",
+   "prompt_sha256": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452",
+   "record_state": "proposed, not adopted",
+   "send_path": "unverified: needs a calibration plan and controller support (the controller pins MP-G01 only)"
+  },
+  {
+   "background_layout": "MP-G02",
+   "calibration_record_sha256": "92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-03",
+   "content": "empty showroom, no vehicle",
+   "id": "background-mp-03",
+   "lighting": "daylight",
+   "placement": "center",
+   "prompt_sha256": "unverified: needs a reviewed and approved native prompt or render specification",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G02",
+   "calibration_record_sha256": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-04",
+   "content": "empty showroom, no vehicle",
+   "id": "background-mp-04",
+   "lighting": "daylight",
+   "placement": "right",
+   "prompt_sha256": "unverified: needs a reviewed and approved native prompt or render specification",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G02",
+   "calibration_record_sha256": "92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-03",
+   "content": "pilot QX60 on the approved background",
+   "id": "hero-mp-03",
+   "lighting": "daylight",
+   "placement": "center",
+   "prompt_sha256": "unverified: needs a MarketPASS vehicle prompt or render specification (none is committed)",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G02",
+   "calibration_record_sha256": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-04",
+   "content": "pilot QX60 on the approved background",
+   "id": "hero-mp-04",
+   "lighting": "daylight",
+   "placement": "right",
+   "prompt_sha256": "unverified: needs a MarketPASS vehicle prompt or render specification (none is committed)",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G01",
+   "calibration_record_sha256": "f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-01",
+   "content": "empty showroom, no vehicle",
+   "id": "background-mp-01",
+   "lighting": "dusk",
+   "placement": "center",
+   "prompt_sha256": "unverified: needs a reviewed and approved native prompt or render specification",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G01",
+   "calibration_record_sha256": "a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-02",
+   "content": "empty showroom, no vehicle",
+   "id": "background-mp-02",
+   "lighting": "dusk",
+   "placement": "right",
+   "prompt_sha256": "unverified: needs a reviewed and approved native prompt or render specification",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G01",
+   "calibration_record_sha256": "f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-01",
+   "content": "pilot QX60 on the approved background",
+   "id": "hero-mp-01",
+   "lighting": "dusk",
+   "placement": "center",
+   "prompt_sha256": "unverified: needs a MarketPASS vehicle prompt or render specification (none is committed)",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G01",
+   "calibration_record_sha256": "a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-02",
+   "content": "pilot QX60 on the approved background",
+   "id": "hero-mp-02",
+   "lighting": "dusk",
+   "placement": "right",
+   "prompt_sha256": "unverified: needs a MarketPASS vehicle prompt or render specification (none is committed)",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  }
+ ],
+ "pilot": {
+  "destination": "marketpass",
+  "model": "QX60",
+  "next_models": [
+   "QX65",
+   "QX80"
+  ],
+  "oem": "INFINITI",
+  "rooftop": "Harte INFINITI"
+ },
+ "placements": [
+  "center",
+  "right"
+ ],
+ "render_counts": {
+  "assumptions": "the recorded MP-G01 cap of three attempts applied to every output, and one paid render per output; a deterministic native render would add no paid renders",
+  "max_attempts_per_output": 3,
+  "max_paid_renders_if_every_output_used_a_paid_provider": 30,
+  "max_paid_renders_today_path": 6,
+  "native_backgrounds_1920x1080": 4,
+  "native_heroes_1920x1080": 4,
+  "outputs": 10,
+  "paid_renders_permitted_now": 0,
+  "private_calibration_2560x1440": 2
+ },
+ "rooftop_authority": "Super Admin controls platform artwork authority; a rooftop chooses only among permitted preferences",
+ "schema": "mp-infiniti-qx60-marketpass-pilot-batch-v1",
+ "source_sha256": {
+  "scripts/marketpass-media/camera-calibration-spec-v1.json": "d1fdd66a2c3d018cc69728b12e6ef74e6dbc34103bc0215eee7bd959c98c92f6",
+  "scripts/marketpass-media/composition-contract-v1.json": "51fe8f4a749b231d13b1ce79adac8fedd349c52a1a148b88cd8aaeaf3651d167",
+  "scripts/marketpass-media/evidence/infiniti-2027/architecture-references-v1.json": "01c1f551e599d3dbc7776bd9f3f4fb3e66acc7b117dc48020dafa5bd91cd3e68",
+  "scripts/marketpass-media/evidence/infiniti-2027/photo-evidence-intake-v1.json": "d50076f856f5030f0b319a91a3b5e5d6810aee883c2c198db03da1427e9b754d",
+  "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json": "ffc8769d8c5a88bc754bead0828c81d83704add08360bef2ba3466b60af978f6",
+  "scripts/marketpass-media/evidence/infiniti-2027/trim-appearance-candidates-v1.json": "391a640c4eafd19827df8409022208f1c55b9e15890992d0ad25360b271da2d2",
+  "scripts/marketpass-media/infiniti_methodology/official-logo-receipt-v1.json": "74c538c4cb451d5ef4dd7f849ce27f19e5b47a28dbda82553a16b65da6df39fd",
+  "scripts/marketpass-media/infiniti_methodology/production-output-methodology-v1.json": "451f80940ba4e002c0887bc6f4b64a1ff043dc4d2c1d24423cd298a5d4d27ad1",
+  "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json": "9e9dc7c93244fccf7844c28b2f49453294c73c44cf56f250aa7427cca493412f",
+  "scripts/marketpass-media/native-screen-profiles-r2.pinned.json": "a71ab184efeb48085f079043f1c503e809e59d0a34769742bfdac4f2f601faca",
+  "scripts/marketpass-media/out/infiniti-artwork/configuration-batch-v1.json": "0a92d87c7350f501ab4f2a72cc6aa2b7b3a3060d918c19fbbea214683b79064f",
+  "scripts/marketpass-media/out/infiniti-artwork/final-prompt-acceptance-packet-v1.json": "30000044f260877ce4b442ca43e1363fac49767c449381b19ebe9081c5b14068",
+  "scripts/marketpass-media/out/infiniti-artwork/first-image-authorization-checklist-v1.json": "b7ade8662a6e07a7fb39f4367b7d80a8ad5068159738def2d531b97cb724b5d0",
+  "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json": "ee8711ee523086b0b220951d3731f0d1307b7a2c2f9ed96000bbbb77bdfce03b",
+  "scripts/marketpass-media/out/infiniti-artwork/mp-g02-hidpi-calibration-records-v1.json": "18184cc3d02b84ba29b1d3aada15824778e5e68b50b7fe27197836d719ede93c",
+  "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json": "d83cca26f72a69556519c28360413d196cc0db132c706c828e036f9418e9abe0",
+  "scripts/marketpass-media/out/virtual-layout-calibration-v1.json": "abdeda01860681ae8963e716e6c71333a528bb1517e8b8c27af3f85b51ea1701",
+  "scripts/marketpass-media/pilot-evidence-state-v1.json": "5c419c195fabc54cc4297eadb8d47e3e430633ffc3a557378430cd292aff8b71",
+  "scripts/marketpass-media/provider-price-evidence-v1.json": "e24ee9aaa739e24204416c405daf44c17042a06d370185ac2b2d3dc8cc8b67bd"
+ },
+ "standing": "plan only; it authorizes nothing and no file here is read by a dispatch path",
+ "status": "prepared for owner review; nothing generated, authorized or spent"
+}
