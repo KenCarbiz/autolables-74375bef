@@ -6,6 +6,7 @@ import { json, preflight } from "../_shared/http.ts";
 import { runCollect } from "./collectJob.ts";
 import { runCollectV2 } from "./collectV2Job.ts";
 import { runDeliver } from "./deliverJob.ts";
+import { runCycle } from "./cycleJob.ts";
 
 Deno.serve(async (req) => {
   const pf = preflight(req);
@@ -15,5 +16,6 @@ Deno.serve(async (req) => {
   if (path.endsWith("/collect-v2")) return runCollectV2(req);
   if (path.endsWith("/collect")) return runCollect(req);
   if (path.endsWith("/deliver")) return runDeliver(req);
+  if (path.endsWith("/cycle")) return runCycle(req);
   return json(404, { error: "not_found" });
 });

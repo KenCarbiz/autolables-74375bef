@@ -10,7 +10,7 @@
 // Run: bun run sync:edge-sticker
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
@@ -292,7 +292,11 @@ export function collectFunctionLocal() {
 function autospyReach(dir, lib) {
   const fnDir = join(FUNCTIONS_DIR, dirname(dir));
   const libImports = (body) => [...body.matchAll(/from\s+"\.\/lib\/([^"]+)"/g)].map((m) => m[1]);
-  const siblings = (body) => [...body.matchAll(/from\s+"\.\/([^"/]+)"/g)].map((m) => m[1]);
+  // Relative imports resolve from the importing file, so nested engine folders
+  // (rollout/) pull their own siblings and their parent's files.
+  const siblings = (body, from = "") => [...body.matchAll(/from\s+"(\.{1,2}\/[^"]+)"/g)]
+    .map((m) => posix.normalize(posix.join(posix.dirname(from), m[1])))
+    .filter((r) => !r.startsWith(".."));
   const queue = existsSync(fnDir)
     ? readdirSync(fnDir).filter((n) => n.endsWith(".ts")).flatMap((n) => libImports(readFileSync(join(fnDir, n), "utf8")))
     : [];
@@ -302,7 +306,7 @@ function autospyReach(dir, lib) {
     const rel = queue.pop();
     if (reached.has(rel) || !lib.has(rel)) continue;
     reached.add(rel);
-    queue.push(...siblings(lib.get(rel)));
+    queue.push(...siblings(lib.get(rel), rel));
   }
   return reached;
 }
@@ -350,7 +354,13 @@ export function readAutospyLocal() {
   for (const local of AUTOSPY_LOCAL_DIRS) {
     const dir = join(FUNCTIONS_DIR, local);
     if (!existsSync(dir)) continue;
-    for (const name of readdirSync(dir)) out.set(local + name, readFileSync(join(dir, name), "utf8"));
+    const walk = (sub) => {
+      for (const e of readdirSync(join(dir, sub), { withFileTypes: true })) {
+        if (e.isDirectory()) walk(sub + e.name + "/");
+        else out.set(local + sub + e.name, readFileSync(join(dir, sub, e.name), "utf8"));
+      }
+    };
+    walk("");
   }
   for (const context of AUTOSPY_READ_CONTEXTS) {
     const contextPath = join(FUNCTIONS_DIR, context);
@@ -391,7 +401,10 @@ function main() {
     rmSync(join(FUNCTIONS_DIR, local), { recursive: true, force: true });
     mkdirSync(join(FUNCTIONS_DIR, local), { recursive: true });
   }
-  for (const [dest, body] of collectAutospyLocal()) writeFileSync(join(FUNCTIONS_DIR, dest), body);
+  for (const [dest, body] of collectAutospyLocal()) {
+    mkdirSync(dirname(join(FUNCTIONS_DIR, dest)), { recursive: true });
+    writeFileSync(join(FUNCTIONS_DIR, dest), body);
+  }
   console.log(`synced ${source.size} files -> ${relative(root, TARGET_DIR)}`);
 }
 
