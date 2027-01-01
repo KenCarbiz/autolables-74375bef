@@ -5,13 +5,13 @@
 --      AUTOSPY_ROLLOUT_LEDGER=enforce confirmed.
 --   3. supabase/manual/cron_secret_to_vault.sql has run (public.cron_secret_header exists).
 --   4. supabase/proposed/autospy_rollout_cycle_store.sql is installed.
---   5. The autospy-jobs /cycle endpoint is deployed (not built yet: it waits on #279's
---      transport admission so collection has exactly one spending path).
+--   5. The integrated /cycle endpoint and #280 approved gateway are deployed,
+--      exclusively selected, provider/retention rights and freshness certified.
 --
--- pg_cron runs in UTC. 04:30 America/New_York is 09:30 UTC in winter and 08:30 UTC in
--- summer, so the job fires at both and the endpoint runs only when dailySchedule()
--- says the local preflight time has passed. The cycle is claimed per rooftop and
--- business date, so the second firing returns already_published and spends nothing.
+-- Combined cycle candidate: 11:30 UTC, after the documented 11:00 UTC provider
+-- refresh window (06:30 EST / 07:30 EDT). This time is not proof of freshness.
+-- A verified freshness and retry policy is still required before activation.
+-- A separate no-spend 04:30 local preflight remains to be connected.
 --
 -- Run with: psql -v confirm=SCHEDULE-AUTOSPY-DAILY-CYCLE -f supabase/manual/autospy_rollout_schedule.sql
 \set ON_ERROR_STOP on
@@ -31,6 +31,9 @@ SELECT :'confirm' = 'SCHEDULE-AUTOSPY-DAILY-CYCLE' AS confirmed \gset
 
 DO $$
 BEGIN
+  IF to_regprocedure('public.autospy_rollout_reserve_approved(text,text,text,text,text,text,text,text,text,integer,text,bigint)') IS NULL THEN
+    RAISE EXCEPTION 'approved aggregate financial gateway not installed';
+  END IF;
   IF to_regprocedure('public.cron_secret_header()') IS NULL THEN
     RAISE EXCEPTION 'cron_secret_header() missing: run cron_secret_to_vault.sql first';
   END IF;
@@ -47,7 +50,7 @@ END $$;
 
 SELECT cron.schedule(
   'autospy-daily-cycle',
-  '30 8,9 * * *',
+  '30 11 * * *',
   $cmd$SELECT net.http_post(
     url := 'https://onnbmmdbrsgytfozfozn.supabase.co/functions/v1/autospy-jobs/cycle',
     headers := jsonb_build_object('Content-Type', 'application/json') || jsonb_build_object('x-cron-secret', public.cron_secret_header()),

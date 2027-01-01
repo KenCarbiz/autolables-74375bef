@@ -13,7 +13,8 @@ import { adminClient, isServiceOrCron } from "../_shared/supabase.ts";
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
 import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import type { AutospyTransport } from "./lib/provider.ts";
-import { ledgerDispatch, ledgerRequestId, ledgerReserve, ledgerSettle, productionLedgerReady, type LedgerTicket } from "./rolloutLedger.ts";
+import { canonicalInventoryParams, cycleCollectionSelected, ledgerDispatch, ledgerReserve, ledgerSettle, productionLedgerReady } from "./rolloutLedger.ts";
+import { decideAccess, type EntitlementRecord } from "./lib/access.ts";
 import { buildCycleDeps, type CycleIO } from "./lib/rollout/cycleRuntime.ts";
 import { dailySchedule, rpcCycleStore, runDailyCycle } from "./lib/rollout/orchestrator.ts";
 import type { Watchlist } from "./lib/rollout/collection.ts";
@@ -30,22 +31,25 @@ export function cycleRooftops(raw: string | undefined): string[] {
   return [...new Set((raw ?? "").split(",").map((s) => s.trim()).filter((s) => /^[0-9a-f-]{36}$/.test(s)))];
 }
 
-function ledgerTransport(admin: Admin, tenantId: string, rooftopId: string, runId: string): AutospyTransport {
+function ledgerTransport(admin: Admin, tenantId: string, rooftopId: string, runId: string, day: string, estimateMicrousd: number, licenseUntil: string): AutospyTransport {
   const rpc = async (name: string, args: Record<string, unknown>) => await admin.rpc(name, args);
   return {
     async get(path, params) {
-      if (!productionLedgerReady(env, MC_KEY)) return { status: 403, body: null };
-      const url = `${MC_BASE}${path}?${new URLSearchParams(params).toString()}`;
-      const ticket: LedgerTicket | null = await ledgerReserve(rpc, { requestId: ledgerRequestId(runId, path, params), tenantId, rooftopId, path, runId });
+      if (path !== SYNDICATION || !cycleCollectionSelected(env) || !productionLedgerReady(env, MC_KEY) ||
+          day !== new Date().toISOString().slice(0,10) || !(Date.parse(licenseUntil) > Date.now())) return { status: 403, body: null };
+      const canonical = canonicalInventoryParams(params);
+      const url = `${MC_BASE}${path}?${new URLSearchParams(canonical).toString()}`;
+      const ticket = await ledgerReserve(rpc, { day, params: canonical, tenantId, rooftopId, path, runId, estimateMicrousd });
       if (!ticket) return { status: 403, body: null };
-      const gate = await admitProviderCall(admin, { url, caller: "autospy-cycle", priority: 4, purpose: "autospy_competitor_inventory", autospyCompetitor: true, storeId: rooftopId });
-      if (!gate.admitted || !(await ledgerDispatch(rpc, ticket))) {
-        if (gate.admitted) await recordProviderCall(admin, gate.eventId, null, null, "spend ledger closed before transport");
+      const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, purpose: "autospy_competitor_inventory", autospyCompetitor: true, storeId: rooftopId, estimatedCostUsd: estimateMicrousd / 1000000 });
+      if (!gate.admitted || gate.eventId == null || !gate.accountRequestId || !cycleCollectionSelected(env) ||
+          day !== new Date().toISOString().slice(0,10) || !(Date.parse(licenseUntil) > Date.now()) || !(await ledgerDispatch(rpc, ticket))) {
+        if (gate.admitted && gate.eventId != null) await recordProviderCall(admin, gate.eventId, null, null, "spend ledger closed before transport");
         await ledgerSettle(rpc, ticket, "never_sent");
         return { status: 403, body: null };
       }
       let res: Response;
-      try { res = await fetch(`${url}&api_key=${encodeURIComponent(MC_KEY)}`, { signal: AbortSignal.timeout(30_000) }); }
+      try { res = await fetch(`${url}&api_key=${encodeURIComponent(MC_KEY)}`, { signal: AbortSignal.timeout(30_000), redirect: "error" }); }
       catch (e) { await ledgerSettle(rpc, ticket, "no_answer"); throw e; }
       const text = await res.text();
       await recordProviderCall(admin, gate.eventId, res.status, text, null, res.headers);
@@ -138,7 +142,7 @@ function cycleIO(admin: Admin, tenantId: string, rooftopId: string, at: string):
 
 export async function runCycle(req: Request): Promise<Response> {
   if (!isServiceOrCron(req)) return json(401, { error: "unauthorized" });
-  if ((env("AUTOSPY_CYCLE_ENABLED") || "").trim().toLowerCase() !== "true") return json(200, { skipped: "cycle_disabled" });
+  if (!cycleCollectionSelected(env)) return json(200, { skipped: "cycle_disabled_or_conflicting_architecture" });
   const rooftops = cycleRooftops(env("AUTOSPY_CYCLE_ROOFTOPS"));
   if (!rooftops.length) return json(200, { skipped: "no_rooftops_selected" });
   if (!MC_KEY) return json(200, { skipped: "provider_not_configured" });
@@ -153,7 +157,17 @@ export async function runCycle(req: Request): Promise<Response> {
   if (!launch || launch.emergency_stop) return json(200, { skipped: "emergency_stop" });
   const { data: active } = await admin.rpc("marketcheck_launch_is_active_state", { p_state: launch.state });
   if (active !== true) return json(200, { skipped: "launch_inactive" });
-  if (!rate || rate.basis !== "contract" || !Number.isSafeInteger(rate.microusd_per_unit) || rate.max_units_per_request !== 1) return json(200, { skipped: "no_contract_rate" });
+  if (!rate || rate.basis !== "contract" || !Number.isSafeInteger(rate.microusd_per_unit) || Number(rate.microusd_per_unit) <= 0 || rate.max_units_per_request !== 1) return json(200, { skipped: "no_contract_rate" });
+  // Existing approved provider evidence, not a guessed license. No customer
+  // distribution or cross-tenant reuse is enabled by this read.
+  const { data: license, error: licenseError } = await admin.from("autospy_v2_license")
+    .select("contract_ref,shared_cache_allowed,valid_until,retention_seconds").eq("provider","marketcheck").maybeSingle();
+  if (licenseError || !license || license.contract_ref !== rate.contract_ref || license.shared_cache_allowed !== true ||
+      !(Date.parse(license.valid_until) > Date.now()) || !Number.isSafeInteger(license.retention_seconds) ||
+      Number(license.retention_seconds) <= 0) return json(200, { skipped: "license_unavailable" });
+  // A separate retained-evidence lifecycle must be certified before an
+  // immutable snapshot store can be used with licensed data.
+  if ((env("AUTOSPY_CYCLE_RETENTION_CERTIFIED") || "").trim().toLowerCase() !== "true") return json(200, { skipped: "retention_not_certified" });
   const store = rpcCycleStore(async (name, args) => await admin.rpc(name, args));
   const now = new Date();
   const results: Record<string, unknown> = {};
@@ -162,6 +176,21 @@ export async function runCycle(req: Request): Promise<Response> {
     const tenantId = rt?.tenant_id ? String(rt.tenant_id) : null;
     if (!tenantId) { results[rooftopId] = { skipped: "unknown_rooftop" }; continue; }
     if ((controls ?? []).some((c) => c.scope === `tenant:${tenantId}` && c.enabled === false)) { results[rooftopId] = { skipped: "tenant_stopped" }; continue; }
+    const watchlist = await loadWatchlist(admin, tenantId, rooftopId);
+    if (!watchlist) { results[rooftopId] = { skipped: "no_active_watchlist" }; continue; }
+    const { data: ents, error: entitlementError } = await admin.from("autospy_entitlements").select("*")
+      .eq("tenant_id",tenantId).eq("rooftop_id",rooftopId).eq("oem",watchlist.subscriber.oem);
+    const records: EntitlementRecord[] | null = entitlementError ? null : (ents ?? []).map((e) => ({
+      tenantId: e.tenant_id, rooftopId: e.rooftop_id, oem: e.oem, plan: e.plan, status: e.status,
+      paidThrough: e.paid_through, cancelAtPeriodEnd: e.cancel_at_period_end, source: e.source,
+    }));
+    const access = decideAccess({ now, releaseEnabled: true, tenantId, rooftopId, tenantRooftopIds: [rooftopId], memberRole: "system", entitlements: records });
+    if (access.kind !== "granted") { results[rooftopId] = { skipped: "entitlement_unavailable" }; continue; }
+    const { data: capacity, error: capacityError } = await admin.rpc("autospy_v2_competitor_capacity", {
+      p_tenant: tenantId, p_rooftop: rooftopId, p_oem: watchlist.subscriber.oem,
+    });
+    if (capacityError || !capacity || (capacity as { overLimit?: unknown }).overLimit !== false ||
+        watchlist.competitors.length > 5) { results[rooftopId] = { skipped: "competitor_capacity_unavailable" }; continue; }
     const timezone = "America/New_York";
     const runDay = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
     if (Date.parse(dailySchedule(runDay, timezone).preflightAt) > now.getTime()) { results[rooftopId] = { skipped: "before_preflight_time" }; continue; }
@@ -169,8 +198,8 @@ export async function runCycle(req: Request): Promise<Response> {
     const deps = buildCycleDeps({
       rooftopId, tenantId, runDay, timezone, asOf: now.toISOString(), environment: "production",
       contractRevision: String(rate.contract_ref), budgetRevision: runDay.slice(0, 7), pageMicrousd: Number(rate.microusd_per_unit), maxPagesPerRun: 2,
-      licensing: { inventoryRetentionSeconds: null, factoryEvidenceRetention: "unknown", crossTenantReuse: "unknown", customerDisplay: "unknown" },
-    }, io, ledgerTransport(admin, tenantId, rooftopId, `cycle:${rooftopId}:${runDay}`), store, `edge:${crypto.randomUUID()}`, now.getTime());
+      licensing: { inventoryRetentionSeconds: Number(license.retention_seconds), factoryEvidenceRetention: "unknown", crossTenantReuse: "unknown", customerDisplay: "unknown" },
+    }, io, ledgerTransport(admin, tenantId, rooftopId, `cycle:${rooftopId}:${runDay}`, now.toISOString().slice(0,10), Number(rate.microusd_per_unit), String(license.valid_until)), store, `edge:${crypto.randomUUID()}`, now.getTime());
     try {
       const watched = await loadWatchlist(admin, tenantId, rooftopId);
       const r = await runDailyCycle(deps, new Set([rooftopId, ...(watched?.competitors ?? []).map((c) => c.rooftopId)]));
