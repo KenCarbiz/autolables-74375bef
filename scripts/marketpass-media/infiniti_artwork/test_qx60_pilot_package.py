@@ -66,6 +66,12 @@ class Committed(unittest.TestCase):
         for path, text in self.files.items():
             self.assertEqual([v[-6:] for v in vins if v in text], [], path.name)
 
+    def test_no_table_cell_dumps_a_raw_structure(self):
+        for path in (Q.MD_OUT, Q.PACKAGE_OUT):
+            rows = [line for line in self.files[path].splitlines() if line.startswith("|")]
+            self.assertGreater(len(rows), 5, path.name)
+            self.assertEqual([r[:80] for r in rows if "{'" in r or "['" in r], [], path.name)
+
     def test_package_quotes_both_frozen_prompts_and_every_approval(self):
         text = self.files[Q.PACKAGE_OUT]
         for p in load(Q.FREEZE)["prompts"].values():

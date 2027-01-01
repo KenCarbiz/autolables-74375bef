@@ -213,6 +213,22 @@ def costs(src):
     }
 
 
+def photo_summary(intake, exterior):
+    """The owner reads this cell, so it is counts and plain words drawn from the intake, never the records themselves."""
+    seen = intake["observations"]
+    if not all("reduced previews, not the originals" in o["basis"] for o in seen):
+        raise ValueError("the photo intake reading basis changed: rewrite the photo intake wording")
+    model = [o for o in seen if o["model"]["value"] == "QX60"]
+    badged = [o for o in model if o["grade"]["value"] == "AUTOGRAPH"]
+    packs = {o["id"].split("-")[0] for o in badged}
+    if packs != {"P1"} or not any("one green two-tone vehicle" in o["grade"].get("pack_context", "") for o in model):
+        raise ValueError("the Autograph photographs changed: rewrite the photo intake wording")
+    return (f"{len(seen)} intake photographs, {len(model)} of the QX60. None establishes this configuration ({exterior}): the only QX60 frames "
+            f"with an Autograph badge are {len(badged)} rear detail shots ({', '.join(o['id'] for o in badged)}) from a set the record describes "
+            "as one green two-tone vehicle, with no VIN or label. All were read from reduced previews, not the originals. "
+            f"Review only, never a generation input or reference. Recorded in {rel(SRC['photo_intake'])}")
+
+
 def evidence_table(src):
     rec = _record(src["stickers"], PILOT_SERIAL)
     alt = _record(src["stickers"], ALTERNATE_SERIAL)
@@ -236,7 +252,7 @@ def evidence_table(src):
         ("Wheel design", "a web-read descriptor only; no part number, code or pinned photograph", "order guide or an authorized exact-configuration image"),
         ("Exterior reference image of this configuration, with rights", "none: audit-manifest OEM images are side profiles with rights_verified false and no XKJ Autograph image",
          "an authorized front three-quarter image of this exact configuration with written usage rights"),
-        ("Owner photo intake", f"{src['photo_intake']['observations']} observations in {rel(SRC['photo_intake'])}; review only, never a generation input or reference",
+        ("Owner photo intake", photo_summary(src["photo_intake"], rec["printed"]["exterior"]),
          "nothing; it cannot serve as a reference"),
         ("Dealership architecture rights", f"the selected design is a generic virtual building ({src['architecture_references']['selected_direction']['id']}); no licensed elevation is held",
          "confirmation that the design is generic and replicates no rooftop (independent review)"),

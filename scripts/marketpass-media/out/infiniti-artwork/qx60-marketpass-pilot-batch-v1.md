@@ -78,4 +78,4 @@ Not recorded: a cost for the MP-G02 calibration image; a cost for any native 192
 
 Approved separately: seven-day authorization of each exact plan; spend ceiling for this MarketPASS batch; provider project, key and hard cap; live-switch commit; hosted migrations (through Lovable).
 
-Manifest digest `0a12f583921ae92b8119c769bd03e1899ee7342c90a8eaa4a8024d8070f169f3`.
+Manifest digest `57b5b86415a9ea92f6f2e04a9b3d822bf28ed39157dc24900ea5a55ef7cbedff`.
