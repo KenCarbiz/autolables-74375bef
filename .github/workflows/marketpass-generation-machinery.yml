@@ -20,6 +20,7 @@ on:
       - claude/infiniti-marketpass-photo-evidence-20261219
       - claude/marketpass-native-delivery-pins-20270101
       - claude/marketpass-native-delivery-envelope-20270101
+      - claude/marketpass-native-delivery-sql-20270101
       - claude/infiniti-marketpass-photo-hardening-20261219
       - claude/infiniti-marketpass-prompt-freeze-prep-20261219
       - claude/marketpass-launch-commissioning-20261219
@@ -191,6 +192,12 @@ on:
       - services/marketpass-media-storage/native-delivery-*.mjs
       - services/marketpass-media-storage/test-native-delivery-*.mjs
       - services/marketpass-media-storage/build-native-delivery-fixtures.mjs
+      - supabase/proposed/20270101120000_marketpass_native_delivery_reads.sql
+      - supabase/proposed/20270101120000_marketpass_native_delivery_reads.rollback.sql
+      - supabase/tests/marketpass_native_delivery/**
+      - supabase/tests/marketpass_artwork_exchange/01_fixture.sql
+      - supabase/tests/marketpass_artwork_exchange/79_admin_helpers.sql
+      - scripts/test-marketpass-native-delivery-reads.sh
       - services/marketpass-media-storage/marketpass-layout-registry-v1.json
       - services/marketpass-media-storage/schemas/**
       - services/marketpass-media-storage/fixtures/**
@@ -330,6 +337,10 @@ jobs:
         if: always()
         with:
           node-version: '22'
+      - name: Native delivery reads (proposed migration, rollback, delivery authority over the real rows)
+        if: always()
+        shell: bash
+        run: bash scripts/test-marketpass-native-delivery-reads.sh ${{ matrix.postgres }}
       - uses: actions/setup-python@v5
         if: always()
         with:
