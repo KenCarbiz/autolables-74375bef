@@ -14,8 +14,7 @@
 // ──────────────────────────────────────────────────────────────────────
 
 import * as pdfLib from "https://esm.sh/pdf-lib@1.17.1";
-import * as fontkitModule from "https://esm.sh/@pdf-lib/fontkit@1.1.1";
-
+import fontkit from "https://esm.sh/@pdf-lib/fontkit@1.1.1";
 import {
   RENDERER_VERSION,
   resolveRenderProfile,
@@ -27,9 +26,6 @@ import type {
   FactoryStickerTheme,
 } from "./lib/render/contract.ts";
 import type { PdfLibModule } from "./lib/render/toPdf.ts";
-
-// esm.sh exposes the CommonJS default at runtime, but its declaration only names "create".
-const fontkit = (fontkitModule as unknown as { default: unknown }).default;
 
 export type {
   FactoryStickerRenderData,
