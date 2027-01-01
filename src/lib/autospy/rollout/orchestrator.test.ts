@@ -8,6 +8,7 @@ import { mockSecondaryAdapter } from "./adapter.ts";
 import { fleet, mockInventoryTransport } from "./testTransport.ts";
 import { AT, RUN_DAY, adapter, guard, watchlist } from "./testHarness.ts";
 import type { NormalizedObservation } from "./types.ts";
+import { projectForChannel } from "./sharedProjection.ts";
 
 const sftp = (): NormalizedObservation[] => fleet("900000", 20, { price: 55000 }).map((l, i) => ({
   provider: "sftp_feed", providerListingId: `FEED-${i}`, rooftopId: "RT-0", providerRooftopId: "900000", vin: l.vin, condition: "new", available: true, stock: `S${i}`,
@@ -193,5 +194,19 @@ describe("cadence", () => {
   it("a store error stops the cycle instead of passing silently", async () => {
     const store = rpcCycleStore(async () => ({ data: null, error: { message: "permission denied" } }));
     await expect(runDailyCycle({ ...deps().d, store }, WATCH)).rejects.toThrow(/permission denied/);
+  });
+
+  it("every customer channel reads one snapshot and hides it unless licensed, complete and fresh", async () => {
+    const { d } = deps();
+    const r = await runDailyCycle(d, new Set(["RT-0", ...WATCH]));
+    const s = r.snapshot!, vin = s.vins[0].vin, labelFor = (id: string) => `Dealer ${id.slice(-1)}`;
+    const ok = { customerDisplay: "permitted" as const, now: s.asOf, labelFor };
+    const room = projectForChannel(s, vin, "customer_room", ok), proof = projectForChannel(s, vin, "marketproof", ok), pass = projectForChannel(s, vin, "marketpass", ok);
+    expect(room.show && proof.show && pass.show).toBe(true);
+    if (room.show && "view" in room && proof.show && "view" in proof) expect(room.view).toEqual(proof.view);
+    if (pass.show && "badge" in pass) expect(pass.badge.snapshotId).toBe(s.snapshotId);
+    expect(projectForChannel(s, vin, "marketproof", { ...ok, customerDisplay: "unknown" })).toMatchObject({ show: false, reason: "display_not_licensed" });
+    expect(projectForChannel(s, vin, "marketpass", { ...ok, now: new Date(Date.parse(s.asOf) + 37 * 3_600_000).toISOString() })).toMatchObject({ show: false, reason: "snapshot_too_old" });
+    expect(projectForChannel({ ...s, quality: "partial" }, vin, "customer_room", ok)).toMatchObject({ show: false, reason: "snapshot_incomplete" });
   });
 });
