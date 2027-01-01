@@ -26,7 +26,7 @@ import { activeEntry, loadManifest } from "../../../scripts/reference/lib/manife
 const REPO = resolve(__dirname, "../../..");
 const NHTSA_PINNED = ACTIVE_REFERENCE.nhtsa_ncap as ActiveReferenceDataset;
 const REV = NHTSA_PINNED.revision;
-const EPA_REV = "epa-20261223-5aedc6ba";
+const EPA_REV = "epa-20270101-5aedc6ba";
 const NHTSA_DIR = join(REPO, "data/reference/nhtsa_ncap", REV);
 const shardOf = (make: string) => JSON.parse(gunzipSync(readFileSync(join(NHTSA_DIR, `${make.replace(/[^A-Za-z0-9-]/g, "_")}.json.gz`))).toString("utf8")) as NhtsaShard;
 const CAPTURE_FILE = join(REPO, "data/reference/nhtsa_api/api-2027-20261223-348e1259.json.gz");
