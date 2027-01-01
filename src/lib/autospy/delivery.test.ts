@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryVerdict, digestText, type DeliveryCheck } from "./delivery";
+import { deliveryVerdict, digestText, failureLabel, type DeliveryCheck } from "./delivery";
 import { DEFAULT_SETTINGS } from "./settings";
 
 const U = "c0000000-0000-4000-8000-000000000003";
@@ -30,5 +30,19 @@ describe("delivery (acceptance 15)", () => {
     expect(d.subject).toContain("0 competitor price changes");
     expect(d.text).toContain("Results are incomplete");
     expect(d.text).toContain("1 of 2");
+  });
+  it("says competitors were not checked, and why, when every dealer was refused", () => {
+    const ids = ["d1", "d2"];
+    const r = { schemaVersion: "autospy/1" as const, tenantId: "t", rooftopId: "s", oem: "I", id: "r", version: "1", localDate: "2026-12-21", timezone: "America/New_York", deliveryRequestedLocalTime: "07:00", generatedAt: "x", coverage: "no_new_data" as const, selectedDealerIds: ids, freshDealerIds: [], failedDealerIds: ids, staleDealerIds: [], events: [], distinctAffectedOwnListingIds: [], allClear: false,
+      dealerCoverage: ids.map((dealerId) => ({ dealerId, status: "failed", latestObservationAt: null, reason: "refused_syndication_paused" })) };
+    const d = digestText(r, (id) => (id === "d1" ? "Norwood" : "Warwick"));
+    expect(d.subject).toBe("AutoSpy 2026-12-21: competitors not checked");
+    expect(d.text).toContain("Not checked today: 2 of 2 selected dealers.");
+    expect(d.text).toContain("- Norwood, Warwick: collection is paused by the MarketCheck launch control; no request was sent.");
+  });
+  it("labels provider failures without calling them refusals", () => {
+    expect(failureLabel("provider_status_503")).toBe("the provider answered with error 503");
+    expect(failureLabel("provider_status_transport")).toBe("the provider could not be reached");
+    expect(failureLabel("refused_spend_ledger")).toContain("no request was sent");
   });
 });
