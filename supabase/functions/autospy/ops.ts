@@ -353,6 +353,13 @@ const nationalSnapshot: OpHandler = async ({ ctx, body, admin }) => {
   const watch = await loadWatchlist(admin, ctx, oem);
   const members = watch && watch.status === "active" ? (await loadMembers(admin, watch.id)).filter((m) => m.state === "active").map((m) => String(m.dealer_id)) : [];
   const home = await homeStore(admin, ctx);
+  const vins = [...new Set(own.map((r) => String(r.vin).toUpperCase()))];
+  const { data: stock } = vins.length
+    ? await admin.from("store_inventory").select("vin, inventory_date, first_seen_at").eq("store_id", ctx.rooftopId).in("vin", vins)
+    : { data: [] as Record<string, unknown>[] };
+  const since = new Map<string, string>();
+  for (const r of stock ?? []) { const d = (r.inventory_date as string) ?? (r.first_seen_at as string) ?? null; if (d) since.set(String(r.vin).toUpperCase(), d); }
+  const ageDays = (vin: string) => { const d = since.get(vin.toUpperCase()); const n = d ? Math.floor((Date.now() - Date.parse(d)) / 86_400_000) : NaN; return Number.isFinite(n) && n >= 0 ? n : null; };
   const [dirs, runs, obs] = await Promise.all([
     members.length ? admin.from("autospy_directory").select("id, name, lat, lng").in("id", members) : Promise.resolve({ data: [] as Record<string, unknown>[], error: null }),
     members.length ? admin.from("autospy_collection_runs").select("dealer_id, status, reason, completed_at").in("dealer_id", members).order("started_at", { ascending: false }).limit(members.length * 3) : Promise.resolve({ data: [] as Record<string, unknown>[], error: null }),
@@ -380,7 +387,7 @@ const nationalSnapshot: OpHandler = async ({ ctx, body, admin }) => {
   }
   return ok({
     snapshot: { oem, rooftopId: ctx.rooftopId, rooftopName: home.name, watchlistActive: !!watch && watch.status === "active", generatedAt: new Date().toISOString() },
-    own: own.map((r) => ({ id: r.id, vin: r.vin, stockNumber: r.stock_number ?? null, build: ownBuild(r), price: ownPrice(r), heroImageUrl: r.hero_image_url ?? null })),
+    own: own.map((r) => ({ id: r.id, vin: r.vin, stockNumber: r.stock_number ?? null, build: ownBuild(r), price: ownPrice(r), heroImageUrl: r.hero_image_url ?? null, ageDays: ageDays(String(r.vin)) })),
     dealers,
     observations,
   });

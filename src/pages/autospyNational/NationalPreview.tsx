@@ -38,7 +38,7 @@ export default function NationalPreview({ source = "live" }: { source?: National
       <Route path="inventory/market-position" element={<MarketPositionScreen />} />
       <Route path="inventory/vehicles" element={<InventoryList />} />
       <Route path="inventory/lookup" element={<Lookup />} />
-      <Route path="inventory/aging" element={d(<Aging />, "Aging")} />
+      <Route path="inventory/aging" element={<Aging />} />
       <Route path="inventory/supply" element={d(<Supply />, "Supply")} />
       <Route path="inventory/model/:model" element={<ModelDrill />} />
       <Route path="inventory/:id/price" element={<VinPrice />} />
@@ -47,15 +47,15 @@ export default function NationalPreview({ source = "live" }: { source?: National
       <Route path="inventory/:id/evidence/:obs" element={<Evidence />} />
       <Route path="inventory/:id/history" element={d(<History />, "Price history")} />
       <Route path="inventory/:id/consistency" element={d(<Consistency />, "Channels")} />
-      <Route path="reports" element={d(<Reports />, "Reports")} />
-      <Route path="reports/:reportId/mobile" element={d(<MobileEmail />, "Report")} />
+      <Route path="reports" element={<Reports />} />
+      <Route path="reports/:reportId/mobile" element={<MobileEmail />} />
       <Route path="decisions" element={d(<DecisionsHome />, "Decisions")} />
       <Route path="decisions/assignments" element={d(<AssignmentQueue />, "Assignments")} />
       <Route path="decisions/assignments/:assignmentId" element={d(<AssignmentDetail />, "Assignment")} />
       <Route path="decisions/:id" element={d(<Recommendation />, "Recommendation")} />
       <Route path="decisions/:id/simulator" element={d(<Simulator />, "Simulator")} />
       <Route path="decisions/:id/review" element={d(<Review />, "Review")} />
-      <Route path="more" element={d(<MoreScreen />, "More")} />
+      <Route path="more" element={<MoreScreen />} />
       <Route path="executive" element={d(<Executive />, "Executive")} />
       <Route path="executive/impact" element={d(<MonthlyImpact />, "Monthly impact")} />
       <Route path="admin/competitors" element={d(<CompetitorConfig />, "Competitors")} />

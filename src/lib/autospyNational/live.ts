@@ -9,7 +9,7 @@ import type { Dealer, EquipmentState, Observation, OwnVehicle } from "./engine";
 
 export interface LiveRun { status: string; reason: string | null; completedAt: string | null }
 export interface LiveDealer { id: string; name: string; distanceMiles: number | null; lastRun: LiveRun | null }
-export interface LiveOwn { id: string; vin: string; stockNumber: string | null; build: BuildIdentity; price: ObservationPrice; heroImageUrl: string | null }
+export interface LiveOwn { id: string; vin: string; stockNumber: string | null; build: BuildIdentity; price: ObservationPrice; heroImageUrl: string | null; ageDays?: number | null }
 export interface LiveObservation { id: string; dealerId: string; vin: string; observedAt: string; price: ObservationPrice | null; build: BuildIdentity | null; sourceUrl: string | null; msrpCents: number | null }
 export interface NationalSnapshotResponse {
   snapshot: { oem: string; rooftopId: string; rooftopName: string | null; watchlistActive: boolean; generatedAt: string };
@@ -76,7 +76,7 @@ export function toEngineInputs(res: NationalSnapshotResponse): LiveInputs {
       msrp: null,
       advertised: o.price.advertisedCents,
       mandatoryFeesNotIncluded: o.price.mandatoryChargesOutsideHeadlineCents,
-      ageDays: null,
+      ageDays: o.ageDays ?? null,
       art: o.heroImageUrl ?? "",
       equipment: equipment(b),
     });
