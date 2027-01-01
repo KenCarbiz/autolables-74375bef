@@ -11,6 +11,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
 import { loadTenantRooftops, type CallerContext } from "./context.ts";
 import { canonicalOem } from "./lib/directory.ts";
+import { operationsStatus } from "./operationsStatus.ts";
 
 interface Args { ctx: CallerContext; body: Record<string, unknown>; admin: SupabaseClient }
 interface OperatorArgs { userId: string; body: Record<string, unknown>; admin: SupabaseClient }
@@ -510,4 +511,5 @@ export const OPERATOR_OPS: Record<string, OperatorHandler> = {
   operator_pilot_start: opPilotStart,
   operator_pilot_end: opPilotEnd,
   operator_release_stop: opReleaseStop,
+  operator_operations_status: operationsStatus,
 };
