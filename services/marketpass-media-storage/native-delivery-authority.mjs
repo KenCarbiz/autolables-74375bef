@@ -14,7 +14,7 @@ import {
 // Database functions this authority calls. The suite checks both lists against the
 // SQL in this repository: every existing one is defined there, no pending one is.
 export const EXISTING_READS = Object.freeze(["mp_artwork_exchange_authority", "mp_artwork_exchange_reference", "mp_effective_dealer_media_preferences", "mp_composition_resolve", "mp_rendition_approvals_current", "mp_generation_lineage_ancestry",
-  "mp_native_delivery_vehicle", "mp_native_delivery_registry", "mp_native_delivery_digest_evidence", "mp_native_delivery_layout_policy"]);
+  "mp_native_delivery_vehicle", "mp_native_delivery_registry", "mp_native_delivery_digest_evidence", "mp_native_delivery_trust", "mp_native_delivery_layout_policy"]);
 export const PENDING_READS = Object.freeze([]);
 
 const MATCH_KEYS = ["model_year", "make", "model", "trim", "paint_code", "roof_code", "wheel_code"];
@@ -33,7 +33,7 @@ export function createNativeDeliveryAuthority(config, ports) {
   if (!slug(environment)) throw new Error("native-delivery: environment required");
   // Only the gate loadHistoricalDigests built from the pinned manifest; a bare predicate is refused.
   if (gate?.ok !== true || typeof gate.isHistorical !== "function" || gate.manifestSha256 !== pin.manifest_sha256 || gate.size !== pin.expected_records) throw new Error("native-delivery: pinned historical gate required");
-  if (!["rpc", "now", "readTrust"].every((k) => typeof ports?.[k] === "function")) throw new Error("native-delivery: server ports required");
+  if (!["rpc", "now"].every((k) => typeof ports?.[k] === "function")) throw new Error("native-delivery: server ports required");
   if (!Number.isSafeInteger(deadlineMs) || deadlineMs < 1 || deadlineMs > 10000) throw new Error("native-delivery: deadline");
   const { now } = ports;
   const exchange = createArtworkExchangePorts({ rpc: ports.rpc, now, deadlineMs });
@@ -75,9 +75,13 @@ export function createNativeDeliveryAuthority(config, ports) {
     need(Array.isArray(edges) && edges.length <= MAX_DIGESTS && edges.every((e) => sha(e?.child_sha) && sha(e?.parent_sha)), "lineage");
     const lineage = [...new Set([...roots, ...edges.flatMap((e) => [e.child_sha, e.parent_sha])])].sort();
     const by = await digestEvidence(tenantId, compositionSha === null ? lineage : [...lineage, compositionSha]);
-    const trust = await bounded((o) => ports.readTrust(o));
+    // What the server vouches for is read apart from the records it vouches for.
+    const vouched = await read("mp_native_delivery_trust", { p_digests: lineage });
+    need(Array.isArray(vouched) && vouched.every((v) => ["receipt", "registry"].includes(v?.kind) && lineage.includes(v.sha256) && (v.kind === "registry" || sha(v.reference))), "lineage");
+    const registry = new Set(vouched.filter((v) => v.kind === "registry").map((v) => v.sha256));
+    const receipts = new Map(vouched.filter((v) => v.kind === "receipt").map((v) => [v.reference, v.sha256]));
     const records = Object.fromEntries(lineage.map((d) => { const r = by.get(d); return [d, { origin: r.origin, providerReceiptSha256: r.provider_receipt_sha256, registryId: r.registry_id, registrySha256: r.registry_sha256 }]; }));
-    const walk = buildLineageGate({ gate, ancestryRows: edges, records, registry: trust?.registry, receipts: trust?.receipts });
+    const walk = buildLineageGate({ gate, ancestryRows: edges, records, registry, receipts });
     need(lineageReachesHistorical(gate, roots, walk.parentsOf, { rootAttested: walk.rootAttested }).clean, "lineage");
     // A composite that does not descend from its own pinned vehicle and background contradicts them.
     const made = new Set(), queue = [objectSha];

@@ -76,7 +76,7 @@ for (const [name, edit] of [
   ["historical gate for another manifest", (w) => { w.config.historicalPin = { ...w.config.historicalPin, manifest_sha256: "0".repeat(64) }; }],
   ["synthetic gate against the committed pin", (w) => { delete w.config.historicalPin; }],
   ["origin with a path", (w) => { w.config.producerOrigin = `${ORIGIN}/x`; }], ["no brand", (w) => { w.config.brand = ""; }], ["no environment", (w) => { delete w.config.environment; }],
-  ["no trust port", (w) => { delete w.ports.readTrust; }], ["no rpc port", (w) => { delete w.ports.rpc; }],
+  ["no rpc port", (w) => { delete w.ports.rpc; }],
 ]) { const w = createWorld(); edit(w); ok(throws(() => createNativeDeliveryAuthority(w.config, w.ports)), `construction refuses ${name}`); }
 for (const [v, good] of [[ORIGIN, true], ["https://a.b.example", true], ["http://a.example", false], ["https://a.example:8443", false], ["https://u@a.example", false], ["https://a.example/", false], ["https://localhost", false], ["https://10.0.0.1", false], ["https://-a.example", false], ["https://..", false], ["https://A.example", false], [null, false]]) ok(validProducerOrigin(v) === good, `origin ${v} -> ${good}`);
 

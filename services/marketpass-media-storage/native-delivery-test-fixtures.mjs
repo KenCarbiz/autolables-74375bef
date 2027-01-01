@@ -71,6 +71,7 @@ export function createWorld({ lighting = "daylight", position = "center", layout
     mp_rendition_approvals_current: () => w.rows.approvals,
     mp_generation_lineage_ancestry: () => w.rows.edges,
     mp_native_delivery_digest_evidence: (a) => w.replaceDigests?.(a) ?? a.p_digests.filter((x) => w.rows.digests.has(x)).map((x) => w.rows.digests.get(x)),
+    mp_native_delivery_trust: () => [...[...w.trust.receipts].map(([reference, sha256]) => ({ kind: "receipt", reference, sha256 })), ...[...w.trust.registry].map((sha256) => ({ kind: "registry", reference: "synthetic", sha256 }))],
     mp_claim_artwork_exchange_nonce: (a) => { const k = `${a.p_issuer}:${a.p_nonce}`; if (w.seen.has(k)) return false; w.seen.add(k); return true; },
   };
   w.rpc = async (name, args) => {
@@ -98,7 +99,7 @@ export function createWorld({ lighting = "daylight", position = "center", layout
   const pin = { schema: "mp-artwork-repository-pin-v1", manifest_sha256: createHash("sha256").update(manifest).digest("hex"), expected_records: 1 };
   w.config = { enabled: true, brand: "INFINITI", environment: ENVIRONMENT, producerOrigin: ORIGIN, historicalGate: loadHistoricalDigests(manifest, pin), historicalPin: pin, exchangeKeys: JSON.stringify([TEST_KEY]), mediaProofKeys: TEST_MEDIA_KEYS };
   w.ports = {
-    rpc: w.rpc, execute: w.execute, now: () => w.now, readTrust: async () => w.trust,
+    rpc: w.rpc, execute: w.execute, now: () => w.now,
     readPrivate: async (tenant, key) => (key === `${tenant}/${w.rows.reference.expected_object_sha}.webp` ? { private: true, mime: "image/webp", bytes: w.bytes } : null),
     sha256: async (b) => createHash("sha256").update(b).digest("hex"),
   };
