@@ -1,4 +1,4 @@
-import { VinRegistry, assessSufficiency, enrichmentDecision, type ConfigField, type EvidenceRecord, type FactoryConfiguration, type Purpose, type ReenrichPolicy, type ReenrichReason } from "./vinRegistry.ts";
+import { VinRegistry, assessSufficiency, enrichmentDecision, type ConfigField, type EvidenceRecord, type FactoryConfiguration, type Purpose, type ReenrichPolicy, type ReenrichReason, type RegistryProduct } from "./vinRegistry.ts";
 import { isVin, type FieldSource, type ISO, type Microusd } from "./types.ts";
 
 // Dry-run inventory of factory evidence that already exists, before any paid
@@ -79,6 +79,8 @@ export interface EvidenceInventoryInput {
   policy: ReenrichPolicy;
   perVinMicrousd: Microusd | null;
   now: ISO;
+  /** Products allowed to reuse imported evidence. Defaults to AutoSpy only until licensing permits more. */
+  reuseScope?: RegistryProduct[];
 }
 
 export interface PurposeSummary {
@@ -101,10 +103,11 @@ export interface EvidenceInventory {
   modelComparison: PurposeSummary;
   exactBuild: PurposeSummary;
   fieldSourceCounts: Partial<Record<ConfigField, Partial<Record<FieldSource, number>>>>;
+  configurations: FactoryConfiguration[];
 }
 
 export function inventoryVinEvidence(i: EvidenceInventoryInput): EvidenceInventory {
-  const registry = new VinRegistry({ retentionDays: null, reuseScope: ["autospy", "autolabels", "marketpass", "autofilm"] });
+  const registry = new VinRegistry({ retentionDays: null, reuseScope: i.reuseScope ?? ["autospy"] });
   const vins = [...new Set(i.vehicles.map((v) => v.vin).filter(isVin))].sort();
   const wanted = new Set(vins);
   const has = { decode: new Set<string>(), oem: new Set<string>(), mp: new Set<string>(), feed: new Set<string>() };
@@ -155,5 +158,54 @@ export function inventoryVinEvidence(i: EvidenceInventoryInput): EvidenceInvento
     modelComparison: summarize("model_comparison"),
     exactBuild: summarize("exact_build"),
     fieldSourceCounts,
+    configurations: [...configs.values()].filter((c): c is FactoryConfiguration => c !== null),
   };
+}
+
+// Row shape of public.autospy_vin_registry.
+export interface RegistryRow {
+  vin: string; model_year: number | null; make: string | null; model: string | null; trim_name: string | null;
+  oem_version: string | null; body: string | null; engine: string | null; transmission: string | null; drivetrain: string | null;
+  exterior_color: string | null; interior_color: string | null; standard_equipment: string[] | null; installed_equipment: string[] | null;
+  option_codes: string[] | null; package_codes: string[] | null; factory_accessories: string[] | null;
+  base_msrp_cents: number | null; option_msrp_cents: number | null; destination_cents: number | null; total_msrp_cents: number | null;
+  field_sources: Record<string, FieldSource>; decoder_revision: string | null; conflicts: string[];
+  completeness: "exact_build" | "model_comparison" | "insufficient"; verified_at: ISO; retain_until: ISO | null; reuse_scope: RegistryProduct[];
+}
+
+export function toRegistryRow(c: FactoryConfiguration): RegistryRow {
+  const completeness = assessSufficiency(c, "exact_build").sufficient ? "exact_build" : assessSufficiency(c, "model_comparison").sufficient ? "model_comparison" : "insufficient";
+  return {
+    vin: c.vin, model_year: c.modelYear, make: c.make, model: c.model, trim_name: c.trim, oem_version: c.oemVersion, body: c.body,
+    engine: c.engine, transmission: c.transmission, drivetrain: c.drivetrain, exterior_color: c.exteriorColor, interior_color: c.interiorColor,
+    standard_equipment: c.standardEquipment, installed_equipment: c.installedEquipment, option_codes: c.optionCodes, package_codes: c.packageCodes,
+    factory_accessories: c.factoryAccessories, base_msrp_cents: c.baseMsrpCents, option_msrp_cents: c.optionMsrpCents,
+    destination_cents: c.destinationCents, total_msrp_cents: c.totalMsrpCents, field_sources: { ...c.fieldSources },
+    decoder_revision: c.decoderRevision, conflicts: [...c.conflicts], completeness, verified_at: c.verifiedAt, retain_until: c.retainUntil, reuse_scope: [...c.reuseScope],
+  };
+}
+
+const FACT_KEYS: (keyof RegistryRow)[] = ["model_year", "make", "model", "trim_name", "oem_version", "drivetrain", "option_codes", "package_codes", "total_msrp_cents"];
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+export interface RegistryImportPlan {
+  insert: RegistryRow[];
+  unchanged: string[];
+  /** Existing rows whose facts differ; never overwritten by an import, sent to review. */
+  review: { vin: string; fields: string[] }[];
+}
+
+/** Dry run: what an import would write, given what the registry already holds. Writes nothing. */
+export function planRegistryImport(configs: readonly FactoryConfiguration[], existing: readonly RegistryRow[]): RegistryImportPlan {
+  const have = new Map(existing.map((r) => [r.vin, r]));
+  const plan: RegistryImportPlan = { insert: [], unchanged: [], review: [] };
+  for (const c of [...configs].sort((a, b) => a.vin.localeCompare(b.vin))) {
+    const row = toRegistryRow(c);
+    const prior = have.get(c.vin);
+    if (!prior) { plan.insert.push(row); continue; }
+    const fields = FACT_KEYS.filter((k) => !same(prior[k], row[k]));
+    if (fields.length) plan.review.push({ vin: c.vin, fields: fields.map(String) });
+    else plan.unchanged.push(c.vin);
+  }
+  return plan;
 }

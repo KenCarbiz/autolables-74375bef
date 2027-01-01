@@ -58,3 +58,19 @@ describe("VIN evidence inventory (dry run)", () => {
     expect(out.sources.decode).toBe(0);
   });
 });
+
+describe("registry import (dry run)", () => {
+  it("inserts new VINs, keeps identical rows and sends differing rows to review", async () => {
+    const { planRegistryImport, toRegistryRow } = await import("./evidenceInventory");
+    const out = inventoryVinEvidence({ vehicles: [feed(A), feed(B)], decodes: [decode(A)], oem: [], policy, perVinMicrousd: null, now });
+    expect(out.configurations.every((c) => c.reuseScope.join() === "autospy")).toBe(true);
+    const [a, b] = out.configurations;
+    const existingB = { ...toRegistryRow(b) };
+    const existingA = { ...toRegistryRow(a), trim_name: "PURE" };
+    const plan = planRegistryImport(out.configurations, [existingA, existingB]);
+    expect(plan.insert).toEqual([]);
+    expect(plan.unchanged).toEqual([B]);
+    expect(plan.review).toEqual([{ vin: A, fields: ["trim_name"] }]);
+    expect(planRegistryImport(out.configurations, []).insert.map((r) => [r.vin, r.completeness])).toEqual([[A, "model_comparison"], [B, "model_comparison"]]);
+  });
+});
