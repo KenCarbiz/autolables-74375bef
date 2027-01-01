@@ -1,0 +1,7 @@
+# Hartford management security consolidation
+
+Development only; no hosted SQL or grants. Current main b0a71cdec860b32ae1c6d0137b0b34d02994e0ae includes the previously merged management read/queue/executive foundation and Hartford RC #281. Reuse the proposal and proof from #190 (439be645a3c46c03c77c5af5fcfe41308162a11d) and #195 (e4c3b38b7482d2b7dbe636cf7d98cbcb3b670e19) rather than merge their old stacks. Test the complete inherited chain on PG16 and PG17 from current main, including the existing queue proof.
+
+Hosted SELECT-only audit: the management identity and grant provisioning/revocation functions exist; the candidate assignment read, self-read and queue functions are absent. Authenticated users can invoke the existing grant provisioning and revocation functions, not the raw identity helper. This does not establish their operational correctness. Do not install test-only roles or policies in production. The self-read candidate explicitly revokes execution from public, anon, authenticated and service_role; its authenticated boundary is proven only inside a rolled-back disposable database.
+
+Next: independent review against installed migration history, effective roles, RLS and current grant lifecycle; prepare separate reviewed least-privilege install and read-only pre/post checks. Preserve existing management functionality and never authorize automatic repricing, customer disclosure or broad service-role bypass. No deployment or production activation authorized.
