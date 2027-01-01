@@ -1,3 +1,4 @@
+import { useNationalSourceValue } from "./source";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { STATUS_LABEL, formatMoney, type Cents, type PositionStatus } from "@/lib/autospyNational/engine";
@@ -91,6 +92,13 @@ export function Money({ cents, signed = false, className = "" }: { cents: Cents 
 }
 
 export function DemoBadge({ dark = false }: { dark?: boolean }) {
+  const source = useNationalSourceValue();
+  if (source === "live")
+    return (
+      <span className={`inline-flex items-center rounded-lg px-3 py-1.5 text-[15px] font-bold ${dark ? "bg-white/10 text-white" : "bg-[#112535] text-white"}`}>
+        Live data
+      </span>
+    );
   return (
     <span
       className={`inline-flex items-center rounded-lg px-3 py-1.5 text-[15px] font-bold ${dark ? "bg-white/10 text-white" : "bg-[#DDF3EC] text-[#112535]"}`}

@@ -31,6 +31,8 @@ describe("live national screens", () => {
     at("/dashboard");
     expect(await screen.findByText(/No current competitor check\./)).toBeTruthy();
     expect(screen.queryByText(/Demonstration data\./)).toBeNull();
+    expect(screen.queryByText("Demo data")).toBeNull();
+    expect(screen.queryByText(/Synthetic snapshot/)).toBeNull();
     expect(screen.queryByText(/Example Dealer/)).toBeNull();
     expect(invoke.mock.calls.length).toBeGreaterThan(0);
     expect(invoke.mock.calls.every(([op]) => op === "national_snapshot")).toBe(true);
