@@ -1,0 +1,64 @@
+name: AutoSpy authenticated assignment read candidate
+on:
+  push:
+    branches: [autospy/accountability-authenticated-read]
+permissions:
+  contents: read
+jobs:
+  assignment-identity-scratch:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: scratch_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: scratch_only
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Prove authenticated assignment identity and inherited accountability
+        run: |
+          createdb autospy_identity_scratch
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/tests/autospy/foundation_stub.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/tests/autospy_accountability/foundation.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/tests/autospy_accountability/ledger_foundation.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/migrations/20261209180000_autospy_access.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_authority.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_ledger.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_ledger.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_deadlines.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_deadlines.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_notifications.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_notifications.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_feed_verification.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_feed_verification.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/tests/autospy_accountability/authority.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/tests/autospy_accountability/ledger.sql
+
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/tests/autospy_accountability/deadlines.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/tests/autospy_accountability/notifications.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/tests/autospy_accountability/feed_verification.sql
+
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_read.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_read.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/tests/autospy_accountability/read.sql
+
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_management_auth_uid.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_self_read.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/proposed/autospy_accountability_self_read.sql
+          psql -v ON_ERROR_STOP=1 -d autospy_identity_scratch -f supabase/tests/autospy_accountability/self_read.sql
