@@ -1,3 +1,4 @@
+import { useNationalSourceValue } from "./source";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Icon, VehicleArt, type IconTone } from "./ui";
@@ -39,7 +40,7 @@ export function MobileHeader({ subtitle, left }: { subtitle: string; left: React
           </p>
           <p className="relative top-[0.5px] truncate text-[10.1px] font-medium leading-4 text-[#E6ECF1]">{subtitle}</p>
         </div>
-        <span className="h-[27px] w-[83px] shrink-0 rounded-md bg-[#E3F3EE] pt-0.5 text-center text-[11px] font-bold leading-4 text-[#0F6B5E]">Demo data</span>
+        <SourceChip />
       </div>
     </header>
   );
@@ -286,4 +287,12 @@ export function MSegmented<V extends string>({ value, options, onChange, label }
 }
 
 export const DEALER_NOTE = "Synthetic snapshot • No production actions";
+export const LIVE_NOTE = "Live snapshot • Stored data only • No automatic repricing";
+
+function SourceChip() {
+  const live = useNationalSourceValue() === "live";
+  return (
+    <span className={`h-[27px] w-[83px] shrink-0 rounded-md pt-0.5 text-center text-[11px] font-bold leading-4 ${live ? "bg-white text-[#112535]" : "bg-[#E3F3EE] text-[#0F6B5E]"}`}>{live ? "Live data" : "Demo data"}</span>
+  );
+}
 export const CUSTOMER_NOTE = "Illustrative demo • Not a live offer";

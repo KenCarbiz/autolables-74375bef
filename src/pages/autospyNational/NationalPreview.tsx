@@ -21,18 +21,18 @@ function LiveSources({ title }: { title: string }) {
       <PageTitle title={title} crumbs={[{ to: keep("/dashboard"), label: "Dashboard" }]} />
       {state === "error" && <Notice tone="unavailable" icon="alert"><strong>Live snapshot unavailable.</strong> Competitor status could not be read.</Notice>}
       <div className="mt-3 overflow-x-auto rounded-xl border border-[#D0D5DD] bg-white">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
+        <table className="w-full text-left text-[15px] md:min-w-[640px]">
           <thead className="border-b border-[#D0D5DD] bg-[#F4F6F7] text-[#112535]">
-            <tr>{["Approved competitor", "Distance", "Last collection", "Result", "Checked in 36 h"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+            <tr>{["Approved competitor", "Distance", "Last collection", "Result", "Checked in 36 h"].map((h, i) => <th key={h} scope="col" className={`px-3 py-2 font-semibold ${i === 1 || i === 4 ? "hidden md:table-cell" : ""}`}>{h}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-[#E4E7EC]">
             {sources.map((r) => (
               <tr key={r.id}>
                 <td className="px-3 py-2 font-semibold text-[#112535]">{r.name}</td>
-                <td className="px-3 py-2 tabular-nums">{r.distanceMiles === null ? "Unknown" : `${r.distanceMiles} mi`}</td>
+                <td className="hidden px-3 py-2 tabular-nums md:table-cell">{r.distanceMiles === null ? "Unknown" : `${r.distanceMiles} mi`}</td>
                 <td className="px-3 py-2">{when(r.completedAt)}</td>
                 <td className="px-3 py-2">{r.status ?? "Never run"}{r.status === "failed" && <span className="block text-[13px] text-[#5B6676]">{failureLabel(r.reason)}</span>}</td>
-                <td className="px-3 py-2">{r.checked ? "Yes" : "No"}</td>
+                <td className="hidden px-3 py-2 md:table-cell">{r.checked ? "Yes" : "No"}</td>
               </tr>
             ))}
             {sources.length === 0 && <tr><td colSpan={5} className="px-3 py-4 text-[#5B6676]">No approved competitors for this rooftop.</td></tr>}

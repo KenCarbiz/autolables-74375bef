@@ -234,7 +234,7 @@ function KpiRow() {
 }
 
 export function Dashboard() {
-  const { state, summary, groups, mode, keep, positions, snapshot } = usePreview();
+  const { source,  state, summary, groups, mode, keep, positions, snapshot } = usePreview();
   const isMobile = useIsMobile();
   if (state === "loading") return <Skeleton title="Dashboard" />;
   const metric = mode === "price" ? "Comparable selling price" : "Advertised discount depth";
@@ -326,7 +326,7 @@ export function Dashboard() {
               </section>
             </div>
             <div className="-mt-1">
-              <FooterNote>Demo data only. Figures based on authorized synthetic fixtures.</FooterNote>
+              <FooterNote>{source === "demo" ? "Demo data only. Figures based on authorized synthetic fixtures." : "Live snapshot. Stored data only; nothing is repriced automatically."}</FooterNote>
             </div>
           </>
         )}
@@ -353,7 +353,7 @@ function PriorityCard({ to, art, color, title, line, status }: { to: string; art
 }
 
 export function MarketPositionScreen() {
-  const { state, groups, positions, mode, setMode, keep, summary, snapshot } = usePreview();
+  const { source,  state, groups, positions, mode, setMode, keep, summary, snapshot } = usePreview();
   const isMobile = useIsMobile();
   if (state === "loading") return <Skeleton title="Market Position" />;
   const metric = mode === "price" ? "Comparable selling price" : "Advertised discount depth";
@@ -445,7 +445,7 @@ export function MarketPositionScreen() {
           </section>
         </div>
         <div className="mt-4">
-          <FooterNote rule>Demo data only. Shared synthetic snapshot.</FooterNote>
+          <FooterNote rule>{source === "demo" ? "Demo data only. Shared synthetic snapshot." : "Live snapshot for your rooftop."}</FooterNote>
         </div>
       </div>
     </DealerShell>

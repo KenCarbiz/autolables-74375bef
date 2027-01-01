@@ -4,17 +4,17 @@ import { groupPositions, positionVehicle, summarize, type Mode, type Observation
 import { AS_OF, DEALERS, FEATURES, OBSERVATIONS, POSITIONS, SNAPSHOT, VEHICLES } from "@/lib/autospyNational/fixture";
 import { checkedDealer, toEngineInputs, type NationalSnapshotResponse } from "@/lib/autospyNational/live";
 import { useAutospyQuery, useAutospyScope } from "@/hooks/useAutospyCapabilities";
+import { NationalSourceContext, type NationalSource } from "@/components/autospyNational/source";
+export type { NationalSource };
 
 export const BASE = "/autospy-national-preview";
 export const DEMO_BASE = "/autospy-national-demo";
 export type PreviewState = "complete" | "partial" | "stale" | "empty" | "loading" | "error";
-export type NationalSource = "live" | "demo";
 export type Snapshot = typeof SNAPSHOT;
 export interface Feature { key: string; label: string; icon: string }
 
-const SourceContext = createContext<NationalSource>("demo");
 const LiveContext = createContext<PreviewData | null>(null);
-export const useNationalSource = () => useContext(SourceContext);
+export const useNationalSource = () => useContext(NationalSourceContext);
 
 const FAILED_DEALERS = ["D", "E"];
 const EMPTY_SNAPSHOT: Snapshot = { ...SNAPSHOT, revision: 0, sourceCoverage: { checked: 0, approved: 0 }, qualityState: "stale" };
@@ -64,7 +64,7 @@ function LiveDataProvider({ children }: { children: ReactNode }) {
 }
 
 export const NationalSourceProvider = ({ source, children }: { source: NationalSource; children: ReactNode }) =>
-  createElement(SourceContext.Provider, { value: source }, source === "live" ? createElement(LiveDataProvider, null, children) : children);
+  createElement(NationalSourceContext.Provider, { value: source }, source === "live" ? createElement(LiveDataProvider, null, children) : children);
 
 function useLiveData(enabled: boolean): PreviewData {
   const { rooftopId } = useAutospyScope();
@@ -82,7 +82,7 @@ function useLiveData(enabled: boolean): PreviewData {
     if (live.unidentified) notices.push(`${live.unidentified} vehicle${live.unidentified === 1 ? "" : "s"} left out: year, model or trim not known.`);
     const snapshot: Snapshot = {
       ...EMPTY_SNAPSHOT,
-      id: `LIVE-${q.data.snapshot.rooftopId}-${live.asOf}`,
+      id: `LIVE-${live.asOf.slice(0, 10)}`,
       revision: 1,
       rooftopId: q.data.snapshot.rooftopId,
       rooftopName: live.rooftopName ?? "Your rooftop",

@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { DemoBadge, Icon, fmtDate, fmtTime } from "./ui";
 import { BASE, usePreview } from "@/pages/autospyNational/data";
-import { DEALER_NOTE, HeaderIconButton, MobileHeader, MobileTabs, MobileTitle, useIsMobile } from "./mobile";
+import { useNationalSourceValue } from "./source";
+import { DEALER_NOTE, LIVE_NOTE, HeaderIconButton, MobileHeader, MobileTabs, MobileTitle, useIsMobile } from "./mobile";
 
 const PRIMARY = [
   { to: "/dashboard", label: "Dashboard", icon: "home" },
@@ -57,6 +58,7 @@ function NavItems({ compact, onNavigate }: { compact: boolean; onNavigate?: () =
 const TitleCtx = createContext<(t: string | null) => void>(() => undefined);
 
 export function DealerShell({ children, title }: { children: ReactNode; title: string }) {
+  const source = useNationalSourceValue();
   const { snapshot, state, keep } = usePreview();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
@@ -137,7 +139,7 @@ export function DealerShell({ children, title }: { children: ReactNode; title: s
           <main id="main" className="min-w-0 pb-[96px]">
             {children}
           </main>
-          <MobileTabs items={tabs} note={DEALER_NOTE} label="auto(SPY) sections" />
+          <MobileTabs items={tabs} note={source === "live" ? LIVE_NOTE : DEALER_NOTE} label="auto(SPY) sections" />
         </div>
       </TitleCtx.Provider>
     );

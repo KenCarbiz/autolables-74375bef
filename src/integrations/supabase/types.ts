@@ -3054,6 +3054,70 @@ export type Database = {
         }
         Relationships: []
       }
+      autospy_rollout_cycle: {
+        Row: {
+          created_at: string
+          cycle_id: string
+          lease_until: string | null
+          updated_at: string
+          worker: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cycle_id: string
+          lease_until?: string | null
+          updated_at?: string
+          worker?: string | null
+        }
+        Update: {
+          created_at?: string
+          cycle_id?: string
+          lease_until?: string | null
+          updated_at?: string
+          worker?: string | null
+        }
+        Relationships: []
+      }
+      autospy_rollout_cycle_step: {
+        Row: {
+          attempts: number
+          cycle_id: string
+          error: string | null
+          output: Json | null
+          status: string
+          step: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts: number
+          cycle_id: string
+          error?: string | null
+          output?: Json | null
+          status: string
+          step: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          cycle_id?: string
+          error?: string | null
+          output?: Json | null
+          status?: string
+          step?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_rollout_cycle_step_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_rollout_cycle"
+            referencedColumns: ["cycle_id"]
+          },
+        ]
+      }
       autospy_rollout_ledger: {
         Row: {
           caller: string
@@ -3145,6 +3209,42 @@ export type Database = {
           microusd_per_unit?: number
         }
         Relationships: []
+      }
+      autospy_rollout_snapshot: {
+        Row: {
+          body: NonNullable<Json>
+          business_date: string
+          created_at: string
+          cycle_id: string
+          rooftop_id: string
+          snapshot_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: NonNullable<Json>
+          business_date: string
+          created_at?: string
+          cycle_id: string
+          rooftop_id: string
+          snapshot_id: string
+        }
+        Update: {
+          body?: NonNullable<Json>
+          business_date?: string
+          created_at?: string
+          cycle_id?: string
+          rooftop_id?: string
+          snapshot_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autospy_rollout_snapshot_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "autospy_rollout_cycle"
+            referencedColumns: ["cycle_id"]
+          },
+        ]
       }
       autospy_rooftop_competitor_capacity: {
         Row: {
@@ -24684,6 +24784,34 @@ export type Database = {
         Returns: string
       }
       autospy_purge_expired: { Args: { p_now?: string }; Returns: Json }
+      autospy_rollout_cycle_claim: {
+        Args: {
+          p_cycle_id: string
+          p_lease_ms: number
+          p_now: string
+          p_worker: string
+        }
+        Returns: boolean
+      }
+      autospy_rollout_cycle_get_step: {
+        Args: { p_cycle_id: string; p_step: string }
+        Returns: Json
+      }
+      autospy_rollout_cycle_put_step: {
+        Args: {
+          p_attempts: number
+          p_cycle_id: string
+          p_error: string
+          p_output: Json
+          p_status: string
+          p_step: string
+        }
+        Returns: undefined
+      }
+      autospy_rollout_cycle_release: {
+        Args: { p_cycle_id: string; p_worker: string }
+        Returns: undefined
+      }
       autospy_rollout_dispatch: {
         Args: { p_request_id: string }
         Returns: boolean
@@ -24735,6 +24863,20 @@ export type Database = {
           p_request_id: string
         }
         Returns: string
+      }
+      autospy_rollout_snapshot_get: {
+        Args: { p_snapshot_id: string }
+        Returns: Json
+      }
+      autospy_rollout_snapshot_put: {
+        Args: {
+          p_body: Json
+          p_business_date: string
+          p_cycle_id: string
+          p_rooftop_id: string
+          p_snapshot_id: string
+        }
+        Returns: Json
       }
       autospy_rollout_summary: { Args: { p_at?: string }; Returns: Json }
       autospy_rollout_used: {
