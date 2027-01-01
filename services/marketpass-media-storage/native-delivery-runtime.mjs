@@ -36,10 +36,10 @@ export function createNativeDeliveryGateway(config, ports, authority) {
   });
 }
 
-export function createNativeDeliveryService(config, { rpc, execute, readTrust, readPrivate, sha256, now }) {
+export function createNativeDeliveryService(config, { rpc, execute, readPrivate, sha256, now }) {
   const enabled = config?.enabled === true, { environment } = config ?? {};
   const keyring = parseMediaProofKeys(config?.mediaProofKeys);
-  const authority = createNativeDeliveryAuthority(config, { rpc, now, readTrust });
+  const authority = createNativeDeliveryAuthority(config, { rpc, now });
   const server = createServerAuthorityPorts({ execute });
   const produce = createNativeDeliveryProducer(enabled ? parseArtworkExchangeKeys(config.exchangeKeys) : null, {
     now, authority, claimNonce: createArtworkExchangePorts({ rpc, now }).claimNonce,

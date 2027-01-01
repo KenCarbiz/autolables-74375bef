@@ -1,6 +1,6 @@
 # MarketPASS native delivery: `marketpass-native-delivery/1`
 
-Status: candidate, closed. It is not registered in any function, no key exists, no migration is applied and every result carries `publicationAuthorized: false`. Everything below is proven with synthetic rows only.
+Status: candidate, closed. It is not registered in any function, no key exists, no migration is applied and every result carries `publicationAuthorized: false`. Everything below is proven with synthetic data only.
 
 | What | File |
 | --- | --- |
@@ -113,14 +113,53 @@ The authority takes a target and nothing else. It reads through `rpc`, and the w
 | Selected composition and approved binding | `mp_composition_resolve` | In `supabase/migrations` |
 | Vehicle, background and rendition approvals | `mp_rendition_approvals_current` | In `supabase/migrations` |
 | Ancestry | `mp_generation_lineage_ancestry` | In `supabase/proposed` only |
-| VIN decode, exact configuration, VIN photograph | `mp_native_delivery_vehicle(p_tenant, p_store, p_stay)` | **No SQL yet** |
-| Registry record, calibration flag, approved layouts | `mp_native_delivery_registry(p_tenant, p_version)` | **No SQL yet** |
-| Revocation, calibration and origin per digest | `mp_native_delivery_digest_evidence(p_tenant, p_digests)` | **No SQL yet** |
-| Super Admin's layouts and the rooftop's layout | `mp_native_delivery_layout_policy(p_tenant, p_store, p_condition)` | **No SQL yet** |
+| Vehicle identity, exact configuration, VIN photograph | `mp_native_delivery_vehicle(p_tenant, p_store, p_stay)` | In `supabase/proposed` only |
+| Registry record, calibration flag, layouts this composite is approved for | `mp_native_delivery_registry(p_tenant, p_store, p_version)` | In `supabase/proposed` only |
+| Revocation, calibration and origin per digest | `mp_native_delivery_digest_evidence(p_tenant, p_digests)` | In `supabase/proposed` only |
+| Provider receipts and reference registry entries the server holds | `mp_native_delivery_trust(p_digests)` | In `supabase/proposed` only |
+| Super Admin's layouts | `mp_native_delivery_layout_policy(p_tenant, p_store, p_condition)` | In `supabase/proposed` only |
 
-Until those four functions exist every exchange ends in `evidence-unavailable`. The row shapes they must return are `world.rows` in `native-delivery-test-fixtures.mjs`. Each row carries `as_of`, the statement time in millisecond ISO form. A missing, repeated or extra digest row is a refusal.
+Two proposed migrations, each with a rollback file: `20270101110000_marketpass_native_delivery_evidence.sql` (the records) and `20270101120000_marketpass_native_delivery_reads.sql` (the last five reads). Until both and their proposed prerequisites are applied, every exchange ends in `evidence-unavailable`. Each row carries `as_of`, the database statement time in millisecond ISO form, except the trust rows. A missing, repeated or extra digest row is a refusal. Every record starts empty, so applying the migrations makes nothing deliverable.
 
-`readTrust` returns the same registry digests and provider receipts the generation worker's lineage gate uses. The historical gate must come from `loadHistoricalDigests` with the committed pin. It excludes artwork and never supplies a candidate.
+### The records, and what changes if a decision changes
+
+The choices still open are in `NATIVE-DELIVERY-DECISIONS.md`. Each source has one place to change, and none of them is on the wire.
+
+| Record | How it is filled | The place to change |
+| --- | --- | --- |
+| Calibration per digest, `mp_artwork_digest_provenance` | By triggers when a generation job completes and when an object, rendition, lineage edge, slot, plate, photograph or OEM document is stored. Nobody can record "not calibration" by hand. Super Admin can only say a digest **is** calibration, and that is never cleared | `mp_artwork_digest_facts` |
+| Independent verification, `mp_artwork_digest_verifications` | A reviewer who is not an administrator states what they see. The database compares | `mp_artwork_digest_standing` |
+| Codes, `mp_artwork_configuration_documents` | The exact document whose SHA-256 is the configuration digest; the table refuses any other | `mp_native_delivery_configuration` |
+| VIN decode, `mp_vehicle_decode_records` | Copied from an existing `vehicle_source_records` row of kind `oem_authorized`, `neovin` or `vin_decode` | `mp_native_delivery_decode` |
+| Dealer's own photographs, `mp_vehicle_photographs` | Super Admin intake for an open stay, then an independent reviewer who states the VIN they see. One digest belongs to one VIN everywhere | `mp_vehicle_photograph_approved` |
+| Approval of one composite, `mp_artwork_delivery_approvals` | Super Admin names the composite, vehicle and background digests and the layouts | the `y` join in `mp_native_delivery_registry` |
+| Layout allow-list, `mp_marketpass_layout_policy` | Super Admin, per condition, revisioned and audited | `mp_native_delivery_layout_policy` |
+
+What the rows do and do not say:
+- A digest counts only when it is `verified`: the stored facts still derive to what was recorded, and a still-independent reviewer saw the same. `unrecorded` and `unverified` give no row. `disagrees` is read as calibration, and a stored disagreement is permanent.
+- Anything stored at 2560x1440, or made for `mp-ref02-desktop-hidpi`, is calibration whatever else is recorded. The registry has no row for such an object and it cannot be approved for delivery.
+- Two calibration renders are not detectable from the database: one made by the offline calibration runner and never stored, and one resized before it was stored. Super Admin's flag covers the first when somebody knows about it. The reviewer is the only control on the second.
+- `decode_verified` for a used or CPO vehicle needs a decode record whose source payload is unchanged, which agrees with the VIN's year character and which the inventory record does not contradict. The VIN check digit is not verified. Without one it is false and the year, make and model are the dealer's. Nothing writes decode records from a decoder today, so that is the normal case. It changes nothing about the artwork: used and CPO artwork must come from this stay's own photograph either way.
+- `photo_sha` is an approved photograph of this stay. Its fallback `actual-vin-photo` also needs the digest to be verified.
+- The VIN seen in a photograph, and the rights to it, are statements by people. So is the 1920x1080 a reviewer says they saw.
+- A provider receipt here is the receipt reference stored with the job or plate. The database can show it has not changed since, not that the provider issued it.
+- `mp_native_delivery_trust` is derived live from the source records, not from the provenance table, so a withdrawn background slot, an evidence exclusion or a revoked photograph stops delivery at once.
+
+### The layout in the request
+
+AutoFilm owns the rooftop's layout preference. AutoLabels has no table for it, and `rooftop_layout` is always null.
+
+AutoLabels trusts that a holder of the request key sent this layout, for this vehicle, grant and environment, within 15 seconds and once. It does not trust that the layout is allowed or that the artwork suits it: the layout must be in Super Admin's list **and** in the approval of that exact composite. It cannot tell whether the rooftop really chose it. If AutoFilm sends the wrong allowed layout, AutoLabels will approve it.
+
+### A known 404 in the existing byte gateway
+
+`mp_authority_cap` moves every 20 seconds, and the gateway refuses when its two authorization reads see different values. A request that crosses that moment gets a 404 for valid artwork. It is safe, and a retry succeeds. The v1 gateway behaves the same way; it is not changed here.
+
+### Proposed, not done: retiring `mp-ref02-desktop-hidpi`
+
+The profile is registered at 2560x1440 in `mp_generation_native_profiles`, the composition matrix and the generation contract as a MarketPASS destination. Native delivery refuses it, but a slot for it can still be registered. Retiring it means removing it from those three places in one coordinated change, after checking that the calibration work does not depend on the name. It is not touched here.
+
+The historical gate must come from `loadHistoricalDigests` with the committed pin. It excludes artwork and never supplies a candidate.
 
 ## Layout registry
 
@@ -132,4 +171,5 @@ The eight identifiers are registered in AutoFilm (`MP_LAYOUTS`); AutoLabels itse
 node services/marketpass-media-storage/test-native-delivery-authority.mjs
 node services/marketpass-media-storage/test-native-delivery-exchange.mjs
 node services/marketpass-media-storage/build-native-delivery-fixtures.mjs --check
+bash scripts/test-marketpass-native-delivery-reads.sh [16|17]   # scratch PostgreSQL
 ```
