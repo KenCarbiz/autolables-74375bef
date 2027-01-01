@@ -48,7 +48,7 @@ export function ReviewStep({ demo }: { demo: Demo }) {
     }
     return () => { live = false; };
   }, [src, demo.id, view]);
-  const now = Date.now();
+  const now = src.mode === "fixture" && src.now ? src.now() : Date.now();
   const draft = issued && buildStudioOutreachDraft({ snapshot: s, link: issued.link, url: issued.url, siteBase: src.siteBase, now, onboardingAvailable: issued.onboardingAvailable });
   const copy = async (value: string) => {
     try { await navigator.clipboard.writeText(value); setCopyStatus("Copied to clipboard."); }
@@ -73,7 +73,7 @@ export function ReviewStep({ demo }: { demo: Demo }) {
     <div className="flex flex-col gap-6">
       <div role="tablist" aria-label="Review views" className="inline-flex max-w-full flex-wrap rounded-xl border border-adm-border bg-adm-surface p-1">
         {VIEWS.map((v) => (
-          <button key={v.key} role="tab" aria-selected={view === v.key} onClick={() => setSp({ view: v.key }, { replace: true })} className={cn("h-9 rounded-lg px-3 text-[14px] font-semibold", view === v.key ? "bg-[#1253DD] text-white" : "text-adm-ink hover:bg-adm-workspace")}>{v.label}</button>
+          <button key={v.key} role="tab" aria-selected={view === v.key} onClick={() => setSp(prev => { const next = new URLSearchParams(prev); next.set("view", v.key); return next; }, { replace: true })} className={cn("h-9 rounded-lg px-3 text-[14px] font-semibold", view === v.key ? "bg-[#1253DD] text-white" : "text-adm-ink hover:bg-adm-workspace")}>{v.label}</button>
         ))}
       </div>
 
@@ -93,7 +93,7 @@ export function ReviewStep({ demo }: { demo: Demo }) {
                 <li key={path}><Link to={`${pv}${path}`} className="flex items-center gap-2 rounded-xl border border-adm-border px-3 py-2.5 text-[14px] font-semibold hover:bg-adm-workspace"><ImageIcon className="h-5 w-5 text-adm-muted" aria-hidden="true" /><span className="truncate">{name}</span></Link></li>
               ))}
             </ul>
-            {s.outputs.site && <Button variant="outline" className="mt-4" onClick={() => setSp({ view: "publish" }, { replace: true })}>Review private link settings</Button>}
+            {s.outputs.site && <Button variant="outline" className="mt-4" onClick={() => setSp(prev => { const next = new URLSearchParams(prev); next.set("view", "publish"); return next; }, { replace: true })}>Review private link settings</Button>}
             <p className="mt-3 text-[12px] text-adm-muted">Snapshot {s.id}, fingerprint {s.fingerprint}. Labeled as sample data in every page and image.</p>
           </Panel>
         </div>

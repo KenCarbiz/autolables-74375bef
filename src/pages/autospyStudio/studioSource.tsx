@@ -13,6 +13,8 @@ export type IssueResult = { ok: true; link: StudioLink; url: string; onboardingA
 
 export interface StudioSource {
   mode: "fixture" | "server";
+  /** Optional deterministic clock for fixture UI and fixture link policy. */
+  now?: () => number;
   /** True only in the design fixture, where a generation failure can be drawn on purpose. */
   failNextGeneration?: boolean;
   dealers: (query: string) => StudioDealer[];
@@ -42,6 +44,7 @@ export function fixtureSource(opts: { siteBase: string; now?: () => number; fail
   const requests = new Map<string, { canonical: string; tokenHash: string; demoId: string; item: StudioOnboardingQueueItem }>();
   return {
     mode: "fixture",
+    now,
     failNextGeneration: opts.failNextGeneration,
     dealers: search,
     competitors: (d) => FIXTURE_COMPETITORS.filter((c) => c.oem === d.oem),

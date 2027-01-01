@@ -6,6 +6,15 @@ on:
       - supabase/proposed/autospy_rollout_cycle_store.sql
       - supabase/tests/autospy/rollout_cycle_store*.sql
       - .github/workflows/autospy-cycle-store-candidate.yml
+  pull_request:
+    paths:
+      - supabase/proposed/autospy_rollout_cycle_store.sql
+      - supabase/tests/autospy/rollout_cycle_store*.sql
+      - supabase/functions/autospy-jobs/cycleJob.ts
+      - supabase/functions/autospy-jobs/lib/rollout/orchestrator.ts
+      - src/lib/autospy/rollout/orchestrator.ts
+      - .github/workflows/autospy-cycle-store-candidate.yml
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
