@@ -25,7 +25,9 @@ for (const lighting of ["daylight", "dusk"]) for (const position of ["center", "
   ok(d.publicationAuthorized === false && d.paidDispatch === false, `${lighting}/${position} authorizes no publication or dispatch`);
 }
 for (const condition of ["used", "cpo"]) {
-  const d = await derive(createWorld({ condition }));
+  // As the database returns them: no OEM decode and no codes for a used vehicle.
+  const w = createWorld({ condition }); Object.assign(w.rows.vehicle, { decode_verified: false, paint_code: null, roof_code: null, wheel_code: null });
+  const d = await derive(w);
   ok(d.ok && d.pins.identity.sourceKind === "actual-enhanced" && d.pins.identity.appearanceSha === null, `${condition} derives its own photography`);
 }
 {
@@ -33,6 +35,8 @@ for (const condition of ["used", "cpo"]) {
   ok(validateCrossPlatformArtwork(d.reference, crossPlatformExpected(d.pins, new Date(d.expiresMs).toISOString()), NOW).ok, "shared validator accepts the derived pins");
   ok(d.pins.composition.registryRevision === d.pins.revisions.head, "registry revision is bound to revisions.head");
   ok(new Set(w.calls).size === EXISTING_READS.length + PENDING_READS.length && [...EXISTING_READS, ...PENDING_READS].every((n) => w.calls.includes(n)), "every declared read is made, and no other");
+  w.rows.layout.rooftop_layout = null;
+  ok((await derive(w)).pinsDigest === d.pinsDigest, "with no rooftop layout recorded, a layout Super Admin allows derives");
   w.now += 1000;
   ok((await derive(w)).pinsDigest === d.pinsDigest, "pins digest does not move with the clock");
 }
@@ -125,7 +129,7 @@ for (const n of PENDING_READS) ok(!sql.includes(n), `${n} is still pending; move
 
 // Remove each guard in turn: its plant must stop being refused as expected.
 const A = "native-delivery-authority.mjs", C = "native-delivery-contract.mjs", GUARDS = [
-  ["requested layout is not the rooftop's layout", [[A, 'need(t.composition.layout === l.rooftop_layout, "composition");', ""]]],
+  ["requested layout is not the rooftop's layout", [[A, 'need(l.rooftop_layout === null || t.composition.layout === l.rooftop_layout, "composition");', ""]]],
   ["requested lighting is not the selected composition", [[A, 'need(c?.composition === code, "composition");', ""]]],
   ["artwork registered under another composition", [[A, "g.composition_code === code && ", ""]]],
   ["artwork not approved for the requested layout", [[A, " && g.approved_layouts.includes(t.composition.layout)", ""]]],
@@ -157,7 +161,9 @@ const A = "native-delivery-authority.mjs", C = "native-delivery-contract.mjs", G
   ["vehicle sold", [[A, 'need(a.custody_verified === true && a.in_stock === true && uuid(a.stay_id), "custody");', ""]]],
   ["only Customer Room and Inventory channels granted", [[A, " && prefs.channels.includes(t.channel)", ""]]],
   ["rooftop preference older than the platform control", [[A, " && prefs.fenceCurrent === true", ""]]],
-  ["rooftop layout outside Super Admin's set", [[A, " && l.platform_layouts.includes(l.rooftop_layout)", ""]]],
+  ["rooftop layout outside Super Admin's set", [[A, 'need(l.platform_layouts.includes(l.rooftop_layout === null ? t.composition.layout : l.rooftop_layout), "permission");', ""]]],
+  ["no rooftop layout recorded and the requested one outside Super Admin's set", [[A, 'need(l.platform_layouts.includes(l.rooftop_layout === null ? t.composition.layout : l.rooftop_layout), "permission");', ""]]],
+  ["new vehicle without a verified OEM decode", [[A, ' && (v.condition !== "new" || v.decode_verified === true)', ""]]],
   ["factory artwork not permitted by policy", [[A, 'need((v.condition === "new" ? ["factory"] : ["actual-enhanced", "intelligent"]).includes(mode), "permission");', ""]]],
   ["control revision moved after the reference", [[A, " && e.revisions.rooftop === prefs.rooftopRevision", ""]]],
   ["VIN photo belongs to another VIN", [[A, " && v.photo_vin === s.vin", ""]]],

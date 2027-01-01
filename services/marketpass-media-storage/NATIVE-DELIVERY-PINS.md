@@ -1,6 +1,6 @@
 # MarketPASS native delivery: `marketpass-native-delivery/1`
 
-Status: candidate, closed. It is not registered in any function, no key exists, no migration is applied and every result carries `publicationAuthorized: false`. Everything below is proven with synthetic rows only.
+Status: candidate, closed. It is not registered in any function, no key exists, no migration is applied and every result carries `publicationAuthorized: false`. Everything below is proven with synthetic data only.
 
 | What | File |
 | --- | --- |
@@ -113,14 +113,25 @@ The authority takes a target and nothing else. It reads through `rpc`, and the w
 | Selected composition and approved binding | `mp_composition_resolve` | In `supabase/migrations` |
 | Vehicle, background and rendition approvals | `mp_rendition_approvals_current` | In `supabase/migrations` |
 | Ancestry | `mp_generation_lineage_ancestry` | In `supabase/proposed` only |
-| VIN decode, exact configuration, VIN photograph | `mp_native_delivery_vehicle(p_tenant, p_store, p_stay)` | **No SQL yet** |
-| Registry record, calibration flag, approved layouts | `mp_native_delivery_registry(p_tenant, p_version)` | **No SQL yet** |
-| Revocation, calibration and origin per digest | `mp_native_delivery_digest_evidence(p_tenant, p_digests)` | **No SQL yet** |
-| Super Admin's layouts and the rooftop's layout | `mp_native_delivery_layout_policy(p_tenant, p_store, p_condition)` | **No SQL yet** |
+| VIN decode, exact configuration, VIN photograph | `mp_native_delivery_vehicle(p_tenant, p_store, p_stay)` | In `supabase/proposed` only |
+| Registry record, calibration flag, approved layouts | `mp_native_delivery_registry(p_tenant, p_store, p_version)` | In `supabase/proposed` only |
+| Revocation, calibration and origin per digest | `mp_native_delivery_digest_evidence(p_tenant, p_digests)` | In `supabase/proposed` only |
+| Super Admin's layouts | `mp_native_delivery_layout_policy(p_tenant, p_store, p_condition)` | In `supabase/proposed` only |
 
-Until those four functions exist every exchange ends in `evidence-unavailable`. The row shapes they must return are `world.rows` in `native-delivery-test-fixtures.mjs`. Each row carries `as_of`, the statement time in millisecond ISO form. A missing, repeated or extra digest row is a refusal.
+The last four are `20270101120000_marketpass_native_delivery_reads.sql`, with a rollback file. Until it and its proposed prerequisites are applied, every exchange ends in `evidence-unavailable`. Each row carries `as_of`, the database statement time in millisecond ISO form. A missing, repeated or extra digest row is a refusal.
 
-`readTrust` returns the same registry digests and provider receipts the generation worker's lineage gate uses. The historical gate must come from `loadHistoricalDigests` with the committed pin. It excludes artwork and never supplies a candidate.
+The migration adds three records that start empty, so nothing is deliverable until Super Admin fills them:
+- `mp_artwork_digest_provenance`: whether a digest is a calibration render, and what attests it. The answer is required. An unrecorded digest returns no row, and a calibration flag can be set but never cleared. Everything in an ancestry needs a record, including the configuration, window sticker and composition digests that a generation job records as parents.
+- `mp_artwork_configuration_codes`: trim, paint, roof and wheel codes of a configuration that already has OEM evidence. The codes are a Super Admin statement; the database cannot recompute the configuration digest from them.
+- `mp_marketpass_layout_policy`: the layouts allowed for new, used and CPO vehicles.
+
+What the rows do and do not say:
+- `decode_verified` is true only for a new vehicle whose configuration has reviewed OEM evidence that the inventory record does not contradict. For used and CPO vehicles it is false, and the authority does not require it.
+- `photo_sha` is the source of this stay's own approved actual-vehicle master. No table stores a digest of a dealer's other photographs, so a vehicle without such a master gets `neutral-scenery` as its fallback.
+- `rooftop_layout` is null because AutoLabels stores no rooftop choice. Super Admin's list is then the whole rule, and the rooftop's own choice is what AutoFilm signs into the request.
+- `approved_layouts` is the same allow-list. No record approves one artwork for one layout.
+
+`readTrust` returns the same registry digests and provider receipts the generation worker's lineage gate uses. No table holds them yet, so the server has to supply them. The historical gate must come from `loadHistoricalDigests` with the committed pin. It excludes artwork and never supplies a candidate.
 
 ## Layout registry
 
@@ -132,4 +143,5 @@ The eight identifiers are registered in AutoFilm (`MP_LAYOUTS`); AutoLabels itse
 node services/marketpass-media-storage/test-native-delivery-authority.mjs
 node services/marketpass-media-storage/test-native-delivery-exchange.mjs
 node services/marketpass-media-storage/build-native-delivery-fixtures.mjs --check
+bash scripts/test-marketpass-native-delivery-reads.sh [16|17]   # scratch PostgreSQL
 ```

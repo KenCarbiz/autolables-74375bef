@@ -13,8 +13,9 @@ import {
 
 // Database functions this authority calls. The suite checks both lists against the
 // SQL in this repository: every existing one is defined there, no pending one is.
-export const EXISTING_READS = Object.freeze(["mp_artwork_exchange_authority", "mp_artwork_exchange_reference", "mp_effective_dealer_media_preferences", "mp_composition_resolve", "mp_rendition_approvals_current", "mp_generation_lineage_ancestry"]);
-export const PENDING_READS = Object.freeze(["mp_native_delivery_vehicle", "mp_native_delivery_registry", "mp_native_delivery_digest_evidence", "mp_native_delivery_layout_policy"]);
+export const EXISTING_READS = Object.freeze(["mp_artwork_exchange_authority", "mp_artwork_exchange_reference", "mp_effective_dealer_media_preferences", "mp_composition_resolve", "mp_rendition_approvals_current", "mp_generation_lineage_ancestry",
+  "mp_native_delivery_vehicle", "mp_native_delivery_registry", "mp_native_delivery_digest_evidence", "mp_native_delivery_layout_policy"]);
+export const PENDING_READS = Object.freeze([]);
 
 const MATCH_KEYS = ["model_year", "make", "model", "trim", "paint_code", "roof_code", "wheel_code"];
 const MAX_AGE_MS = 30000, MAX_SKEW_MS = 5000, MAX_DIGESTS = 512;
@@ -107,11 +108,13 @@ export function createNativeDeliveryAuthority(config, ports) {
     const v = row(await read("mp_native_delivery_vehicle", { ...scoped, p_stay: stay }));
     need(v !== null, "vehicle");
     fresh(v);
-    need(v.tenant_id === s.tenantId && v.store_id === s.storeId && v.stay_id === stay && v.instance_id === s.instanceId && v.vin === s.vin && v.decode_verified === true && ["new", "used", "cpo"].includes(v.condition), "vehicle");
+    need(v.tenant_id === s.tenantId && v.store_id === s.storeId && v.stay_id === stay && v.instance_id === s.instanceId && v.vin === s.vin && ["new", "used", "cpo"].includes(v.condition), "vehicle");
     if (v.photo_authorized === true && v.photo_vin === s.vin && sha(v.photo_sha)) {
       try { await digestEvidence(s.tenantId, [v.photo_sha]); fallback.value = "actual-vin-photo"; } catch { /* an unproven photo is never offered */ }
     }
-    need(v.make === brand && MATCH_KEYS.every((k) => v[k] !== undefined && v[k] !== null && v[k] !== ""), "vehicle");
+    // Only factory artwork is matched by configuration, so only a new vehicle needs the OEM decode and its codes.
+    const known = v.condition === "new" ? MATCH_KEYS : MATCH_KEYS.slice(0, 3);
+    need(v.make === brand && known.every((k) => v[k] !== undefined && v[k] !== null && v[k] !== "") && (v.condition !== "new" || v.decode_verified === true), "vehicle");
     const mode = { new: prefs.newMode, used: prefs.usedMode, cpo: prefs.cpoMode }[v.condition];
     need((v.condition === "new" ? ["factory"] : ["actual-enhanced", "intelligent"]).includes(mode), "permission");
 
@@ -119,8 +122,10 @@ export function createNativeDeliveryAuthority(config, ports) {
     const l = row(await read("mp_native_delivery_layout_policy", { ...scoped, p_condition: v.condition }));
     need(l !== null, "permission");
     fresh(l);
-    need(l.tenant_id === s.tenantId && l.store_id === s.storeId && l.condition === v.condition && Array.isArray(l.platform_layouts) && l.platform_layouts.every((x) => REGISTERED_LAYOUTS.includes(x)) && l.platform_layouts.includes(l.rooftop_layout), "permission");
-    need(t.composition.layout === l.rooftop_layout, "composition");
+    need(l.tenant_id === s.tenantId && l.store_id === s.storeId && l.condition === v.condition && Array.isArray(l.platform_layouts) && l.platform_layouts.every((x) => REGISTERED_LAYOUTS.includes(x)), "permission");
+    // An explicit null says AutoLabels holds no rooftop choice: Super Admin's set is then the whole rule.
+    need(l.platform_layouts.includes(l.rooftop_layout === null ? t.composition.layout : l.rooftop_layout), "permission");
+    need(l.rooftop_layout === null || t.composition.layout === l.rooftop_layout, "composition");
 
     // Lighting and position are the composition the rooftop selected, resolved by the database.
     const code = compositionCode(t.composition);
@@ -137,7 +142,7 @@ export function createNativeDeliveryAuthority(config, ports) {
     need(validRevisions(e.revisions), "revisions");
     need(e.revisions.platform === prefs.platformRevision && e.revisions.rooftop === prefs.rooftopRevision && e.revisions.preferences === prefs.preferenceRevision, "evidence-stale");
 
-    const g = row(await read("mp_native_delivery_registry", { p_tenant: s.tenantId, p_version: r.versionId }));
+    const g = row(await read("mp_native_delivery_registry", { ...scoped, p_version: r.versionId }));
     need(g !== null, "registry");
     fresh(g);
     need(g.tenant_id === s.tenantId && g.version_id === r.versionId && g.artwork_id === i.artworkId && g.object_sha === r.objectSha && g.source_sha === i.sourceSha && g.background_sha === i.backgroundSha && g.composition_sha === i.compositionSha, "registry");
