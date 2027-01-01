@@ -1,0 +1,27 @@
+{
+ "schema": "marketpass-layout-registry-v1",
+ "source": {
+  "repository": "carbizken/autofilm-starter-4d8f66db",
+  "commit": "f1e3d76a5fd5aa40c79cc7cfb941a3adc30873dd",
+  "path": "src/customer-v4/marketpass-layouts/config.ts",
+  "git_blob": "0184499f9324b1a82069cb4b6c2ce8a843d75177",
+  "export": "MP_LAYOUTS"
+ },
+ "layouts": [
+  { "id": "01-overview", "label": "Overview" },
+  { "id": "02-advisor", "label": "Advisor Connect" },
+  { "id": "03-verified", "label": "Verified Report" },
+  { "id": "04-scenic", "label": "Scenic Showcase" },
+  { "id": "05-intelligence", "label": "Intelligence Dashboard" },
+  { "id": "06-dashboard", "label": "Detailed Dashboard" },
+  { "id": "07-dealership", "label": "Dealership" },
+  { "id": "08-mountain", "label": "Mountain History" }
+ ],
+ "compositions_source": "scripts/marketpass-media/composition-contract-v1.json",
+ "compositions": [
+  { "code": "MP-01", "lighting": "dusk", "position": "center" },
+  { "code": "MP-02", "lighting": "dusk", "position": "right" },
+  { "code": "MP-03", "lighting": "daylight", "position": "center" },
+  { "code": "MP-04", "lighting": "daylight", "position": "right" }
+ ]
+}
