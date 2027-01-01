@@ -5,7 +5,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { json } from "../_shared/http.ts";
 import { loadTenantRooftops, type CallerContext } from "./context.ts";
 import { rooftopAddressLine } from "./lib/rooftops.ts";
-import { canonicalOem, filterDirectory, isValidPoint, isValidZip, validRadius, watchIneligibility, type DirectoryDealer } from "./lib/directory.ts";
+import { canonicalOem, filterDirectory, haversineMiles, isValidPoint, isValidZip, validRadius, watchIneligibility, type DirectoryDealer } from "./lib/directory.ts";
 import { DEFAULT_SETTINGS, validateSettings } from "./lib/settings.ts";
 import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import { broaderDifference, type BuildIdentity } from "./lib/match.ts";
@@ -340,6 +340,52 @@ const positions: OpHandler = async ({ ctx, body, admin }) => {
   });
 };
 
+// One authenticated market snapshot for the national dashboard. Reads stored
+// own listings and unexpired competitor observations for the active watchlist;
+// it never calls a provider, so navigation and refresh cost nothing.
+const nationalSnapshot: OpHandler = async ({ ctx, body, admin }) => {
+  if (!ctx.caps.canViewComparisons) return forbidden();
+  const oem = scopeOem(ctx, body);
+  if (!oem) return notFound();
+  let own: OwnListingRow[];
+  try { own = (await ownListings(admin, ctx)).filter((r) => canonicalOem(ownBuild(r).make ?? "") === oem).slice(0, 500); }
+  catch { return json(503, { error: "comparison_unavailable" }); }
+  const watch = await loadWatchlist(admin, ctx, oem);
+  const members = watch && watch.status === "active" ? (await loadMembers(admin, watch.id)).filter((m) => m.state === "active").map((m) => String(m.dealer_id)) : [];
+  const home = await homeStore(admin, ctx);
+  const [dirs, runs, obs] = await Promise.all([
+    members.length ? admin.from("autospy_directory").select("id, name, lat, lng").in("id", members) : Promise.resolve({ data: [] as Record<string, unknown>[], error: null }),
+    members.length ? admin.from("autospy_collection_runs").select("dealer_id, status, reason, completed_at").in("dealer_id", members).order("started_at", { ascending: false }).limit(members.length * 3) : Promise.resolve({ data: [] as Record<string, unknown>[], error: null }),
+    members.length ? admin.from("autospy_observations").select("id, dealer_id, listing_instance_id, vin, observed_at, price, build, source_url, msrp_cents")
+      .in("dealer_id", members).gt("expires_at", new Date().toISOString()).order("observed_at", { ascending: false }).limit(5000) : Promise.resolve({ data: [] as Record<string, unknown>[], error: null }),
+  ]);
+  if (dirs.error || runs.error || obs.error) return json(503, { error: "comparison_unavailable" });
+  const lastRun = new Map<string, { status: string; reason: string | null; completedAt: string | null }>();
+  for (const r of runs.data ?? []) {
+    const id = String(r.dealer_id);
+    if (!lastRun.has(id)) lastRun.set(id, { status: String(r.status), reason: (r.reason as string) ?? null, completedAt: (r.completed_at as string) ?? null });
+  }
+  const dealers = (dirs.data ?? []).map((d) => {
+    const pt = { lat: Number(d.lat), lng: Number(d.lng) };
+    const run = lastRun.get(String(d.id)) ?? null;
+    return { id: String(d.id), name: String(d.name), distanceMiles: home.point && isValidPoint(pt) ? Math.round(haversineMiles(home.point, pt) * 10) / 10 : null, lastRun: run };
+  });
+  const seen = new Set<string>();
+  const observations = [];
+  for (const o of obs.data ?? []) {
+    const key = `${o.dealer_id}|${o.listing_instance_id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    observations.push({ id: String(o.id), dealerId: String(o.dealer_id), vin: String(o.vin), observedAt: String(o.observed_at), price: o.price, build: o.build, sourceUrl: (o.source_url as string) ?? null, msrpCents: o.msrp_cents == null ? null : Number(o.msrp_cents) });
+  }
+  return ok({
+    snapshot: { oem, rooftopId: ctx.rooftopId, rooftopName: home.name, watchlistActive: !!watch && watch.status === "active", generatedAt: new Date().toISOString() },
+    own: own.map((r) => ({ id: r.id, vin: r.vin, stockNumber: r.stock_number ?? null, build: ownBuild(r), price: ownPrice(r), heroImageUrl: r.hero_image_url ?? null })),
+    dealers,
+    observations,
+  });
+};
+
 const positionDetail: OpHandler = async ({ ctx, body, admin }) => {
   if (!ctx.caps.canViewComparisons) return forbidden();
   const requestedOem = typeof body.oem === "string" ? canonicalOem(body.oem) : null;
@@ -668,6 +714,7 @@ export const OPS: Record<string, OpHandler> = {
   settings_save: settingsSave,
   recipient_search: recipientSearch,
   positions,
+  national_snapshot: nationalSnapshot,
   position_detail: positionDetail,
   changes_list: changesList,
   change_detail: changeDetail,

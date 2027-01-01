@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
 import { STATUS_LABEL, classify, dollars, formatMoney, type VehiclePosition } from "@/lib/autospyNational/engine";
-import { FEATURES } from "@/lib/autospyNational/fixture";
 import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
 import { StepLine } from "@/components/autospyNational/charts";
 import { Btn, Card, CardHeader, Icon, KV, Money, Notice, STATUS_COLOR, StatusChip, VehicleArt, fmtTime, stateUrl } from "@/components/autospyNational/ui";
@@ -108,6 +107,7 @@ export function HeroTile({ label, value, tone = "plain" }: { label: string; valu
 }
 
 export function VehicleHero({ p, tiles, facts }: { p: VehiclePosition; tiles?: ReactNode; facts?: [string, ReactNode][] }) {
+  const { source } = usePreview();
   const v = p.vehicle;
   return (
     <Card className="p-3 lg:px-4" as="div">
@@ -141,12 +141,13 @@ export function VehicleHero({ p, tiles, facts }: { p: VehiclePosition; tiles?: R
           )}
         </div>
       </div>
-      <p className="mt-1 text-[12px] text-[#5B6676]">Illustrative demo artwork, not a photo of this VIN.</p>
+      {source === "demo" && <p className="mt-1 text-[12px] text-[#5B6676]">Illustrative demo artwork, not a photo of this VIN.</p>}
     </Card>
   );
 }
 
 export function EquipmentList({ p }: { p: VehiclePosition }) {
+  const { features: FEATURES } = usePreview();
   return (
     <ul className="mt-2">
       {FEATURES.map((f) => {
@@ -664,7 +665,7 @@ const STATE_TEXT = { included: "Included", absent: "Confirmed absent", unknown: 
 
 export function VinEquipment() {
   const p = useVin();
-  const { keep } = usePreview();
+  const { keep, features: FEATURES } = usePreview();
   const isMobile = useIsMobile();
   if (!p) return <VinLayout p={null} title="equipment">{null}</VinLayout>;
   const leader = p.qualifying.find((q) => q.obs.id === p.priceLeaderId) ?? null;

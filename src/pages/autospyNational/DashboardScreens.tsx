@@ -1,7 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { classify, formatMoney, gapFor, STATUS_LABEL, symmetricScale, type GroupRow, type PositionStatus, type VehiclePosition } from "@/lib/autospyNational/engine";
-import { dealerName } from "@/lib/autospyNational/fixture";
 import { DealerShell, PageTitle } from "@/components/autospyNational/Shell";
 import { DivergingChart, LedgerChart, StatusLegend, type DivergingRow } from "@/components/autospyNational/charts";
 import { Btn, Card, CardHeader, Icon, Kpi, Money, Notice, STATUS_COLOR, Segmented, StatusChip, VehicleArt, fmtDate, fmtTime } from "@/components/autospyNational/ui";
@@ -11,20 +10,52 @@ import { useIsMobile } from "@/components/autospyNational/mobile";
 import { MBars, MFacts, MHeroCard, MInfo, MLinkList, MSection, MStats, MTitle, MToggle, MVehicleList, gapText, MStack, MButton, mMoney } from "@/components/autospyNational/mobileDealer";
 
 export function StateBanner() {
-  const { state, snapshot, failed } = usePreview();
-  if (state === "partial")
-    return (
-      <Notice tone="warn" icon="alert">
-        <strong>Partial scan:</strong> {snapshot.sourceCoverage.checked} of {snapshot.sourceCoverage.approved} approved competitors checked. Not checked: {failed.map(dealerName).join(", ")} (source timeout). Positions below use only checked dealers and are not a market-wide claim.
+  const { state, snapshot, failed, dealerName, source, notices } = usePreview();
+  const extra = notices.map((n) => (
+    <Notice key={n} tone="unavailable" icon="alert">{n}</Notice>
+  ));
+  const demo = source === "demo" ? (
+    <Notice tone="warn" icon="alert">
+      <strong>Demonstration data.</strong> Every dealer, vehicle and price on this page is synthetic and is not a market claim.
+    </Notice>
+  ) : null;
+  let body: ReactNode = null;
+  if (state === "error")
+    body = (
+      <Notice tone="unavailable" icon="alert">
+        <strong>Live snapshot unavailable.</strong> The market snapshot could not be read. No positions are shown rather than showing anything not from your market.
       </Notice>
     );
-  if (state === "stale")
-    return (
+  else if (state === "empty" && source === "live")
+    body = (
+      <Notice tone="unavailable" icon="alert">
+        <strong>No active competitor set.</strong> Approve competitors for this rooftop to see market positions.
+      </Notice>
+    );
+  else if (state === "partial")
+    body = (
+      <Notice tone="warn" icon="alert">
+        <strong>Partial scan:</strong> {snapshot.sourceCoverage.checked} of {snapshot.sourceCoverage.approved} approved competitors checked. Not checked: {failed.map(dealerName).join(", ")}{source === "demo" ? " (source timeout)" : ""}. Positions below use only checked dealers and are not a market-wide claim.
+      </Notice>
+    );
+  else if (state === "stale")
+    body = source === "live" ? (
+      <Notice tone="unavailable" icon="clock">
+        <strong>No current competitor check.</strong> None of the {snapshot.sourceCoverage.approved} approved competitors was checked in the last 36 hours, so no position is shown as current.
+      </Notice>
+    ) : (
       <Notice tone="unavailable" icon="clock">
         <strong>Today's scan has not published.</strong> Showing the previous snapshot from {fmtDate(snapshot.asOf)} at {fmtTime(snapshot.asOf)}. Nothing here is labeled fresh.
       </Notice>
     );
-  return null;
+  if (!demo && !body && !extra.length) return null;
+  return (
+    <>
+      {demo}
+      {body}
+      {extra}
+    </>
+  );
 }
 
 export function Skeleton({ title }: { title: string }) {
@@ -494,7 +525,7 @@ function VinTable({ positions, showGroup = true }: { positions: VehiclePosition[
 
 export function ModelDrill() {
   const { model = "" } = useParams();
-  const { state, positions, groups, mode, setMode, keep } = usePreview();
+  const { state, positions, groups, mode, setMode, keep, source } = usePreview();
   const isMobile = useIsMobile();
   const [trimFilter, setTrimFilter] = useState("all");
   const key = decodeURIComponent(model);
@@ -580,7 +611,7 @@ export function ModelDrill() {
                 <StatusChip status={g.status} />
               </div>
             )}
-            <p className="mt-2 text-[12px] text-[#5B6676]">Illustrative demo artwork, not a photo of these vehicles.</p>
+            {source === "demo" && <p className="mt-2 text-[12px] text-[#5B6676]">Illustrative demo artwork, not a photo of these vehicles.</p>}
           </Card>
         </div>
         <Card className="p-4">

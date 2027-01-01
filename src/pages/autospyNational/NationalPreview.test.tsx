@@ -5,9 +5,9 @@ import NationalPreview from "./NationalPreview";
 
 const at = (path: string) =>
   render(
-    <MemoryRouter initialEntries={[`/autospy-national-preview${path}`]}>
+    <MemoryRouter initialEntries={[`/autospy-national-demo${path}`]}>
       <Routes>
-        <Route path="/autospy-national-preview/*" element={<NationalPreview />} />
+        <Route path="/autospy-national-demo/*" element={<NationalPreview source="demo" />} />
       </Routes>
     </MemoryRouter>,
   );

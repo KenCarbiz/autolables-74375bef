@@ -526,6 +526,16 @@ const App = () => (
                           </AdminGate>
                         }
                       />
+                      <Route
+                        path="/autospy-national-demo/*"
+                        element={
+                          <AdminGate>
+                            <Suspense fallback={<BodyLoader />}>
+                              <AutospyNationalPreview source="demo" />
+                            </Suspense>
+                          </AdminGate>
+                        }
+                      />
 
                     <Route path="*" element={<NotFound />} />
                   </Routes>
