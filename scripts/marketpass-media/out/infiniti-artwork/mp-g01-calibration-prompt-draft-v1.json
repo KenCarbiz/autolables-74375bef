@@ -1,5 +1,5 @@
 {
- "draft_sha256": "dd93c8138f26e4706fcbc99bade628123c308e1a86f4e46d8fa743cf49088912",
+ "draft_sha256": "7e07c2ebd11990331a6064a410d9f1115e05ff48d177d28d8e2d51d20d115c32",
  "issue": 239,
  "matched_pair": {
   "file": "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-matched-pair-v1.json",
@@ -136,7 +136,7 @@
     "file": "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json",
     "sha256": "d83cca26f72a69556519c28360413d196cc0db132c706c828e036f9418e9abe0"
    },
-   "scene_contract_sha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
+   "scene_contract_sha256": "1b6be7a9743305713edaaf965726885d2a80d8b877adcf6d791958db64047ec1",
    "virtual_calibration_sha256": "abdeda01860681ae8963e716e6c71333a528bb1517e8b8c27af3f85b51ea1701"
   },
   "logo_constraints": {

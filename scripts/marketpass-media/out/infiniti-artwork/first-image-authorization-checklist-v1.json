@@ -23,7 +23,7 @@
   ],
   "worst_case_cents": 675
  },
- "checklist_sha256": "1a5f402211b50e9c737e835bb0e8cf4220ff54d0f4e2314afdd83ce7e1bd40d1",
+ "checklist_sha256": "4204354b9df194b4983d3b32f2ce4ea34b549dbafa7dfe8aefb178991e80206c",
  "counts": {
   "a_first_private_calibration_image": 11,
   "b_full_catalog": 47,
@@ -180,7 +180,7 @@
    "file": "scripts/marketpass-media/out/generation-readiness-report-v1.json",
    "report_sha256": "7b7845583dd2e47fc9b05a033218d6584ae44e136fb9520699f364808e7f3f7f"
   },
-  "review_queue_sha256": "94da8717d295ad8337178f4311f1f9c08b24a26656080932f800f8db9dddc299",
+  "review_queue_sha256": "452d4cd36a307e5a0c2cf27f67aee6b2bc40b6c64567fdf6713ca50ce49c2d0e",
   "runbook": {
    "file": "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json",
    "sha256": "d83cca26f72a69556519c28360413d196cc0db132c706c828e036f9418e9abe0"

@@ -798,370 +798,6 @@
   {
    "evidence_counts": [
     {
-     "evidence_count": 18,
-     "value": "KCN"
-    },
-    {
-     "evidence_count": 3,
-     "value": "KCN"
-    },
-    {
-     "evidence_count": 1,
-     "value": "KCN"
-    },
-    {
-     "evidence_count": 1,
-     "value": "KNC"
-    },
-    {
-     "evidence_count": 0,
-     "value": "KNC"
-    }
-   ],
-   "id": "conflict:kcn-vs-knc",
-   "kind": "conflict",
-   "model": "QX80",
-   "needs": [
-    "D2",
-    "D3"
-   ],
-   "priority": 2,
-   "readings": [
-    "KCN",
-    "KCN",
-    "KCN",
-    "KNC",
-    "KNC"
-   ],
-   "research_pass_3_confidence": "high (pass 3 assessment; not a decision)",
-   "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
-   "subject": "QX80 Dynamic Metal paint code"
-  },
-  {
-   "evidence_counts": [
-    {
-     "evidence_count": 1,
-     "value": "4WD only"
-    },
-    {
-     "evidence_count": 1,
-     "value": "RWD and AWD"
-    },
-    {
-     "evidence_count": 1,
-     "value": "2WD codes 83117/83317/86117/86317"
-    }
-   ],
-   "id": "conflict:qx80-drivetrain",
-   "kind": "conflict",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3"
-   ],
-   "priority": 2,
-   "readings": [
-    "4WD only",
-    "RWD and AWD",
-    "2WD codes 83117/83317/86117/86317"
-   ],
-   "research_pass_3_confidence": null,
-   "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
-   "subject": "QX80 drivetrain availability"
-  },
-  {
-   "evidence_counts": [
-    {
-     "evidence_count": 1,
-     "value": "Dusk Blue semi-aniline only"
-    },
-    {
-     "evidence_count": 1,
-     "value": "adds Graphite semi-aniline"
-    },
-    {
-     "evidence_count": 1,
-     "value": "XKJ-XJG Graphite with Dusk Blue package"
-    },
-    {
-     "evidence_count": 1,
-     "value": "Graphite and Dusk Blue semi-aniline (SPORT)"
-    }
-   ],
-   "id": "conflict:qx80-sport-interior",
-   "kind": "conflict",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3"
-   ],
-   "priority": 2,
-   "readings": [
-    "Dusk Blue semi-aniline only",
-    "adds Graphite semi-aniline",
-    "XKJ-XJG Graphite with Dusk Blue package",
-    "Graphite and Dusk Blue semi-aniline (SPORT)"
-   ],
-   "research_pass_3_confidence": null,
-   "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
-   "subject": "QX80 SPORT interior colours"
-  },
-  {
-   "id": "unverifiable:cand-80-02",
-   "kind": "not-verifiable-lead",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3",
-    "D7"
-   ],
-   "priority": 2,
-   "research_pass_3": [
-    "G4-46"
-   ],
-   "reviewer_task": "obtain the original document; the web lead could not be read",
-   "subject": "Brochure p68: wheelbase 121.1, length 211.2, width 92.5 (mirror-inclusive)"
-  },
-  {
-   "id": "unverifiable:cand-80-03",
-   "kind": "not-verifiable-lead",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3",
-    "D7"
-   ],
-   "priority": 2,
-   "research_pass_3": null,
-   "reviewer_task": "obtain the original document; the web lead could not be read",
-   "subject": "Canada OEM wheelbase 3075 mm, front track 1728-1731, rear 1724-1728, height range 1945-1980 mm"
-  },
-  {
-   "id": "unverifiable:cand-80-15",
-   "kind": "not-verifiable-lead",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3",
-    "D7"
-   ],
-   "priority": 2,
-   "research_pass_3": [
-    "G3-30",
-    "G3-31",
-    "G3-32"
-   ],
-   "reviewer_task": "obtain the original document; the web lead could not be read",
-   "subject": "2027.5 QX80 revision exists"
-  },
-  {
-   "id": "unverifiable:cand-rev-qx80-2027-5",
-   "kind": "not-verifiable-lead",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3",
-    "D7"
-   ],
-   "priority": 2,
-   "research_pass_3": [
-    "G3-30",
-    "G3-31",
-    "G3-32"
-   ],
-   "reviewer_task": "obtain the original document; the web lead could not be read",
-   "subject": "2027.5 QX80 is a production revision distinct from 2027 (title prints 2027.5; model codes 86x17)"
-  },
-  {
-   "id": "transcription:JN8AZ3BE9V9730002",
-   "kind": "owner-held-transcription",
-   "model": "QX80",
-   "needs": [
-    "original copy from the owner through an approved private channel"
-   ],
-   "priority": 2,
-   "reviewer_task": "check the transcription against the original copy (digest 101390ddf9d0...); VIN identity only",
-   "subject": "2027 QX80 LUXE 83217-730002 QBE-G"
-  },
-  {
-   "id": "transcription:JN8AZ3CC5T9624253",
-   "kind": "owner-held-transcription",
-   "model": "QX80",
-   "needs": [
-    "original copy from the owner through an approved private channel"
-   ],
-   "priority": 2,
-   "reviewer_task": "check the transcription against the original copy (digest 880a77fc7eca...); VIN identity only",
-   "subject": "2026 QX80 AUTOGRAPH 83616-624253 XKJ-G"
-  },
-  {
-   "id": "transcription:JN8AZ3DB4V9470496",
-   "kind": "owner-held-transcription",
-   "model": "QX80",
-   "needs": [
-    "original copy from the owner through an approved private channel"
-   ],
-   "priority": 2,
-   "reviewer_task": "check the transcription against the original copy (digest d2074fb90f48...); VIN identity only",
-   "subject": "2027.5 QX80 SPORT 86417-470496 XLF-G"
-  },
-  {
-   "counts": {
-    "appearance_consistent": 0,
-    "conflicting": 0,
-    "undetermined": 1
-   },
-   "id": "photo:qx80-dark-wheel",
-   "kind": "photo-evidence-correlation",
-   "model": "QX80",
-   "needs": [
-    "photo originals",
-    "D3",
-    "D5"
-   ],
-   "photos": [
-    "P6-18"
-   ],
-   "priority": 2,
-   "reviewer_task": "check the observation on the original photograph once supplied; record, do not resolve by appearance",
-   "subject": "black multi-spoke wheel with a thin bright ring at the rim lip"
-  },
-  {
-   "evidence_counts": [
-    {
-     "evidence_count": 1,
-     "value": "Leather-Appointed 1st-Row & 2nd-Row Seats"
-    },
-    {
-     "evidence_count": 1,
-     "value": "TailorFit-Appointed Seating"
-    },
-    {
-     "evidence_count": 1,
-     "value": "leather vs TailorFit"
-    }
-   ],
-   "id": "running-change:qx80-luxe-upholstery",
-   "kind": "running-change",
-   "model": "QX80",
-   "needs": [
-    "D2",
-    "D3"
-   ],
-   "priority": 2,
-   "reviewer_task": "confirm the running change between the revisions on original labels or the order guide",
-   "subject": "QX80 LUXE upholstery"
-  },
-  {
-   "id": "trim:QX80:AUTOGRAPH",
-   "kind": "trim-paint-wheel-mapping",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3",
-    "D5"
-   ],
-   "priority": 2,
-   "reviewer_task": "confirm against the order guide and pinned wheel photographs",
-   "subject": "QX80 AUTOGRAPH: paints GAT QBE KNC XKD XLF XKJ; wheel 22 in machined, dark chrome exterior trim"
-  },
-  {
-   "id": "trim:QX80:LUXE",
-   "kind": "trim-paint-wheel-mapping",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3",
-    "D5"
-   ],
-   "priority": 2,
-   "reviewer_task": "confirm against the order guide and pinned wheel photographs",
-   "subject": "QX80 LUXE: paints KH3 QBE; wheel 22 in machine finished"
-  },
-  {
-   "id": "trim:QX80:PURE",
-   "kind": "trim-paint-wheel-mapping",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3",
-    "D5"
-   ],
-   "priority": 2,
-   "reviewer_task": "confirm against the order guide and pinned wheel photographs",
-   "subject": "QX80 PURE: paints KH3 QBE; wheel 20 in grey"
-  },
-  {
-   "id": "trim:QX80:SPORT",
-   "kind": "trim-paint-wheel-mapping",
-   "model": "QX80",
-   "needs": [
-    "D1",
-    "D3",
-    "D5"
-   ],
-   "priority": 2,
-   "reviewer_task": "confirm against the order guide and pinned wheel photographs",
-   "subject": "QX80 SPORT: paints GAT QBE XLF XKJ; wheel 22 in black/machine finished"
-  },
-  {
-   "id": "lead:JN8AZ3BA2V9030464",
-   "kind": "web-indexed-label-lead",
-   "model": "QX80",
-   "needs": [
-    "D2"
-   ],
-   "priority": 2,
-   "reviewer_task": "read the original label once supplied; the web copy was not readable",
-   "subject": "2027.5 LUXE 86317 QBE-P Sepia Brown"
-  },
-  {
-   "id": "lead:JN8AZ3BB7V9471094",
-   "kind": "web-indexed-label-lead",
-   "model": "QX80",
-   "needs": [
-    "D2"
-   ],
-   "priority": 2,
-   "reviewer_task": "read the original label once supplied; the web copy was not readable",
-   "subject": "2027.5 LUXE 4WD 86217 KCN-P Dynamic Metal, TailorFit"
-  },
-  {
-   "id": "lead:JN8AZ3CC3V9660882",
-   "kind": "web-indexed-label-lead",
-   "model": "QX80",
-   "needs": [
-    "D2"
-   ],
-   "priority": 2,
-   "reviewer_task": "read the original label once supplied; the web copy was not readable",
-   "subject": "2027.5 AUTOGRAPH 86617 GAT-A Burgundy"
-  },
-  {
-   "id": "lead:JN8AZ3CC6V9641338",
-   "kind": "web-indexed-label-lead",
-   "model": "QX80",
-   "needs": [
-    "D2"
-   ],
-   "priority": 2,
-   "reviewer_task": "read the original label once supplied; the web copy was not readable",
-   "subject": "2027 AUTOGRAPH 4WD 83617 QBE-A Burgundy"
-  },
-  {
-   "id": "lead:JN8AZ3DB2V9471243",
-   "kind": "web-indexed-label-lead",
-   "model": "QX80",
-   "needs": [
-    "D2"
-   ],
-   "priority": 2,
-   "reviewer_task": "read the original label once supplied; the web copy was not readable",
-   "subject": "2027.5 SPORT 86417 XKJ-XJG Graphite, Dusk Blue interior package present"
-  },
-  {
-   "evidence_counts": [
-    {
      "evidence_count": 31,
      "value": "gloss black 20 in"
     },
@@ -1181,7 +817,7 @@
     "D1",
     "D3"
    ],
-   "priority": 3,
+   "priority": 2,
    "readings": [
     "gloss black 20 in",
     "gloss black 20 in",
@@ -1217,7 +853,7 @@
     "D2",
     "D3"
    ],
-   "priority": 3,
+   "priority": 2,
    "readings": [
     "YCT",
     "YCT",
@@ -1237,7 +873,7 @@
     "D3",
     "D7"
    ],
-   "priority": 3,
+   "priority": 2,
    "research_pass_3": [
     "G4-39"
    ],
@@ -1253,7 +889,7 @@
     "D3",
     "D7"
    ],
-   "priority": 3,
+   "priority": 2,
    "research_pass_3": [
     "G4-35",
     "G4-41"
@@ -1270,7 +906,7 @@
     "D3",
     "D7"
    ],
-   "priority": 3,
+   "priority": 2,
    "research_pass_3": [
     "G3-34"
    ],
@@ -1284,7 +920,7 @@
    "needs": [
     "original copy from the owner through an approved private channel"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "check the transcription against the original copy (digest 13d15f63a79f...); VIN identity only",
    "subject": "2027 QX65 LUXE 85017-610764 KH3-G"
   },
@@ -1295,7 +931,7 @@
    "needs": [
     "original copy from the owner through an approved private channel"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "check the transcription against the original copy (digest bb413df31842...); VIN identity only",
    "subject": "2027 QX65 SPORT 85117-613601 KBY-G"
   },
@@ -1306,7 +942,7 @@
    "needs": [
     "original copy from the owner through an approved private channel"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "check the transcription against the original copy (digest eaadcad57e36...); VIN identity only",
    "subject": "2027 QX65 AUTOGRAPH 85217-613899 YCF-G"
   },
@@ -1382,7 +1018,7 @@
     "P5-40",
     "P7-01"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "check the observation on the original photograph once supplied; record, do not resolve by appearance",
    "subject": "member names say MY27 (P5-25 to P5-40, P7-01) or 4D-QX65; no 2027.5, MY27.5 or mid-year marker in any member name, archive name or visible badge"
   },
@@ -1403,7 +1039,7 @@
    "photos": [
     "P5-27"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "check the observation on the original photograph once supplied; record, do not resolve by appearance",
    "subject": "dark wheel with bright spoke edges"
   },
@@ -1416,7 +1052,7 @@
     "D3",
     "D5"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "confirm against the order guide and pinned wheel photographs",
    "subject": "QX65 AUTOGRAPH: paints GAQ XJU XEX XHQ XKJ YCF YCT DAT GAT RCJ; wheel 21 in machined"
   },
@@ -1429,7 +1065,7 @@
     "D3",
     "D5"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "confirm against the order guide and pinned wheel photographs",
    "subject": "QX65 LUXE: paints KCG QBE KAD KH3; wheel 20 in machined"
   },
@@ -1442,7 +1078,7 @@
     "D3",
     "D5"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "confirm against the order guide and pinned wheel photographs",
    "subject": "QX65 SPORT: paints DAT GAT KCG NCJ QBE RCJ KBY KAD XEX XKJ YCT; wheel 20 in gloss black (conflict qx65-sport-wheel: press kit says machined)"
   },
@@ -1453,7 +1089,7 @@
    "needs": [
     "D2"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "read the original label once supplied; the web copy was not readable",
    "subject": "MID-YEAR CHANGE; 85117 KCG-K Stone Gray, 20 gloss black, black roof crossbars and splash guards"
   },
@@ -1464,7 +1100,7 @@
    "needs": [
     "D2"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "read the original label once supplied; the web copy was not readable",
    "subject": "VCT-N for 2T SUN RED, Vermilion Red; VIN text differs from the URL"
   },
@@ -1475,7 +1111,7 @@
    "needs": [
     "D2"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "read the original label once supplied; the web copy was not readable",
    "subject": "85217 GAT-N Vermilion Red"
   },
@@ -1486,9 +1122,373 @@
    "needs": [
     "D2"
    ],
-   "priority": 3,
+   "priority": 2,
    "reviewer_task": "read the original label once supplied; the web copy was not readable",
    "subject": "VCT-G for 2T SUN RED, Graphite; VIN text differs from the URL"
+  },
+  {
+   "evidence_counts": [
+    {
+     "evidence_count": 18,
+     "value": "KCN"
+    },
+    {
+     "evidence_count": 3,
+     "value": "KCN"
+    },
+    {
+     "evidence_count": 1,
+     "value": "KCN"
+    },
+    {
+     "evidence_count": 1,
+     "value": "KNC"
+    },
+    {
+     "evidence_count": 0,
+     "value": "KNC"
+    }
+   ],
+   "id": "conflict:kcn-vs-knc",
+   "kind": "conflict",
+   "model": "QX80",
+   "needs": [
+    "D2",
+    "D3"
+   ],
+   "priority": 3,
+   "readings": [
+    "KCN",
+    "KCN",
+    "KCN",
+    "KNC",
+    "KNC"
+   ],
+   "research_pass_3_confidence": "high (pass 3 assessment; not a decision)",
+   "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
+   "subject": "QX80 Dynamic Metal paint code"
+  },
+  {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "4WD only"
+    },
+    {
+     "evidence_count": 1,
+     "value": "RWD and AWD"
+    },
+    {
+     "evidence_count": 1,
+     "value": "2WD codes 83117/83317/86117/86317"
+    }
+   ],
+   "id": "conflict:qx80-drivetrain",
+   "kind": "conflict",
+   "model": "QX80",
+   "needs": [
+    "D1",
+    "D3"
+   ],
+   "priority": 3,
+   "readings": [
+    "4WD only",
+    "RWD and AWD",
+    "2WD codes 83117/83317/86117/86317"
+   ],
+   "research_pass_3_confidence": null,
+   "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
+   "subject": "QX80 drivetrain availability"
+  },
+  {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "Dusk Blue semi-aniline only"
+    },
+    {
+     "evidence_count": 1,
+     "value": "adds Graphite semi-aniline"
+    },
+    {
+     "evidence_count": 1,
+     "value": "XKJ-XJG Graphite with Dusk Blue package"
+    },
+    {
+     "evidence_count": 1,
+     "value": "Graphite and Dusk Blue semi-aniline (SPORT)"
+    }
+   ],
+   "id": "conflict:qx80-sport-interior",
+   "kind": "conflict",
+   "model": "QX80",
+   "needs": [
+    "D1",
+    "D3"
+   ],
+   "priority": 3,
+   "readings": [
+    "Dusk Blue semi-aniline only",
+    "adds Graphite semi-aniline",
+    "XKJ-XJG Graphite with Dusk Blue package",
+    "Graphite and Dusk Blue semi-aniline (SPORT)"
+   ],
+   "research_pass_3_confidence": null,
+   "reviewer_task": "compare every reading with the original document; record, do not resolve by preference",
+   "subject": "QX80 SPORT interior colours"
+  },
+  {
+   "id": "unverifiable:cand-80-02",
+   "kind": "not-verifiable-lead",
+   "model": "QX80",
+   "needs": [
+    "D1",
+    "D3",
+    "D7"
+   ],
+   "priority": 3,
+   "research_pass_3": [
+    "G4-46"
+   ],
+   "reviewer_task": "obtain the original document; the web lead could not be read",
+   "subject": "Brochure p68: wheelbase 121.1, length 211.2, width 92.5 (mirror-inclusive)"
+  },
+  {
+   "id": "unverifiable:cand-80-03",
+   "kind": "not-verifiable-lead",
+   "model": "QX80",
+   "needs": [
+    "D1",
+    "D3",
+    "D7"
+   ],
+   "priority": 3,
+   "research_pass_3": null,
+   "reviewer_task": "obtain the original document; the web lead could not be read",
+   "subject": "Canada OEM wheelbase 3075 mm, front track 1728-1731, rear 1724-1728, height range 1945-1980 mm"
+  },
+  {
+   "id": "unverifiable:cand-80-15",
+   "kind": "not-verifiable-lead",
+   "model": "QX80",
+   "needs": [
+    "D1",
+    "D3",
+    "D7"
+   ],
+   "priority": 3,
+   "research_pass_3": [
+    "G3-30",
+    "G3-31",
+    "G3-32"
+   ],
+   "reviewer_task": "obtain the original document; the web lead could not be read",
+   "subject": "2027.5 QX80 revision exists"
+  },
+  {
+   "id": "unverifiable:cand-rev-qx80-2027-5",
+   "kind": "not-verifiable-lead",
+   "model": "QX80",
+   "needs": [
+    "D1",
+    "D3",
+    "D7"
+   ],
+   "priority": 3,
+   "research_pass_3": [
+    "G3-30",
+    "G3-31",
+    "G3-32"
+   ],
+   "reviewer_task": "obtain the original document; the web lead could not be read",
+   "subject": "2027.5 QX80 is a production revision distinct from 2027 (title prints 2027.5; model codes 86x17)"
+  },
+  {
+   "id": "transcription:JN8AZ3BE9V9730002",
+   "kind": "owner-held-transcription",
+   "model": "QX80",
+   "needs": [
+    "original copy from the owner through an approved private channel"
+   ],
+   "priority": 3,
+   "reviewer_task": "check the transcription against the original copy (digest 101390ddf9d0...); VIN identity only",
+   "subject": "2027 QX80 LUXE 83217-730002 QBE-G"
+  },
+  {
+   "id": "transcription:JN8AZ3CC5T9624253",
+   "kind": "owner-held-transcription",
+   "model": "QX80",
+   "needs": [
+    "original copy from the owner through an approved private channel"
+   ],
+   "priority": 3,
+   "reviewer_task": "check the transcription against the original copy (digest 880a77fc7eca...); VIN identity only",
+   "subject": "2026 QX80 AUTOGRAPH 83616-624253 XKJ-G"
+  },
+  {
+   "id": "transcription:JN8AZ3DB4V9470496",
+   "kind": "owner-held-transcription",
+   "model": "QX80",
+   "needs": [
+    "original copy from the owner through an approved private channel"
+   ],
+   "priority": 3,
+   "reviewer_task": "check the transcription against the original copy (digest d2074fb90f48...); VIN identity only",
+   "subject": "2027.5 QX80 SPORT 86417-470496 XLF-G"
+  },
+  {
+   "counts": {
+    "appearance_consistent": 0,
+    "conflicting": 0,
+    "undetermined": 1
+   },
+   "id": "photo:qx80-dark-wheel",
+   "kind": "photo-evidence-correlation",
+   "model": "QX80",
+   "needs": [
+    "photo originals",
+    "D3",
+    "D5"
+   ],
+   "photos": [
+    "P6-18"
+   ],
+   "priority": 3,
+   "reviewer_task": "check the observation on the original photograph once supplied; record, do not resolve by appearance",
+   "subject": "black multi-spoke wheel with a thin bright ring at the rim lip"
+  },
+  {
+   "evidence_counts": [
+    {
+     "evidence_count": 1,
+     "value": "Leather-Appointed 1st-Row & 2nd-Row Seats"
+    },
+    {
+     "evidence_count": 1,
+     "value": "TailorFit-Appointed Seating"
+    },
+    {
+     "evidence_count": 1,
+     "value": "leather vs TailorFit"
+    }
+   ],
+   "id": "running-change:qx80-luxe-upholstery",
+   "kind": "running-change",
+   "model": "QX80",
+   "needs": [
+    "D2",
+    "D3"
+   ],
+   "priority": 3,
+   "reviewer_task": "confirm the running change between the revisions on original labels or the order guide",
+   "subject": "QX80 LUXE upholstery"
+  },
+  {
+   "id": "trim:QX80:AUTOGRAPH",
+   "kind": "trim-paint-wheel-mapping",
+   "model": "QX80",
+   "needs": [
+    "D1",
+    "D3",
+    "D5"
+   ],
+   "priority": 3,
+   "reviewer_task": "confirm against the order guide and pinned wheel photographs",
+   "subject": "QX80 AUTOGRAPH: paints GAT QBE KNC XKD XLF XKJ; wheel 22 in machined, dark chrome exterior trim"
+  },
+  {
+   "id": "trim:QX80:LUXE",
+   "kind": "trim-paint-wheel-mapping",
+   "model": "QX80",
+   "needs": [
+    "D1",
+    "D3",
+    "D5"
+   ],
+   "priority": 3,
+   "reviewer_task": "confirm against the order guide and pinned wheel photographs",
+   "subject": "QX80 LUXE: paints KH3 QBE; wheel 22 in machine finished"
+  },
+  {
+   "id": "trim:QX80:PURE",
+   "kind": "trim-paint-wheel-mapping",
+   "model": "QX80",
+   "needs": [
+    "D1",
+    "D3",
+    "D5"
+   ],
+   "priority": 3,
+   "reviewer_task": "confirm against the order guide and pinned wheel photographs",
+   "subject": "QX80 PURE: paints KH3 QBE; wheel 20 in grey"
+  },
+  {
+   "id": "trim:QX80:SPORT",
+   "kind": "trim-paint-wheel-mapping",
+   "model": "QX80",
+   "needs": [
+    "D1",
+    "D3",
+    "D5"
+   ],
+   "priority": 3,
+   "reviewer_task": "confirm against the order guide and pinned wheel photographs",
+   "subject": "QX80 SPORT: paints GAT QBE XLF XKJ; wheel 22 in black/machine finished"
+  },
+  {
+   "id": "lead:JN8AZ3BA2V9030464",
+   "kind": "web-indexed-label-lead",
+   "model": "QX80",
+   "needs": [
+    "D2"
+   ],
+   "priority": 3,
+   "reviewer_task": "read the original label once supplied; the web copy was not readable",
+   "subject": "2027.5 LUXE 86317 QBE-P Sepia Brown"
+  },
+  {
+   "id": "lead:JN8AZ3BB7V9471094",
+   "kind": "web-indexed-label-lead",
+   "model": "QX80",
+   "needs": [
+    "D2"
+   ],
+   "priority": 3,
+   "reviewer_task": "read the original label once supplied; the web copy was not readable",
+   "subject": "2027.5 LUXE 4WD 86217 KCN-P Dynamic Metal, TailorFit"
+  },
+  {
+   "id": "lead:JN8AZ3CC3V9660882",
+   "kind": "web-indexed-label-lead",
+   "model": "QX80",
+   "needs": [
+    "D2"
+   ],
+   "priority": 3,
+   "reviewer_task": "read the original label once supplied; the web copy was not readable",
+   "subject": "2027.5 AUTOGRAPH 86617 GAT-A Burgundy"
+  },
+  {
+   "id": "lead:JN8AZ3CC6V9641338",
+   "kind": "web-indexed-label-lead",
+   "model": "QX80",
+   "needs": [
+    "D2"
+   ],
+   "priority": 3,
+   "reviewer_task": "read the original label once supplied; the web copy was not readable",
+   "subject": "2027 AUTOGRAPH 4WD 83617 QBE-A Burgundy"
+  },
+  {
+   "id": "lead:JN8AZ3DB2V9471243",
+   "kind": "web-indexed-label-lead",
+   "model": "QX80",
+   "needs": [
+    "D2"
+   ],
+   "priority": 3,
+   "reviewer_task": "read the original label once supplied; the web copy was not readable",
+   "subject": "2027.5 SPORT 86417 XKJ-XJG Graphite, Dusk Blue interior package present"
   },
   {
    "id": "unverifiable:cand-A-01",
@@ -1544,7 +1544,7 @@
   }
  ],
  "queue_length": 75,
- "queue_sha256": "94da8717d295ad8337178f4311f1f9c08b24a26656080932f800f8db9dddc299",
+ "queue_sha256": "452d4cd36a307e5a0c2cf27f67aee6b2bc40b6c64567fdf6713ca50ce49c2d0e",
  "qx60_v5_gate_trial": {
   "gate": "virtual_layout_calibration.load_oem_dimension_intake (unchanged)",
   "real_directory": {

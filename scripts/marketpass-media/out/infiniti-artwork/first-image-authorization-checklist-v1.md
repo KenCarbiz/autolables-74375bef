@@ -119,4 +119,4 @@ Owner authorization: the hosted mp_generation_authorize record stays authoritati
 
 Historical provenance (tier (b), full catalog, owner Ken): Ken merges private PR #1 or tags 587fc9b9 on KenCarbiz/marketpass-artwork himself (this session's proxy refused tag and ref writes with 403); the 210 records' bytes then sit on a pinned ref. Note: the historical manifest byte proof (scripts/marketpass-media/test-clean-start-historical-pin.mjs) runs only where the private manifest is mounted; CI without it cannot prove the bytes.
 
-Checklist digest `1a5f402211b5`.
+Checklist digest `4204354b9df1`.
