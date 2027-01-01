@@ -177,15 +177,14 @@ CREATE OR REPLACE FUNCTION public.autospy_rollout_reserve_approved(
   p_request_id text, p_caller text, p_environment text, p_product text, p_tenant_id text, p_rooftop_id text,
   p_endpoint text, p_category text, p_run_id text, p_units integer, p_priority text, p_estimate_microusd bigint DEFAULT 0)
 RETURNS jsonb
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $approved$
 BEGIN
   -- The only production transport certified by this candidate is inventory.
   -- Other paid endpoints require their own reviewed canonical request contract.
   IF p_environment = 'production' AND (
     p_category IS DISTINCT FROM 'syndication' OR p_endpoint IS DISTINCT FROM '/v2/dealerships/inventory'
     OR p_caller IS DISTINCT FROM 'autospy-collect' OR p_units IS DISTINCT FROM 1
-    OR p_request_id IS NULL OR p_request_id !~ '^autospy:page:v1:[0-9a-f]{64}
-) THEN
+    OR p_request_id IS NULL OR p_request_id !~ '^autospy:page:v1:[0-9a-f]{64}$') THEN
     RETURN jsonb_build_object('granted',false,'reason','approved_transport_required');
   END IF;
   -- Refuse same-day legacy traffic, rather than pay again using the new key.
@@ -193,15 +192,14 @@ BEGIN
     PERFORM id FROM public.autospy_rollout_controls WHERE id FOR UPDATE;
     IF EXISTS (SELECT 1 FROM public.autospy_rollout_ledger
       WHERE environment='production' AND category='syndication' AND state <> 'refused'
-      AND request_id !~ '^autospy:page:v1:[0-9a-f]{64}
-
+      AND request_id !~ '^autospy:page:v1:[0-9a-f]{64}$'
       AND (created_at AT TIME ZONE 'UTC')::date = (clock_timestamp() AT TIME ZONE 'UTC')::date) THEN
       RETURN jsonb_build_object('granted',false,'reason','legacy_cutover_requires_reconciliation');
     END IF;
   END IF;
   RETURN public.autospy_rollout_reserve(p_request_id,p_caller,p_environment,p_product,p_tenant_id,p_rooftop_id,
     p_endpoint,p_category,p_run_id,p_units,p_priority,p_estimate_microusd);
-END $;
+END $approved$;
 
 REVOKE ALL ON FUNCTION public.autospy_rollout_reserve(text,text,text,text,text,text,text,text,text,integer,text,bigint) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.autospy_rollout_reserve_approved(text,text,text,text,text,text,text,text,text,integer,text,bigint) FROM PUBLIC, anon, authenticated;
