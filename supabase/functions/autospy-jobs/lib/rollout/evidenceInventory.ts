@@ -95,6 +95,22 @@ export function evidenceFromFeed(v: FeedVehicle): EvidenceRecord | null {
         },
     };
 }
+export type EvidenceTier = "unknown" | "conflicting" | "basic_identity" | "model_level" | "trim_level" | "verified_equipment" | "exact_build";
+export const EVIDENCE_TIERS: EvidenceTier[] = ["unknown", "conflicting", "basic_identity", "model_level", "trim_level", "verified_equipment", "exact_build"];
+export function evidenceTier(c: FactoryConfiguration | null): EvidenceTier {
+    if (!c)
+        return "unknown";
+    if (c.conflicts.length)
+        return "conflicting";
+    if (c.modelYear === null || !c.make || !c.model)
+        return c.make || c.modelYear !== null ? "basic_identity" : "unknown";
+    if (!c.trim || !c.drivetrain)
+        return "model_level";
+    const codes = (c.optionCodes?.length ?? 0) + (c.packageCodes?.length ?? 0) > 0;
+    if (!codes)
+        return "trim_level";
+    return c.totalMsrpCents !== null ? "exact_build" : "verified_equipment";
+}
 export interface EvidenceInventoryInput {
     vehicles: readonly FeedVehicle[];
     decodes: readonly StoredDecode[];
@@ -124,6 +140,7 @@ export interface EvidenceInventory {
     };
     msrpKnown: number;
     conflicts: number;
+    byTier: Record<EvidenceTier, number>;
     modelComparison: PurposeSummary;
     exactBuild: PurposeSummary;
     fieldSourceCounts: Partial<Record<ConfigField, Partial<Record<FieldSource, number>>>>;
@@ -197,11 +214,15 @@ export function inventoryVinEvidence(i: EvidenceInventoryInput): EvidenceInvento
         }
     }
     const none = vins.filter((v) => !has.decode.has(v) && !has.oem.has(v) && !has.mp.has(v)).length;
+    const byTier = Object.fromEntries(EVIDENCE_TIERS.map((t) => [t, 0])) as Record<EvidenceTier, number>;
+    for (const v of vins)
+        byTier[evidenceTier(configs.get(v) ?? null)]++;
     return {
         vehicles: vins.length,
         sources: { decode: has.decode.size, oemWindowSticker: has.oem.size, marketpass: has.mp.size, dealerFeed: has.feed.size, none },
         msrpKnown,
         conflicts,
+        byTier,
         modelComparison: summarize("model_comparison"),
         exactBuild: summarize("exact_build"),
         fieldSourceCounts,

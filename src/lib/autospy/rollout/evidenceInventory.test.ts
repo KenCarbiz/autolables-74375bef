@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evidenceFromDecode, inventoryVinEvidence, type FeedVehicle } from "./evidenceInventory";
+import { evidenceFromDecode, evidenceTier, inventoryVinEvidence, type FeedVehicle } from "./evidenceInventory";
 
 const now = "2026-12-31T12:00:00.000Z";
 const policy = { defectiveDecoderRevisions: new Set<string>(), adminApprovedVins: new Set<string>() };
@@ -72,5 +72,17 @@ describe("registry import (dry run)", () => {
     expect(plan.unchanged).toEqual([B]);
     expect(plan.review).toEqual([{ vin: A, fields: ["trim_name"] }]);
     expect(planRegistryImport(out.configurations, []).insert.map((r) => [r.vin, r.completeness])).toEqual([[A, "model_comparison"], [B, "model_comparison"]]);
+  });
+});
+
+describe("evidence tiers", () => {
+  it("never calls a decoder-only INFINITI build exact", () => {
+    const out = inventoryVinEvidence({ vehicles: [feed(A), feed(B, { trim: null }), feed(C)], decodes: [decode(A)], oem: [{ vin: C, source: "oem_window_sticker", observedAt: now, fields: { optionCodes: ["P10"], totalMsrpCents: 5_899_500 } }], policy, perVinMicrousd: null, now });
+    expect(out.byTier).toMatchObject({ trim_level: 1, model_level: 1, exact_build: 1, verified_equipment: 0 });
+  });
+  it("flags conflicting identity and missing records", () => {
+    expect(evidenceTier(null)).toBe("unknown");
+    const out = inventoryVinEvidence({ vehicles: [feed(A, { trim: "PURE" })], decodes: [decode(A)], oem: [{ vin: A, source: "oem_window_sticker", observedAt: now, fields: { trim: "LUXE" } }], policy, perVinMicrousd: null, now });
+    expect(out.byTier.conflicting).toBe(1);
   });
 });
