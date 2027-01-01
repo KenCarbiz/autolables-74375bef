@@ -170,6 +170,35 @@ BEGIN
 END $$;
 
 
+-- Hosted default privileges have repeatedly granted sandbox_exec access to
+-- newly created AutoSpy tables. RLS is not sufficient for a BYPASSRLS role.
+-- This is an owner-only predicate, evaluated before each paid reservation
+-- and dispatch. The separately approved scoped revoke script must clear all
+-- effective privileges; this predicate never changes unrelated privileges.
+CREATE OR REPLACE FUNCTION public.autospy_rollout_sandbox_isolated()
+RETURNS boolean LANGUAGE plpgsql STABLE SET search_path = pg_catalog, public AS $isolation$
+DECLARE sandbox oid;
+BEGIN
+  SELECT oid INTO sandbox FROM pg_roles WHERE rolname='sandbox_exec';
+  IF NOT FOUND THEN RETURN true; END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname LIKE 'autospy%'
+    AND CASE WHEN c.relkind='S' THEN has_sequence_privilege(sandbox,c.oid,'USAGE,SELECT,UPDATE')
+      WHEN c.relkind IN ('r','p','v','m','f') THEN
+        has_table_privilege(sandbox,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+        OR has_any_column_privilege(sandbox,c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+      ELSE false END
+  ) THEN RETURN false; END IF;
+  RETURN NOT EXISTS (
+    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public' AND p.proname LIKE 'autospy%'
+      AND p.prorettype <> 'trigger'::regtype AND p.prorettype <> 'event_trigger'::regtype
+      AND has_function_privilege(sandbox,p.oid,'EXECUTE')
+  );
+END $isolation$;
+REVOKE ALL ON FUNCTION public.autospy_rollout_sandbox_isolated() FROM PUBLIC, anon, authenticated, service_role;
+
 -- Versioned runtime entry point. An old deployed collector must fail closed
 -- after installation; a new collector must fail closed before installation.
 -- Quiesce all collectors and reconcile legacy rows before the cutover.
@@ -190,6 +219,9 @@ BEGIN
   -- Refuse same-day legacy traffic, rather than pay again using the new key.
   IF p_environment = 'production' THEN
     PERFORM id FROM public.autospy_rollout_controls WHERE id FOR UPDATE;
+    IF NOT public.autospy_rollout_sandbox_isolated() THEN
+      RETURN jsonb_build_object('granted',false,'reason','sandbox_isolation_failed');
+    END IF;
     IF EXISTS (SELECT 1 FROM public.autospy_rollout_ledger
       WHERE environment='production' AND category='syndication' AND state <> 'refused'
       AND request_id !~ '^autospy:page:v1:[0-9a-f]{64}$'
@@ -221,7 +253,9 @@ BEGIN
     ELSIF NOT c.release_enabled THEN refusal := 'release_closed_before_dispatch';
     ELSIF l.environment IS DISTINCT FROM c.environment THEN refusal := 'environment_changed_before_dispatch';
     ELSIF l.environment = 'production' THEN
-      IF l.request_id !~ '^autospy:page:v1:[0-9a-f]{64}$'
+      IF NOT public.autospy_rollout_sandbox_isolated() THEN
+        refusal := 'sandbox_isolation_failed_before_dispatch';
+      ELSIF l.request_id !~ '^autospy:page:v1:[0-9a-f]{64}$'
          OR l.category <> 'syndication' OR l.endpoint <> '/v2/dealerships/inventory'
          OR l.caller <> 'autospy-collect' OR l.units <> 1 OR l.product <> 'autospy' THEN
         refusal := 'unapproved_transport_before_dispatch';

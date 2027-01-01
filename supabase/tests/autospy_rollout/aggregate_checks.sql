@@ -70,3 +70,32 @@ SELECT pg_temp.assert_ok(NOT public.autospy_rollout_dispatch('autospy:page:v1:'|
 UPDATE public.autospy_rollout_controls SET environment='production' WHERE id;
 SELECT pg_temp.assert_ok(public.autospy_rollout_reserve('legacy-dispatch','autospy-collect','production','autospy','T1','RT-0','/v2/dealerships/inventory','syndication','old',1,'scheduled',0)->>'granted'='true','synthetic legacy reservation');
 SELECT pg_temp.assert_ok(NOT public.autospy_rollout_dispatch('legacy-dispatch'),'legacy reservation cannot dispatch after cutover');
+
+-- Recreate the observed hosted default-grant defect in a disposable database.
+-- All temporary role and grant changes are rolled back.
+BEGIN;
+\i supabase/tests/autospy_rollout/fixture.sql
+UPDATE public.autospy_rollout_controls SET environment='production' WHERE id;
+DO $scratch$ BEGIN
+  IF current_database() <> 'autospy_rollout_test' OR EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
+    RAISE EXCEPTION 'isolated scratch database and unused sandbox role required';
+  END IF;
+END $scratch$;
+CREATE ROLE sandbox_exec NOLOGIN BYPASSRLS;
+SELECT pg_temp.assert_ok(public.autospy_rollout_sandbox_isolated(),'sandbox role initially isolated');
+SELECT pg_temp.assert_ok(pg_temp.production_page('1')='true','reservation allowed before privilege drift');
+GRANT SELECT, INSERT ON public.autospy_rollout_ledger TO sandbox_exec;
+SELECT pg_temp.assert_ok(NOT public.autospy_rollout_sandbox_isolated(),'sandbox table grant detected');
+SELECT pg_temp.assert_ok(NOT public.autospy_rollout_dispatch('autospy:page:v1:'||repeat('1',64)),'privilege drift refuses dispatch');
+SELECT pg_temp.assert_ok(public.autospy_rollout_reserve_approved('autospy:page:v1:'||repeat('2',64),'autospy-collect','production','autospy','T1','RT-0','/v2/dealerships/inventory','acl',1,'scheduled',0)->>'reason'='sandbox_isolation_failed','sandbox grant refuses new reservation');
+REVOKE ALL ON public.autospy_rollout_ledger FROM sandbox_exec;
+GRANT SELECT (reserved_microusd) ON public.autospy_rollout_ledger TO sandbox_exec;
+SELECT pg_temp.assert_ok(NOT public.autospy_rollout_sandbox_isolated(),'column-only privilege drift detected');
+REVOKE SELECT (reserved_microusd) ON public.autospy_rollout_ledger FROM sandbox_exec;
+GRANT EXECUTE ON FUNCTION public.autospy_rollout_reserve(text,text,text,text,text,text,text,text,text,integer,text,bigint) TO sandbox_exec;
+SELECT pg_temp.assert_ok(NOT public.autospy_rollout_sandbox_isolated(),'legacy RPC privilege drift detected');
+REVOKE EXECUTE ON FUNCTION public.autospy_rollout_reserve(text,text,text,text,text,text,text,text,text,integer,text,bigint) FROM sandbox_exec;
+SELECT pg_temp.assert_ok(public.autospy_rollout_sandbox_isolated(),'scoped revocation restores isolation');
+SELECT pg_temp.assert_ok(pg_temp.production_page('3')='true','clean scope allows new reservation');
+SELECT pg_temp.assert_ok(public.autospy_rollout_dispatch('autospy:page:v1:'||repeat('3',64)),'clean scope permits dispatch');
+ROLLBACK;
