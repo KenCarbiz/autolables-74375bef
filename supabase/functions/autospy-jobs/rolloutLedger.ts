@@ -75,3 +75,13 @@ export const cycleCollectionSelected = (env: (k: string) => string | undefined) 
   cycleRequested(env) && enabled(env,"AUTOSPY_RELEASE_ENABLED") &&
   enabled(env,"AUTOSPY_CYCLE_PROVIDER_CERTIFIED") && enabled(env,"AUTOSPY_CYCLE_PAID_CALLS_ENABLED") &&
   !enabled(env,"AUTOSPY_COLLECTION_ENABLED") && !enabled(env,"AUTOSPY_V2_COLLECTION_ENABLED");
+
+// Time floor for the Hartford combined collection candidate, not proof of
+// provider freshness. A 04:30 local preflight may not dispatch paid pages.
+// Keep the UTC collection day equal to the local business date to prevent
+// late-night manual retries from claiming a second set of daily page IDs.
+export function cycleCollectionWindowOpen(now: Date, businessDate: string): boolean {
+  if (!Number.isFinite(now.getTime()) || !/^\d{4}-\d{2}-\d{2}$/.test(businessDate)) return false;
+  return now.toISOString().slice(0,10) === businessDate &&
+    now.getTime() >= Date.parse(businessDate + "T11:30:00.000Z");
+}
