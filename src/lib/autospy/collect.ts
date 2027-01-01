@@ -50,7 +50,8 @@ export async function collectWatchlist(members: WatchMember[], deps: CollectDeps
       }
       const res = await fetchDealerNewInventory(deps.transport, { rooftopId: m.rooftopId, providerDealerId: m.providerDealerId }, deps.now, deps.provider);
       if (res.kind !== "ok") {
-        out[m.rooftopId] = empty("failed", res.kind === "rate_limited" ? "rate_limited" : `provider_status_${res.status ?? "transport"}`);
+        out[m.rooftopId] = empty("failed", res.kind === "rate_limited" ? "rate_limited"
+          : res.kind === "refused" ? `refused_${res.reason}` : `provider_status_${res.status ?? "transport"}`);
         continue;
       }
       const prev = await deps.previous(m.rooftopId);

@@ -29,7 +29,9 @@ export interface InventoryRow {
 export type FetchOutcome =
   | { kind: "ok"; rows: InventoryRow[]; complete: boolean; pages: number; skipped: number }
   | { kind: "rate_limited" }
-  | { kind: "failed"; status: number | null };
+  | { kind: "failed"; status: number | null }
+  // Our own spending gates answered before any network call (status 0).
+  | { kind: "refused"; reason: string };
 
 export const MC_DIRECTORY_PATH = "/v2/dealerships/car";
 export const MC_DEALER_INVENTORY_PATH = "/v2/dealerships/inventory";
@@ -163,6 +165,12 @@ export function parseInventoryRow(r: Record<string, unknown>, rooftopId: string,
   };
 }
 
+export function refusalReason(body: unknown): string {
+  const raw = body && typeof body === "object" ? (body as Record<string, unknown>).refused : null;
+  const reason = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return /^[a-z][a-z0-9_]{0,47}$/.test(reason) ? reason : "unspecified";
+}
+
 export async function fetchDealerNewInventory(
   transport: AutospyTransport,
   dealer: { rooftopId: string; providerDealerId: string },
@@ -187,6 +195,7 @@ export async function fetchDealerNewInventory(
     } catch {
       return { kind: "failed", status: null };
     }
+    if (res.status === 0) return { kind: "refused", reason: refusalReason(res.body) };
     if (res.status === 429) return { kind: "rate_limited" };
     if (res.status < 200 || res.status >= 300) return { kind: "failed", status: res.status };
     pages++;
