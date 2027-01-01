@@ -9,7 +9,7 @@ import { collectionArchitecture, inventoryRateAuthorized, readScopedCollectionCo
 import { MC_DEALER_INVENTORY_PATH, type AutospyTransport } from "./lib/provider.ts";
 import { authorizeCollectionDispatchV2, readCollectionInvocationV2 } from "./lib/collectionInvocationV2.ts";
 import { publishMorningReportAfterCollection } from "./lib/morningReportPublicationV2.ts";
-import { ledgerDispatch, ledgerEnforced, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerTicket } from "./rolloutLedger.ts";
+import { ledgerDispatch, productionLedgerReady, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerTicket } from "./rolloutLedger.ts";
 
 export async function runCollectV2(req: Request): Promise<Response> {
   if (!isServiceOrCron(req)) return json(401, { error: "unauthorized" });
@@ -25,6 +25,7 @@ export async function runCollectV2(req: Request): Promise<Response> {
   const config = invocation.kind === "scheduled" ? { ...configured, watchlistIds: [invocation.watchlistId] } : configured;
   const key = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
   if (!key) return json(200, { skipped: "provider_not_configured" });
+  if (!productionLedgerReady((k) => Deno.env.get(k), key)) return json(200, { skipped: "spend_ledger_not_ready" });
   const now = new Date(), admin = adminClient();
   try {
     const dispatchAllowed = (phase: "begin" | "current") => authorizeCollectionDispatchV2(invocation, config.contractRef, phase,
@@ -42,7 +43,6 @@ export async function runCollectV2(req: Request): Promise<Response> {
     const storeId = typeof wl?.rooftop_id === "string" ? wl.rooftop_id : null;
     const tenantId = typeof wl?.tenant_id === "string" ? wl.tenant_id : null;
     const ledgerRpc = async (name: string, args: Record<string, unknown>) => await admin.rpc(name, args);
-    const enforce = ledgerEnforced((k) => Deno.env.get(k));
     const ledgerRun = invocation.dispatchId ?? `manual:${now.toISOString().slice(0, 10)}`;
     const transport: AutospyTransport = {
       async get(path, params) {
@@ -52,8 +52,9 @@ export async function runCollectV2(req: Request): Promise<Response> {
         // Scoped sponsor reservation has already succeeded. Require the
         // existing provider policy AND a real account coordinator reservation.
         const url = "https://api.marketcheck.com" + path + "?" + new URLSearchParams(params).toString();
+        if (!productionLedgerReady((k) => Deno.env.get(k), key)) return { status: 403, body: null };
         let ticket: LedgerTicket | null = null;
-        if (enforce) {
+        {
           ticket = storeId && tenantId ? await ledgerReserve(ledgerRpc, { requestId: ledgerRequestId(ledgerRun, path, params), tenantId, rooftopId: storeId, path, runId: ledgerRun }) : null;
           if (!ticket) return { status: 403, body: null };
         }

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { ledgerDispatch, ledgerEnforced, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerRpc } from "../../functions/autospy-jobs/rolloutLedger.ts";
+import { ledgerDispatch, ledgerEnforced, productionLedgerReady, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerRpc } from "../../functions/autospy-jobs/rolloutLedger.ts";
 
 function rpcOf(replies: Record<string, { data: unknown; error?: unknown }>) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
@@ -16,6 +16,14 @@ describe("AutoSpy spend ledger client", () => {
     expect(ledgerEnforced(() => " Enforce ")).toBe(true);
   });
 
+  it("requires the enforcement switch and a non-sandbox key for production", () => {
+    expect(productionLedgerReady(() => undefined, "example-live")).toBe(false);
+    expect(productionLedgerReady(() => "true", "example-live")).toBe(false);
+    expect(productionLedgerReady(() => "enforce", "")).toBe(false);
+    expect(productionLedgerReady(() => "enforce", "mc_test_example")).toBe(false);
+    expect(productionLedgerReady(() => "enforce", "example-live")).toBe(true);
+  });
+
   it("builds a stable request id without the api key", () => {
     const a = ledgerRequestId("d1", "/v2/dealerships/inventory", { start: "0", rows: "1500", api_key: "secret" });
     expect(a).toBe(ledgerRequestId("d1", "/v2/dealerships/inventory", { rows: "1500", start: "0" }));
@@ -24,7 +32,7 @@ describe("AutoSpy spend ledger client", () => {
   });
 
   it("reserves as a production syndication page and returns the reserved amount", async () => {
-    const { rpc, calls } = rpcOf({ autospy_rollout_reserve: { data: { granted: true, reserved_microusd: 1000000 } } });
+    const { rpc, calls } = rpcOf({ autospy_rollout_reserve: { data: { granted: true, replay: false, state: "reserved", reserved_microusd: 1000000 } } });
     expect(await ledgerReserve(rpc, req)).toEqual({ requestId: req.requestId, microusd: 1000000 });
     expect(calls[0].args).toMatchObject({ p_caller: "autospy-collect", p_environment: "production", p_product: "autospy", p_category: "syndication", p_units: 1, p_rooftop_id: "R1" });
   });
@@ -33,7 +41,7 @@ describe("AutoSpy spend ledger client", () => {
     expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve: { data: { granted: false, reason: "release_closed" } } }).rpc, req)).toBeNull();
     expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve: { data: null, error: { message: "x" } } }).rpc, req)).toBeNull();
     expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve: { data: { granted: true, replay: true, state: "settled", reserved_microusd: 1000000 } } }).rpc, req)).toBeNull();
-    expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve: { data: { granted: true, replay: true, state: "reserved", reserved_microusd: 1000000 } } }).rpc, req)).not.toBeNull();
+    expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve: { data: { granted: true, replay: true, state: "reserved", reserved_microusd: 1000000 } } }).rpc, req)).toBeNull();
   });
 
   it("dispatches only on an explicit true and settles at the reserved amount", async () => {

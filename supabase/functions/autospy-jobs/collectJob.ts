@@ -18,7 +18,7 @@ import { DEFAULT_SETTINGS, type MonitoringSettings } from "./lib/settings.ts";
 import { feedHeldListingIds, FEED_PRESENCE_COLUMNS, isOwnSubject, listingInRooftop, ownBuild, ownPrice, OWN_LISTING_COLUMNS, type FeedPresenceRow, type OwnListingRow } from "./lib/own.ts";
 import type { AutospyTransport } from "./lib/provider.ts";
 import { collectionArchitecture } from "./lib/scopedCollectionV2.ts";
-import { ledgerDispatch, ledgerEnforced, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerTicket } from "./rolloutLedger.ts";
+import { ledgerDispatch, productionLedgerReady, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerTicket } from "./rolloutLedger.ts";
 import { FIXTURE_PROVIDER, fixtureTransport } from "./lib/fixtureTransport.ts";
 import type { Observation } from "./lib/diff.ts";
 import type { PriceChange } from "./lib/contracts.ts";
@@ -30,12 +30,13 @@ const on = (k: string) => (Deno.env.get(k) || "").trim().toLowerCase() === "true
 
 function liveTransport(admin: ReturnType<typeof adminClient>, storeId: string | null, tenantId: string | null): AutospyTransport {
   const rpc = async (name: string, args: Record<string, unknown>) => await admin.rpc(name, args);
-  const enforce = ledgerEnforced((k) => Deno.env.get(k)), runId = `v1:${new Date().toISOString().slice(0, 10)}`;
+  const runId = `v1:${new Date().toISOString().slice(0, 10)}`;
   return {
     async get(path, params) {
       const url = `${MC_BASE}${path}?${new URLSearchParams(params).toString()}`;
+      if (!productionLedgerReady((k) => Deno.env.get(k), MC_KEY)) return { status: 0, body: { refused: "spend_ledger" } };
       let ticket: LedgerTicket | null = null;
-      if (enforce) {
+      {
         ticket = storeId && tenantId ? await ledgerReserve(rpc, { requestId: ledgerRequestId(runId, path, params), tenantId, rooftopId: storeId, path, runId }) : null;
         if (!ticket) return { status: 0, body: { refused: "spend_ledger" } };
       }
@@ -72,6 +73,7 @@ export async function runCollect(req: Request): Promise<Response> {
   }
   if (PROVIDER !== "fixture" && PROVIDER !== "marketcheck") return json(200, { skipped: "provider_not_selected" });
   if (PROVIDER === "marketcheck" && !MC_KEY) return json(200, { skipped: "provider_not_configured" });
+  if (PROVIDER === "marketcheck" && !productionLedgerReady((k) => Deno.env.get(k), MC_KEY)) return json(200, { skipped: "spend_ledger_not_ready" });
   const admin = adminClient();
   const { data: global } = await admin.from("autospy_release_controls").select("enabled").eq("scope", "global").maybeSingle();
   if (global?.enabled !== true) return json(200, { skipped: "release_off" });
