@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The four native MarketPASS delivery reads (proposed migration) on a scratch database, then the delivery
-# authority fed by them. Needs Node 22 and a PostgreSQL server reachable with the libpq environment. Optional
-# argument 16 or 17 asserts the server major version. Creates and drops one database named alx_nat_<pid>;
+# Native MarketPASS delivery evidence and reads (two proposed migrations) on a scratch database, then the delivery
+# authority and the signed exchange fed by them. Needs Node 22, Python 3 and a PostgreSQL server reachable with the
+# libpq environment. Optional argument 16 or 17 asserts the server major version. Creates and drops one database named alx_nat_<pid>;
 # never reads a hosted connection string.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -13,7 +13,8 @@ DB="alx_nat_$$"
 M=supabase/migrations
 X=supabase/tests/marketpass_artwork_exchange
 T=supabase/tests/marketpass_native_delivery
-MINE=supabase/proposed/20270101120000_marketpass_native_delivery_reads
+EVIDENCE=supabase/proposed/20270101110000_marketpass_native_delivery_evidence
+READS=supabase/proposed/20270101120000_marketpass_native_delivery_reads
 PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql supabase/proposed/20261215225000_marketpass_approval_policy.sql supabase/proposed/20261215230000_marketpass_destination_activation.sql supabase/proposed/20261215240000_marketpass_plate_production_authority.sql supabase/proposed/20261215250000_marketpass_charge_settlement.sql supabase/proposed/20261216260000_marketpass_review_separation.sql supabase/proposed/20261216270000_marketpass_reviewer_provisioning.sql supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql supabase/proposed/20261217110000_marketpass_photo_design_subject_guard.sql"
 LOG="$(mktemp)"
 psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
@@ -26,6 +27,8 @@ psql_admin -c "CREATE DATABASE \"$DB\""
 "${P[@]}" -f supabase/tests/marketpass_snapshot/00_stub.sql >/dev/null 2>&1
 "${P[@]}" -f supabase/tests/marketpass_media_integration/00_prelude.sql >/dev/null
 "${P[@]}" -f "$X/00_entitlements_stub.sql" >/dev/null
+# The three vehicle truth tables exactly as their migration creates them, on a stub of auth.users.
+{ echo "CREATE TABLE IF NOT EXISTS auth.users(id uuid PRIMARY KEY);"; for t in vehicle_source_records vehicle_facts vehicle_fact_conflicts; do sed -n "/^CREATE TABLE IF NOT EXISTS public.$t (/,/^);/p" "$M/20260727120000_vehicle_truth_layer.sql"; done; } | "${P[@]}" >/dev/null
 CHAIN="$(cd "$M" && ls 20261210*_marketpass_*.sql)
 $(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211100000" && $0 < "20261211110000"')
 20261212213000_marketpass_binding_receipt.sql
@@ -34,9 +37,11 @@ $(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211100000" && $0 <
 20261215100000_marketpass_consolidated_authority.sql"
 for f in $CHAIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 echo "ok  $(echo "$CHAIN" | grep -c .) prerequisite migrations applied in order"
-if "${P[@]}" -f "$MINE.sql" >/dev/null 2>"$LOG"; then echo "ERROR applied without its proposed prerequisites"; exit 1; fi
-grep -q 'requires 20261215180000, 20261215225000 and 20261217100000' "$LOG" || { echo "ERROR wrong refusal"; cat "$LOG"; exit 1; }
-echo "ok  refuses to apply without its proposed prerequisites"
+for f in "$EVIDENCE" "$READS"; do
+ if "${P[@]}" -f "$f.sql" >/dev/null 2>"$LOG"; then echo "ERROR $f applied without its prerequisites"; exit 1; fi
+ grep -qE 'requires (the vehicle truth layer|20270101110000)' "$LOG" || { echo "ERROR wrong refusal"; cat "$LOG"; exit 1; }
+done
+echo "ok  both migrations refuse to apply without their prerequisites"
 for f in $PROPOSED; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 # Every public mp_ object, so a change to anything that already existed is seen too.
 FP="SELECT md5(string_agg(x,'|' ORDER BY x)) FROM (
@@ -47,22 +52,41 @@ FP="SELECT md5(string_agg(x,'|' ORDER BY x)) FROM (
  UNION ALL SELECT 'k:'||conrelid::regclass::text||conname||pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid::regclass::text LIKE 'mp\\_%'
  UNION ALL SELECT 't:'||tgrelid::regclass::text||tgname||pg_get_triggerdef(oid)||tgenabled::text FROM pg_trigger WHERE NOT tgisinternal AND tgrelid::regclass::text LIKE 'mp\\_%') s"
 CLEAN=$("${P[@]}" -At -c "$FP")
-"${P[@]}" -f "$MINE.sql" >/dev/null 2>"$LOG" || { echo "ERROR applying $MINE.sql"; cat "$LOG"; exit 1; }
+apply(){ for f in "$EVIDENCE" "$READS"; do "${P[@]}" -f "$f.sql" >/dev/null 2>"$LOG" || { echo "ERROR applying $f.sql"; cat "$LOG"; exit 1; }; done; }
+apply
 BEFORE=$("${P[@]}" -At -c "$FP")
-for round in 1 2; do "${P[@]}" -f "$MINE.sql" >/dev/null 2>"$LOG" || { echo "ERROR replaying $MINE.sql"; cat "$LOG"; exit 1; }; done
+apply; apply
 AFTER=$("${P[@]}" -At -c "$FP")
-[ -n "$CLEAN" ] && [ "$CLEAN" != "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the migration changed the schema"; exit 1; }
-echo "ok  migration applied and replayed twice with an unchanged fingerprint"
-"${P[@]}" -f "$MINE.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back"; cat "$LOG"; exit 1; }
-"${P[@]}" -f "$MINE.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR replaying the rollback"; cat "$LOG"; exit 1; }
+[ -n "$CLEAN" ] && [ "$CLEAN" != "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] || { echo "ERROR replaying the migrations changed the schema"; exit 1; }
+echo "ok  both migrations applied and replayed twice with an unchanged fingerprint"
+if "${P[@]}" -f "$EVIDENCE.rollback.sql" >/dev/null 2>"$LOG"; then echo "ERROR evidence rolled back under the reads"; exit 1; fi
+grep -q 'roll back 20270101120000 first' "$LOG" || { echo "ERROR wrong refusal"; cat "$LOG"; exit 1; }
+for round in 1 2; do for f in "$READS" "$EVIDENCE"; do "${P[@]}" -f "$f.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back $f"; cat "$LOG"; exit 1; }; done; done
 [ "$("${P[@]}" -At -c "$FP")" = "$CLEAN" ] || { echo "ERROR rollback did not restore the schema"; exit 1; }
-"${P[@]}" -f "$MINE.sql" >/dev/null 2>"$LOG" || { echo "ERROR re-applying $MINE.sql"; cat "$LOG"; exit 1; }
-echo "ok  rollback restores the exact prior schema and the migration applies again"
+apply
+[ "$("${P[@]}" -At -c "$FP")" = "$BEFORE" ] || { echo "ERROR re-applying gave another schema"; exit 1; }
+echo "ok  rolled back in order (twice) to the exact prior schema, and re-applied to the same fingerprint"
 LAYOUTS=$(node -p "JSON.parse(require('fs').readFileSync('services/marketpass-media-storage/marketpass-layout-registry-v1.json')).layouts.map(l=>l.id).join()")
-[ "$("${P[@]}" -At -c "SELECT string_agg(m[1],',' ORDER BY m[1]) FROM pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid),'''([0-9]{2}-[a-z]+)''','g') m WHERE c.conrelid='public.mp_marketpass_layout_policy'::regclass")" = "$LAYOUTS" ] || { echo "ERROR the layout constraint is not the registry"; exit 1; }
-echo "ok  the layout constraint is exactly the eight registered identifiers"
+for t in mp_marketpass_layout_policy mp_artwork_delivery_approvals; do
+ [ "$("${P[@]}" -At -c "SELECT string_agg(m[1],',' ORDER BY m[1]) FROM pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid),'''([0-9]{2}-[a-z]+)''','g') m WHERE c.conrelid='public.$t'::regclass")" = "$LAYOUTS" ] || { echo "ERROR the $t layouts are not the registry"; exit 1; }
+done
+echo "ok  both layout constraints are exactly the eight registered identifiers"
+# The database and the Python evidence importer hash one document to one digest.
+python3 - "$LOG" <<'PY'
+# Only the hashing function is taken from the module: importing it would need Pillow, which this job does not install.
+import ast, hashlib, json, sys
+tree = ast.parse(open("scripts/marketpass-media/oem_configuration_evidence.py").read())
+tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "canonical_digest"]
+assert len(tree.body) == 1
+exec(compile(tree, "oem_configuration_evidence.py", "exec"))
+docs = [{"schema": "mp-generation-configuration-v1", "identity": {"oem": "infiniti", "model_year": 2027, "model": "QX60", "trim": 'A "q" \\ / b', "roof_paint_code": None, "B": 1, "a": True, "aa": 2, "Z": []},
+         "visible_equipment": ["z", "a", "~ !#%"]}, {"b": {"bb": 1, "a": -3}, "a": [], "ab": {}}, {"long-key": 1, "k": 0, "_": "", "K": "k"}]
+open(sys.argv[1], "w").write("".join("SELECT public.mp_artwork_configuration_digest($j$%s$j$)='%s';\n" % (json.dumps(d), canonical_digest(d)) for d in docs))
+PY
+[ "$("${P[@]}" -At -f "$LOG" | sort | uniq -c | tr -s ' ')" = " 3 t" ] || { echo "ERROR the database and Python digests differ"; exit 1; }
+echo "ok  three configuration documents hash the same in PostgreSQL and in oem_configuration_evidence.py"
 "${P[@]}" -f "$T/05_fixture.sql" >/dev/null 2>"$LOG" || { echo "ERROR 05_fixture.sql"; cat "$LOG"; exit 1; }
-for t in 10_reads 20_records 30_privileges; do
+for t in 10_reads 20_records 25_generation_job 30_privileges; do
  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
@@ -70,7 +94,8 @@ for t in 10_reads 20_records 30_privileges; do
  echo "ok  $t.sql: $N assertions"
 done
 ALX_DB="$DB" node services/marketpass-media-storage/test-native-delivery-integration.mjs
-if "${P[@]}" -f "$MINE.rollback.sql" >/dev/null 2>"$LOG"; then echo "ERROR rollback dropped recorded provenance"; exit 1; fi
+"${P[@]}" -f "$READS.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the reads"; cat "$LOG"; exit 1; }
+if "${P[@]}" -f "$EVIDENCE.rollback.sql" >/dev/null 2>"$LOG"; then echo "ERROR rollback dropped recorded evidence"; exit 1; fi
 grep -q 'rollback refused' "$LOG" || { echo "ERROR rollback failed for the wrong reason"; cat "$LOG"; exit 1; }
-echo "ok  rollback refuses once records exist"
+echo "ok  the evidence rollback refuses once records exist"
 echo "marketpass native delivery reads passed on $(psql_admin -At -c 'show server_version')"

@@ -192,7 +192,9 @@ on:
       - services/marketpass-media-storage/native-delivery-*.mjs
       - services/marketpass-media-storage/test-native-delivery-*.mjs
       - services/marketpass-media-storage/build-native-delivery-fixtures.mjs
+      - supabase/proposed/20270101110000_marketpass_native_delivery_evidence.sql
       - supabase/proposed/20270101120000_marketpass_native_delivery_reads.sql
+      - supabase/proposed/20270101110000_marketpass_native_delivery_evidence.rollback.sql
       - supabase/proposed/20270101120000_marketpass_native_delivery_reads.rollback.sql
       - supabase/tests/marketpass_native_delivery/**
       - supabase/tests/marketpass_artwork_exchange/01_fixture.sql

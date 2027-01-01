@@ -1,8 +1,12 @@
 -- Session-local helpers for the native delivery suites.
 \ir ../marketpass_artwork_exchange/79_admin_helpers.sql
-CREATE TEMP TABLE cw(k text PRIMARY KEY,tenant uuid,store uuid,stay uuid,instance uuid,version uuid,rendition uuid,object_sha text,master_sha text,source_sha text,background_sha text,composition_sha text);
-CREATE FUNCTION pg_temp.make(p_k text,p_condition text) RETURNS void LANGUAGE sql AS $$
- INSERT INTO cw SELECT p_k,w.tenant,w.store,w.stay,w.instance,w.version,w.rendition,w.object_sha,w.master_sha,w.source_sha,w.background_sha,w.composition_sha FROM nd_test.world(p_condition) w $$;
+CREATE TEMP TABLE cw(k text PRIMARY KEY,tenant uuid,store uuid,stay uuid,instance uuid,version uuid,rendition uuid,approval uuid,photograph uuid,object_sha text,master_sha text,source_sha text,background_sha text,composition_sha text);
+-- p_beside puts the new store in the tenant of an existing world.
+CREATE FUNCTION pg_temp.make(p_k text,p_condition text,p_beside text DEFAULT NULL) RETURNS void LANGUAGE sql AS $$
+ INSERT INTO cw SELECT p_k,w.tenant,w.store,w.stay,w.instance,w.version,w.rendition,w.approval,w.photograph,w.object_sha,w.master_sha,w.source_sha,w.background_sha,w.composition_sha
+  FROM nd_test.world(p_condition,NULL,54,(SELECT c.tenant FROM cw c WHERE c.k=p_beside)) w $$;
+CREATE FUNCTION pg_temp.trust(p_k text,p_col text) RETURNS jsonb LANGUAGE sql STABLE AS $$
+ SELECT to_jsonb(d) FROM cw w CROSS JOIN LATERAL public.mp_native_delivery_trust(ARRAY[to_jsonb(w)->>p_col]) d WHERE w.k=p_k $$;
 -- Each read as JSON, NULL when it returns no row. p_as names whose tenant and store are claimed.
 CREATE FUNCTION pg_temp.veh(p_k text,p_tenant_as text DEFAULT NULL,p_store_as text DEFAULT NULL) RETURNS jsonb LANGUAGE sql STABLE AS $$
  SELECT to_jsonb(v) FROM cw w JOIN cw t ON t.k=coalesce(p_tenant_as,p_k) JOIN cw s ON s.k=coalesce(p_store_as,p_k) CROSS JOIN LATERAL public.mp_native_delivery_vehicle(t.tenant,s.store,w.stay) v WHERE w.k=p_k $$;
