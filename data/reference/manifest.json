@@ -2,8 +2,8 @@
   "schema": 1,
   "datasets": {
     "epa_vehicles": {
-      "active": "epa-20261223-5aedc6ba",
-      "previous": null,
+      "active": "epa-20270101-5aedc6ba",
+      "previous": "epa-20261223-5aedc6ba",
       "revisions": {
         "epa-20261222-pending": {
           "source_url": "https://www.fueleconomy.gov/feg/epadata/vehicles.csv.zip",
@@ -106,7 +106,7 @@
               }
             ]
           },
-          "status": "active",
+          "status": "retired",
           "shards": {
             "2015": {
               "file": "epa_vehicles/epa-20261223-5aedc6ba/2015.json.gz",
@@ -214,6 +214,179 @@
             }
           },
           "note": "Both ZIP files were supplied by the owner on 2026-12-23 while www.fueleconomy.gov answered HTTP 503; retrieved_at is when they were received. vehicles.csv inside is dated 2026-11-20 and emissions.csv 2026-08-07. Not yet compared byte for byte with a direct download from the source URL."
+        },
+        "epa-20270101-5aedc6ba": {
+          "source_url": "https://www.fueleconomy.gov/feg/epadata/vehicles.csv.zip",
+          "retrieved_at": "2027-01-01T13:29:00.000Z",
+          "sha256": "5aedc6ba26b38ffbfa7c5995a3c686b51af7151b7becc63e350a4d94ca4e25b4",
+          "source_bytes": 2233015,
+          "rows": 50744,
+          "indexed_rows": 16331,
+          "model_years": [
+            2015,
+            2027
+          ],
+          "schema": 1,
+          "shard_key": "model_year",
+          "emissions": {
+            "source_url": "https://www.fueleconomy.gov/feg/epadata/emissions.csv.zip",
+            "sha256": "c203d23dd0c7f3440635a201778d7d24984bc33804c21ef7020f7f7c82d843de",
+            "source_bytes": 279606,
+            "rows": 56645,
+            "indexed_rows": 32442
+          },
+          "validation": {
+            "ok": true,
+            "checks": [
+              {
+                "name": "required_columns",
+                "ok": true,
+                "detail": "36 vehicles and 4 emissions columns present"
+              },
+              {
+                "name": "row_shape",
+                "ok": true,
+                "detail": "50744 vehicle and 56645 emissions records, 0 with a wrong cell count"
+              },
+              {
+                "name": "model_year",
+                "ok": true,
+                "detail": "every year readable"
+              },
+              {
+                "name": "identity",
+                "ok": true,
+                "detail": "every record has an id, make and model"
+              },
+              {
+                "name": "duplicate_keys",
+                "ok": true,
+                "detail": "vehicle ids unique; no emissions certification with two scores"
+              },
+              {
+                "name": "figures_plausible",
+                "ok": true,
+                "detail": "MPG, MPGe, kWh/100 mi, range, CO2 and 1-10 scores within bounds"
+              },
+              {
+                "name": "span_coverage",
+                "ok": true,
+                "detail": "records for every model year 2015-2027"
+              },
+              {
+                "name": "row_count_vs_previous",
+                "ok": true,
+                "detail": "50744 rows against 50744 in epa-20261223-5aedc6ba (0.0%, limit 20%)"
+              }
+            ]
+          },
+          "status": "active",
+          "shards": {
+            "2015": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2015.json.gz",
+              "sha256": "ce4ceb0dd82da2983301062561c0672acc20443455b618be8fe04a76249fda0d",
+              "bytes": 38837,
+              "raw_sha256": "535987d2a312965efea913d50ca5802b40f7539a95be4fc26e9c2ae6db7baf4d",
+              "raw_bytes": 412562,
+              "rows": 1281
+            },
+            "2016": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2016.json.gz",
+              "sha256": "53ef18824b11c2bdf52161be76a1f5358891177d723478e3375b12b1dfd6f856",
+              "bytes": 39166,
+              "raw_sha256": "3feaea405c7a6bdc3e6db66b24696fc1c6c3f83149317f628fb49f879070c23b",
+              "raw_bytes": 409770,
+              "rows": 1264
+            },
+            "2017": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2017.json.gz",
+              "sha256": "3653114a72c4e169169814f182843d1f9812fe16a2939079b1dae98f16ec7864",
+              "bytes": 40592,
+              "raw_sha256": "9b24dda585edd843e222b702324338a509fd1b516248db767fec3a9e939bba11",
+              "raw_bytes": 426517,
+              "rows": 1296
+            },
+            "2018": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2018.json.gz",
+              "sha256": "3eba613219814f0213798b65f59836bcdf1820d856ed75e0472206d8e9b18d5a",
+              "bytes": 41955,
+              "raw_sha256": "1fb8f766cf06497748526c44b7d5e21766f10a6dafbb1c4c4d6a052388d399a5",
+              "raw_bytes": 447380,
+              "rows": 1350
+            },
+            "2019": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2019.json.gz",
+              "sha256": "aeb4f9ccfc51ef53eae5becc57a84d1eb54a7abc712a17e39c3ca0b0e9422b17",
+              "bytes": 42547,
+              "raw_sha256": "d71223809e9942d8cb9b43dd47587d973b577f168d2bccbbcf4fdcbbb7f09267",
+              "raw_bytes": 448945,
+              "rows": 1347
+            },
+            "2020": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2020.json.gz",
+              "sha256": "73891ef28a6ac7a0ef09202db2493b652a4dfb1493deef509cbf0d4ce650a164",
+              "bytes": 40483,
+              "raw_sha256": "fdb132ab98b136434305efb634faa71cc11e289ba8fbb32784dff9f91334f355",
+              "raw_bytes": 425202,
+              "rows": 1258
+            },
+            "2021": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2021.json.gz",
+              "sha256": "92f7c5834b6c9617c416f4ce946b801b840b1124dc91b4e5a5577792df6ade28",
+              "bytes": 41189,
+              "raw_sha256": "1537937c6b9ffb176630a19d3f9ce0a6cbc57f39d67cee72e8aa4dc0d7afc267",
+              "raw_bytes": 437076,
+              "rows": 1286
+            },
+            "2022": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2022.json.gz",
+              "sha256": "86a9504e946ee80f9a1f4a71fcd38e116699782147672ce3b4a0913b05ffa0cf",
+              "bytes": 43096,
+              "raw_sha256": "b4c9cb043786c778efc2e3fa5047630cb5323ad55490c21520a31663b29f298f",
+              "raw_bytes": 450438,
+              "rows": 1321
+            },
+            "2023": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2023.json.gz",
+              "sha256": "9bcfc72cc511fda36dfdcd74f12fa197c0258481af968ee0fdc4389f8ca8febd",
+              "bytes": 44754,
+              "raw_sha256": "264e6ce2e28daa4af8def237fab28251ca2bb858f4d2b243bc491c63aa543f1c",
+              "raw_bytes": 456756,
+              "rows": 1330
+            },
+            "2024": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2024.json.gz",
+              "sha256": "18b7ca3881d7965baa999dfa1d323a124385a8d28422d6af725960942bc2b9a8",
+              "bytes": 44945,
+              "raw_sha256": "e90cab243a4e9ab6089aff40eeadfbc6acaeafabb8fe7de418a7c28f83bbb6bf",
+              "raw_bytes": 444668,
+              "rows": 1277
+            },
+            "2025": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2025.json.gz",
+              "sha256": "d0e11a613c78e0dd2f844a27a3be1880514313cbf77aa15a025b05b0a7d1e23a",
+              "bytes": 46934,
+              "raw_sha256": "152b1d4427a5d3c280cef59f0323a409a3e9d90d8c617d8948a10f868f65ca24",
+              "raw_bytes": 447271,
+              "rows": 1273
+            },
+            "2026": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2026.json.gz",
+              "sha256": "a0d9fff4647a0c4cfeed07fe0f676c1adad825ef7e9aac06d8f2e925eceed627",
+              "bytes": 45026,
+              "raw_sha256": "751e7a8a82b2a3ae28bd63b74bc63a7aa6288700cea4ebcc87f3dedb7a7a2809",
+              "raw_bytes": 423192,
+              "rows": 1197
+            },
+            "2027": {
+              "file": "epa_vehicles/epa-20270101-5aedc6ba/2027.json.gz",
+              "sha256": "0aca53ecdd1859df847d411c590c7db7f58764f27644521c8728e51ec87b1290",
+              "bytes": 30889,
+              "raw_sha256": "24a4232527bb2ac357af87844a21720a291544283ff9bd777fbca76f40ae38bf",
+              "raw_bytes": 282769,
+              "rows": 851
+            }
+          }
         }
       }
     },

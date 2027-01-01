@@ -462,7 +462,8 @@ describe("EPA: one command from fueleconomy.gov's ZIP files to the active revisi
 describe("the committed index", () => {
   const m = loadManifest(ROOT);
   const FLAT = "ncap-20261222-db62cffd";
-  const EPA_REV = "epa-20261223-5aedc6ba";
+  const EPA_REV = "epa-20270101-5aedc6ba";
+  const EPA_SUPPLIED = "epa-20261223-5aedc6ba";
   const MERGED = "ncap-20261223-a520ff64";
   const CAPTURE = join(ROOT, "nhtsa_api/api-2027-20261223-348e1259.json.gz");
 
@@ -479,12 +480,22 @@ describe("the committed index", () => {
     expect(rev.supplements).toEqual([expect.objectContaining({ model_years: [2027], variants: 386, models: 260, requests: expect.objectContaining({ attempts: 801, stalled: 0 }) })]);
     expect(rev.validation.ok).toBe(true);
     const e = m.datasets.epa_vehicles;
-    expect(e.active).toBe(EPA_REV);
-    expect(Object.values(e.revisions).map((r) => (r as { status: string }).status)).toEqual(["pending_download", "pending_download", "active"]);
+    expect(e).toMatchObject({ active: EPA_REV, previous: EPA_SUPPLIED });
+    expect(Object.values(e.revisions).map((r) => (r as { status: string }).status)).toEqual(["pending_download", "pending_download", "retired", "active"]);
+    // Built from the two files the owner supplied while fueleconomy.gov was
+    // down; kept to roll back to. Its emissions file predates the 2026 and
+    // 2027 smog scores.
+    expect(e.revisions[EPA_SUPPLIED]).toMatchObject({
+      status: "retired", rows: 50744, indexed_rows: 16331, model_years: [2015, 2027],
+      sha256: "5aedc6ba26b38ffbfa7c5995a3c686b51af7151b7becc63e350a4d94ca4e25b4",
+      emissions: { sha256: "bdb7b9c1dcb861e98730e80b821804c194a541bd88ea921e4431cef8715b4b90", rows: 53022, indexed_rows: 28819 },
+    });
+    // Downloaded from fueleconomy.gov on 1 January 2027: the vehicles file is
+    // byte-identical to the supplied one, the emissions file is newer.
     expect(e.revisions[EPA_REV]).toMatchObject({
       status: "active", rows: 50744, indexed_rows: 16331, model_years: [2015, 2027], schema: 1, shard_key: "model_year",
       sha256: "5aedc6ba26b38ffbfa7c5995a3c686b51af7151b7becc63e350a4d94ca4e25b4",
-      emissions: { sha256: "bdb7b9c1dcb861e98730e80b821804c194a541bd88ea921e4431cef8715b4b90", rows: 53022, indexed_rows: 28819 },
+      emissions: { sha256: "c203d23dd0c7f3440635a201778d7d24984bc33804c21ef7020f7f7c82d843de", rows: 56645, indexed_rows: 32442 },
     });
     expect(e.revisions[EPA_REV].validation.ok).toBe(true);
   });
@@ -501,6 +512,18 @@ describe("the committed index", () => {
       expect(active, year).toContain(`"${year}":["${s.sha256}",${s.bytes}]`);
       const shard = JSON.parse(gunzipSync(readFileSync(join(ROOT, s.file))).toString("utf8"));
       expect(shard).toMatchObject({ schema: 1, dataset: "epa_vehicles", revision: EPA_REV, year: Number(year) });
+    }
+  });
+
+  it("the official emissions file adds smog scores for 2026 and 2027, which the supplied file did not have, and changes no earlier year", () => {
+    const shard = (rev: string, year: string) => JSON.parse(gunzipSync(readFileSync(join(ROOT, `epa_vehicles/${rev}/${year}.json.gz`))).toString("utf8")) as { emissions: Record<string, unknown>; revision?: string };
+    const scored = (rev: string, year: string) => Object.keys(shard(rev, year).emissions).length;
+    expect([scored(EPA_SUPPLIED, "2026"), scored(EPA_SUPPLIED, "2027")]).toEqual([0, 0]);
+    expect([scored(EPA_REV, "2026"), scored(EPA_REV, "2027")]).toEqual([1194, 656]);
+    for (let y = 2015; y <= 2025; y++) {
+      const [was, now] = [shard(EPA_SUPPLIED, String(y)), shard(EPA_REV, String(y))];
+      delete was.revision; delete now.revision;
+      expect(now, String(y)).toEqual(was);
     }
   });
 
