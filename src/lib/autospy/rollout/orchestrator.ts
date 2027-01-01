@@ -98,7 +98,8 @@ export interface CycleDeps {
   enrich(receipt: CollectionReceipt): Promise<{ reused: number; queued: number; decoded: number }>;
   position(receipt: CollectionReceipt): VinPosition[];
   publish(s: Snapshot): Promise<void>;
-  report(s: Snapshot): Promise<void>;
+  /** Whatever it returns is kept as the durable report step output. */
+  report(s: Snapshot): Promise<unknown>;
 }
 
 export const cycleIdFor = (rooftopId: string, businessDate: string) => `cycle:${rooftopId}:${businessDate}`;
@@ -160,7 +161,7 @@ export async function runDailyCycle(d: CycleDeps, watchlist: ReadonlySet<string>
     };
     const stored = await d.store.putSnapshot(snapshot);
     await run("publish", async () => { await d.publish(stored); return stored.snapshotId; });
-    await run("report", async () => { await d.report(stored); return true; });
+    await run("report", async () => (await d.report(stored)) ?? true);
     return { status: "published", executed, snapshot: stored, haltedAt: null };
   } catch (e) {
     if (e instanceof HaltError) return { status: "halted", executed, snapshot: null, haltedAt: e.step };

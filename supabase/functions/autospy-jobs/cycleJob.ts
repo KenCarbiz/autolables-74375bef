@@ -57,13 +57,16 @@ function ledgerTransport(admin: Admin, tenantId: string, rooftopId: string, runI
   };
 }
 
+const dealerNames = new Map<string, string>();
+
 async function loadWatchlist(admin: Admin, tenantId: string, rooftopId: string): Promise<Watchlist | null> {
   const { data: wl } = await admin.from("autospy_watchlists").select("id, oem, status, version, activated_at, activated_by")
     .eq("tenant_id", tenantId).eq("rooftop_id", rooftopId).eq("status", "active").maybeSingle();
   if (!wl?.activated_at || !wl.activated_by) return null;
   const { data: members } = await admin.from("autospy_watchlist_members").select("dealer_id, state").eq("watchlist_id", wl.id).eq("state", "active");
   const ids = (members ?? []).map((m) => String(m.dealer_id));
-  const { data: dirs } = ids.length ? await admin.from("autospy_directory").select("id, provider, provider_dealer_id, refreshed_at").in("id", ids) : { data: [] as Row[] };
+  const { data: dirs } = ids.length ? await admin.from("autospy_directory").select("id, name, provider, provider_dealer_id, refreshed_at").in("id", ids) : { data: [] as Row[] };
+  for (const d of dirs ?? []) dealerNames.set(String(d.id), String(d.name));
   const { data: feed } = await admin.from("inventory_store_state").select("last_trusted_at, last_failure_at").eq("store_id", rooftopId).maybeSingle();
   const oem = String(wl.oem);
   const trusted = feed?.last_trusted_at ? Date.parse(String(feed.last_trusted_at)) : NaN;
@@ -125,8 +128,10 @@ function cycleIO(admin: Admin, tenantId: string, rooftopId: string, at: string):
       };
     },
     async publish() { /* the snapshot is written by the durable store before this step */ },
-    async report(s, readiness) {
-      await admin.from("autospy_rollout_alert").upsert({ alert_key: `report:${s.snapshotId}`, kind: "morning_report_ready", severity: readiness.fresh ? "info" : "warning", scope: `rooftop:${rooftopId}`, message: `Snapshot ${s.quality}; report ${readiness.state.replace(/_/g, " ")}`, last_at: new Date().toISOString() }, { onConflict: "alert_key" });
+    dealerName: (id) => dealerNames.get(id) ?? "Selected dealer",
+    async report(r) {
+      // The full report is kept as the durable report step output; delivery is a separate approved step.
+      await admin.from("autospy_rollout_alert").upsert({ alert_key: `report:${r.snapshotId}`, kind: "morning_report_ready", severity: r.facts.checked === 0 || r.facts.stale ? "warning" : "info", scope: `rooftop:${rooftopId}`, message: r.subject, last_at: new Date().toISOString() }, { onConflict: "alert_key" });
     },
   };
 }

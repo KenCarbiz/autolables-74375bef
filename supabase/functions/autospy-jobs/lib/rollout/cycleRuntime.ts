@@ -6,6 +6,7 @@ import { marketcheckAdapter, type ProviderCapabilities } from "./adapter.ts";
 import { executeCollection, planCollection, type CollectionReceipt, type Watchlist } from "./collection.ts";
 import { evidenceFromDecode, evidenceFromFeed, type FeedVehicle, type StoredDecode } from "./evidenceInventory.ts";
 import { computeMarketPosition, POSITION_POLICY_V1, type PositionPolicy } from "./marketPosition.ts";
+import { buildCycleReport, type CycleReport } from "./cycleReport.ts";
 import { reportReadiness, type CycleDeps, type CycleStore, type Snapshot } from "./orchestrator.ts";
 import { PROPOSED_PILOT_CEILINGS, SpendGuard, type Ceilings } from "./spendGuard.ts";
 import { VinRegistry, type EvidenceRecord } from "./vinRegistry.ts";
@@ -36,7 +37,8 @@ export interface CycleIO {
         feed: FeedVehicle[];
     }>;
     publish(s: Snapshot): Promise<void>;
-    report(s: Snapshot, readiness: ReturnType<typeof reportReadiness>): Promise<void>;
+    report(r: CycleReport): Promise<void>;
+    dealerName?(rooftopId: string): string;
 }
 export interface CycleStats {
     reusedEvidence: number;
@@ -146,9 +148,16 @@ export function buildCycleDeps(cfg: CycleConfig, io: CycleIO, transport: Autospy
             });
         },
         publish: (s) => io.publish(s),
-        report: (s) => {
+        async report(s) {
             const latest = s.vins.flatMap((v) => v.matches.map((m) => m.observedAt)).filter((x): x is string => !!x).sort().at(-1) ?? null;
-            return io.report(s, reportReadiness(latest, cfg.runDay, cfg.timezone, cfg.asOf));
+            const readiness = reportReadiness(latest, cfg.runDay, cfg.timezone, cfg.asOf);
+            const stored = await store.getStep(`cycle:${cfg.rooftopId}:${cfg.runDay}`, "collect");
+            const issues = ((stored?.output as {
+                issues?: string[];
+            } | null)?.issues ?? []).filter((i) => typeof i === "string");
+            const r = buildCycleReport(s, readiness, io.dealerName ?? ((id) => id), (watch?.competitors ?? []).map((c) => c.rooftopId), issues);
+            await io.report(r);
+            return r;
         },
     };
 }

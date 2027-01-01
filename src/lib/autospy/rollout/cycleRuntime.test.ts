@@ -29,7 +29,7 @@ function io(over: Partial<CycleIO> = {}) {
       feed: ownRows.map((o) => ({ vin: o.vin, year: 2027, make: "INFINITI", model: "QX60", trim: "LUXE", drivetrain: "AWD", body: null, engine: null, transmission: null, exteriorColor: null, interiorColor: null, msrp: 60000, observedAt: AT })),
     }),
     publish: async (s) => { published.push(s.snapshotId); },
-    report: async (_s, r) => { reports.push(r.state); },
+    report: async (r) => { reports.push(r.subject); },
     ...over,
   };
   return { value, published, reports };
@@ -48,7 +48,8 @@ describe("production cycle runtime", () => {
     expect(d.stats).toEqual({ reusedEvidence: 20, missingEvidence: 0, decodesBought: 0 });
     expect(r.snapshot!.vins).toHaveLength(20);
     expect(x.published).toEqual([r.snapshot!.snapshotId]);
-    expect(x.reports).toEqual(["on_time"]);
+    expect(x.reports).toHaveLength(1);
+    expect(x.reports[0]).toMatch(/^AutoSpy 2027-01-12: \d+ vehicles? priced above a competitor$/);
   });
 
   it("an interrupted run resumes after restart without a second paid request", async () => {
@@ -83,5 +84,21 @@ describe("production cycle runtime", () => {
     const r = await runDailyCycle(buildCycleDeps(cfg({ ceilings: { runMicrousd: 0 } }), io().value, t, memoryCycleStore(), "w1", Date.parse(AT)), WATCH);
     expect(t.calls).toHaveLength(0);
     expect(r.snapshot?.quality ?? "stale").not.toBe("complete");
+  });
+});
+
+describe("cycle morning report", () => {
+  it("never reports price positions when no competitor was checked", async () => {
+    const { buildCycleReport } = await import("./cycleReport.ts");
+    const t = mockInventoryTransport(competitors(), { failOnCall: 1, status: 503 });
+    const subjects: string[] = [];
+    const x = io({ report: async (r) => { subjects.push(r.subject); } });
+    const r = await runDailyCycle(buildCycleDeps(cfg(), x.value, t, memoryCycleStore(), "w1", Date.parse(AT)), WATCH);
+    expect(subjects).toEqual(["AutoSpy 2027-01-12: competitors not checked"]);
+    const rep = buildCycleReport(r.snapshot!, { fresh: false, state: "late_waiting_for_provider", reportTargetAt: AT }, (id) => `Dealer ${id}`, ["RT-1", "RT-2"], ["provider_unavailable"]);
+    expect(rep.text).toContain("No selected competitor was checked today (0 of 2)");
+    expect(rep.text).toContain("Not checked: Dealer RT-1, Dealer RT-2.");
+    expect(rep.text).toContain("not from today");
+    expect(rep.text).not.toContain("Market position");
   });
 });
