@@ -74,14 +74,20 @@ SELECT pg_temp.assert_ok(NOT public.autospy_rollout_dispatch('legacy-dispatch'),
 -- Recreate the observed hosted default-grant defect in a disposable database.
 -- All temporary role and grant changes are rolled back.
 BEGIN;
-\i supabase/tests/autospy_rollout/fixture.sql
-UPDATE public.autospy_rollout_controls SET environment='production' WHERE id;
 DO $scratch$ BEGIN
-  IF current_database() <> 'autospy_rollout_test' OR EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
-    RAISE EXCEPTION 'isolated scratch database and unused sandbox role required';
+  IF current_database() <> 'autospy_rollout_test' OR NOT EXISTS(
+    SELECT 1 FROM pg_roles WHERE rolname=current_user AND rolsuper
+  ) THEN
+    RAISE EXCEPTION 'isolated superuser scratch database required';
+  END IF;
+  -- A previous ACL proof creates this cluster-wide role in another scratch
+  -- database. Reuse it without altering its attributes or existing grants.
+  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='sandbox_exec') THEN
+    CREATE ROLE sandbox_exec NOLOGIN BYPASSRLS;
   END IF;
 END $scratch$;
-CREATE ROLE sandbox_exec NOLOGIN BYPASSRLS;
+\i supabase/tests/autospy_rollout/fixture.sql
+UPDATE public.autospy_rollout_controls SET environment='production' WHERE id;
 SELECT pg_temp.assert_ok(public.autospy_rollout_sandbox_isolated(),'sandbox role initially isolated');
 SELECT pg_temp.assert_ok(pg_temp.production_page('1')='true','reservation allowed before privilege drift');
 GRANT SELECT, INSERT ON public.autospy_rollout_ledger TO sandbox_exec;
