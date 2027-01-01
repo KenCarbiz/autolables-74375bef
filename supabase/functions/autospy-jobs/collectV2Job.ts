@@ -9,7 +9,7 @@ import { collectionArchitecture, inventoryRateAuthorized, readScopedCollectionCo
 import { MC_DEALER_INVENTORY_PATH, type AutospyTransport } from "./lib/provider.ts";
 import { authorizeCollectionDispatchV2, readCollectionInvocationV2 } from "./lib/collectionInvocationV2.ts";
 import { publishMorningReportAfterCollection } from "./lib/morningReportPublicationV2.ts";
-import { ledgerDispatch, productionLedgerReady, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerTicket } from "./rolloutLedger.ts";
+import { canonicalInventoryParams, ledgerDispatch, productionLedgerReady, ledgerReserve, ledgerSettle } from "./rolloutLedger.ts";
 
 export async function runCollectV2(req: Request): Promise<Response> {
   if (!isServiceOrCron(req)) return json(401, { error: "unauthorized" });
@@ -43,7 +43,8 @@ export async function runCollectV2(req: Request): Promise<Response> {
     const storeId = typeof wl?.rooftop_id === "string" ? wl.rooftop_id : null;
     const tenantId = typeof wl?.tenant_id === "string" ? wl.tenant_id : null;
     const ledgerRpc = async (name: string, args: Record<string, unknown>) => await admin.rpc(name, args);
-    const ledgerRun = invocation.dispatchId ?? `manual:${now.toISOString().slice(0, 10)}`;
+    const day = now.toISOString().slice(0, 10);
+    const ledgerRun = invocation.dispatchId ?? `manual:${day}`;
     const transport: AutospyTransport = {
       async get(path, params) {
         if (path !== MC_DEALER_INVENTORY_PATH || !inventoryRateAuthorized(config, new Date()) || new Date().toISOString().slice(0,10) !== now.toISOString().slice(0,10) || !await dispatchAllowed("current")) {
@@ -51,23 +52,21 @@ export async function runCollectV2(req: Request): Promise<Response> {
         }
         // Scoped sponsor reservation has already succeeded. Require the
         // existing provider policy AND a real account coordinator reservation.
-        const url = "https://api.marketcheck.com" + path + "?" + new URLSearchParams(params).toString();
-        if (!productionLedgerReady((k) => Deno.env.get(k), key)) return { status: 403, body: null };
-        let ticket: LedgerTicket | null = null;
-        {
-          ticket = storeId && tenantId ? await ledgerReserve(ledgerRpc, { requestId: ledgerRequestId(ledgerRun, path, params), tenantId, rooftopId: storeId, path, runId: ledgerRun }) : null;
-          if (!ticket) return { status: 403, body: null };
-        }
+        if (!productionLedgerReady((k) => Deno.env.get(k), key) || !storeId || !tenantId) return { status: 403, body: null };
+        const canonical = canonicalInventoryParams(params);
+        const url = "https://api.marketcheck.com" + path + "?" + new URLSearchParams(canonical).toString();
+        const ticket = await ledgerReserve(ledgerRpc, { day, params: canonical, tenantId, rooftopId: storeId, path, runId: ledgerRun, estimateMicrousd: config.inventoryPageMicrousd });
+        if (!ticket) return { status: 403, body: null };
         const gate = await admitProviderCall(admin, { url, caller: "autospy-collect", priority: 4, autospyCompetitor: true, storeId,
           purpose: "autospy_v2_competitor_inventory", estimatedCostUsd: config.inventoryPageMicrousd / 1000000 });
         if (!gate.admitted || gate.eventId == null || !gate.accountRequestId) {
           if (gate.admitted && gate.eventId != null) await recordProviderCall(admin, gate.eventId, null, null, "v2 account reservation unavailable");
-          if (ticket) await ledgerSettle(ledgerRpc, ticket, "never_sent");
+          await ledgerSettle(ledgerRpc, ticket, "never_sent");
           return { status: 403, body: null };
         }
         if (!inventoryRateAuthorized(config, new Date())) {
           await recordProviderCall(admin, gate.eventId, null, null, "v2 certified rate expired before transport");
-          if (ticket) await ledgerSettle(ledgerRpc, ticket, "never_sent");
+          await ledgerSettle(ledgerRpc, ticket, "never_sent");
           return { status: 403, body: null };
         }
         const dispatchCurrent = await dispatchAllowed("current");
@@ -76,9 +75,9 @@ export async function runCollectV2(req: Request): Promise<Response> {
         // spending controls after that final await, immediately before fetch.
         if (!dispatchCurrent || !inventoryRateAuthorized(config, beforeFetch) ||
             beforeFetch.toISOString().slice(0, 10) !== now.toISOString().slice(0, 10) ||
-            !(Date.parse(license.validUntil) > beforeFetch.getTime()) || (ticket && !await ledgerDispatch(ledgerRpc, ticket))) {
+            !(Date.parse(license.validUntil) > beforeFetch.getTime()) || !await ledgerDispatch(ledgerRpc, ticket)) {
           await recordProviderCall(admin, gate.eventId, null, null, "v2 dispatch, license, certified rate or spend ledger no longer current");
-          if (ticket) await ledgerSettle(ledgerRpc, ticket, "never_sent");
+          await ledgerSettle(ledgerRpc, ticket, "never_sent");
           return { status: 403, body: null };
         }
         try {
@@ -87,13 +86,13 @@ export async function runCollectV2(req: Request): Promise<Response> {
           });
           const raw = await response.text();
           await recordProviderCall(admin, gate.eventId, response.status, raw, null, response.headers);
-          if (ticket) await ledgerSettle(ledgerRpc, ticket, response.ok ? "answered" : "no_answer");
+          await ledgerSettle(ledgerRpc, ticket, response.ok ? "answered" : "no_answer");
           let payload: unknown;
           try { payload = JSON.parse(raw); } catch { return { status: 502, body: null }; }
           return { status: response.status, body: payload };
         } catch {
           await recordProviderCall(admin, gate.eventId, null, null, "v2 transport failed");
-          if (ticket) await ledgerSettle(ledgerRpc, ticket, "no_answer");
+          await ledgerSettle(ledgerRpc, ticket, "no_answer");
           return { status: 0, body: null };
         }
       },

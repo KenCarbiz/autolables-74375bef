@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { ledgerDispatch, ledgerEnforced, productionLedgerReady, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerRpc } from "../../functions/autospy-jobs/rolloutLedger.ts";
+import { canonicalInventoryParams, ledgerDispatch, ledgerEnforced, productionLedgerReady, ledgerRequestId, ledgerReserve, ledgerSettle, type LedgerRpc } from "../../functions/autospy-jobs/rolloutLedger.ts";
 
 function rpcOf(replies: Record<string, { data: unknown; error?: unknown }>) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   const rpc: LedgerRpc = async (name, args) => { calls.push({ name, args }); const r = replies[name]; return { data: r?.data ?? null, error: r?.error ?? null }; };
   return { rpc, calls };
 }
-const req = { requestId: "autospy:d1:/v2/dealerships/inventory?rows=1500", tenantId: "T1", rooftopId: "R1", path: "/v2/dealerships/inventory", runId: "d1" };
+const req = { day: "2026-12-31", params: { rows: "1500", start: "0", mc_rooftop_id: "9002,9001" }, tenantId: "T1", rooftopId: "R1", path: "/v2/dealerships/inventory", runId: "d1" };
+const idFor = (r = req) => ledgerRequestId(r.day, r.tenantId, r.rooftopId, r.path, r.params);
 
 describe("AutoSpy spend ledger client", () => {
   it("is off unless the switch says enforce", () => {
@@ -24,24 +25,44 @@ describe("AutoSpy spend ledger client", () => {
     expect(productionLedgerReady(() => "enforce", "example-live")).toBe(true);
   });
 
-  it("builds a stable request id without the api key", () => {
-    const a = ledgerRequestId("d1", "/v2/dealerships/inventory", { start: "0", rows: "1500", api_key: "secret" });
-    expect(a).toBe(ledgerRequestId("d1", "/v2/dealerships/inventory", { rows: "1500", start: "0" }));
-    expect(a).not.toContain("secret");
-    expect(ledgerRequestId("d1", "/x", { q: "y".repeat(500) }).length).toBe(200);
+  it("uses a full canonical hash, independent of invocation and parameter order", async () => {
+    const a = await idFor();
+    expect(a).toBe(await idFor({ ...req, runId: "scheduled-other", params: { start: "0", mc_rooftop_id: "9001,9002", rows: "1500" } }));
+    expect(await ledgerRequestId(req.day, req.tenantId, req.rooftopId, req.path, { ...req.params, API_KEY: "secret" })).toBe(a);
+    expect(a).toMatch(/^autospy:page:v1:[0-9a-f]{64}$/);
+    expect(await idFor({ ...req, day: "2027-01-01" })).not.toBe(a);
+    expect(await idFor({ ...req, rooftopId: "R2" })).not.toBe(a);
+    expect(await idFor({ ...req, tenantId: "T2" })).not.toBe(a);
+    const long = "y".repeat(500);
+    expect(await ledgerRequestId(req.day, req.tenantId, req.rooftopId, req.path, { q: long, start: "0" })).not.toBe(
+      await ledgerRequestId(req.day, req.tenantId, req.rooftopId, req.path, { q: long, start: "1500" }));
+    expect(canonicalInventoryParams({ ...req.params, api_key: "secret" })).toEqual({ mc_rooftop_id: "9001,9002", rows: "1500", start: "0" });
   });
 
   it("reserves as a production syndication page and returns the reserved amount", async () => {
-    const { rpc, calls } = rpcOf({ autospy_rollout_reserve: { data: { granted: true, replay: false, state: "reserved", reserved_microusd: 1000000 } } });
-    expect(await ledgerReserve(rpc, req)).toEqual({ requestId: req.requestId, microusd: 1000000 });
+    const { rpc, calls } = rpcOf({ autospy_rollout_reserve_approved: { data: { granted: true, replay: false, state: "reserved", reserved_microusd: 1000000 } } });
+    expect(await ledgerReserve(rpc, req)).toEqual({ requestId: await idFor(), microusd: 1000000 });
+    expect(calls[0].name).toBe("autospy_rollout_reserve_approved");
     expect(calls[0].args).toMatchObject({ p_caller: "autospy-collect", p_environment: "production", p_product: "autospy", p_category: "syndication", p_units: 1, p_rooftop_id: "R1" });
   });
 
   it("refuses a refusal, an error, or a replay of a request already sent", async () => {
-    expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve: { data: { granted: false, reason: "release_closed" } } }).rpc, req)).toBeNull();
-    expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve: { data: null, error: { message: "x" } } }).rpc, req)).toBeNull();
-    expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve: { data: { granted: true, replay: true, state: "settled", reserved_microusd: 1000000 } } }).rpc, req)).toBeNull();
-    expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve: { data: { granted: true, replay: true, state: "reserved", reserved_microusd: 1000000 } } }).rpc, req)).toBeNull();
+    expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve_approved: { data: { granted: false, reason: "release_closed" } } }).rpc, req)).toBeNull();
+    expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve_approved: { data: null, error: { message: "x" } } }).rpc, req)).toBeNull();
+    expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve_approved: { data: { granted: true, replay: true, state: "settled", reserved_microusd: 1000000 } } }).rpc, req)).toBeNull();
+    expect(await ledgerReserve(rpcOf({ autospy_rollout_reserve_approved: { data: { granted: true, replay: true, state: "reserved", reserved_microusd: 1000000 } } }).rpc, req)).toBeNull();
+  });
+
+  it("refuses an absent approved RPC, an underfunded reservation, or a non-inventory endpoint", async () => {
+    const legacy = rpcOf({ autospy_rollout_reserve: { data: { granted: true, replay: false, state: "reserved", reserved_microusd: 1000000 } } });
+    expect(await ledgerReserve(legacy.rpc, req)).toBeNull();
+    expect(legacy.calls.map(c => c.name)).toEqual(["autospy_rollout_reserve_approved"]);
+    const grant = rpcOf({ autospy_rollout_reserve_approved: { data: { granted: true, replay: false, state: "reserved", reserved_microusd: 1000000 } } });
+    expect(await ledgerReserve(grant.rpc, { ...req, estimateMicrousd: 1100000 })).toBeNull();
+    expect(grant.calls[0].args.p_estimate_microusd).toBe(1100000);
+    expect(await ledgerReserve(grant.rpc, { ...req, path: "/v2/unknown" })).toBeNull();
+    expect(await ledgerReserve(grant.rpc, { ...req, estimateMicrousd: -1 })).toBeNull();
+    expect(grant.calls).toHaveLength(1);
   });
 
   it("dispatches only on an explicit true and settles at the reserved amount", async () => {
