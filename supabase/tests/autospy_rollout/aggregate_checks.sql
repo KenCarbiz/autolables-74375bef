@@ -44,3 +44,29 @@ SET ROLE service_role;
 SELECT pg_temp.assert_ok(public.autospy_rollout_reserve_approved('autospy:page:v1:'||repeat('b',64),'autospy-collect','production','autospy','T1','RT-0','/v2/dealerships/inventory','syndication','manual',1,'scheduled',0)->>'granted'='true','approved service transport');
 SELECT pg_temp.assert_ok(public.autospy_rollout_reserve_approved('autospy:page:v1:'||repeat('b',64),'autospy-collect','production','autospy','T1','RT-0','/v2/dealerships/inventory','syndication','scheduled',1,'scheduled',0)->>'replay'='true','same page with new run ID replays');
 RESET ROLE;
+
+-- Dispatch-time safety, including the installed legacy-control failure mode.
+CREATE OR REPLACE FUNCTION pg_temp.production_page(suffix text) RETURNS text LANGUAGE sql AS $$
+SELECT public.autospy_rollout_reserve_approved('autospy:page:v1:'||repeat(suffix,64),'autospy-collect','production','autospy','T1','RT-0','/v2/dealerships/inventory','syndication','dispatch-'||suffix,1,'scheduled',0)->>'granted'
+$$;
+\i supabase/tests/autospy_rollout/fixture.sql
+UPDATE public.autospy_rollout_controls SET environment='production' WHERE id;
+SELECT pg_temp.assert_ok(pg_temp.production_page('c')='true','production page reserved before stop');
+DELETE FROM public.autospy_rollout_controls;
+SELECT pg_temp.assert_ok(NOT public.autospy_rollout_dispatch('autospy:page:v1:'||repeat('c',64)),'missing singleton refuses dispatch');
+SELECT pg_temp.assert_ok((SELECT state='released' FROM public.autospy_rollout_ledger WHERE request_id='autospy:page:v1:'||repeat('c',64)),'missing singleton releases unsent reservation');
+INSERT INTO public.autospy_rollout_controls(id,environment,release_enabled,emergency_stop) VALUES(true,'production',true,false);
+SELECT pg_temp.assert_ok(pg_temp.production_page('d')='true','production page reserved before date rollover');
+UPDATE public.autospy_rollout_ledger SET created_at=now()-interval '1 day' WHERE request_id='autospy:page:v1:'||repeat('d',64);
+SELECT pg_temp.assert_ok(NOT public.autospy_rollout_dispatch('autospy:page:v1:'||repeat('d',64)),'old day cannot dispatch');
+SELECT pg_temp.assert_ok(pg_temp.production_page('e')='true','production page reserved before rate change');
+UPDATE public.autospy_rollout_rate SET microusd_per_unit=2000000 WHERE endpoint='/v2/dealerships/inventory';
+SELECT pg_temp.assert_ok(NOT public.autospy_rollout_dispatch('autospy:page:v1:'||repeat('e',64)),'rate increase cannot dispatch underfunded page');
+UPDATE public.autospy_rollout_rate SET microusd_per_unit=1000000 WHERE endpoint='/v2/dealerships/inventory';
+SELECT pg_temp.assert_ok(pg_temp.production_page('f')='true','current production page reserved');
+SELECT pg_temp.assert_ok(public.autospy_rollout_dispatch('autospy:page:v1:'||repeat('f',64)),'current approved page dispatches');
+SELECT pg_temp.assert_ok(NOT public.autospy_rollout_dispatch('autospy:page:v1:'||repeat('f',64)),'second dispatch refused');
+\i supabase/tests/autospy_rollout/fixture.sql
+UPDATE public.autospy_rollout_controls SET environment='production' WHERE id;
+SELECT pg_temp.assert_ok(public.autospy_rollout_reserve('legacy-dispatch','autospy-collect','production','autospy','T1','RT-0','/v2/dealerships/inventory','syndication','old',1,'scheduled',0)->>'granted'='true','synthetic legacy reservation');
+SELECT pg_temp.assert_ok(NOT public.autospy_rollout_dispatch('legacy-dispatch'),'legacy reservation cannot dispatch after cutover');

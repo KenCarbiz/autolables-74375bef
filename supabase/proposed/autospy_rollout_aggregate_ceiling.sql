@@ -201,6 +201,51 @@ BEGIN
     p_endpoint,p_category,p_run_id,p_units,p_priority,p_estimate_microusd);
 END $approved$;
 
+-- Fail closed at the final dispatch boundary if controls or rates changed.
+CREATE OR REPLACE FUNCTION public.autospy_rollout_dispatch(p_request_id text) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $dispatch$
+DECLARE
+  c public.autospy_rollout_controls;
+  l public.autospy_rollout_ledger;
+  r public.autospy_rollout_rate;
+  refusal text;
+  at_now timestamptz;
+BEGIN
+  SELECT * INTO c FROM public.autospy_rollout_controls WHERE id FOR UPDATE;
+  IF NOT FOUND THEN refusal := 'gateway_missing_before_dispatch'; END IF;
+  SELECT * INTO l FROM public.autospy_rollout_ledger WHERE request_id = p_request_id FOR UPDATE;
+  IF NOT FOUND OR l.state <> 'reserved' THEN RETURN false; END IF;
+  at_now := clock_timestamp();
+  IF refusal IS NULL THEN
+    IF c.emergency_stop THEN refusal := 'emergency_stop_before_dispatch';
+    ELSIF NOT c.release_enabled THEN refusal := 'release_closed_before_dispatch';
+    ELSIF l.environment IS DISTINCT FROM c.environment THEN refusal := 'environment_changed_before_dispatch';
+    ELSIF l.environment = 'production' THEN
+      IF l.request_id !~ '^autospy:page:v1:[0-9a-f]{64}$'
+         OR l.category <> 'syndication' OR l.endpoint <> '/v2/dealerships/inventory'
+         OR l.caller <> 'autospy-collect' OR l.units <> 1 OR l.product <> 'autospy' THEN
+        refusal := 'unapproved_transport_before_dispatch';
+      ELSIF (l.created_at AT TIME ZONE 'UTC')::date <> (at_now AT TIME ZONE 'UTC')::date THEN
+        refusal := 'expired_collection_day';
+      ELSE
+        SELECT * INTO r FROM public.autospy_rollout_rate WHERE endpoint = l.endpoint FOR SHARE;
+        IF NOT FOUND OR r.basis <> 'contract' OR r.microusd_per_unit <= 0
+           OR r.max_units_per_request < l.units OR r.microusd_per_unit::numeric * l.units > l.reserved_microusd THEN
+          refusal := 'rate_changed_before_dispatch';
+        END IF;
+      END IF;
+    END IF;
+  END IF;
+  IF refusal IS NOT NULL THEN
+    UPDATE public.autospy_rollout_ledger SET state = 'released', reason = refusal, updated_at = at_now WHERE request_id = p_request_id;
+    RETURN false;
+  END IF;
+  UPDATE public.autospy_rollout_ledger SET state = 'dispatched', updated_at = at_now WHERE request_id = p_request_id;
+  RETURN true;
+END $dispatch$;
+
+REVOKE ALL ON FUNCTION public.autospy_rollout_dispatch(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.autospy_rollout_dispatch(text) TO service_role;
 REVOKE ALL ON FUNCTION public.autospy_rollout_reserve(text,text,text,text,text,text,text,text,text,integer,text,bigint) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.autospy_rollout_reserve_approved(text,text,text,text,text,text,text,text,text,integer,text,bigint) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.autospy_rollout_reserve_approved(text,text,text,text,text,text,text,text,text,integer,text,bigint) TO service_role;

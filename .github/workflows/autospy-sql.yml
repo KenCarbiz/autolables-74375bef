@@ -21,6 +21,7 @@ on:
       - 'supabase/proposed/autospy_rollout_aggregate_ceiling.sql'
       - 'supabase/tests/autospy_rollout/**'
       - 'scripts/test-autospy-rollout-sql.sh'
+      - 'scripts/test-autospy-aggregate-race.sh'
       - '.github/workflows/autospy-sql.yml'
   workflow_dispatch:
 permissions:
@@ -81,3 +82,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 -d autospy_rollout_test -f supabase/proposed/autospy_rollout_aggregate_ceiling.sql
           psql -v ON_ERROR_STOP=1 -d autospy_rollout_test -f supabase/proposed/autospy_rollout_aggregate_ceiling.sql
           psql -v ON_ERROR_STOP=1 -d autospy_rollout_test -f supabase/tests/autospy_rollout/aggregate_checks.sql
+          TEST_DB=autospy_rollout_test bash scripts/test-autospy-aggregate-race.sh
