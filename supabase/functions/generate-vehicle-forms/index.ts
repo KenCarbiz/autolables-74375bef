@@ -1,3 +1,4 @@
+import { canMarkConnecticutK208AsIs, connecticutWarrantyDraft } from "../_shared/factorySticker/lib/documents/connecticutWarrantyDraft.ts";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1";
 import { json, preflight } from "../_shared/http.ts";
 import { adminClient, isServiceOrCron } from "../_shared/supabase.ts";
@@ -175,7 +176,20 @@ const COVERED_SYSTEMS = [
   "Electrical — Alternator, voltage regulator, starter, ignition switch, and electronic ignition.",
 ];
 
-async function fillFtc(tpl: ArrayBuffer, box: string, pct: number, days: number, miles: number, v: Vehicle, d: Dealer): Promise<Uint8Array> {
+// Draft summaries of CT mechanical coverage; visually verify both languages
+// against the separate written dealer warranty before release.
+const CT_COVERAGE_EN = [
+  "Parts and labor needed to keep the vehicle",
+  "mechanically operational and sound.",
+  "See the written Connecticut dealer warranty.",
+];
+const CT_COVERAGE_ES = [
+  "Piezas y mano de obra necesarias para",
+  "que el vehículo funcione correctamente.",
+  "Consulte la garantía escrita de Connecticut.",
+];
+
+async function fillFtc(tpl: ArrayBuffer, box: string, pct: number, days: number, miles: number, v: Vehicle, d: Dealer, ctStatutory: boolean): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(tpl);
   const form = pdf.getForm();
   const implied = box === "implied";
@@ -194,7 +208,7 @@ async function fillFtc(tpl: ArrayBuffer, box: string, pct: number, days: number,
     setText(form, `${sub}.Parts[0]`, String(pct || 100));
     const term = days ? `${days} days${miles ? ` or ${miles.toLocaleString("en-US")} miles` : ""}, whichever occurs first` : "";
     setText(form, `${sub}.Duration1[0]`, term);
-    COVERED_SYSTEMS.forEach((sysLine, i) => setText(form, `${sub}.SystemsCovered${i + 1}[0]`, sysLine));
+    (ctStatutory ? CT_COVERAGE_EN : COVERED_SYSTEMS).forEach((sysLine, i) => setText(form, `${sub}.SystemsCovered${i + 1}[0]`, sysLine));
   } else {
     // As-Is or Implied Warranties Only: the top front box (same field, whose
     // export value is 'As Is' on both the As-Is and Implied fronts).
@@ -217,7 +231,7 @@ async function fillFtc(tpl: ArrayBuffer, box: string, pct: number, days: number,
 // artwork at measured coordinates (validated against the rendered form). Only
 // the blanks are drawn; the form itself is never altered. Pages: 0 As-Is front,
 // 1 Implied front, 2 back. Coordinates are PDF points, origin bottom-left.
-async function fillFtcEs(tpl: ArrayBuffer, box: string, pct: number, days: number, miles: number, v: Vehicle, d: Dealer): Promise<Uint8Array> {
+async function fillFtcEs(tpl: ArrayBuffer, box: string, pct: number, days: number, miles: number, v: Vehicle, d: Dealer, ctStatutory: boolean): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(tpl);
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -245,7 +259,7 @@ async function fillFtcEs(tpl: ArrayBuffer, box: string, pct: number, days: numbe
     draw(front, String(pct || 100), 449, 458);
     const term = days ? `${days} días${miles ? ` o ${miles.toLocaleString("en-US")} millas` : ""}, lo que ocurra primero` : "";
     draw(front, term, 315, 384, 8);
-    ["Motor", "Transmisión", "Dirección", "Frenos", "Sistema eléctrico"].forEach((sys, i) => draw(front, sys, 83, 384 - i * 11, 8));
+    (ctStatutory ? CT_COVERAGE_ES : ["Motor", "Transmisión", "Dirección", "Frenos", "Sistema eléctrico"]).forEach((sys, i) => draw(front, sys, 83, 384 - i * 11, 8));
   } else {
     // As-Is ("COMO ESTÁ") or Implied ("SOLO GARANTÍAS IMPLÍCITAS") top box.
     draw(front, "X", 93, 577, 15, bold);
@@ -339,7 +353,14 @@ async function recordPdfAsset(admin: any, row: DocumentAssetRow): Promise<void> 
 }
 
 // deno-lint-ignore no-explicit-any
-async function fileForm(admin: any, tenantId: string, vin: string, vehicleId: string | null, docType: string, bytes: Uint8Array, year: string, snapExtra?: Record<string, unknown>): Promise<string> {
+async function fileForm(admin: any, tenantId: string, vin: string, vehicleId: string | null, docType: string, bytes: Uint8Array, year: string, snapExtra?: Record<string, unknown>, draftsOnly = false): Promise<string> {
+  // CT refreshes are draft-only; do not rotate or supersede an issued artifact.
+  if (draftsOnly && vehicleId) {
+    const { data, error } = await admin.from("generated_documents").select("id")
+      .eq("tenant_id", tenantId).eq("vehicle_id", vehicleId).eq("document_type", docType)
+      .not("document_status", "in", "(draft,pending_approval)").limit(1);
+    if (error || data?.length) throw new Error("Existing Connecticut document requires manual review; no automatic replacement.");
+  }
   const hash = await sha256Hex(bytes);
   const path = `${tenantId}/${docType}/${year || "na"}/${vin}-${hash.slice(0, 12)}.pdf`;
   // Never swallow a storage failure: a missing bucket or denied upload used to
@@ -383,8 +404,8 @@ async function fileForm(admin: any, tenantId: string, vin: string, vehicleId: st
     if (current && MUTABLE.has(current.document_status)) {
       await admin.from("generated_documents")
         .update({ online_url: url, pdf_url: url, data_snapshot: snap, updated_at: new Date().toISOString() })
-        .eq("id", current.id);
-      const extras = liveRows.slice(1).map((r) => r.id);
+        .eq("id", current.id).in("document_status", ["draft", "pending_approval"]);
+      const extras = liveRows.slice(1).filter(r => !draftsOnly || MUTABLE.has(r.document_status)).map((r) => r.id);
       if (extras.length) {
         await admin.from("generated_documents")
           .update({ document_status: "superseded", superseded_by: current.id, updated_at: new Date().toISOString() })
@@ -400,6 +421,7 @@ async function fileForm(admin: any, tenantId: string, vin: string, vehicleId: st
       return url;
     }
 
+    if (draftsOnly && current) throw new Error("Connecticut document changed during review; no automatic replacement.");
     // Locked + byte-identical → refresh the signed URL on the live row.
     if (current && (current.data_snapshot as { content_hash?: string } | null)?.content_hash === hash) {
       await admin.from("generated_documents").update({ online_url: url, pdf_url: url, updated_at: new Date().toISOString() }).eq("id", current.id);
@@ -677,8 +699,22 @@ Deno.serve(async (req) => {
       box?: string; min_pct?: number; min_duration_days?: number; min_miles?: number;
       forced?: boolean; citation?: string; default_ftc_warranty?: string; operating_state?: string;
     };
-    const effBox = boxOverride || snap.box || "as-is";
-    const pct = Number(snap.min_pct) || 0, dd = Number(snap.min_duration_days) || 0, mi = Number(snap.min_miles) || 0;
+    // A CT record or current CT store setting is enough to require review.
+    // Conflicting jurisdictions are not authority to print statutory terms.
+    const states = [s.dealer_state, s.doc_fee_state, snap.operating_state]
+      .map(value => String(value || "").trim().toUpperCase()).filter(Boolean);
+    const ct = states.includes("CT");
+    const ctStatutory = ct && states.every(state => state === "CT")
+      && connecticutWarrantyDraft(vehicle.year) === "statutory";
+    const effBox = ct ? (ctStatutory ? "warranty" : "implied") : boxOverride || snap.box || "as-is";
+    const pct = ct ? (ctStatutory ? 100 : 0) : Number(snap.min_pct) || 0;
+    const dd = ct ? (ctStatutory ? 60 : 0) : Number(snap.min_duration_days) || 0;
+    const mi = ct ? (ctStatutory ? 3000 : 0) : Number(snap.min_miles) || 0;
+    const guideSnapshot = ct ? {
+      ...snap, operating_state: "CT", box: effBox, forced: ctStatutory,
+      citation: "Conn. Gen. Stat. §42-221; PA 26-100",
+      min_pct: pct, min_duration_days: dd, min_miles: mi,
+    } : boxOverride ? { ...snap, box: effBox, forced: true } : { ...snap, box: effBox };
 
     // Condition-guarded, matching create_draft_buyers_guide. The FTC Used Car
     // Rule (16 CFR 455) governs USED vehicles; a Buyers Guide filed against new
@@ -690,27 +726,27 @@ Deno.serve(async (req) => {
     if (kinds.includes("buyers_guide") && USED_CONDITIONS.includes(String(listing.condition || "used").toLowerCase())) {
       const tpl = await loadTemplate(admin, appBase, lang === "es" ? "ftc-buyers-guide-es.pdf" : "ftc-buyers-guide-en.pdf");
       const bytes = lang === "es"
-        ? await fillFtcEs(tpl.bytes, effBox, pct, dd, mi, vehicle, dealer)
-        : await fillFtc(tpl.bytes, effBox, pct, dd, mi, vehicle, dealer);
+        ? await fillFtcEs(tpl.bytes, effBox, pct, dd, mi, vehicle, dealer, ctStatutory)
+        : await fillFtc(tpl.bytes, effBox, pct, dd, mi, vehicle, dealer, ctStatutory);
       // The box the FORM was filled with, judged against the drafted snapshot
       // it came from. A manual `box` override in the request body is a human
       // choosing the box on this car, which is itself a determination.
       const bgDecision = evaluateBuyersGuideAutoPublish(
-        boxOverride ? { ...snap, box: effBox, forced: true } : { ...snap, box: effBox },
+        guideSnapshot,
         { condition: listing.condition as string | null },
       );
       out.buyers_guide = await fileForm(admin, tenantId, vin, listing.id as string, "buyers_guide", bytes, vehicle.year, {
         box: effBox, lang, template_version: tpl.version, template_content_hash: tpl.contentHash, template_verified: tpl.verified,
         // The warranty representation is re-snapshotted on every fill, so a
         // published Guide always records the statute or setting behind it.
-        forced: snap.forced ?? null, citation: snap.citation ?? null,
+        forced: guideSnapshot.forced ?? null, citation: guideSnapshot.citation ?? null,
         default_ftc_warranty: snap.default_ftc_warranty ?? null,
-        operating_state: snap.operating_state ?? null,
+        operating_state: guideSnapshot.operating_state ?? null, ...(ct ? { needs_verification: true } : {}),
         min_pct: pct, min_duration_days: dd, min_miles: mi,
         box_basis: bgDecision.basis, auto_publish: bgDecision.publish,
         holds: bgDecision.holds, hold_reasons: bgDecision.reasons,
         policy_version: BUYERS_GUIDE_POLICY_VERSION,
-      });
+      }, ct);
       buyersGuidePublish = await publishFiledDocument(admin, tenantId, listing.id as string, "buyers_guide", bgDecision.holds);
       buyersGuideHolds = bgDecision.reasons;
     }
@@ -720,16 +756,23 @@ Deno.serve(async (req) => {
       // warranty), as-is → B (roadworthy, sold As-Is under §42-224). Never
       // auto-select C (not-roadworthy needs a human + noted defects).
       const { data: si } = await admin.from("safety_inspections")
-        .select("result_initial, licensee_name")
+        .select("result_initial, licensee_name, ymm")
         .eq("tenant_id", tenantId).eq("vin", vin).eq("status", "signed")
         .order("signed_at", { ascending: false }).limit(1).maybeSingle();
       const certInitial = ["A", "B", "C"].includes(String(si?.result_initial)) ? String(si!.result_initial) : "";
-      const initial = certInitial || (effBox === "as-is" ? "B" : (effBox === "warranty" || effBox === "implied") ? "A" : "");
+      // K-208 is Connecticut-specific, regardless of a stale store address.
+      // Never initial an As-Is box from a warranty default or a guessed year.
+      const reportedYears = [si?.ymm, listing.ymm]
+        .map(ymm => String(ymm ?? "").trim().split(/\s+/)[0])
+        .filter(Boolean);
+      const verifiedYear = String(vf?.year ?? "").trim();
+      const canIssueAsIs = canMarkConnecticutK208AsIs(verifiedYear) && reportedYears.every(year => year === verifiedYear);
+      const initial = certInitial === "A" || (certInitial && canIssueAsIs) ? certInitial : "";
       const tpl = await loadTemplate(admin, appBase, "k208-inspection.pdf");
       const bytes = await fillK208(tpl.bytes, vehicle, dealer, { initial, licenseeName: si?.licensee_name || "" });
       out.k208 = await fileForm(admin, tenantId, vin, listing.id as string, "k208", bytes, vehicle.year, {
         template_version: tpl.version, template_content_hash: tpl.contentHash, template_verified: tpl.verified, result_initial: initial,
-      });
+      }, true);
     }
     if (kinds.includes("window") && USED_CONDITIONS.includes(String(listing.condition || "used").toLowerCase())) {
       const mc = (listing.mc_attributes || {}) as Record<string, unknown>;

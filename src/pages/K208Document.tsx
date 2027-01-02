@@ -1,3 +1,4 @@
+import { canMarkConnecticutK208AsIs } from "@/lib/documents/connecticutWarrantyDraft";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -36,22 +37,34 @@ export default function K208Document() {
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [filing, setFiling] = useState(false);
+  const [verifiedModelYear, setVerifiedModelYear] = useState<{ tenantId: string; vin: string; year: string } | null>(null);
+  const currentYear = verifiedModelYear?.tenantId === tenantId && verifiedModelYear?.vin === vin.toUpperCase()
+    ? verifiedModelYear?.year.trim() : undefined;
+  const reportedYears = [insp?.ymm, listing?.ymm].map(ymm => ymm?.trim().split(/\s+/)[0]).filter(Boolean);
+  const canMarkAsIs = canMarkConnecticutK208AsIs(currentYear)
+    && reportedYears.every(year => year === currentYear);
+  const holdAsIsCopy = ["B", "C"].includes(insp?.result_initial ?? "") && !canMarkAsIs;
+  const copyHoldReason = "This stored As Is result can’t be issued as a new copy. Verify the model year and review the original inspection.";
+  const printCustomerCopy = () => {
+    if (holdAsIsCopy) return;
+    window.print();
+  };
   const formRef = useRef<HTMLDivElement>(null);
 
   // The dealer initials the A/B/C warranty result. Members may update the
   // inspection directly under RLS, so no extra RPC is needed.
   const setResult = async (code: "A" | "B" | "C") => {
-    if (!insp || !tenantId) return;
-    const prev = insp.result_initial;
-    setInsp({ ...insp, result_initial: code });
-    const { error } = await sb().from("safety_inspections").update({ result_initial: code }).eq("id", insp.id);
-    if (error) { setInsp((s) => (s ? { ...s, result_initial: prev } : s)); toast.error("Couldn't save the result."); }
+    if (!insp || !tenantId || holdAsIsCopy || (code !== "A" && !canMarkAsIs)) return;
+    const { data, error } = await sb().from("safety_inspections").update({ result_initial: code })
+      .eq("id", insp.id).eq("tenant_id", tenantId).select("result_initial").maybeSingle();
+    if (error || data?.result_initial !== code) { toast.error("Couldn't save the result."); return; }
+    setInsp(current => current?.id === insp.id ? { ...current, result_initial: code } : current);
   };
 
   // Render the displayed form to a PDF and store it immutably in the evidence
   // file (signed_document_archive via archive-pdf).
   const saveToEvidence = async () => {
-    if (!insp || !formRef.current) return;
+    if (!insp || !formRef.current || holdAsIsCopy) return;
     setFiling(true);
     try {
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
@@ -72,12 +85,14 @@ export default function K208Document() {
     if (!tenantId || !vin) { setLoading(false); return; }
     (async () => {
       const v = vin.toUpperCase();
-      const [{ data: ins }, { data: lst }] = await Promise.all([
+      const [{ data: ins }, { data: lst }, { data: modelYear }] = await Promise.all([
         sb().from("safety_inspections").select("*").eq("tenant_id", tenantId).eq("vin", v).eq("status", "signed").order("signed_at", { ascending: false }).limit(1).maybeSingle(),
         sb().from("vehicle_listings").select("ymm, mileage, condition").eq("tenant_id", tenantId).eq("vin", v).maybeSingle(),
+        sb().from("vehicle_files").select("year").eq("tenant_id", tenantId).eq("vin", v).maybeSingle(),
       ]);
       setInsp((ins as Inspection) || null);
       setListing((lst as Listing) || null);
+      setVerifiedModelYear(modelYear?.year ? { tenantId, vin: v, year: String(modelYear.year) } : null);
       setLoading(false);
     })();
   }, [tenantId, vin]);
@@ -93,7 +108,7 @@ export default function K208Document() {
   }, [insp]);
 
   const ymmParts = (insp?.ymm || listing?.ymm || "").split(" ");
-  const year = ymmParts[0] || "";
+  const year = canMarkAsIs ? currentYear ?? "" : ymmParts[0] || "";
   const makeModel = ymmParts.slice(1).join(" ");
 
   if (loading) return <div className="min-h-screen grid place-items-center"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
@@ -110,11 +125,12 @@ export default function K208Document() {
     <div className="bg-muted/30 min-h-screen py-6 print:bg-white print:py-0">
       <style>{`@media print { .no-print { display: none !important; } @page { size: letter; margin: 0.5in; } }`}</style>
       <div className="no-print max-w-[850px] mx-auto mb-4 flex justify-end gap-2">
-        <button onClick={saveToEvidence} disabled={filing} className="h-10 px-4 rounded-lg border border-border text-sm font-semibold inline-flex items-center gap-2 hover:bg-muted disabled:opacity-50">{filing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Archive className="w-4 h-4" />} Save to evidence file</button>
-        <button onClick={() => window.print()} className="h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center gap-2"><Printer className="w-4 h-4" /> Print customer copy</button>
+        <button onClick={saveToEvidence} disabled={filing || holdAsIsCopy} className="h-10 px-4 rounded-lg border border-border text-sm font-semibold inline-flex items-center gap-2 hover:bg-muted disabled:opacity-50">{filing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Archive className="w-4 h-4" />} Save to evidence file</button>
+        <button onClick={printCustomerCopy} disabled={holdAsIsCopy} className="h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center gap-2"><Printer className="w-4 h-4" /> Print customer copy</button>
       </div>
 
-      <div ref={formRef} className="max-w-[850px] mx-auto bg-white text-[#0F172A] p-8 shadow-premium print:shadow-none text-[12px] leading-snug">
+      {holdAsIsCopy && <p role="alert" className="max-w-[850px] mx-auto mb-3 px-4 py-2 border border-border rounded-lg text-sm">{copyHoldReason}</p>}
+      <div ref={formRef} className={`max-w-[850px] mx-auto bg-white text-[#0F172A] p-8 shadow-premium print:shadow-none text-[12px] leading-snug ${holdAsIsCopy ? "no-print" : ""}`}>
         {/* Header */}
         <div className="text-center border-b-2 border-black pb-2">
           <div className="font-bold text-[13px]">STATE OF CONNECTICUT &middot; DEPARTMENT OF MOTOR VEHICLES</div>
@@ -171,14 +187,15 @@ export default function K208Document() {
           <SectionTitle>Inspection Results &mdash; Dealer Must Initial A, B or C</SectionTitle>
           {K208_INSPECTION_RESULTS.map((res) => (
             <div key={res.code} className="flex gap-2 items-start py-0.5">
-              <button onClick={() => setResult(res.code as "A" | "B" | "C")} title={`Initial ${res.code}`}
+              <button onClick={() => setResult(res.code as "A" | "B" | "C")} disabled={holdAsIsCopy || (res.code !== "A" && !canMarkAsIs)}
+                title={res.code !== "A" && !canMarkAsIs ? "As Is requires a verified model year at least 10 calendar years old" : `Initial ${res.code}`}
                 className={`font-bold border border-black w-6 h-6 inline-grid place-items-center shrink-0 ${insp.result_initial === res.code ? "bg-slate-900 text-white print:bg-white print:text-black" : "hover:bg-muted print:hover:bg-white"}`}>
                 {insp.result_initial === res.code ? res.code : ""}
               </button>
               <span className="text-[11px]"><b>{res.code}.</b> {res.label}</span>
             </div>
           ))}
-          <p className="no-print text-[10px] text-muted-foreground mt-1">Tap A, B, or C to record the dealer's warranty determination.</p>
+          <p className="no-print text-[10px] text-muted-foreground mt-1">As Is requires a verified model year at least 10 calendar years old. It is never selected automatically.</p>
           <div className="text-[10px] text-muted-foreground mt-1">Vehicle shall be emissions compliant per 14-164c(n).</div>
         </div>
 
