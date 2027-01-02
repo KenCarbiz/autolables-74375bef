@@ -7,7 +7,8 @@
 #                fifteen files native delivery needs are applied in release order, then the runtime role. Five other files
 #                stay out: 20261211104000, 20261212213000, 20261215210000, 20261215250000 and 20261217110000.
 #   development  the whole development chain, those five included. Kept for comparison; it is not the release.
-# Creates and drops two databases named alx_nat_<pid>*
+# The store scope migration and its owner-run file are proved independent of those, then applied for the suites.
+# Creates and drops three databases named alx_nat_<pid>*
 # and the three roles below (roles belong to the whole server, so it refuses to start where one already exists);
 # never reads a hosted connection string.
 set -euo pipefail
@@ -26,6 +27,7 @@ EVIDENCE=supabase/proposed/20270101110000_marketpass_native_delivery_evidence
 READS=supabase/proposed/20270101120000_marketpass_native_delivery_reads
 SANDBOX=supabase/proposed/20270101120000_marketpass_native_delivery.sandbox
 ROLES=supabase/proposed/20270102110000_marketpass_native_delivery_runtime_role
+SCOPE=supabase/proposed/20270102120000_marketpass_store_scope
 OWNER="alx_nat_owner_$$"
 PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql supabase/proposed/20261215225000_marketpass_approval_policy.sql supabase/proposed/20261215230000_marketpass_destination_activation.sql supabase/proposed/20261215240000_marketpass_plate_production_authority.sql supabase/proposed/20261215250000_marketpass_charge_settlement.sql supabase/proposed/20261216260000_marketpass_review_separation.sql supabase/proposed/20261216270000_marketpass_reviewer_provisioning.sql supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql supabase/proposed/20261217110000_marketpass_photo_design_subject_guard.sql"
 LEFT_OUT="20261211104000 20261212213000 20261215210000 20261215250000 20261217110000"
@@ -36,17 +38,17 @@ psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
 P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
 [ "$(psql_admin -At -c "SELECT count(*) FROM pg_roles WHERE rolname LIKE 'mp\_native\_delivery\_%'")" = 0 ] || { echo "ERROR this server already has a native delivery role; use a scratch server" >&2; exit 1; }
 cleanup(){
- for d in "$DB" "${DB}_o"; do psql_admin -c "DROP DATABASE IF EXISTS \"$d\" WITH (FORCE)" >/dev/null 2>&1 || true; done
+ for d in "$DB" "${DB}_o" "${DB}_s"; do psql_admin -c "DROP DATABASE IF EXISTS \"$d\" WITH (FORCE)" >/dev/null 2>&1 || true; done
  for r in mp_native_delivery_login mp_native_delivery_runtime "$OWNER"; do psql_admin -c "DROP ROLE IF EXISTS \"$r\"" >/dev/null 2>&1 || echo "WARNING role $r was left behind" >&2; done
  rm -f "$LOG"
 }
 trap cleanup EXIT
 # Lovable's migration tool refuses a file that names its read role or Vault, opens its own transaction or drops a table.
-for f in "$EVIDENCE" "$READS" "$ROLES"; do
+for f in "$EVIDENCE" "$READS" "$ROLES" "$SCOPE"; do
  if sed 's/--.*//' "$f.sql" | grep -niE '(^|[^a-z_])(begin|commit|rollback)[[:space:]]*;|drop[[:space:]]+table|vault' || grep -ni 'sandbox_exec' "$f.sql"; then echo "ERROR Lovable's migration tool would refuse $f.sql"; exit 1; fi
  if grep -niE 'password[[:space:]]+(%L|'"'"')' "$f.sql"; then echo "ERROR $f.sql sets a password"; exit 1; fi
 done
-echo "ok  the three migrations hold nothing Lovable's tool refuses, and no password"
+echo "ok  the four migrations hold nothing Lovable's tool refuses, and no password"
 MAJOR=$(psql_admin -At -c "show server_version_num" | cut -c1-2)
 [ -z "$WANT" ] || [ "$WANT" = "$MAJOR" ] || { echo "ERROR server major version is $MAJOR, wanted $WANT" >&2; exit 1; }
 psql_admin -c "CREATE DATABASE \"$DB\""
@@ -104,6 +106,53 @@ FP="SELECT md5(string_agg(x,'|' ORDER BY x)) FROM (
  UNION ALL SELECT 'k:'||conrelid::regclass::text||conname||pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid::regclass::text LIKE 'mp\\_%'
  UNION ALL SELECT 't:'||tgrelid::regclass::text||tgname||pg_get_triggerdef(oid)||tgenabled::text FROM pg_trigger WHERE NOT tgisinternal AND tgrelid::regclass::text LIKE 'mp\\_%') s"
 CLEAN=$("${P[@]}" -At -c "$FP")
+# Store scope and native delivery, each applied and rolled back with the other present and absent. In a copy.
+psql_admin -c "CREATE DATABASE \"${DB}_s\" TEMPLATE \"$DB\""
+S=(psql -X -q -v ON_ERROR_STOP=1 -d "${DB}_s")
+run_s(){ for f in "$@"; do "${S[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done; }
+fp_s(){ "${S[@]}" -At -c "$FP"; }
+NATIVE_UP=("$EVIDENCE.sql" "$READS.sql" "$SANDBOX.sql" "$ROLES.sql")
+NATIVE_DOWN=("$ROLES.rollback.sql" "$READS.rollback.sql" "$EVIDENCE.rollback.sql")
+SCOPE_UP=("$SCOPE.sql" "$SCOPE.sandbox.sql")
+SCOPE_HELD="SELECT count(*) FROM pg_class c CROSS JOIN LATERAL aclexplode(c.relacl) a WHERE a.grantee='sandbox_exec'::regrole AND c.oid='public.mp_admin_scope_assignments'::regclass"
+# scope alone
+run_s "$SCOPE.sql"
+[ "$("${S[@]}" -At -c "$SCOPE_HELD")" = 2 ] || { echo "ERROR expected the default privileges on the store assignments"; exit 1; }
+run_s "$SCOPE.sandbox.sql" "$SCOPE.sandbox.sql"
+[ "$("${S[@]}" -At -c "$SCOPE_HELD")" = 0 ] || { echo "ERROR the sandbox file left a right"; exit 1; }
+SCOPED=$(fp_s); run_s "$SCOPE.sql" "$SCOPE.sql"
+[ "$SCOPED" != "$CLEAN" ] && [ "$(fp_s)" = "$SCOPED" ] || { echo "ERROR replaying store scope changed the schema"; exit 1; }
+# scope first, native delivery added and removed over it
+run_s "${NATIVE_UP[@]}"; BOTH=$(fp_s); run_s "${NATIVE_DOWN[@]}"
+[ "$BOTH" != "$SCOPED" ] && [ "$(fp_s)" = "$SCOPED" ] || { echo "ERROR native delivery over store scope did not roll back to it"; exit 1; }
+run_s "$SCOPE.rollback.sql" "$SCOPE.rollback.sql"
+[ "$(fp_s)" = "$CLEAN" ] || { echo "ERROR the store scope rollback did not restore the schema"; exit 1; }
+# native delivery first, store scope added and removed over it, then native delivery removed from under it
+run_s "${NATIVE_UP[@]}"; NATIVE=$(fp_s); run_s "${SCOPE_UP[@]}"
+[ "$(fp_s)" = "$BOTH" ] || { echo "ERROR the two orders give different schemas"; exit 1; }
+run_s "$SCOPE.rollback.sql"
+[ "$(fp_s)" = "$NATIVE" ] || { echo "ERROR store scope over native delivery did not roll back to it"; exit 1; }
+run_s "${SCOPE_UP[@]}" "${NATIVE_DOWN[@]}"
+[ "$(fp_s)" = "$SCOPED" ] || { echo "ERROR native delivery under store scope did not roll back to it"; exit 1; }
+# A replaced function that has changed since is not overwritten.
+run_s "$SCOPE.rollback.sql"
+CHANGE="DO \$x\$ BEGIN EXECUTE replace(pg_get_functiondef('public.mp_dealer_studio_access(uuid)'::regprocedure),'access:=''edit''','access:=''read'''); END \$x\$;"
+if { echo "BEGIN;"; echo "$CHANGE"; cat "$SCOPE.sql"; echo "ROLLBACK;"; } | "${S[@]}" >/dev/null 2>"$LOG"; then echo "ERROR store scope overwrote a changed function"; exit 1; fi
+grep -q 'missing or changed since: mp_dealer_studio_access' "$LOG" || { echo "ERROR wrong refusal"; cat "$LOG"; exit 1; }
+[ "$(fp_s)" = "$CLEAN" ] || { echo "ERROR the refused migration left something"; exit 1; }
+# A recorded assignment, revoked or not, stops the rollback, also when psql is not told to stop at the first error.
+run_s "${SCOPE_UP[@]}"
+"${S[@]}" >/dev/null <<SQL
+INSERT INTO public.tenants(id) VALUES('77000000-0000-4000-8000-000000000001');
+INSERT INTO public.mp_admin_scope_assignments(tenant_id,user_id,scope,granted_by,reason,revoked_by,revoked_at,revoked_reason)
+VALUES('77000000-0000-4000-8000-000000000001',gen_random_uuid(),'group',gen_random_uuid(),'synthetic',gen_random_uuid(),clock_timestamp(),'synthetic');
+SQL
+psql -X -q -d "${DB}_s" -f "$SCOPE.rollback.sql" >/dev/null 2>"$LOG" || true
+grep -q 'rollback refused' "$LOG" || { echo "ERROR the store scope rollback was not refused"; cat "$LOG"; exit 1; }
+[ "$(fp_s)" = "$SCOPED" ] && [ "$("${S[@]}" -At -c "SELECT count(*) FROM public.mp_admin_scope_assignments")" = 1 ] || { echo "ERROR the refused rollback changed something"; exit 1; }
+psql_admin -c "DROP DATABASE \"${DB}_s\" WITH (FORCE)"
+[ "$(psql_admin -At -c "SELECT count(*) FROM pg_roles WHERE rolname LIKE 'mp\_native\_delivery\_%'")" = 0 ] || { echo "ERROR a role was left"; exit 1; }
+echo "ok  store scope and native delivery apply and roll back independently in either order; the refusals hold"
 apply(){ for f in "$EVIDENCE" "$READS"; do "${P[@]}" -f "$f.sql" >/dev/null 2>"$LOG" || { echo "ERROR applying $f.sql"; cat "$LOG"; exit 1; }; done; }
 apply
 BEFORE=$("${P[@]}" -At -c "$FP")
@@ -159,8 +208,9 @@ open(sys.argv[1], "w").write("".join("SELECT public.mp_artwork_configuration_dig
 PY
 [ "$("${P[@]}" -At -f "$LOG" | sort | uniq -c | tr -s ' ')" = " 3 t" ] || { echo "ERROR the database and Python digests differ"; exit 1; }
 echo "ok  three configuration documents hash the same in PostgreSQL and in oem_configuration_evidence.py"
+for f in "$SCOPE.sql" "$SCOPE.sandbox.sql" "$SCOPE.sql"; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 "${P[@]}" -f "$T/05_fixture.sql" >/dev/null 2>"$LOG" || { echo "ERROR 05_fixture.sql"; cat "$LOG"; exit 1; }
-for t in 10_reads 20_records 25_generation_job 30_privileges 40_admin_readiness; do
+for t in 10_reads 20_records 25_generation_job 30_privileges 40_admin_readiness 50_store_scope; do
  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
  N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
@@ -171,9 +221,23 @@ ALX_DB="$DB" node services/marketpass-media-storage/test-native-delivery-integra
 # The driver the host is given in production. CI: npm install --prefix /tmp/alx-driver postgres@3.4.9. Absent is a failure, not a skip.
 ALX_DB="$DB" ALX_POSTGRES_DRIVER="${ALX_POSTGRES_DRIVER:-/tmp/alx-driver/node_modules/postgres/src/index.js}" node services/marketpass-media-storage/test-native-delivery-credential-integration.mjs
 ALX_DB="$DB" ALX_POSTGRES_DRIVER="${ALX_POSTGRES_DRIVER:-/tmp/alx-driver/node_modules/postgres/src/index.js}" node services/marketpass-media-storage/test-native-delivery-host-integration.mjs
+HELDFP=$("${P[@]}" -At -c "$FP")
+psql -X -q -d "$DB" -f "$READS.rollback.sql" >/dev/null 2>"$LOG" || true
+grep -q 'roll back 20270102110000 first' "$LOG" || { echo "ERROR the reads rollback was not refused under the runtime role"; cat "$LOG"; exit 1; }
+[ "$("${P[@]}" -At -c "$FP")" = "$HELDFP" ] || { echo "ERROR the refused reads rollback changed something"; exit 1; }
+echo "ok  the reads rollback refuses while the runtime role is applied and changes nothing"
 "${P[@]}" -f "$ROLES.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the role"; cat "$LOG"; exit 1; }
 "${P[@]}" -f "$READS.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the reads"; cat "$LOG"; exit 1; }
 if "${P[@]}" -f "$EVIDENCE.rollback.sql" >/dev/null 2>"$LOG"; then echo "ERROR rollback dropped recorded evidence"; exit 1; fi
 grep -q 'rollback refused' "$LOG" || { echo "ERROR rollback failed for the wrong reason"; cat "$LOG"; exit 1; }
 echo "ok  the evidence rollback refuses once records exist"
+kept(){ local t out=""; for t in mp_artwork_configuration_documents mp_vehicle_decode_records mp_vehicle_photograph_subjects mp_vehicle_photographs mp_vehicle_photograph_decisions mp_marketpass_layout_policy mp_artwork_delivery_approvals mp_artwork_digest_provenance mp_artwork_digest_verifications; do
+  if [ "$("${P[@]}" -At -c "SELECT to_regclass('public.$t') IS NULL")" = t ]; then out="$out $t=gone"; else out="$out $t=$("${P[@]}" -At -c "SELECT count(*) FROM public.$t")"; fi
+ done; echo "$out"; }
+ROWS="$(kept)"; KEPTFP=$("${P[@]}" -At -c "$FP")
+grep -qE '=[1-9]' <<<"$ROWS" || { echo "ERROR no recorded row to protect"; exit 1; }
+psql -X -q -d "$DB" -f "$EVIDENCE.rollback.sql" >/dev/null 2>"$LOG" || true
+grep -q 'rollback refused' "$LOG" || { echo "ERROR the evidence rollback was not refused"; cat "$LOG"; exit 1; }
+[ "$(kept)" = "$ROWS" ] && [ "$("${P[@]}" -At -c "$FP")" = "$KEPTFP" ] || { echo "ERROR a refused rollback changed something: $ROWS became $(kept)"; exit 1; }
+echo "ok  without ON_ERROR_STOP the refused evidence rollback keeps every table and row"
 echo "marketpass native delivery passed on the $ROUTE path, $(psql_admin -At -c 'show server_version')"

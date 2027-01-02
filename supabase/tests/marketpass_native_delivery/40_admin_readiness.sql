@@ -13,13 +13,18 @@ CREATE FUNCTION pg_temp.doc(p jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS 
  "season":{"selection":"year-round","manualSeason":null},"branding":{"signage":"none","showroomUltrawide":false},"facades":{"marketpass":"angled","retailInventory":"default"},"compositions":{"marketpass":"MP-03","retailInventory":"default"},"vinOverrides":[]}'::jsonb||p $$;
 CREATE FUNCTION pg_temp.save(p_store uuid,p_expected bigint,p jsonb DEFAULT '{}') RETURNS text LANGUAGE sql AS $$ SELECT format('SELECT public.mp_dealer_image_studio_save(%L,%s,%L,''synthetic'')',p_store,p_expected,pg_temp.doc(p)) $$;
 DO $$
-DECLARE n cw%ROWTYPE; u cw%ROWTYPE; s cw%ROWTYPE; own text:='66000000-0000-4000-8000-000000000001'; boss uuid:=gen_random_uuid(); rep uuid:=gen_random_uuid(); alien uuid:=gen_random_uuid();
+DECLARE n cw%ROWTYPE; u cw%ROWTYPE; s cw%ROWTYPE; own text:='66000000-0000-4000-8000-000000000001'; boss uuid:=gen_random_uuid(); rep uuid:=gen_random_uuid(); alien uuid:=gen_random_uuid(); mgr uuid:=gen_random_uuid();
  c text; j jsonb; fresh uuid:=gen_random_uuid(); sup text; r text;
  sav text:='public.mp_dealer_image_studio_save(uuid,bigint,jsonb,text)'; eff text:='public.mp_effective_dealer_media_preferences(uuid,uuid)'; appr text:='public.mp_admin_artwork_approve(uuid,text,uuid,bigint,text,text,timestamptz,text,text)';
 BEGIN
  SELECT * INTO n FROM cw WHERE k='new'; SELECT * INTO u FROM cw WHERE k='used'; SELECT * INTO s FROM cw WHERE k='sister';
  sup:=format('SELECT pg_temp.act(%L);',own);
- INSERT INTO public.tenant_members(tenant_id,user_id,role,accepted_at) VALUES(n.tenant,boss,'owner',now()),(u.tenant,boss,'owner',now()),(n.tenant,rep,'sales',now()),(s.tenant,alien,'viewer',now());
+ INSERT INTO public.tenant_members(tenant_id,user_id,role,accepted_at) VALUES(n.tenant,boss,'owner',now()),(u.tenant,boss,'owner',now()),(n.tenant,rep,'sales',now()),(s.tenant,alien,'viewer',now()),(u.tenant,mgr,'manager',now());
+ -- Store scope: the salesperson may read the rooftop, so the edit refusal below is the role's; the manager has one store.
+ PERFORM pg_temp.act(own);
+ PERFORM public.mp_admin_assign_scope(n.tenant,rep,'store',n.store,'synthetic');
+ PERFORM public.mp_admin_assign_scope(u.tenant,mgr,'store',u.store,'synthetic');
+ PERFORM pg_temp.act(NULL);
 
  -- 1. Super Admin controls. A dealership owner is refused by every one of them.
  PERFORM pg_temp.act(boss::text);
@@ -80,8 +85,9 @@ BEGIN
  -- 5. Findings: what the existing controls do today.
  PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname NOT LIKE 'mp\_admin\_%' AND p.prosrc ~ 'default_(new|used|cpo|season)_mode'),'FINDING Super Admin''s default modes are stored and shown but no rooftop inherits them');
  PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM information_schema.columns c2 WHERE c2.table_schema='public' AND c2.table_name LIKE 'mp\_%' AND c2.column_name='group_id'),'FINDING there is no dealer group level: nothing to inherit between the platform and the rooftop');
- PERFORM pg_temp.act(boss::text);
- PERFORM pg_temp.plant('FINDING a manager of the tenant can save for every store in it','SELECT 1',format('pg_temp.raises(%L,''42501'') IS FALSE AND pg_temp.raises(%L,''42501'') IS FALSE',pg_temp.save(u.store,3,'{"channels":[],"facades":{"marketpass":"default","retailInventory":"default"},"compositions":{"marketpass":"default","retailInventory":"default"}}'),pg_temp.save(s.store,3,'{"channels":[],"facades":{"marketpass":"default","retailInventory":"default"},"compositions":{"marketpass":"default","retailInventory":"default"}}')));
+ PERFORM pg_temp.act(mgr::text);
+ PERFORM pg_temp.plant('a manager saves the store they are assigned to','SELECT 1',format('pg_temp.raises(%L,''42501'') IS FALSE',pg_temp.save(u.store,3,'{"channels":[],"facades":{"marketpass":"default","retailInventory":"default"},"compositions":{"marketpass":"default","retailInventory":"default"}}')));
+ PERFORM pg_temp.barred('a manager of the tenant is refused on a sister store they are not assigned to',pg_temp.save(s.store,3,'{"channels":[],"facades":{"marketpass":"default","retailInventory":"default"},"compositions":{"marketpass":"default","retailInventory":"default"}}'),'42501',ARRAY[['public.mp_admin_member_scope(uuid,uuid,uuid)',' AND a.store_id=p_store','']]);
  PERFORM pg_temp.act(NULL);
  PERFORM pg_temp.plant('FINDING a condition Super Admin closed still resolves in the preferences; the layout read is what stops it','UPDATE public.mp_media_platform_policy SET revision=revision+1,condition_used=false WHERE singleton','pg_temp.eff(''used'')->>''usedMode''=''actual-enhanced'' AND pg_temp.lay(''used'',''used'') IS NULL');
  PERFORM pg_temp.act(boss::text);
