@@ -45,6 +45,7 @@ export const PLANTS = Object.freeze([
   p("H2", "digest evidence from the future", "evidence-stale", (w) => { row(w, "background").as_of = ahead; }),
   p("H2", "parentless ancestor without an attestation", "lineage", (w) => { row(w, "source").origin = null; }),
   p("H2", "provider receipt not held by the server", "lineage", (w) => { w.trust.receipts.clear(); }),
+  p("H2", "trust row for a digest nobody asked about", "lineage", (w) => { w.trust.registry.add(digest("stranger")); }),
   p("H2", "composite not descended from its background", "lineage", (w) => { w.rows.edges = w.rows.edges.filter((e) => e.parent_sha !== w.digests.background); }),
   p("H2", "composite not descended from its vehicle source", "lineage", (w) => { w.rows.edges = w.rows.edges.filter((e) => e.parent_sha !== w.digests.source); const r = digest("receipt-master"); w.trust.receipts.set(r, w.digests.master); Object.assign(row(w, "master"), { origin: "original-provider-generation", provider_receipt_sha256: r }); }),
   p("H2", "lineage cycle", "lineage", (w) => { w.rows.edges.push({ child_sha: w.digests.source, parent_sha: w.digests.object }); }),
@@ -63,6 +64,10 @@ export const PLANTS = Object.freeze([
   p("H3", "only Customer Room and Inventory channels granted", "permission", (w) => { w.rows.preferences.channels = ["customer-room", "website-vdp"]; }, null),
   p("H3", "rooftop preference older than the platform control", "permission", (w) => { w.rows.preferences.fenceCurrent = false; }, null),
   p("H3", "rooftop layout outside Super Admin's set", "permission", (w) => { w.rows.layout.platform_layouts = ["02-advisor"]; }),
+  p("H3", "no rooftop layout recorded and the requested one outside Super Admin's set", "permission", (w) => { w.rows.layout.rooftop_layout = null; w.rows.layout.platform_layouts = ["02-advisor"]; }),
+  p("H3", "rooftop layout field absent", "permission", (w) => { delete w.rows.layout.rooftop_layout; }),
+  p("H3", "new vehicle without a verified OEM decode", "vehicle", (w) => { w.rows.vehicle.decode_verified = false; }),
+  p("H3", "new vehicle with an unrecorded paint code", "vehicle", (w) => { w.rows.vehicle.paint_code = null; }),
   p("H3", "factory artwork not permitted by policy", "permission", (w) => { w.rows.preferences.newMode = "original"; }),
   p("H3", "control revision moved after the reference", "evidence-stale", (w) => { w.rows.preferences.rooftopRevision = "99"; }),
   p("H3", "no approved artwork", "unmatched", (w) => { w.rows.reference = null; }),
@@ -73,6 +78,7 @@ export const PLANTS = Object.freeze([
   p("H3", "approved binding withdrawn", "registry", (w) => { w.rows.composition.status = "fallback"; }),
   p("H3", "fenced lookup disagrees with the primary record", "reference", (w) => { w.rows.reference.raw_object_sha = digest("other"); }),
   p("H3", "evidence function missing", "evidence-unavailable", (w) => { w.onCall = (n) => { if (n === "mp_native_delivery_registry") throw Error("missing"); }; }),
+  p("H2", "trust read unavailable", "evidence-unavailable", (w) => { w.onCall = (n) => { if (n === "mp_native_delivery_trust") throw Error("down"); }; }),
 
   // Medium findings and the standing rules.
   p("M", "non-numeric head revision", "revisions", (w) => both(w, "head", "r7")),
