@@ -30,6 +30,9 @@ import { MARKET_ENGINE_VERSION } from "../_shared/factorySticker/lib/market/type
 import {
   constantTimeEquals, WRITER_AUTH_ENV_NAME, WRITER_AUTH_HEADER,
 } from "../_shared/functionAuth.ts";
+import { buildStoredSample } from "./compAcquisition.ts";
+import { runCompLadder } from "./compLadder.ts";
+import { SOLD_MIN_SAMPLE, summarizeSoldPage } from "./soldSample.ts";
 
 // ──────────────────────────────────────────────────────────────
 // vehicle-enrich — pull EVERYTHING for one VIN at ingest and persist it.
@@ -210,27 +213,28 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
     };
 
     // Tightest first - trim + year + mileage band - then relax the cohort
-    // (drop trim, then mileage, then year) only when the tighter pass yields no
-    // usable rows. No tier uses our price. The winning tier is persisted with
+    // (drop trim, then mileage) while the tighter pass holds too few usable
+    // external listings to value against; the all-years tier is asked only
+    // when every same-year tier came back empty. See ./compLadder.ts.
+    // No tier uses our price. The winning tier is persisted with
     // the cohort description so the client explains what was compared instead
     // of presenting a relaxed set as exact. Tier names are the stored vocabulary
     // (CHECK-constrained downstream); "trim_year_band" now means trim + year +
     // mileage band, and "band" is no longer produced.
-    const tiers: { tier: string; opts: { useYear: boolean; useTrim: boolean; useMiles: boolean } }[] = [
+    const tiers: { tier: string; opts: { useYear: boolean; useTrim: boolean; useMiles: boolean }; onlyWhenEmpty?: boolean }[] = [
       ...(trim ? [{ tier: "trim_year_band", opts: { useYear: true, useTrim: true, useMiles: true } }] : []),
       { tier: "year_band", opts: { useYear: true, useTrim: false, useMiles: true } },
       { tier: "year", opts: { useYear: true, useTrim: false, useMiles: false } },
-      { tier: "model", opts: { useYear: false, useTrim: false, useMiles: false } },
+      { tier: "model", opts: { useYear: false, useTrim: false, useMiles: false }, onlyWhenEmpty: true },
     ];
-    let tier = tiers[0].tier;
-    let tierOpts = tiers[0].opts;
-    let r: Awaited<ReturnType<typeof run>> = null;
-    for (const t of tiers) {
-      if (t.tier === "year_band" && !milesBandParam && tiers.some((x) => x.tier === "year")) continue;
-      const attempt = await run(t.opts);
-      if (attempt) { r = attempt; tier = t.tier; tierOpts = t.opts; }
-      if (attempt && attempt.rows.length > 0) break;
-    }
+    const ladder = await runCompLadder(
+      tiers.filter((t) => !(t.tier === "year_band" && !milesBandParam)),
+      (t) => run(t.opts),
+      (attempt) => buildStoredSample(attempt.rows).market.length,
+    );
+    const tier = ladder.chosen?.tier.tier ?? tiers[0].tier;
+    const tierOpts = ladder.chosen?.tier.opts ?? tiers[0].opts;
+    const r = ladder.chosen?.result ?? null;
     if (!r) return null;
     // Evidence screening, once, before any statistic reads the rows: duplicate
     // VINs, listings no longer crawled, stale listings, branded titles and
@@ -286,21 +290,14 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
         image: l.media?.photo_links?.[0] ?? null,
       }));
 
-    const comparables = sampleRows.map((l) => ({
-      vin: l.vin ?? null,
-      ymm: l.heading ?? ([l.build?.year, l.build?.make, l.build?.model].filter(Boolean).join(" ") || null),
-      trim: l.build?.trim ?? null,
-      miles: num(l.miles),
-      price: num(l.price),
-      dist: num(l.dist),
-      dealer: l.dealer?.name ?? l.seller_name ?? null,
-      dom: num(l.dom),
-      image: l.media?.photo_links?.[0] ?? null,
-    })).filter((c) => c.price != null);
+    // The stored sample: every external listing on the page that has a VIN
+    // and a price, one row per VIN, in (distance, VIN) order. No slice and no
+    // price rule; see ./compAcquisition.ts.
+    const stored = buildStoredSample(r.rows);
+    const comparables = stored.market;
 
-    // Stats computed from ALL returned rows (not the value-floored stored
-    // sample, which deliberately skews at-or-above price) so any "market
-    // average" a surface derives stays honest.
+    // Stats computed from ALL returned external rows so any "market average"
+    // a surface derives stays honest.
     // deno-lint-ignore no-explicit-any
     const allPrices = r.rows.map((l: any) => num(l.price)).filter((n): n is number => n != null && n > 0).sort((a, z) => a - z);
     const prices = allPrices;
@@ -388,10 +385,18 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
     // Trim scarcity: how many of THIS trim exist in the same geometry. When
     // the winning tier already trim-matched, similar_count IS the trim count;
     // otherwise one rows=1 count call answers it.
+    // When the winner keeps the year and the same mileage rule, the trim tier
+    // already asked exactly that geometry on the way down, so its match count
+    // is the answer and no further call is made.
+    const trimTierMatches = tierOpts.useYear && (tierOpts.useMiles || !milesBandParam)
+      ? ladder.attempts.find((a) => a.tier.tier === "trim_year_band")?.result.numFound ?? null
+      : null;
     let trimCount: number | null = null;
     try {
       if (tier === "trim_year_band") {
         trimCount = count;
+      } else if (trimTierMatches != null) {
+        trimCount = trimTierMatches;
       } else if (trim) {
         const tp = cohortParams({ useYear: tierOpts.useYear, useTrim: true, useMiles: tierOpts.useMiles });
         tp.set("rows", "1");
@@ -433,6 +438,11 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
       price_stats: { mean, median },
       miles_mean: milesMean,
       dom_median: domMedian,
+      comp_sample: {
+        ...stored.diagnostics,
+        ladder: ladder.attempts.map((a) => ({ tier: a.tier.tier, usable: a.usable })),
+        stopped_by: ladder.stoppedBy,
+      },
       ...(cutTotal > 0 ? { comp_price_cut_count: cutCount, comp_price_cut_total: cutTotal } : {}),
       ...(trimCount != null ? { trim_count: trimCount } : {}),
       checked_at: new Date().toISOString(),
@@ -566,7 +576,7 @@ function normalizeState(raw: string | null | undefined): string | null {
   return USPS_BY_NAME[s] ?? null;
 }
 
-async function fetchSoldStats(ymm: string | null, condition: string, stateRaw: string | null) {
+async function fetchSoldStats(ymm: string | null, condition: string, stateRaw: string | null, subjectVin: string) {
   const state = normalizeState(stateRaw);
 
   try {
@@ -574,12 +584,13 @@ async function fetchSoldStats(ymm: string | null, condition: string, stateRaw: s
     const { year, make, model } = parseYmm(ymm);
     if (!canQueryMakeModel({ year, make, model })) return null;
     const carType = condition === "new" ? "new" : "used";
-    const median = (xs: number[]) => {
-      const s = [...xs].sort((a, z) => a - z);
-      return s.length ? s[Math.floor(s.length / 2)] : null;
-    };
-    const finish = (r: { count: number; price_median: number | null; dom_median: number | null; miles_median: number | null }, scope: string) => ({
+    const finish = (r: { count: number; price_median: number | null; dom_median: number | null; miles_median: number | null; sample_size?: number; truncated?: boolean; sample_version?: string }, scope: string) => ({
       count: r.count,
+      // The medians' own sample. Null at make scope, where the provider
+      // returns aggregates and no listings.
+      sample_size: r.sample_size ?? null,
+      truncated: r.truncated ?? null,
+      ...(r.sample_version ? { sample_version: r.sample_version } : {}),
       price_median: r.price_median,
       dom_median: r.dom_median,
       miles_median: r.miles_median,
@@ -615,16 +626,14 @@ async function fetchSoldStats(ymm: string | null, condition: string, stateRaw: s
       const b: any = await res.json().catch(() => ({}));
       // deno-lint-ignore no-explicit-any
       const rows: any[] = Array.isArray(b?.listings) ? b.listings : [];
-      const count = num(b?.num_found) ?? rows.length;
-      const vals = (field: string) =>
-        // deno-lint-ignore no-explicit-any
-        rows.map((l: any) => num(l?.[field])).filter((n): n is number => n != null && n > 0);
-      return { count, price_median: median(vals("price")), dom_median: median(vals("dom")), miles_median: median(vals("miles")) };
+      // Medians come from the page, one row per VIN without the subject, and
+      // are counted as such; num_found stays the cohort size. See ./soldSample.ts.
+      return summarizeSoldPage(rows, num(b?.num_found), subjectVin);
     };
     const r1 = await run(true);
-    if (r1 && r1.count >= 5) return finish(r1, "model_year_state");
+    if (r1 && r1.sample_size >= SOLD_MIN_SAMPLE) return finish(r1, "model_year_state");
     const r2 = await run(false);
-    if (r2 && r2.count >= 5) return finish(r2, "model_state");
+    if (r2 && r2.sample_size >= SOLD_MIN_SAMPLE) return finish(r2, "model_state");
     // Still thin at model scope: one make-level /sales/car call. Use the
     // response's *_stats medians directly (this endpoint returns aggregates).
     const sp = new URLSearchParams({ api_key: MC_KEY, car_type: carType, make, state });
@@ -920,7 +929,7 @@ serve(async (req) => {
   // and each call is made only when the visit plan says it is due.
   const comps = buy("active_search") ? await fetchComps(ymm, condition, zip, price, vin, subjectTrim, dealerName, miles, subjectDrivetrain, likeRules) : null;
   const mds = buy("mds") && INCLUDE_MDS ? await fetchMds(ymm, condition, zip) : null;
-  const soldStats = buy("sales_stats") ? await fetchSoldStats(ymm, condition, dealerState) : null;
+  const soldStats = buy("sales_stats") ? await fetchSoldStats(ymm, condition, dealerState, vin) : null;
   const history = buy("vin_history") ? await fetchHistory(vin) : null;
   const recalls = wantMC ? await fetchRecalls(vin, { ymm, mc_attributes: row.mc_attributes, mc_raw: row.mc_raw }, buy("autorecalls")) : null;
   const blackbook = await blackbookP;

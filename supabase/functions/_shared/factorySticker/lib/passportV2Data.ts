@@ -313,6 +313,8 @@ export interface PassportData {
         soldScope: string | null;
         soldState: string | null;
         soldCheckedAt: string | null;
+        soldSampleSize: number | null;
+        soldTruncated: boolean | null;
         soldDisplayable: boolean;
         cohort: CompCohort | null;
         analyzedCount: number | null;
@@ -366,6 +368,7 @@ export interface PassportData {
     warranty: NonNullable<VehicleListing["warranty_info"]>;
     warrantyStr: string | null;
     warrantyExpired: boolean;
+    warrantyCoverageKnown: boolean;
     oemWarranty: OemWarrantyView | null;
     confScore: number | null;
     confLabel: string;
@@ -666,6 +669,8 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
         soldScope,
         soldState: (ss.state as string) || null,
         soldCheckedAt,
+        soldSampleSize: n(ss.sample_size),
+        soldTruncated: typeof ss.truncated === "boolean" ? ss.truncated : null,
         cohort: readCohort(mm.cohort),
         analyzedCount: readCohort(mm.cohort)?.analyzed_count ?? null,
         soldDisplayable: soldScope != null && soldScope !== "make_state" && soldCount != null && soldCount >= 5
@@ -822,6 +827,7 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
             return false;
         return timeRemains === false || milesRemain === false;
     })();
+    const warrantyCoverageKnown = !!warrantyStr && !warrantyExpired && (isNew || !!warranty.in_service_date);
     const knownSignals = (typeof mc.carfax_clean_title === "boolean" ? 1 : 0) + (accidentCount != null ? 1 : 0) +
         (ownerCount != null ? 1 : 0) + (hasRecallCheck ? 1 : 0) +
         (serviceCount > 0 ? 1 : 0) + (warrantyStr ? 1 : 0);
@@ -1056,6 +1062,7 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
         warranty,
         warrantyStr,
         warrantyExpired,
+        warrantyCoverageKnown,
         oemWarranty: ((listing as unknown as {
             oem_warranty?: OemWarrantyView;
         }).oem_warranty) || null,
@@ -1351,13 +1358,14 @@ export const deriveSoldClaims = (d: PassportData, mileage: number | null, condit
     const noun = isNewCar ? "same-model vehicles" : "similar vehicles";
     const velocity = `${m.soldCount.toLocaleString()} ${noun} left the market in ${m.soldState} (listing records, not confirmed sales)`;
     const aboveMarket = d.marketAvg != null && d.price != null && d.price > d.marketAvg;
-    const soldPrice = m.soldCount >= 10 && m.soldScope === "model_year_state" && m.soldPriceMedian != null
+    const soldPrice = m.soldSampleSize != null && m.soldSampleSize >= 10 && m.soldTruncated === false
+        && m.soldScope === "model_year_state" && m.soldPriceMedian != null
         && d.price != null && d.price <= m.soldPriceMedian * 0.97
         && (mileage == null || m.soldMilesMedian == null || mileage <= m.soldMilesMedian * 1.25)
         && !aboveMarket
         ? {
             headline: `Priced ${fmt$(m.soldPriceMedian - d.price)} below the typical last advertised price of similar listings that left the market`,
-            sub: `Median last advertised price of ${m.soldCount.toLocaleString()} listings that left the market in ${m.soldState}; advertised prices, not transaction prices`,
+            sub: `Median last advertised price of ${m.soldSampleSize.toLocaleString()} listings that left the market in ${m.soldState}; advertised prices, not transaction prices`,
             amount: m.soldPriceMedian - d.price,
         }
         : null;

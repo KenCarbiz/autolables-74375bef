@@ -153,7 +153,11 @@ export function dedupeByVin<T extends MarketComparable>(comps: T[]): DedupeResul
             return a0 > b0;
         if (a1 !== b1)
             return a1 > b1;
-        return a2 > b2;
+        if (a2 !== b2)
+            return a2 > b2;
+        const ka = `${a.listingId ?? ""}|${a.distanceMiles ?? ""}|${a.normalizedVehiclePrice ?? ""}`;
+        const kb = `${b.listingId ?? ""}|${b.distanceMiles ?? ""}|${b.normalizedVehiclePrice ?? ""}`;
+        return ka < kb;
     };
     for (const c of comps) {
         if (!c.vin) {
@@ -170,7 +174,8 @@ export function dedupeByVin<T extends MarketComparable>(comps: T[]): DedupeResul
         best.set(c.vin, winner);
         dropped.push({ ...loser, inclusionStatus: "excluded", exclusionReasons: [...loser.exclusionReasons, "duplicate_vin"] });
     }
-    return { kept: [...best.values()], dropped };
+    const kept = [...best.values()].sort((a, b) => (a.vin < b.vin ? -1 : a.vin > b.vin ? 1 : 0));
+    return { kept, dropped };
 }
 export interface TierAssignment {
     tier: ComparableTier;

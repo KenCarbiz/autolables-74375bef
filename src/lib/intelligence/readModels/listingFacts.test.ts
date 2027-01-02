@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  availabilityFromRow, dealerOfferFromRow, identityFromRow, incentivesFromRow, listingFacts, LISTING_FACTS_VERSION,
+  availabilityFromRow, decodeAuthorityOf, dealerOfferFromRow, identityFromRow, incentivesFromRow, listingFacts, LISTING_FACTS_VERSION,
   marketContextFromRow, mediaFromRow, msrpFromRow, parseYmm, priceIntegrityFromRow, providerStamp, READ_MODEL_TTL_DAYS,
   recallSummaryFromRow, stateFromFreshness, warrantyFromRow, type ListingRowLike,
 } from "./listingFacts";
@@ -425,5 +425,22 @@ describe("the bundle", () => {
     expect(facts.version).toBe(LISTING_FACTS_VERSION);
     expect(containsForbiddenKey(facts)).toBeNull();
     expect(JSON.stringify(facts)).not.toContain("mc_raw");
+  });
+});
+
+describe("record_source values observed in provider snapshots (2026-10-31)", () => {
+  it("does not treat a partial build record as factory build data", () => {
+    expect(decodeAuthorityOf("partial_build_specs")).toBe("unknown");
+    expect(decodeAuthorityOf("partial_build_oem")).toBe("unknown");
+    expect(decodeAuthorityOf("build_specs")).toBe("factory_build");
+    expect(decodeAuthorityOf("combined_mc_listing")).toBe("listing_derived");
+    expect(decodeAuthorityOf(null)).toBe("unknown");
+  });
+
+  it("keeps a partial build's raw value and never calls it factory verified", () => {
+    const id = identityFromRow(withAttrs({ build_sheet: { ...exactSheet(), taxonomy: { record_source: "partial_build_specs" } } }), NOW);
+    expect(id.recordSource).toBe("partial_build_specs");
+    expect(id.decodeAuthority).toBe("unknown");
+    expect(id.factoryVerified).toBe(false);
   });
 });
