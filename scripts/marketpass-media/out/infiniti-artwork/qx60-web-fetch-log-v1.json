@@ -1,0 +1,39 @@
+{
+ "attempts": [
+  {
+   "bytes_sha256": null,
+   "http_status": null,
+   "result": "refused: the network proxy answered CONNECT 403; no request reached the site",
+   "retrieved_utc": "2027-01-02T00:37:26Z",
+   "url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html"
+  },
+  {
+   "bytes_sha256": null,
+   "http_status": null,
+   "result": "refused: the network proxy answered CONNECT 403; no request reached the site",
+   "retrieved_utc": "2027-01-02T00:37:27Z",
+   "url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html"
+  },
+  {
+   "bytes_sha256": null,
+   "http_status": null,
+   "result": "refused: the network proxy answered CONNECT 403; no request reached the site",
+   "retrieved_utc": "2027-01-02T00:37:27Z",
+   "url": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx60-press-kit"
+  },
+  {
+   "bytes_sha256": null,
+   "http_status": null,
+   "result": "refused: the network proxy answered CONNECT 403; no request reached the site",
+   "retrieved_utc": "2027-01-02T00:37:27Z",
+   "url": "https://developers.openai.com/api/docs/pricing"
+  }
+ ],
+ "schema": "mp-infiniti-web-fetch-log-v1",
+ "standing": "public web sources were attempted as evidence and none was retrieved; no specification was read from them",
+ "supply_instead": {
+  "developers.openai.com": "the price shown in the owner's own provider account for a 2560x1440 image",
+  "usa.infinitinews.com": "the 2027 QX60 press kit or specification sheet saved as a file by the owner",
+  "www.infinitiusa.com": "the 2027 QX60 order guide, and the model specification and exterior pages saved as files by the owner"
+ }
+}

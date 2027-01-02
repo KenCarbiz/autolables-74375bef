@@ -348,27 +348,27 @@
   {
    "answer": "yes or no",
    "id": "D3",
-   "question": "Final approval of the frozen calibration prompt pair (statement A2), after D2"
+   "question": "Use O2b for the 1920x1080 backgrounds"
   },
   {
-   "answer": "dusk (sendable today) or daylight (needs a controller change)",
+   "answer": "keep (then D11 applies) or drop",
    "id": "D4",
-   "question": "Which calibration image first"
+   "question": "Keep the two paid calibration images as well"
   },
   {
-   "answer": "yes or no",
+   "answer": "V3 photograph, V1 INFINITI data, or both",
    "id": "D5",
-   "question": "Build the no-spend O2b render prototype"
+   "question": "Vehicle method"
+  },
+  {
+   "answer": "allow, camera's own 1920x1080 mode, or neither",
+   "id": "D6",
+   "question": "For a photograph, allow one resampling of the camera original to 1920x1080"
   },
   {
    "answer": "yes or no",
-   "id": "D6",
-   "question": "Retire the 2560x1440 destination profile mp-ref02-desktop-hidpi"
-  },
-  {
-   "answer": "$13.50 or another amount",
    "id": "D7",
-   "question": "Spend ceiling for the two calibration images (recorded ceiling $13.50)"
+   "question": "Retire the 2560x1440 destination profile mp-ref02-desktop-hidpi"
   },
   {
    "answer": "yes or no",
@@ -378,41 +378,41 @@
   {
    "answer": "a name",
    "id": "D9",
-   "question": "Independent reviewer (not you)"
+   "question": "Account holder for generation (not you, not the reviewer)"
   },
   {
    "answer": "a name",
    "id": "D10",
-   "question": "Generator account holder (not you, not the reviewer)"
+   "question": "Independent reviewer (not you)"
+  },
+  {
+   "answer": "yes or no",
+   "id": "D11",
+   "question": "Only if calibration is kept: approve its prompt pair (statement A2) after D2"
+  },
+  {
+   "answer": "dusk (sendable today) or daylight (needs a controller change)",
+   "id": "D12",
+   "question": "Only if calibration is kept: which image first"
+  },
+  {
+   "answer": "$13.50 or another amount",
+   "id": "D13",
+   "question": "Only if calibration is kept: spend ceiling (recorded $13.50)"
   },
   {
    "answer": "yes or no",
    "id": "L1",
-   "question": "Authorize the calibration scene, V7 (statement A3)"
+   "question": "Accept the background picture after independent review"
   },
   {
    "answer": "yes or no",
    "id": "L2",
-   "question": "Hosted migration, as its own operation"
+   "question": "Calibration scene V7, hosted migration, live switch and generation authorization, each separately"
   },
   {
    "answer": "yes or no",
    "id": "L3",
-   "question": "Live-switch commit"
-  },
-  {
-   "answer": "yes or no",
-   "id": "L4",
-   "question": "First-generation authorization of the exact plan, seven days or less"
-  },
-  {
-   "answer": "approve or reject",
-   "id": "L5",
-   "question": "Each generated calibration image, after review and cost reconciliation"
-  },
-  {
-   "answer": "yes or no",
-   "id": "L6",
    "question": "Any deployment or MarketPASS activation"
   }
  ],
@@ -490,6 +490,7 @@
  ],
  "evidence": [
   {
+   "candidate_not_evidence": "none",
    "configuration": "A",
    "date": "2026-12-15",
    "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
@@ -500,6 +501,7 @@
    "supply": "an original Monroney label or the original copy for independent review"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "A",
    "date": "2026-12-15",
    "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
@@ -510,6 +512,7 @@
    "supply": "the 2027 QX60 order guide, pinned by sha256"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "A",
    "date": "2026-12-15",
    "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
@@ -520,6 +523,7 @@
    "supply": "an original Monroney label or the original copy for independent review"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "A",
    "date": "2026-12-15",
    "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
@@ -530,6 +534,7 @@
    "supply": "an original Monroney label or the original copy for independent review"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "A",
    "date": "2026-12-15",
    "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
@@ -540,6 +545,7 @@
    "supply": "the 2027 QX60 order guide, pinned by sha256"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "A",
    "date": "2026-12-15",
    "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
@@ -550,6 +556,7 @@
    "supply": "the 2027 QX60 order guide, pinned by sha256"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "A",
    "date": "none",
    "digest": "none",
@@ -560,6 +567,7 @@
    "supply": "the 2027 QX60 order guide, pinned by sha256, or a photograph of the vehicle"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "A",
    "date": "none",
    "digest": "none",
@@ -570,6 +578,7 @@
    "supply": "the 2027 QX60 order guide, pinned by sha256, or the wheel code label"
   },
   {
+   "candidate_not_evidence": "20 in machined dark silver (public web source, unreviewed: https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html)",
    "configuration": "A",
    "date": "none",
    "digest": "none",
@@ -580,6 +589,7 @@
    "supply": "an authorized image of the wheel on this configuration"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "A",
    "date": "2026-12-15",
    "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
@@ -590,6 +600,7 @@
    "supply": "an original Monroney label or the original copy for independent review"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "A",
    "date": "none",
    "digest": "none",
@@ -600,6 +611,7 @@
    "supply": "a front three-quarter image of this exact configuration with written usage rights"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "B",
    "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
    "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
@@ -610,6 +622,7 @@
    "supply": "an original Monroney label or the original copy for independent review"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "B",
    "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
    "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
@@ -620,6 +633,7 @@
    "supply": "the 2027 QX60 order guide, pinned by sha256"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "B",
    "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
    "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
@@ -630,6 +644,7 @@
    "supply": "an original Monroney label or the original copy for independent review"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "B",
    "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
    "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
@@ -640,6 +655,7 @@
    "supply": "an original Monroney label or the original copy for independent review"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "B",
    "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
    "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
@@ -650,6 +666,7 @@
    "supply": "the 2027 QX60 order guide, pinned by sha256"
   },
   {
+   "candidate_not_evidence": "Radiant White/Black Roof (provider decode in the hosted snapshot of 2026-12-15; not an OEM document)",
    "configuration": "B",
    "date": "none",
    "digest": "none",
@@ -660,6 +677,7 @@
    "supply": "the 2027 QX60 order guide, pinned by sha256"
   },
   {
+   "candidate_not_evidence": "Radiant White/Black Roof (provider decode in the hosted snapshot of 2026-12-15; not an OEM document)",
    "configuration": "B",
    "date": "none",
    "digest": "none",
@@ -670,6 +688,7 @@
    "supply": "the 2027 QX60 order guide, pinned by sha256, or a photograph of the vehicle"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "B",
    "date": "none",
    "digest": "none",
@@ -680,6 +699,7 @@
    "supply": "the 2027 QX60 order guide, pinned by sha256, or the wheel code label"
   },
   {
+   "candidate_not_evidence": "20 in machined tinted clear (public web source, unreviewed: https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html)",
    "configuration": "B",
    "date": "none",
    "digest": "none",
@@ -690,6 +710,7 @@
    "supply": "an authorized image of the wheel on this configuration"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "B",
    "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
    "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
@@ -700,6 +721,7 @@
    "supply": "an original Monroney label or the original copy for independent review"
   },
   {
+   "candidate_not_evidence": "none",
    "configuration": "B",
    "date": "none",
    "digest": "none",
@@ -712,15 +734,20 @@
  ],
  "fallback_rule": "used and CPO vehicles keep their own VIN photography; when exact matching fails, an authorized honest fallback; never another vehicle's artwork",
  "gaps": [
-  "No method produces native 1920x1080 yet; resampling a 2560x1440 original stays held.",
-  "Vehicle prompts cannot be frozen: unfilled placeholders and unreviewed transcriptions.",
-  "MP-G02 daylight calibration has a frozen prompt and canvas but no plan or controller path.",
-  "No physical calibration measurement is recorded; all calibration records are virtual geometry.",
-  "No independent reviewer or generator account exists."
+  "Vehicle picture: no approved method yet. Blocked by your choice of method (D5) and, for a photograph, the size rule (D6).",
+  "Vehicle facts: blocked by the 2027 QX60 order guide, an authorized exterior image and an independent check of the window label.",
+  "Background picture: rendered, not reviewed. Blocked by the lack of an independent reviewer account (D10).",
+  "Paid calibration: blocked by prompt approval, record adoption, V7, accounts, a confirmed price and the live switch.",
+  "Gate V5: blocked by a front overhang source and a tyre radius.",
+  "Official INFINITI pages and the provider's price page could not be read from this environment."
  ],
  "issue": 239,
- "manifest_sha256": "412c3563e130d5c8668a8f4403eb673ade837d522ec7c6bf9c9271fe41872d43",
+ "manifest_sha256": "d5267d96bd6dc57ac0163aff1f3ad9e25ebd9b3577dd4912153d83692cb78b94",
  "native_method": {
+  "left_to_settle": [
+   "an independent reviewer passes the daylight and dusk background against the photographic checklist",
+   "you accept or reject the look (materials and planting are prototype quality)"
+  ],
   "options": [
    {
     "bytes": "the provider's PNG or WebP, 1920x1080, unchanged",
@@ -741,10 +768,10 @@
     "what": "the repository's flat renderer"
    },
    {
-    "bytes": "a lossless image written by the renderer at 1920x1080",
+    "bytes": "an 8-bit PNG written by the renderer at 1920x1080",
     "id": "O2b",
-    "state": "not proven: no renderer or 3D asset is in this environment or repository",
-    "what": "physically based 3D render (for example Blender Cycles) at the locked camera"
+    "state": "prototype built and measured (below); not reviewed as a picture",
+    "what": "physically based 3D render (Blender Cycles) at the locked camera"
    },
    {
     "bytes": "transformed pixels",
@@ -772,27 +799,88 @@
    "right_shift_px": 268.8,
    "script": "scripts/marketpass-media/infiniti_artwork/native_render_proof.py"
   },
-  "recommendation": "Recommended: O2b for backgrounds, because it reaches 1920x1080 by construction. The choice is yours.",
-  "recommended": "O2b",
-  "smallest_no_spend_proof": {
-   "acceptance": [
-    "file is exactly 1920x1080 and no image was resized, cropped or scaled",
-    "horizon row and facade corners within the pinned tolerances of the active record",
-    "passes the photographic acceptance checklist for an empty background"
+  "recommendation": "Recommended: O2b for the backgrounds. The choice is yours.",
+  "recommended": "O2b"
+ },
+ "o2b": {
+  "apron_mean_rgb": {
+   "daylight": [
+    180,
+    180,
+    185
    ],
-   "inputs": [
-    "the building specification (geometry, materials, daylight lighting)",
-    "the active MP-G02 center camera solution",
-    "a renderer and materials with recorded licences"
-   ],
-   "review": "an independent reviewer who is neither the author nor the owner; then the owner accepts or rejects the picture",
-   "steps": [
-    "model direction B from the specification, dry light-grey concrete apron",
-    "render one empty daylight center frame at 1920x1080",
-    "record the file's sha256, size, renderer version and scene digest"
+   "dusk": [
+    53,
+    67,
+    91
    ]
   },
-  "vehicle_note": "no option is proven for the vehicle: a rendered vehicle needs an authorized 3D model of the exact configuration, and none is held"
+  "frames": [
+   {
+    "geometry_pass_sha256": "7092e6ca723c89303cf3202b3d533ccb7af4237d7fc3b812aa837269e3a25684",
+    "name": "daylight-center-empty",
+    "seconds": 116.7,
+    "sha256": "c8bd0beb7a3a7a617065904a3bad258a916b32d2fa81d34c9b1fd44194496a42"
+   },
+   {
+    "geometry_pass_sha256": "a13c6c2056d2e82f546e5e46e0c7352cd59144abef9a66aa9e38358f53452f80",
+    "name": "daylight-center-proxy",
+    "seconds": 92.1,
+    "sha256": "9228cacf8b0c94e5421f57a37b2bc1ffdfde856c8691dca390c974beddb3367d"
+   },
+   {
+    "geometry_pass_sha256": "4639d92d334e7e262ab345aec3f1d135d05a0448cdcd3b63f103506a3633b64b",
+    "name": "daylight-right-empty",
+    "seconds": 97.9,
+    "sha256": "5aba5335568f04a8466ff0e045cea2458311dedb648eceabe1213a229d5a14d8"
+   },
+   {
+    "geometry_pass_sha256": "b90f3ff8e353ee26e83bafb7f28fa528d0ae51612bfd58fe9f420c023b45201d",
+    "name": "daylight-right-proxy",
+    "seconds": 112.4,
+    "sha256": "21abdd1cca355325b481ca542b2d2943701ca0f8bae602f614f01c553f904367"
+   },
+   {
+    "geometry_pass_sha256": "7092e6ca723c89303cf3202b3d533ccb7af4237d7fc3b812aa837269e3a25684",
+    "name": "dusk-center-empty",
+    "seconds": 118.7,
+    "sha256": "0b64a3eee63dc4a18f45558db1444337092bdaa849c57a7184ee92a98dbdea88"
+   },
+   {
+    "geometry_pass_sha256": "a13c6c2056d2e82f546e5e46e0c7352cd59144abef9a66aa9e38358f53452f80",
+    "name": "dusk-center-proxy",
+    "seconds": 156.3,
+    "sha256": "6017b334c91032967f2833f4ca131d6356e04f6cdb438dd7c509630a944f9bdc"
+   },
+   {
+    "geometry_pass_sha256": "4639d92d334e7e262ab345aec3f1d135d05a0448cdcd3b63f103506a3633b64b",
+    "name": "dusk-right-empty",
+    "seconds": 118.3,
+    "sha256": "b7aaa8e18974b38f882b7237178bbeca97f0209729a4fb9f07f94e5978f13881"
+   },
+   {
+    "geometry_pass_sha256": "b90f3ff8e353ee26e83bafb7f28fa528d0ae51612bfd58fe9f420c023b45201d",
+    "name": "dusk-right-proxy",
+    "seconds": 153.7,
+    "sha256": "0d169f64a8a441a94a68aa1752e71fec548c9687b6baa7493cb5a50b4447a1f2"
+   }
+  ],
+  "images_committed": false,
+  "lowest_object_agreement": 0.999935,
+  "manifest": "scripts/marketpass-media/out/infiniti-artwork/o2b-proof-manifest-v1.json",
+  "manifest_sha256": "4c94d66600b1d103193789ce9aa366de3bdf638ed02360ae8faa3b4c7b1201cf",
+  "mean_render_seconds": 121,
+  "not_proven": [
+   "the picture has had no independent or owner review",
+   "a vehicle: the block is a placeholder with no design",
+   "straight wheels: the block has none",
+   "the same bytes on another machine or library version",
+   "that the materials match any real surface",
+   "lamp strengths and exposure, which are prototype choices"
+  ],
+  "renderer": "Blender Cycles (bpy module) 5.0.1, CPU, 64 samples, seed 0, 4 threads, OpenImageDenoise",
+  "repeated_frames": 4,
+  "worst_camera_error_px": 0.00308
  },
  "order_of_operations": [
   {
@@ -1178,7 +1266,9 @@
   "scripts/marketpass-media/out/infiniti-artwork/first-image-authorization-checklist-v1.json": "3b4e37cff222d19757347d9331ee693e951e4c44f078894c0f97f1eab56fd0be",
   "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json": "ee8711ee523086b0b220951d3731f0d1307b7a2c2f9ed96000bbbb77bdfce03b",
   "scripts/marketpass-media/out/infiniti-artwork/mp-g02-hidpi-calibration-records-v1.json": "18184cc3d02b84ba29b1d3aada15824778e5e68b50b7fe27197836d719ede93c",
+  "scripts/marketpass-media/out/infiniti-artwork/o2b-proof-manifest-v1.json": "ce38a41a48aee19766995fae77b320cbc97a51a18752e380a8b65b56152527bf",
   "scripts/marketpass-media/out/infiniti-artwork/qx60-marketpass-candidate-prompts-v1.json": "08a20d99d745708500341b25fec9b45cdaa4e0fbe8a1a3be3e950fefb580cebc",
+  "scripts/marketpass-media/out/infiniti-artwork/qx60-web-fetch-log-v1.json": "956213751640084c087a522c35e3983b87f98a90219eaddc12504290dc24c6e0",
   "scripts/marketpass-media/out/infiniti-regeneration-requirement-v1.json": "5f2a3674ef3f5d621f5585c2ccffcaf6989fb29a4ca8d4964c975bbafdd8c947",
   "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json": "d83cca26f72a69556519c28360413d196cc0db132c706c828e036f9418e9abe0",
   "scripts/marketpass-media/out/virtual-layout-calibration-v1.json": "abdeda01860681ae8963e716e6c71333a528bb1517e8b8c27af3f85b51ea1701",
@@ -1246,5 +1336,86 @@
   }
  ],
  "standing": "plan only; it authorizes nothing and no file here is read by a dispatch path",
- "status": "prepared for owner review; nothing generated, authorized or spent"
+ "status": "prepared for owner review; nothing generated, authorized or spent",
+ "vehicle_methods": [
+  {
+   "cannot": "be started or priced without INFINITI's answer",
+   "cost_class": "licence, not recorded",
+   "guarantees": "exact shape and options if the data matches this build; paint only as good as the supplied material definition",
+   "id": "V1",
+   "inputs": "INFINITI 3D or configurator data for the exact model year, trim, wheel and paint",
+   "name": "Manufacturer-authorized 3D data, rendered in the O2b scene",
+   "no_spend_start": "only the written request",
+   "verify": "option by option against the window label and order guide codes; independent review",
+   "who_authorizes": "INFINITI, in writing"
+  },
+  {
+   "cannot": "promise an exact configuration; a model licence is not a brand licence",
+   "cost_class": "purchase, not recorded",
+   "guarantees": "nothing about exact trim, wheel or paint until checked",
+   "id": "V2",
+   "inputs": "a bought model of the exact year and trim",
+   "name": "Licensed third-party 3D model, rendered in the O2b scene",
+   "no_spend_start": "no",
+   "verify": "as V1, and reject on any difference",
+   "who_authorizes": "the model's vendor for the file and INFINITI for the design and marks"
+  },
+  {
+   "cannot": "show any other configuration; matching dusk needs a second shoot or a lighting treatment that is not yet designed",
+   "cost_class": "staff time and a camera; no software or licence purchase identified",
+   "guarantees": "trim, paint, wheels and options are the vehicle's own",
+   "id": "V3",
+   "inputs": "the vehicle; a camera at 0.65 m height, 70 mm equivalent, 38 degrees, straight wheels, at the scene's distance",
+   "name": "Photograph the actual vehicle at Harte and place it in the rendered scene",
+   "no_spend_start": "yes, if the dealership has a suitable camera",
+   "verify": "label and VIN check of the photographed vehicle; outline compared with the block pass at the locked camera; independent review",
+   "who_authorizes": "the dealership, for its own vehicle and photographs"
+  },
+  {
+   "cannot": "return exactly 1920x1080 from the pinned model",
+   "cost_class": "per attempt, not recorded for this size",
+   "guarantees": "none: exact trim, wheel and paint can only be checked afterwards",
+   "id": "V4",
+   "inputs": "a rights-cleared reference image and a provider",
+   "name": "Paid generative model guided by an authorized reference",
+   "no_spend_start": "no",
+   "verify": "as V1, with rejection expected",
+   "who_authorizes": "the reference's rights holder, the provider's terms, and your spend approval"
+  }
+ ],
+ "vehicle_recommendation": {
+  "also": "ask INFINITI for V1 in parallel, for configurations that are not on the lot",
+  "method": "V3",
+  "open_rule": "a camera records more pixels than 1920x1080; bringing the original to size is a resampling that your no-transformation rule forbids unless you allow it (a camera's own 1920x1080 mode is the other route, at lower quality)"
+ },
+ "web_sources": [
+  {
+   "bytes_sha256": null,
+   "http_status": null,
+   "result": "refused: the network proxy answered CONNECT 403; no request reached the site",
+   "retrieved_utc": "2027-01-02T00:37:26Z",
+   "url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html"
+  },
+  {
+   "bytes_sha256": null,
+   "http_status": null,
+   "result": "refused: the network proxy answered CONNECT 403; no request reached the site",
+   "retrieved_utc": "2027-01-02T00:37:27Z",
+   "url": "https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html"
+  },
+  {
+   "bytes_sha256": null,
+   "http_status": null,
+   "result": "refused: the network proxy answered CONNECT 403; no request reached the site",
+   "retrieved_utc": "2027-01-02T00:37:27Z",
+   "url": "https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx60-press-kit"
+  },
+  {
+   "bytes_sha256": null,
+   "http_status": null,
+   "result": "refused: the network proxy answered CONNECT 403; no request reached the site",
+   "retrieved_utc": "2027-01-02T00:37:27Z",
+   "url": "https://developers.openai.com/api/docs/pricing"
+  }
+ ]
 }
