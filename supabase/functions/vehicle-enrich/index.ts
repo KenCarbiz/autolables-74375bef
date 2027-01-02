@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { parseYmm, canQueryMakeModel } from "../_shared/ymm.ts";
 import { properMedian, trimCohortOutliers, splitCohortRows, describeCohort } from "../_shared/compCohort.ts";
+import { buildStoredSample } from "./compAcquisition.ts";
 import {
   HttpGet,
   HttpOutcome,
@@ -280,21 +281,14 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
         image: l.media?.photo_links?.[0] ?? null,
       }));
 
-    const comparables = sampleRows.map((l) => ({
-      vin: l.vin ?? null,
-      ymm: l.heading ?? ([l.build?.year, l.build?.make, l.build?.model].filter(Boolean).join(" ") || null),
-      trim: l.build?.trim ?? null,
-      miles: num(l.miles),
-      price: num(l.price),
-      dist: num(l.dist),
-      dealer: l.dealer?.name ?? l.seller_name ?? null,
-      dom: num(l.dom),
-      image: l.media?.photo_links?.[0] ?? null,
-    })).filter((c) => c.price != null);
+    // The stored sample: every external listing on the page that has a VIN
+    // and a price, one row per VIN, in (distance, VIN) order. No slice and no
+    // price rule; see ./compAcquisition.ts.
+    const stored = buildStoredSample(r.rows);
+    const comparables = stored.market;
 
-    // Stats computed from ALL returned rows (not the value-floored stored
-    // sample, which deliberately skews at-or-above price) so any "market
-    // average" a surface derives stays honest.
+    // Stats computed from ALL returned external rows so any "market average"
+    // a surface derives stays honest.
     // deno-lint-ignore no-explicit-any
     const allPrices = r.rows.map((l: any) => num(l.price)).filter((n): n is number => n != null && n > 0).sort((a, z) => a - z);
     const prices = allPrices;
@@ -425,6 +419,7 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
       price_stats: { mean, median },
       miles_mean: milesMean,
       dom_median: domMedian,
+      comp_sample: stored.diagnostics,
       ...(cutTotal > 0 ? { comp_price_cut_count: cutCount, comp_price_cut_total: cutTotal } : {}),
       ...(trimCount != null ? { trim_count: trimCount } : {}),
       checked_at: new Date().toISOString(),
