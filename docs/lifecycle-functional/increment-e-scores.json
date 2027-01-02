@@ -1,0 +1,110 @@
+{
+  "commit": "0409757",
+  "thresholdPerRegion": 0.96,
+  "pass": true,
+  "lifecycle": [
+    {
+      "target": "AutoLabels_Workspace_01_Inventory_Desk",
+      "mode": "core",
+      "full": 0.9718393211012,
+      "workArea": 0.9725546143075127,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Workspace_02_Showroom_Header",
+      "mode": "showroom-overview variant",
+      "full": 0.9696137346152234,
+      "workArea": 0.9730154344004851,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Workspace_03_Print_Workbench",
+      "mode": "core",
+      "full": 0.9691110742291754,
+      "workArea": 0.9692247614155485,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Workspace_04_Installation_Proof",
+      "mode": "core",
+      "full": 0.969380668142279,
+      "workArea": 0.9672660337357611,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Lifecycle_01_Intake",
+      "mode": "core",
+      "full": 0.9682868835682951,
+      "workArea": 0.9705030779373665,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Lifecycle_02_Manager_Authorization",
+      "mode": "core",
+      "full": 0.9710870879357436,
+      "workArea": 0.9741589412816437,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Lifecycle_03_Get_Ready",
+      "mode": "core",
+      "full": 0.9696237193738978,
+      "workArea": 0.9727594715892875,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Lifecycle_04_Install_Verification",
+      "mode": "core",
+      "full": 0.970536729317631,
+      "workArea": 0.9720775798996213,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Lifecycle_05_Print_and_Replacement",
+      "mode": "core",
+      "full": 0.9672766745675614,
+      "workArea": 0.9699667454182962,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Lifecycle_06_Retail_Clearance",
+      "mode": "core",
+      "full": 0.9708212165796798,
+      "workArea": 0.9720850166104881,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Lifecycle_07_Deal_and_Delivery",
+      "mode": "core",
+      "full": 0.9703485703369685,
+      "workArea": 0.9733285348017525,
+      "pass": true
+    }
+  ],
+  "polish": [
+    {
+      "target": "AutoLabels_Polish_01_Today",
+      "full": 0.9708212150275768,
+      "workArea": 0.9734551473419332,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Polish_02_Vehicle_Overview",
+      "full": 0.9716563984733595,
+      "workArea": 0.9754520018592169,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Polish_03_Print_Ready",
+      "full": 0.9757065264506809,
+      "workArea": 0.9794035811768441,
+      "pass": true
+    },
+    {
+      "target": "AutoLabels_Polish_04_Print_Blocked",
+      "full": 0.9798351422784808,
+      "workArea": 0.9856354951726525,
+      "pass": true
+    }
+  ]
+}
