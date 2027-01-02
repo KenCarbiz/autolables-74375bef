@@ -189,6 +189,26 @@ for (const [name, change] of [
   ["background slot withdrawn", () => "UPDATE public.mp_generation_slots SET status='withdrawn'", "UPDATE public.mp_generation_slots SET status='approved'"],
   ["vehicle master excluded", (w) => `INSERT INTO public.mp_generation_excluded_digests(sha256,reason,evidence_ref) VALUES('${w.master}','derivative','synthetic')`],
 ]) { const w = world(); const status = await served(w, () => psql(change(w))); ok(status === 404, `${name} while the bytes are read: ${status}`); seen.push(`gateway 404: ${name} while the bytes are read`); if (name === "background slot withdrawn") psql(quiet("mp_generation_slots", "UPDATE public.mp_generation_slots SET status='approved' WHERE status='withdrawn'")); }
+// 5b. The composite itself. A signed delivery names one composition digest under one delivery approval. Either can be
+// withdrawn after the signature: before the bytes are asked for, or between the gateway's two reads. The request carries
+// neither, so the gateway has to read the registry's current composition for this version itself.
+const COMPOSITE = [
+  ["the composition digest excluded", "revoked", (w) => `INSERT INTO public.mp_generation_excluded_digests(sha256,reason,evidence_ref) VALUES('${w.composition}','derivative','synthetic')`],
+  ["the composition digest flagged a calibration render", "calibration", (w) => su(`SELECT public.mp_admin_flag_calibration_digest('${w.composition}','synthetic')`)],
+  ["the composite's delivery approval revoked", "composition", (w) => su(`SELECT public.mp_admin_revoke_artwork_delivery('${w.approval}','synthetic')`)],
+];
+for (const [name, reason, change] of COMPOSITE) {
+  {
+    const w = world(), a = await authorize(w), d = await deliver(w, a), g = d.verdict?.gateway;
+    ok(d.verdict?.ok && a.pins.identity.compositionSha === w.composition && psql(`SELECT count(*) FROM public.mp_artwork_delivery_approvals WHERE id='${w.approval}' AND revoked_at IS NULL`) === "1", `${name}: the delivery was signed for this composition digest under a standing approval`);
+    psql(change(w));
+    const r = await media(g), again = (await exchange(w.target())).verdict;
+    ok(again?.kind === "refused" && again.reason === reason, `${name}: a new authorization is refused for it (${again?.reason})`);
+    ok(r.status === 404 && Number(r.headers.get("content-length")) === 0, `${name} after the signed delivery, before the bytes: ${r.status}`);
+    seen.push(`gateway 404: ${name} after the signed delivery, before the bytes`);
+  }
+  { const w = world(); const status = await served(w, () => psql(change(w))); ok(status === 404, `${name} while the bytes are read: ${status}`); seen.push(`gateway 404: ${name} while the bytes are read`); }
+}
 {
   const w = world(), g = (await deliver(w, await authorize(w))).verdict.gateway, path = `${w.tenant}/${w.object}.webp`;
   ok((await media(g, { headers: {} })).status === 404, "no proof, no bytes");
