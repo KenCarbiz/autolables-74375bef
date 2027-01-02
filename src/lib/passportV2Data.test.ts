@@ -45,6 +45,52 @@ describe("computePriceHistory", () => {
     expect(r.priceChangeLatest).toBeNull();
   });
 
+  it("drops a transient single-capture down-spike from the series", () => {
+    // Flat at 56895, one capture $5,000 lower, back to 56895: the dip is a
+    // scrape artifact. Kept, it reads as a reduction followed by an increase
+    // and puts a price on the chart the car was never offered at.
+    const r = computePriceHistory(listingWithHistory([
+      { at: "2026-06-01", price: 56895 },
+      { at: "2026-06-28", price: 56895 },
+      { at: "2026-07-03", price: 51895 }, // artifact
+      { at: "2026-07-05", price: 56895 },
+    ]));
+    const prices = r.valueHistory.map((h) => h.listing_price);
+    expect(prices).toEqual([56895, 56895, 56895]);
+    expect(r.priceChangeLatest).toBeNull();
+    expect(r.priceChangeTotal).toBe(0);
+  });
+
+  it("keeps a real reduction that holds, and one that is the latest capture", () => {
+    // 56895 -> 54895 and it stays: the lower point has a lower neighbor on
+    // one side only, so it is not a spike.
+    const held = computePriceHistory(listingWithHistory([
+      { at: "2026-06-01", price: 56895 },
+      { at: "2026-06-20", price: 54895 },
+      { at: "2026-07-05", price: 54895 },
+    ]));
+    expect(held.valueHistory.map((h) => h.listing_price)).toEqual([56895, 54895, 54895]);
+    expect(held.priceChangeLatest).toBe(-2000);
+    // The newest capture has no later neighbor to revert to, so it is never
+    // judged a spike, whichever way it moved.
+    const latest = computePriceHistory(listingWithHistory([
+      { at: "2026-06-01", price: 56895 },
+      { at: "2026-06-20", price: 56895 },
+      { at: "2026-07-05", price: 51895 },
+    ]));
+    expect(latest.valueHistory.map((h) => h.listing_price)).toEqual([56895, 56895, 51895]);
+    expect(latest.priceChangeLatest).toBe(-5000);
+  });
+
+  it("keeps a dip of $250 or less", () => {
+    const r = computePriceHistory(listingWithHistory([
+      { at: "2026-06-01", price: 56895 },
+      { at: "2026-06-20", price: 56645 },
+      { at: "2026-07-05", price: 56895 },
+    ]));
+    expect(r.valueHistory.map((h) => h.listing_price)).toEqual([56895, 56645, 56895]);
+  });
+
   it("keeps a genuine sustained higher earlier price (not a lone spike)", () => {
     const r = computePriceHistory(listingWithHistory([
       { at: "2026-05-01", price: 61895 },
@@ -202,6 +248,77 @@ describe("Market verdict basis governance", () => {
     });
     const price = deriveRating(l, derivePassport(l)).factors.find((f) => f.key === "price");
     expect((price?.evidence ?? []).some((e) => e.includes("recently sold"))).toBe(false);
+  });
+});
+
+describe("Price anchor precedence and sample confidence", () => {
+  const listing = (over: Record<string, unknown>): VehicleListing => over as unknown as VehicleListing;
+  const priceFactor = (l: VehicleListing) => deriveRating(l, derivePassport(l)).factors.find((f) => f.key === "price")!;
+  // Passes the strict left-the-market gate: 20 exits, model/year/state scope,
+  // fresh, and a mileage median beside this car's odometer.
+  const sold = (priceMedian: number) => ({
+    count: 20, scope: "model_year_state", price_median: priceMedian, miles_median: 12500, dom_median: 30, state: "CT",
+    checked_at: new Date().toISOString(),
+  });
+
+  it("the left-the-market median anchors when it is the only basis", () => {
+    const price = priceFactor(listing({ price: 75000, mileage: 12000, market_meta: { sold_stats: sold(58000) } }));
+    // 75000 against 58000 is 29% over: floored at 55.
+    expect(price.score).toBe(55);
+    expect(price.evidence.join(" ")).toContain("left the market");
+  });
+
+  it("five like-for-like peers outrank the trim-blind left-the-market median", () => {
+    const price = priceFactor(listing({
+      price: 75000, mileage: 12000,
+      market_meta: { like_count: 5, like_median: 76000, sold_stats: sold(58000) },
+    }));
+    // 75000 against the like median 76000 is 1.3% under: 80 + 2.6 -> 83.
+    expect(price.score).toBe(83);
+    expect(price.evidence.join(" ")).toContain("5 closely matched listings");
+    expect(price.evidence.join(" ")).not.toContain("left the market");
+    expect(price.evidence.join(" ")).not.toContain("directional");
+  });
+
+  it("the precedence cuts both ways: a like median below the left-the-market median lowers the score", () => {
+    const l = (meta: Record<string, unknown>) => priceFactor(listing({ price: 60000, mileage: 12000, market_meta: meta }));
+    // Against the left-the-market median alone, 60000 under 66000 is 9.1% under: 98.
+    expect(l({ sold_stats: sold(66000) }).score).toBe(98);
+    // Against six true peers at 58000 it is 3.4% over: 73.
+    const withPeers = l({ like_count: 6, like_median: 58000, sold_stats: sold(66000) });
+    expect(withPeers.score).toBe(73);
+    expect(withPeers.evidence.join(" ")).toContain("closely matched");
+  });
+
+  it("three or four peers do not outrank the left-the-market median", () => {
+    const price = priceFactor(listing({
+      price: 75000, mileage: 12000,
+      market_meta: { like_count: 4, like_median: 76000, sold_stats: sold(58000) },
+    }));
+    expect(price.score).toBe(55);
+    expect(price.evidence.join(" ")).toContain("left the market");
+    expect(price.evidence.join(" ")).not.toContain("directional");
+  });
+
+  it("three or four peers still anchor when nothing stronger exists, capped and marked directional", () => {
+    const price = priceFactor(listing({ price: 60000, mileage: 12000, market_meta: { like_count: 3, like_median: 76000 } }));
+    // 21% under the like median would score 98 uncapped.
+    expect(price.score).toBe(88);
+    expect(price.evidence).toContain("Small comparable sample — directional");
+    expect(price.evidence.join(" ")).toContain("3 closely matched listings");
+  });
+
+  it("the cap never raises a thin-sample score", () => {
+    const price = priceFactor(listing({ price: 80000, mileage: 12000, market_meta: { like_count: 4, like_median: 76000 } }));
+    // 5.3% over: 80 - 10.5 -> 69.
+    expect(price.score).toBe(69);
+    expect(price.evidence).toContain("Small comparable sample — directional");
+  });
+
+  it("five peers are neither capped nor marked directional", () => {
+    const price = priceFactor(listing({ price: 60000, mileage: 12000, market_meta: { like_count: 5, like_median: 76000 } }));
+    expect(price.score).toBe(98);
+    expect(price.evidence.join(" ")).not.toContain("directional");
   });
 });
 

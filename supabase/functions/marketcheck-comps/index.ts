@@ -17,6 +17,7 @@ import { json, preflight } from "../_shared/http.ts";
 import { SUPABASE_URL, SERVICE_KEY, adminClient } from "../_shared/supabase.ts";
 import { admitProviderCall, recordProviderCall } from "../_shared/providerBudget.ts";
 import { properMedian, trimCohortOutliers, splitCohortRows, describeCohort } from "../_shared/compCohort.ts";
+import { recordScreening, screenCohortRows } from "../_shared/compScreening.ts";
 
 const MC_KEY = Deno.env.get("MARKETCHECK_API_KEY_1") || Deno.env.get("MARKETCHECK_API_KEY") || "";
 const MC_BASE = "https://api.marketcheck.com/v2";
@@ -195,7 +196,11 @@ Deno.serve(async (req) => {
       if (pass.ok) split = splitCohortRows(listingsOf(pass.b), subjectVin, dealerName);
     }
     const b = pass.b;
-    const filtered = split.rows;
+    // Same evidence screen as vehicle-enrich, before any statistic reads the
+    // rows: duplicate VINs, listings no longer crawled, stale listings, branded
+    // titles and non-dealer sellers, none of it by price.
+    const screen = screenCohortRows(split.rows, Date.now());
+    const filtered = screen.rows;
 
     const mapped = filtered.map((l: Record<string, unknown>) => ({
       vin: l.vin ?? null,
@@ -256,7 +261,7 @@ Deno.serve(async (req) => {
     return await respond({
       available: true, count: totalMatches ?? analysed.length, totalMatches, analyzedCount: analysed.length,
       median, medianBasis: "median asking price of the analyzed cohort rows", comparables, ourPrice: num(row.price),
-      strategy: "price_independent_cohort", cohort, checkedAt: new Date().toISOString(),
+      strategy: "price_independent_cohort", cohort: recordScreening(cohort, screen), checkedAt: new Date().toISOString(),
     });
   } catch (err) {
     return json(200, { available: false, reason: err instanceof Error ? err.message : "unknown" });

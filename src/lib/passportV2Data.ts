@@ -415,18 +415,20 @@ export const computePriceHistory = (listing: VehicleListing): { valueHistory: Pr
     position: (h.position as string) ?? null,
   })).filter((h) => h.captured_at);
 
-  // Data-integrity guard: drop transient single-capture UP-spikes in the
-  // dealer-price series. A dealer's price steps down or holds — it does not
-  // blip up for one capture and immediately fall back. Such a point (strictly
-  // above BOTH neighbors by a meaningful amount) is a scrape artifact
-  // (MSRP/market-value contaminating listing_price) that otherwise inflates the
-  // chart, the "highest price", and manufactures a phantom reduction event.
+  // Data-integrity guard: drop transient single-capture spikes in the
+  // dealer-price series, in BOTH directions. A dealer's price steps down or
+  // holds — it does not blip for one capture and immediately revert. Such a
+  // point (strictly beyond BOTH neighbors by a meaningful amount) is a scrape
+  // artifact. An up-spike (MSRP/market-value contaminating listing_price)
+  // inflates the chart and the "highest price" and manufactures a phantom
+  // reduction; a down-spike (a fee-stripped or partial scrape) fabricates a
+  // "just reduced" event and a price floor the car was never offered at.
   const SPIKE = 250;
   const rawPriced = rawHistory.filter((h) => h.listing_price != null);
   const spikeAts = new Set<string>();
   for (let i = 1; i < rawPriced.length - 1; i++) {
     const p = rawPriced[i].listing_price!, prev = rawPriced[i - 1].listing_price!, next = rawPriced[i + 1].listing_price!;
-    if (p - prev > SPIKE && p - next > SPIKE) spikeAts.add(rawPriced[i].captured_at);
+    if ((p - prev > SPIKE && p - next > SPIKE) || (prev - p > SPIKE && next - p > SPIKE)) spikeAts.add(rawPriced[i].captured_at);
   }
   const valueHistory = rawHistory.filter((h) => !spikeAts.has(h.captured_at));
 
@@ -472,9 +474,14 @@ export interface CompCohort {
   year: string | null;
   trim: string | null;
   miles_band: { percent: number | null; range: string } | null;
-  excluded: { subject_vin: number; dealer_own_listings: number; unpriced: number; trim_or_drivetrain_mismatch?: number; outliers: number };
+  excluded: {
+    subject_vin: number; dealer_own_listings: number; unpriced: number; trim_or_drivetrain_mismatch?: number; outliers: number;
+    duplicate_vin?: number; not_recently_seen?: number; branded_title?: number; non_dealer_seller?: number; stale_listing?: number;
+  };
   outlier_rule: string;
   median_method: string;
+  stale_dom_cutoff_days?: number;
+  not_seen_max_days?: number;
 }
 
 const readCohort = (v: unknown): CompCohort | null => {
@@ -504,6 +511,14 @@ export const cohortExplanation = (c: CompCohort): string[] => {
   const ex: string[] = [];
   if (c.excluded.subject_vin > 0) ex.push("this vehicle");
   if (c.excluded.dealer_own_listings > 0) ex.push(`${c.excluded.dealer_own_listings} of this dealer's own listings`);
+  // Evidence screening (compScreening.ts). The rule's own number is quoted
+  // only when the record carries it; none is assumed.
+  const dup = c.excluded.duplicate_vin ?? 0;
+  if (dup > 0) ex.push(`${dup} repeat ${dup === 1 ? "listing" : "listings"} of a vehicle already counted`);
+  if ((c.excluded.not_recently_seen ?? 0) > 0) ex.push(`${c.excluded.not_recently_seen} ${c.not_seen_max_days != null ? `not seen for sale in the last ${c.not_seen_max_days} days` : "no longer seen for sale"}`);
+  if ((c.excluded.branded_title ?? 0) > 0) ex.push(`${c.excluded.branded_title} with a branded title`);
+  if ((c.excluded.non_dealer_seller ?? 0) > 0) ex.push(`${c.excluded.non_dealer_seller} not offered by a dealer`);
+  if ((c.excluded.stale_listing ?? 0) > 0) ex.push(`${c.excluded.stale_listing} ${c.stale_dom_cutoff_days != null ? `listed for more than ${c.stale_dom_cutoff_days} days` : "listed far longer than the rest"}`);
   if (c.excluded.unpriced > 0) ex.push(`${c.excluded.unpriced} without a price`);
   if ((c.excluded.trim_or_drivetrain_mismatch ?? 0) > 0) ex.push(`${c.excluded.trim_or_drivetrain_mismatch} with a different trim or drivetrain`);
   if (c.excluded.outliers > 0) ex.push(`${c.excluded.outliers} statistical outliers`);
@@ -1028,16 +1043,19 @@ const buildSheetValue = (listing: VehicleListing): number | null => {
 };
 
 const clampScore = (lo: number, hi: number, v: number) => Math.max(lo, Math.min(hi, Math.round(v)));
+// Three or four peers point a direction; they do not earn a top price score.
+const THIN_LIKE_SCORE_CAP = 88;
 
 export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleRating => {
   const isNew = String((listing as { condition?: string }).condition || "").toLowerCase() === "new";
   const m = d.marketMeta;
 
   // Price vs Market — continuous around a real anchor. Anchor preference:
-  // recently-sold median (strict gate, and never when this car's odometer is
-  // far below the sold median's — low-mileage cars are not priced by
-  // high-mileage sales), like-for-like comp median (same trim/drivetrain
-  // where known, mileage inside the comp band), full-market median/mean,
+  // a well-fed like-for-like comp median (5+ peers: same trim/drivetrain
+  // where known, mileage inside the comp band), the median of listings that
+  // left the market (strict gate, and never when this car's odometer is far
+  // below that median's — low-mileage cars are not priced by high-mileage
+  // ones), a thin like-for-like median (3-4 peers), full-market median/mean,
   // live market average, MSRP for a new car. No anchor, no score.
   const subjMileage = (listing as { mileage?: number | null }).mileage ?? null;
   const soldMilesOk = subjMileage == null || m.soldMilesMedian == null || m.soldMilesMedian <= 0
@@ -1060,7 +1078,14 @@ export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleR
   const statsMayPunish = trimRepresentative && milesRepresentative;
   const statsAnchor = statsRaw != null && d.price != null && d.price > statsRaw
     && likeAnchor == null && !statsMayPunish ? null : statsRaw;
-  const anchor = soldAnchor ?? likeAnchor ?? statsAnchor ?? (d.marketBasisWeak ? null : d.marketAvg) ?? (isNew ? d.msrp : null);
+  // The left-the-market median is model-wide: blind to trim and to condition.
+  // Five or more true peers describe this car's configuration better, so they
+  // anchor first. Three or four still anchor when nothing stronger exists,
+  // but the score is capped and the evidence says the sample is small.
+  const likeWellFed = likeAnchor != null && m.likeCount != null && m.likeCount >= 5;
+  const anchor = (likeWellFed ? likeAnchor : null) ?? soldAnchor ?? likeAnchor ?? statsAnchor ?? (d.marketBasisWeak ? null : d.marketAvg) ?? (isNew ? d.msrp : null);
+  const anchorIsSold = soldAnchor != null && !likeWellFed;
+  const anchorIsThinLike = likeAnchor != null && !likeWellFed && !anchorIsSold;
   const priceEvidence: string[] = [];
   let priceScore: number | null = null;
   if (anchor != null && anchor > 0 && d.price != null) {
@@ -1068,7 +1093,7 @@ export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleR
     // 80 at the anchor, +2 per percent below (cap 98), -2 per percent above
     // (floor 55) — continuous, so a $200 move can never flip a whole band.
     priceScore = clampScore(55, 98, 80 - pct * 2);
-    if (soldAnchor != null) {
+    if (anchorIsSold) {
       priceEvidence.push(`Median last advertised price of ${m.soldCount!.toLocaleString()} listings that left the market in ${m.soldState ?? "your state"}`);
     } else if (likeAnchor != null || statsAnchor != null || (!d.marketBasisWeak && d.marketAvg != null)) {
       priceEvidence.push(likeAnchor != null && m.likeCount != null
@@ -1091,6 +1116,10 @@ export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleR
       priceEvidence.push(pct < 3
         ? `Within ${Math.max(1, Math.round(pct))}% of the market benchmark`
         : "Priced above the market benchmark for the model line");
+    }
+    if (anchorIsThinLike) {
+      priceScore = Math.min(priceScore, THIN_LIKE_SCORE_CAP);
+      priceEvidence.push("Small comparable sample — directional");
     }
   }
 

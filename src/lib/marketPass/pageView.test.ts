@@ -440,6 +440,34 @@ describe.each(NAMES)("market range, stock number and history facts: %s", (name) 
   });
 });
 
+describe("the price-position caption says which side of the estimate the price is on", () => {
+  // The used fixture, re-estimated `offset` dollars away from its own price.
+  const at = (offset: number) => {
+    const row = { ...FIXTURES.used } as Row;
+    const value = Number(row.price) - offset;
+    row.market_value = value;
+    row.market_payload = { marketValue: value, low: value - 4000, high: value + 4000 };
+    return buildMarketPassPageView(row, { nowMs: NOW }).marketIntelligence!;
+  };
+
+  it("priced above the estimate reads Above Est. Market, with the matching figure and tone", () => {
+    const mi = at(1640);
+    expect(mi.pricePosition!.label).toBe("Above Est. Market");
+    expect(mi.pricePosition!.fraction).toBeGreaterThan(0.5);
+    expect(mi.vsMarket).toEqual({ display: "$1,640", caption: "above est. value", tone: "caution" });
+  });
+
+  it("priced below the estimate reads Below Est. Market", () => {
+    const mi = at(-1640);
+    expect(mi.pricePosition!.label).toBe("Below Est. Market");
+    expect(mi.vsMarket).toMatchObject({ display: "$1,640", caption: "below est. value", tone: "positive" });
+  });
+
+  it("within $250 either way reads Near Est. Market", () => {
+    for (const offset of [250, 0, -250]) expect(at(offset).pricePosition!.label, String(offset)).toBe("Near Est. Market");
+  });
+});
+
 describe("new fields are exercised by at least one fixture", () => {
   const views = NAMES.map((n) => buildMarketPassPageView(FIXTURES[n], { nowMs: NOW }));
   it("some fixture carries a range, a stock number and a history fact", () => {
