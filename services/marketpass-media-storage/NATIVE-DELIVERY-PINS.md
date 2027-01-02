@@ -9,6 +9,7 @@ Status: candidate, closed. It is not registered in any function, no key exists, 
 | Producer authority | `native-delivery-authority.mjs` |
 | Signed wire, producer and reference consumer | `native-delivery-exchange.mjs` |
 | HTTP exchange and byte gateway composition | `native-delivery-runtime.mjs` |
+| Host: database login, private storage, clock and both handlers | `native-delivery-server.mjs` |
 | Wire schema | `schemas/marketpass-native-delivery-1.schema.json` |
 | Pins schema | `schemas/mp-native-delivery-pins-v2.schema.json` |
 | Fixtures (rebuild with `build-native-delivery-fixtures.mjs`, never by hand) | `fixtures/marketpass-native-delivery-1.fixtures.json` |
@@ -151,15 +152,39 @@ AutoFilm owns the rooftop's layout preference. AutoLabels has no table for it, a
 
 AutoLabels trusts that a holder of the request key sent this layout, for this vehicle, grant and environment, within 15 seconds and once. It does not trust that the layout is allowed or that the artwork suits it: the layout must be in Super Admin's list **and** in the approval of that exact composite. It cannot tell whether the rooftop really chose it. If AutoFilm sends the wrong allowed layout, AutoLabels will approve it.
 
-### A known 404 in the existing byte gateway
+### Deadlines and the gateway's two reads
 
-`mp_authority_cap` moves every 20 seconds, and the gateway refuses when its two authorization reads see different values. A request that crosses that moment gets a 404 for valid artwork. It is safe, and a retry succeeds. The v1 gateway behaves the same way; it is not changed here.
+`mp_authority_cap` moves every 20 seconds, so two reads of one unchanged authorization can name two deadlines. The gateway no longer compares deadlines for equality. It requires both to be ahead when the bytes are released, and the second not to be earlier than the first. Everything else the two reads return must still be equal.
+
+### What the gateway re-reads about the composite
+
+A signed delivery names one composition digest, delivered under one approval of that exact composite. The gateway's request carries neither. Until 2 January 2027 the gateway re-certified only the object, its vehicle source and its background on each of its two reads, so a composition digest that was excluded or flagged as a calibration render, or a delivery approval that was revoked, after the signature still released the bytes (six planted cases, all HTTP 200).
+
+On each of its two reads the gateway now reads `mp_native_delivery_registry` for the version itself and refuses unless that current record:
+
+- names the same tenant, version, object, vehicle source and background the gateway was asked for, and is not superseded;
+- is not a calibration render, and its object and background approvals and storage check stand;
+- carries a composition digest and a standing delivery approval with at least one registered layout;
+
+and unless that composition digest passes the same per-digest evidence as every other digest in the lineage (recorded, independently verified, not revoked, not historical, not a calibration render). The composition digest comes from the registry, never from the caller.
+
+**Limit.** The gateway does not know which layout the envelope was signed for, because the media proof does not carry it. It proves that an approval of this exact composite still stands, not that the approval still lists that layout. Narrowing an approval's layouts means revoking it and approving again; between those two commands the gateway refuses, and afterwards it serves if any layout is approved. Closing this would mean carrying the approval or the layout in the media proof, which is a change to what both sides handle and is not made here.
+
+The wire, the pins and the fixtures are unchanged.
 
 ### Proposed, not done: retiring `mp-ref02-desktop-hidpi`
 
 The profile is registered at 2560x1440 in `mp_generation_native_profiles`, the composition matrix and the generation contract as a MarketPASS destination. Native delivery refuses it, but a slot for it can still be registered. Retiring it means removing it from those three places in one coordinated change, after checking that the calibration work does not depend on the name. It is not touched here.
 
 The historical gate must come from `loadHistoricalDigests` with the committed pin. It excludes artwork and never supplies a candidate.
+
+## The host
+
+`createNativeDeliveryServer(config, { postgres, fetch })` returns one `fetch(request)` for both paths. It is not registered as a function and does not read the environment. Without `enabled: true` nothing is constructed and every request is a 404. With it, a missing or weak credential, key or storage origin stops the host from being built; the error names what is missing, never its value.
+
+- **Database:** the `postgres` driver over TLS, signed in as `mp_native_delivery_login` (`20270102100000_marketpass_native_delivery.login.sql`, proposed). Each transaction runs as `service_role`, and is read-only except the one that claims a nonce. The platform's owner logins are refused. Only the twelve functions in `NATIVE_RPC` can be called, with named arguments.
+- **Storage:** the existing private storage adapter, one port per tenant, chosen by the gateway's own scope.
+- **To go live, each step needs separate approval:** the proposed migrations, the login and its password, the four secrets (database password, storage key, exchange keys, media proof keys), the private historical manifest, a function entry point that passes the configuration, and the existing platform and rooftop controls.
 
 ## Layout registry
 
@@ -170,6 +195,8 @@ The eight identifiers are registered in AutoFilm (`MP_LAYOUTS`); AutoLabels itse
 ```
 node services/marketpass-media-storage/test-native-delivery-authority.mjs
 node services/marketpass-media-storage/test-native-delivery-exchange.mjs
+node services/marketpass-media-storage/test-private-gateway-boundary.mjs
 node services/marketpass-media-storage/build-native-delivery-fixtures.mjs --check
-bash scripts/test-marketpass-native-delivery-reads.sh [16|17]   # scratch PostgreSQL
+npm install --prefix /tmp/alx-driver --no-save postgres@3.4.9
+bash scripts/test-marketpass-native-delivery-reads.sh [16|17]   # scratch PostgreSQL, database to image
 ```

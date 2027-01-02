@@ -93,7 +93,7 @@ export function createScopedBillingAuthority(config,ports){
    const expiresAt=exp(mapExpiry,time(r.currentPeriodEnd),time(r.grantExpiresAt));
    const billingRevision=toHex(await crypto.subtle.digest("SHA-256",bytes(JSON.stringify([
     "mp-billing-binding-v1",...Object.values(s),...Object.values(pin),mapRevision,r.subscriptionRevision,r.rooftopGrantRevision,
-    r.status,[...r.productIds].sort(),expiresAt
+    r.status,[...r.productIds].sort()
    ]))));
    if(!live(expiresAt,clock(ports.now)))return null;
    return Object.freeze({...s,verified:true,current:true,app:"autolabels",status:"active",billingRevision,expiresAt});

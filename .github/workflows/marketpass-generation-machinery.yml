@@ -21,6 +21,8 @@ on:
       - claude/marketpass-native-delivery-pins-20270101
       - claude/marketpass-native-delivery-envelope-20270101
       - claude/marketpass-native-delivery-sql-20270101
+      - claude/marketpass-native-delivery-readiness-20270102
+      - claude/marketpass-integration-20270102
       - claude/infiniti-marketpass-photo-hardening-20261219
       - claude/infiniti-marketpass-prompt-freeze-prep-20261219
       - claude/marketpass-launch-commissioning-20261219
@@ -193,6 +195,11 @@ on:
       - services/marketpass-media-storage/test-native-delivery-*.mjs
       - services/marketpass-media-storage/build-native-delivery-fixtures.mjs
       - supabase/proposed/20270101110000_marketpass_native_delivery_evidence.sql
+      - supabase/proposed/20270102100000_marketpass_native_delivery.login.sql
+      - services/marketpass-media-storage/test-private-gateway-boundary.mjs
+      - services/marketpass-media-storage/admin-*.mjs
+      - services/marketpass-media-storage/dealer-admin-authority.mjs
+      - services/marketpass-media-storage/private-storage-adapter.mjs
       - supabase/proposed/20270101120000_marketpass_native_delivery_reads.sql
       - supabase/proposed/20270101110000_marketpass_native_delivery_evidence.rollback.sql
       - supabase/proposed/20270101120000_marketpass_native_delivery_reads.rollback.sql
@@ -339,7 +346,10 @@ jobs:
         if: always()
         with:
           node-version: '22'
-      - name: Native delivery reads (proposed migration, rollback, delivery authority over the real rows)
+      - name: Install the database driver the native delivery host uses
+        if: always()
+        run: npm install --prefix /tmp/alx-driver --no-save --no-audit --no-fund postgres@3.4.9
+      - name: Native delivery reads (proposed migration, rollback, database to image through the real host)
         if: always()
         shell: bash
         run: bash scripts/test-marketpass-native-delivery-reads.sh ${{ matrix.postgres }}
