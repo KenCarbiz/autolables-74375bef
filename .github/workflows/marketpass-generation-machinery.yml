@@ -151,6 +151,9 @@ on:
       - scripts/marketpass-media/PILOT-FIRST-GENERATION-RUNBOOK.md
       - services/marketpass-media-storage/destination-delivery.mjs
       - services/marketpass-media-storage/test-destination-delivery.mjs
+      - services/marketpass-media-storage/native-delivery-authority.mjs
+      - services/marketpass-media-storage/test-native-delivery-authority.mjs
+      - services/marketpass-media-storage/cross-platform-artwork.mjs
       - .github/workflows/marketpass-generation-machinery.yml
 permissions:
   contents: read
@@ -201,6 +204,8 @@ jobs:
         env:
           ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
         run: node services/marketpass-media-storage/test-destination-delivery.mjs
+      - name: Native delivery expected pins (synthetic fixtures, no network)
+        run: node services/marketpass-media-storage/test-native-delivery-authority.mjs
       - name: Generation worker retention of refused provider bytes (mock storage)
         env:
           ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
