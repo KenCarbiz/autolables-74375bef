@@ -111,7 +111,7 @@ const PLANTS = [
   ["background revoked", fresh, review(fresh, "background_id", "mp_background_masters", fresh.background), null],
   ["background slot withdrawn", fresh, "UPDATE public.mp_generation_slots SET status='withdrawn'", "lineage"],
   ["vehicle source excluded", fresh, `INSERT INTO public.mp_generation_excluded_digests(sha256,reason,evidence_ref) VALUES('${fresh.source}','derivative','synthetic')`, "vehicle"],
-  ["vehicle photograph revoked", used, su(`SELECT public.mp_admin_revoke_vehicle_photograph('${used.photograph}','synthetic')`), "registry"],
+  ["vehicle photograph revoked", used, su(`SELECT public.mp_admin_revoke_vehicle_photograph('${used.photograph}','synthetic')`), "unmatched"],
   ["vehicle master flagged as a calibration render", fresh, flag(fresh.master), "calibration"],
   ["object flagged as a calibration render", fresh, flag(fresh.object), "calibration"],
   ["reviewer saw a calibration render", fresh, look(`SELECT public.mp_reviewer_verify_digest('${fresh.master}',true,1920,1080,'synthetic')`), "calibration"],

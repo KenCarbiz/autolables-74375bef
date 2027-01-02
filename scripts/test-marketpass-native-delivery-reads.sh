@@ -21,7 +21,7 @@ PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supaba
 LOG="$(mktemp)"
 psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
 P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
-cleanup(){ for d in "$DB" "${DB}_adm" "${DB}_pre"; do psql_admin -c "DROP DATABASE IF EXISTS \"$d\" WITH (FORCE)" >/dev/null 2>&1 || true; done; rm -f "$LOG"; }
+cleanup(){ for d in "$DB" "${DB}_adm"; do psql_admin -c "DROP DATABASE IF EXISTS \"$d\" WITH (FORCE)" >/dev/null 2>&1 || true; done; rm -f "$LOG"; }
 trap cleanup EXIT
 MAJOR=$(psql_admin -At -c "show server_version_num" | cut -c1-2)
 [ -z "$WANT" ] || [ "$WANT" = "$MAJOR" ] || { echo "ERROR server major version is $MAJOR, wanted $WANT" >&2; exit 1; }
@@ -99,11 +99,6 @@ PY
 [ "$("${P[@]}" -At -f "$LOG" | sort | uniq -c | tr -s ' ')" = " 3 t" ] || { echo "ERROR the database and Python digests differ"; exit 1; }
 echo "ok  three configuration documents hash the same in PostgreSQL and in oem_configuration_evidence.py"
 "${P[@]}" -f "$T/05_fixture.sql" >/dev/null 2>"$LOG" || { echo "ERROR 05_fixture.sql"; cat "$LOG"; exit 1; }
-# test-native-delivery-*-integration.mjs pin the refusal each change produces without 20270102110000, so they run on a copy
-# with it rolled back. With it applied a revoked photograph is refused one step earlier ("unmatched", not "registry");
-# test-admin-system-integration.mjs certifies that and delivery itself.
-psql_admin -c "CREATE DATABASE \"${DB}_pre\" TEMPLATE \"$DB\""
-psql -X -q -v ON_ERROR_STOP=1 -d "${DB}_pre" -f "$ADMIN.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the admin system over fixture data"; cat "$LOG"; exit 1; }
 for t in 10_reads 20_records 25_generation_job 30_privileges 40_admin_readiness; do
  OUT=$("${P[@]}" -f "$T/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
  echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
@@ -121,9 +116,10 @@ for t in 10_scope 20_inheritance 30_artwork; do
  echo "ok  admin $t.sql: $N assertions"
 done
 ALX_DB="${DB}_adm" node services/marketpass-media-storage/test-admin-system-integration.mjs
-ALX_DB="${DB}_pre" node services/marketpass-media-storage/test-native-delivery-integration.mjs
+# Both delivery suites run with the administration system applied: a revoked photograph is refused as "unmatched".
+ALX_DB="$DB" node services/marketpass-media-storage/test-native-delivery-integration.mjs
 # The driver the host is given in production. CI: npm install --prefix /tmp/alx-driver postgres@3.4.9. Absent is a failure, not a skip.
-ALX_DB="${DB}_pre" ALX_POSTGRES_DRIVER="${ALX_POSTGRES_DRIVER:-/tmp/alx-driver/node_modules/postgres/src/index.js}" node services/marketpass-media-storage/test-native-delivery-host-integration.mjs
+ALX_DB="$DB" ALX_POSTGRES_DRIVER="${ALX_POSTGRES_DRIVER:-/tmp/alx-driver/node_modules/postgres/src/index.js}" node services/marketpass-media-storage/test-native-delivery-host-integration.mjs
 "${P[@]}" -f "$ADMIN.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the admin system"; cat "$LOG"; exit 1; }
 "${P[@]}" -f "$READS.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the reads"; cat "$LOG"; exit 1; }
 if "${P[@]}" -f "$EVIDENCE.rollback.sql" >/dev/null 2>"$LOG"; then echo "ERROR rollback dropped recorded evidence"; exit 1; fi
