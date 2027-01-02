@@ -2,9 +2,6 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { parseYmm, canQueryMakeModel } from "../_shared/ymm.ts";
 import { properMedian, trimCohortOutliers, splitCohortRows, describeCohort } from "../_shared/compCohort.ts";
-import { buildStoredSample } from "./compAcquisition.ts";
-import { runCompLadder } from "./compLadder.ts";
-import { SOLD_MIN_SAMPLE, summarizeSoldPage } from "./soldSample.ts";
 import {
   HttpGet,
   HttpOutcome,
@@ -32,6 +29,9 @@ import { MARKET_ENGINE_VERSION } from "../_shared/factorySticker/lib/market/type
 import {
   constantTimeEquals, WRITER_AUTH_ENV_NAME, WRITER_AUTH_HEADER,
 } from "../_shared/functionAuth.ts";
+import { buildStoredSample } from "./compAcquisition.ts";
+import { runCompLadder } from "./compLadder.ts";
+import { SOLD_MIN_SAMPLE, summarizeSoldPage } from "./soldSample.ts";
 
 // ──────────────────────────────────────────────────────────────
 // vehicle-enrich — pull EVERYTHING for one VIN at ingest and persist it.
