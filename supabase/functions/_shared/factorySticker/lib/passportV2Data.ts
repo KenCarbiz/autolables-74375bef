@@ -368,6 +368,7 @@ export interface PassportData {
     warranty: NonNullable<VehicleListing["warranty_info"]>;
     warrantyStr: string | null;
     warrantyExpired: boolean;
+    warrantyCoverageKnown: boolean;
     oemWarranty: OemWarrantyView | null;
     confScore: number | null;
     confLabel: string;
@@ -808,6 +809,7 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
             return false;
         return timeRemains === false || milesRemain === false;
     })();
+    const warrantyCoverageKnown = !!warrantyStr && !warrantyExpired && (isNew || !!warranty.in_service_date);
     const knownSignals = (typeof mc.carfax_clean_title === "boolean" ? 1 : 0) + (accidentCount != null ? 1 : 0) +
         (ownerCount != null ? 1 : 0) + (hasRecallCheck ? 1 : 0) +
         (serviceCount > 0 ? 1 : 0) + (warrantyStr ? 1 : 0);
@@ -1042,6 +1044,7 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
         warranty,
         warrantyStr,
         warrantyExpired,
+        warrantyCoverageKnown,
         oemWarranty: ((listing as unknown as {
             oem_warranty?: OemWarrantyView;
         }).oem_warranty) || null,
