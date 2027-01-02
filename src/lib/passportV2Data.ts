@@ -418,20 +418,18 @@ export const computePriceHistory = (listing: VehicleListing): { valueHistory: Pr
     position: (h.position as string) ?? null,
   })).filter((h) => h.captured_at);
 
-  // Data-integrity guard: drop transient single-capture spikes in the
-  // dealer-price series, in BOTH directions. A dealer's price steps down or
-  // holds — it does not blip for one capture and immediately revert. Such a
-  // point (strictly beyond BOTH neighbors by a meaningful amount) is a scrape
-  // artifact. An up-spike (MSRP/market-value contaminating listing_price)
-  // inflates the chart and the "highest price" and manufactures a phantom
-  // reduction; a down-spike (a fee-stripped or partial scrape) fabricates a
-  // "just reduced" event and a price floor the car was never offered at.
+  // Data-integrity guard: drop transient single-capture UP-spikes in the
+  // dealer-price series. A dealer's price steps down or holds — it does not
+  // blip up for one capture and immediately fall back. Such a point (strictly
+  // above BOTH neighbors by a meaningful amount) is a scrape artifact
+  // (MSRP/market-value contaminating listing_price) that otherwise inflates the
+  // chart, the "highest price", and manufactures a phantom reduction event.
   const SPIKE = 250;
   const rawPriced = rawHistory.filter((h) => h.listing_price != null);
   const spikeAts = new Set<string>();
   for (let i = 1; i < rawPriced.length - 1; i++) {
     const p = rawPriced[i].listing_price!, prev = rawPriced[i - 1].listing_price!, next = rawPriced[i + 1].listing_price!;
-    if ((p - prev > SPIKE && p - next > SPIKE) || (prev - p > SPIKE && next - p > SPIKE)) spikeAts.add(rawPriced[i].captured_at);
+    if (p - prev > SPIKE && p - next > SPIKE) spikeAts.add(rawPriced[i].captured_at);
   }
   const valueHistory = rawHistory.filter((h) => !spikeAts.has(h.captured_at));
 

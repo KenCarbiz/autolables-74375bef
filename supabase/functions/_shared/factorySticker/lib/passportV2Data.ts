@@ -500,7 +500,7 @@ export const computePriceHistory = (listing: VehicleListing): {
     const spikeAts = new Set<string>();
     for (let i = 1; i < rawPriced.length - 1; i++) {
         const p = rawPriced[i].listing_price!, prev = rawPriced[i - 1].listing_price!, next = rawPriced[i + 1].listing_price!;
-        if ((p - prev > SPIKE && p - next > SPIKE) || (prev - p > SPIKE && next - p > SPIKE))
+        if (p - prev > SPIKE && p - next > SPIKE)
             spikeAts.add(rawPriced[i].captured_at);
     }
     const valueHistory = rawHistory.filter((h) => !spikeAts.has(h.captured_at));
