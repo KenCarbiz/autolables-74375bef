@@ -43,6 +43,22 @@ $P -d "$DB" -f supabase/proposed/20261111000000_provider_dealer_mapping.sql
 $P -d "$DB" -f supabase/tests/inventory_network/91_provider_dealer_mapping.sql
 bash supabase/tests/inventory_network/92_mapping_concurrency.sh "$DB"
 $P -d "$DB" -f supabase/tests/inventory_network/93_child_store_canary.sql
+TICK=supabase/proposed/20270102000000_files_inventory_worker_tick_controls
+TICK_SRC="SELECT md5(prosrc) FROM pg_proc WHERE proname = 'files_inventory_worker_tick'"
+TICK_0087=$(psql -qtA -d "$DB" -c "$TICK_SRC")
+# The open transaction hides scheduler_post, as if 0087 were not applied; it is never committed.
+if OUT=$($P -d "$DB" -c "BEGIN; ALTER FUNCTION public.scheduler_post(text, jsonb, integer) RENAME TO scheduler_post_absent" -f "$TICK.sql" 2>&1); then
+  echo "FAILED: the tick change installed without scheduler_post"; exit 1
+fi
+case "$OUT" in *"apply drizzle migration 0087 first"*) ;; *) echo "FAILED: unexpected refusal: $OUT"; exit 1;; esac
+[ "$(psql -qtA -d "$DB" -c "$TICK_SRC")" = "$TICK_0087" ] || { echo "FAILED: a refused install changed the tick"; exit 1; }
+echo "ok  the tick change refuses to install without migration 0087 and changes nothing"
+$P -d "$DB" -f "$TICK.sql"
+$P -d "$DB" -f supabase/tests/inventory_network/94_worker_schedule.sql
+$P -d "$DB" -f "$TICK.rollback.sql"
+[ "$(psql -qtA -d "$DB" -c "$TICK_SRC")" = "$TICK_0087" ] || { echo "FAILED: the rollback did not restore the 0087 tick"; exit 1; }
+echo "ok  the rollback restores the 0087 tick"
+$P -d "$DB" -f "$TICK.sql"
 $P -d "$DB" -f supabase/proposed/20261111000000_provider_dealer_mapping.rollback.sql
 $P -d "$DB" -f supabase/proposed/20261111000000_provider_dealer_mapping.sql
 $P -d "$DB" -f supabase/proposed/20261112000000_group_inventory_view.sql
