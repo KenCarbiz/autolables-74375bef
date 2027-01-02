@@ -45,6 +45,52 @@ describe("computePriceHistory", () => {
     expect(r.priceChangeLatest).toBeNull();
   });
 
+  it("drops a transient single-capture down-spike from the series", () => {
+    // Flat at 56895, one capture $5,000 lower, back to 56895: the dip is a
+    // scrape artifact. Kept, it reads as a reduction followed by an increase
+    // and puts a price on the chart the car was never offered at.
+    const r = computePriceHistory(listingWithHistory([
+      { at: "2026-06-01", price: 56895 },
+      { at: "2026-06-28", price: 56895 },
+      { at: "2026-07-03", price: 51895 }, // artifact
+      { at: "2026-07-05", price: 56895 },
+    ]));
+    const prices = r.valueHistory.map((h) => h.listing_price);
+    expect(prices).toEqual([56895, 56895, 56895]);
+    expect(r.priceChangeLatest).toBeNull();
+    expect(r.priceChangeTotal).toBe(0);
+  });
+
+  it("keeps a real reduction that holds, and one that is the latest capture", () => {
+    // 56895 -> 54895 and it stays: the lower point has a lower neighbor on
+    // one side only, so it is not a spike.
+    const held = computePriceHistory(listingWithHistory([
+      { at: "2026-06-01", price: 56895 },
+      { at: "2026-06-20", price: 54895 },
+      { at: "2026-07-05", price: 54895 },
+    ]));
+    expect(held.valueHistory.map((h) => h.listing_price)).toEqual([56895, 54895, 54895]);
+    expect(held.priceChangeLatest).toBe(-2000);
+    // The newest capture has no later neighbor to revert to, so it is never
+    // judged a spike, whichever way it moved.
+    const latest = computePriceHistory(listingWithHistory([
+      { at: "2026-06-01", price: 56895 },
+      { at: "2026-06-20", price: 56895 },
+      { at: "2026-07-05", price: 51895 },
+    ]));
+    expect(latest.valueHistory.map((h) => h.listing_price)).toEqual([56895, 56895, 51895]);
+    expect(latest.priceChangeLatest).toBe(-5000);
+  });
+
+  it("keeps a dip of $250 or less", () => {
+    const r = computePriceHistory(listingWithHistory([
+      { at: "2026-06-01", price: 56895 },
+      { at: "2026-06-20", price: 56645 },
+      { at: "2026-07-05", price: 56895 },
+    ]));
+    expect(r.valueHistory.map((h) => h.listing_price)).toEqual([56895, 56645, 56895]);
+  });
+
   it("keeps a genuine sustained higher earlier price (not a lone spike)", () => {
     const r = computePriceHistory(listingWithHistory([
       { at: "2026-05-01", price: 61895 },
