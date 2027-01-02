@@ -80,14 +80,15 @@ export function createWorld({ lighting = "daylight", position = "center", layout
     if (!reads[name]) throw Error(`unknown function ${name}`);
     return structuredClone(reads[name](args));
   };
+  // cap is mp_authority_cap: now plus 30 seconds, rounded down to 20.
   // The existing byte path: signed-request grant, evidence, billing and fenced lookup.
   w.execute = async (sql, p) => {
-    const r = w.rows.reference, scope = { tenant_id: p[0], store_id: p[1], stay_id: p[2], channel: p[3], profile: p[4] }, until = String(w.now + 20000);
-    if (sql.includes("mp_media_request_grant_current")) return [{ grant_id: p[0], issuer: p[1], audience: p[2], environment: p[3], tenant_id: p[4], store_id: p[5], stay_id: p[6], channel: p[7], profile: p[8], version_id: p[9], access_revision: p[10], ...w.rows.mediaGrant }];
+    const r = w.rows.reference, scope = { tenant_id: p[0], store_id: p[1], stay_id: p[2], channel: p[3], profile: p[4] }, cap = Math.floor((w.now + 30000) / 20000) * 20000, until = String(cap);
+    if (sql.includes("mp_media_request_grant_current")) return [{ grant_id: p[0], issuer: p[1], audience: p[2], environment: p[3], tenant_id: p[4], store_id: p[5], stay_id: p[6], channel: p[7], profile: p[8], version_id: p[9], access_revision: p[10], ...w.rows.mediaGrant, expires_ms: String(Math.min(Number(w.rows.mediaGrant.expires_ms), cap)) }];
     if (sql.includes("mp_media_delivery_evidence")) return [{ verified: true, current: true, placement_approved: true, appearance_verified: true, region_verified: true, evidence_revision: "evidence-1", policy_revision: r.expected_policy, settings_revision: "mpc1:11:12:13", source_kind: r.expected_source_kind, configuration_sha: r.expected_configuration_sha, master_source_sha: r.expected_source_sha, background_sha: r.expected_background_sha, source_revision: r.expected_source, publication_revision: r.expected_publication, media_revision: r.expected_media, custody_seq: r.expected_custody_seq, snapshot_revision: r.expected_snapshot, snapshot_sha: digest("snapshot"), expires_ms: until }];
     if (sql.includes("mp_media_billing_mapping")) return [{ upstream_tenant_id: id(1), upstream_rooftop_id: id(5), mapping_revision: "2", verified: true, current: true, expires_ms: until }];
     if (sql.includes("mp_media_billing_authority")) return [{ authority: "autocurb-billing-v1", verified: true, current: true, tenant_id: p[0], rooftop_id: p[1], app: p[2], tenant_active: true, rooftop_active: true, status: "active", subscription_revision: "s1", rooftop_grant_revision: "g1", product_ids: ["autolabels"], current_period_end_ms: until, grant_expires_ms: until }];
-    if (sql.includes("mp_private_rendition_lookup_service")) return [{ ...scope, policy_revision: p[5], settings_revision: p[6], snapshot_revision: r.expected_snapshot, snapshot_sha: digest("snapshot"), version_id: p[7], head_revision: r.expected_head, rendition_id: r.expected_artwork_id, object_sha: r.expected_object_sha, mime_type: r.expected_mime, byte_count: String(r.expected_byte_count), width: r.expected_width, height: r.expected_height, eligible_until: iso(w.now + 20000), source_revision: r.expected_source, publication_revision: r.expected_publication, media_revision: r.expected_media, custody_seq: r.expected_custody_seq }];
+    if (sql.includes("mp_private_rendition_lookup_service")) return [{ ...scope, policy_revision: p[5], settings_revision: p[6], snapshot_revision: r.expected_snapshot, snapshot_sha: digest("snapshot"), version_id: p[7], head_revision: r.expected_head, rendition_id: r.expected_artwork_id, object_sha: r.expected_object_sha, mime_type: r.expected_mime, byte_count: String(r.expected_byte_count), width: r.expected_width, height: r.expected_height, eligible_until: iso(w.eligibleUntil ?? NOW + 600000), source_revision: r.expected_source, publication_revision: r.expected_publication, media_revision: r.expected_media, custody_seq: r.expected_custody_seq }];
     throw Error("unknown statement");
   };
   w.target = (over = {}) => ({
@@ -125,5 +126,5 @@ export async function mutant(edits) {
     writeFileSync(join(dir, file), source.replace(from, () => to));
   }
   const load = (f) => import(pathToFileURL(join(dir, f)).href);
-  return { authority: await load("native-delivery-authority.mjs"), exchange: await load("native-delivery-exchange.mjs"), runtime: await load("native-delivery-runtime.mjs"), dispose: () => rmSync(root, { recursive: true, force: true }) };
+  return { load, authority: await load("native-delivery-authority.mjs"), exchange: await load("native-delivery-exchange.mjs"), runtime: await load("native-delivery-runtime.mjs"), dispose: () => rmSync(root, { recursive: true, force: true }) };
 }
