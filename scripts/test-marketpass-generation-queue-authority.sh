@@ -29,7 +29,10 @@ $(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211100000" && $0 <
 20261214110000_marketpass_generation_lifecycle.sql
 20261215100000_marketpass_consolidated_authority.sql"
 for f in $CHAIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
-for f in supabase/proposed/2026121[56]*_marketpass_*.sql; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
+# A rollback lives beside the migration it undoes and sorts between two forward files, so applying it
+# here would remove what the next forward file builds on. Rollbacks are proven by
+# scripts/test-marketpass-release-rollbacks.sh; this chain is forward files only.
+for f in supabase/proposed/2026121[56]*_marketpass_*.sql; do case "$f" in *.rollback.sql) continue ;; esac; "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 Q() { "${P[@]}" -At -c "$1"; }
 [ "$(Q "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') and c.relname ~ '^mp_gen_[a-z]' and c.relname !~ '^mp_generation_'")" = 0 ] || { echo "ERROR a second queue table set (mp_gen_*) exists"; exit 1; }
 [ "$(Q "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname ~ '^mp_gen_[a-z]' and p.proname !~ '^mp_generation_'")" = 0 ] || { echo "ERROR a second queue function set (mp_gen_*) exists"; exit 1; }

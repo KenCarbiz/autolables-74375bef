@@ -256,16 +256,16 @@
    "removed_lines": 2
   },
   {
-   "added_lines": 1,
+   "added_lines": 5,
    "base_commit": "65a0fe14",
-   "diff": "diff --git a/scripts/test-marketpass-media-contracts.sh b/scripts/test-marketpass-media-contracts.sh\nindex 52eab072..2b595786 100755\n--- a/scripts/test-marketpass-media-contracts.sh\n+++ b/scripts/test-marketpass-media-contracts.sh\n@@ -47,6 +47,7 @@ tests=(\n  test-showroom-branding.mjs\n  test-staging-intake-project-identity.mjs\n  test-vin-artwork-command.mjs\n+ test-historical-lineage.mjs\n )\n # Fail closed if a new isolated test is added without registration here.\n shopt -s nullglob\n",
-   "diff_sha256": "0f86194e094063c3802e4a1acf6d123e599193acd5feadb3bfd3b16bb2e315cc",
+   "diff": "diff --git a/scripts/test-marketpass-media-contracts.sh b/scripts/test-marketpass-media-contracts.sh\nindex 52eab072..e2708848 100755\n--- a/scripts/test-marketpass-media-contracts.sh\n+++ b/scripts/test-marketpass-media-contracts.sh\n@@ -47,6 +47,11 @@ tests=(\n  test-showroom-branding.mjs\n  test-staging-intake-project-identity.mjs\n  test-vin-artwork-command.mjs\n+ test-historical-lineage.mjs\n+ test-native-delivery-app.mjs\n+ test-native-delivery-authority.mjs\n+ test-native-delivery-exchange.mjs\n+ test-private-gateway-boundary.mjs\n )\n # Fail closed if a new isolated test is added without registration here.\n shopt -s nullglob\n",
+   "diff_sha256": "3b0b4b1460695001e77da6358b61d2ed1fd44afc2b4035f5477f12f263d79bb5",
    "file": "scripts/test-marketpass-media-contracts.sh",
-   "head_file_sha256": "e8cbd418ea471b2b9dfd71106820ff2a7b7d01ecd8cf9f04fcd9f9c2d6eef669",
+   "head_file_sha256": "35db9c48ea611a086d584b02309e17a2952a9a3ffc157a14a810165742342b07",
    "removed_lines": 0
   }
  ],
- "contract_sha256": "fdb0bdebe139de25fa13b92b543acee14eb593b4ba4463cda9449cbc8eedddc9",
+ "contract_sha256": "154eabb33bffbc2ca829f04026c427bb4147d4d3dcbab2894dade04fcbfaf240",
  "customer_room_camera_profiles": {
   "adoption_check": "generation_readiness_report.sql_has_cr_profiles",
   "camera_dependency": {

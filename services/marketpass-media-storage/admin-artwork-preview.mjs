@@ -44,7 +44,7 @@ export function createAdminArtworkPreview(config,ports){
      // two fresh request checks. Do not expose identity or access proof to client.
      const scope={tenant:g.tenant,store:g.store,stay:g.stay,channel:g.channel,profile:g.profile,versionId:g.versionId};
      const expiresAt=g.expiresAt;
-     const accessRevision=await ports.sha256(new TextEncoder().encode(JSON.stringify(["mp-admin-preview-v1",g.actor,g.sessionRevision,g.grantRevision,g.vin,...Object.values(scope),expiresAt])));
+     const accessRevision=await ports.sha256(new TextEncoder().encode(JSON.stringify(["mp-admin-preview-v1",g.actor,g.sessionRevision,g.grantRevision,g.vin,...Object.values(scope)])));
      if(!digest(accessRevision)||!(expiry(expiresAt)>now()))return null;
      return Object.freeze({...scope,verified:true,current:true,accessRevision,expiresAt});
     }

@@ -151,6 +151,31 @@ on:
       - scripts/marketpass-media/PILOT-FIRST-GENERATION-RUNBOOK.md
       - services/marketpass-media-storage/destination-delivery.mjs
       - services/marketpass-media-storage/test-destination-delivery.mjs
+      - services/marketpass-media-storage/native-delivery-*.mjs
+      - services/marketpass-media-storage/test-native-delivery-*.mjs
+      - services/marketpass-media-storage/build-native-delivery-fixtures.mjs
+      - services/marketpass-media-storage/package-native-delivery-edge.mjs
+      - services/marketpass-media-storage/native-delivery-edge.ts
+      - supabase/manual/marketpass_native_delivery_credential_readback.sql
+      - services/marketpass-media-storage/test-private-gateway-boundary.mjs
+      - services/marketpass-media-storage/admin-*.mjs
+      - services/marketpass-media-storage/dealer-admin-authority.mjs
+      - services/marketpass-media-storage/private-storage-adapter.mjs
+      - supabase/proposed/2027*_marketpass_native_delivery*.sql
+      - supabase/tests/marketpass_native_delivery/**
+      - supabase/tests/marketpass_artwork_exchange/01_fixture.sql
+      - supabase/tests/marketpass_artwork_exchange/79_admin_helpers.sql
+      - scripts/test-marketpass-native-delivery-reads.sh
+      - scripts/test-marketpass-release-rollbacks.sh
+      - supabase/tests/marketpass_release_rollbacks/**
+      - services/marketpass-media-storage/marketpass-layout-registry-v1.json
+      - services/marketpass-media-storage/schemas/**
+      - services/marketpass-media-storage/fixtures/**
+      - services/marketpass-media-storage/artwork-exchange-runtime.mjs
+      - services/marketpass-media-storage/runtime-*.mjs
+      - services/marketpass-media-storage/private-media-gateway.mjs
+      - services/marketpass-media-storage/server-authority-ports.mjs
+      - services/marketpass-media-storage/cross-platform-artwork.mjs
       - .github/workflows/marketpass-generation-machinery.yml
 permissions:
   contents: read
@@ -201,6 +226,10 @@ jobs:
         env:
           ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
         run: node services/marketpass-media-storage/test-destination-delivery.mjs
+      - name: Native delivery expected pins (synthetic fixtures, no network)
+        run: node services/marketpass-media-storage/test-native-delivery-authority.mjs && node services/marketpass-media-storage/test-native-delivery-app.mjs
+      - name: Native delivery signed wire, gateway and fixtures (synthetic, no network)
+        run: node services/marketpass-media-storage/test-native-delivery-exchange.mjs && node services/marketpass-media-storage/build-native-delivery-fixtures.mjs --check
       - name: Generation worker retention of refused provider bytes (mock storage)
         env:
           ALX_SHARP_MODULE: /tmp/alx-sharp/node_modules/sharp/dist/index.cjs
@@ -270,3 +299,18 @@ jobs:
         env:
           MP_WITH_POLICY_HARDENING: '1'
         run: bash scripts/test-marketpass-artwork-library.sh ${{ matrix.postgres }} | tee /tmp/libh.out && ! grep -q "ERROR" /tmp/libh.out
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: '22'
+      - name: Install the database driver the native delivery host uses
+        if: always()
+        run: npm install --prefix /tmp/alx-driver --no-save --no-audit --no-fund postgres@3.4.9
+      - name: Native delivery reads and credential (proposed migrations, rollback, least privilege, database to image)
+        if: always()
+        shell: bash
+        run: bash scripts/test-marketpass-native-delivery-reads.sh ${{ matrix.postgres }}
+      - name: Release rollbacks (every stage forward and back to the exact catalog fingerprint)
+        if: always()
+        shell: bash
+        run: bash scripts/test-marketpass-release-rollbacks.sh ${{ matrix.postgres }}
