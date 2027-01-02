@@ -205,6 +205,77 @@ describe("Market verdict basis governance", () => {
   });
 });
 
+describe("Price anchor precedence and sample confidence", () => {
+  const listing = (over: Record<string, unknown>): VehicleListing => over as unknown as VehicleListing;
+  const priceFactor = (l: VehicleListing) => deriveRating(l, derivePassport(l)).factors.find((f) => f.key === "price")!;
+  // Passes the strict left-the-market gate: 20 exits, model/year/state scope,
+  // fresh, and a mileage median beside this car's odometer.
+  const sold = (priceMedian: number) => ({
+    count: 20, scope: "model_year_state", price_median: priceMedian, miles_median: 12500, dom_median: 30, state: "CT",
+    checked_at: new Date().toISOString(),
+  });
+
+  it("the left-the-market median anchors when it is the only basis", () => {
+    const price = priceFactor(listing({ price: 75000, mileage: 12000, market_meta: { sold_stats: sold(58000) } }));
+    // 75000 against 58000 is 29% over: floored at 55.
+    expect(price.score).toBe(55);
+    expect(price.evidence.join(" ")).toContain("left the market");
+  });
+
+  it("five like-for-like peers outrank the trim-blind left-the-market median", () => {
+    const price = priceFactor(listing({
+      price: 75000, mileage: 12000,
+      market_meta: { like_count: 5, like_median: 76000, sold_stats: sold(58000) },
+    }));
+    // 75000 against the like median 76000 is 1.3% under: 80 + 2.6 -> 83.
+    expect(price.score).toBe(83);
+    expect(price.evidence.join(" ")).toContain("5 closely matched listings");
+    expect(price.evidence.join(" ")).not.toContain("left the market");
+    expect(price.evidence.join(" ")).not.toContain("directional");
+  });
+
+  it("the precedence cuts both ways: a like median below the left-the-market median lowers the score", () => {
+    const l = (meta: Record<string, unknown>) => priceFactor(listing({ price: 60000, mileage: 12000, market_meta: meta }));
+    // Against the left-the-market median alone, 60000 under 66000 is 9.1% under: 98.
+    expect(l({ sold_stats: sold(66000) }).score).toBe(98);
+    // Against six true peers at 58000 it is 3.4% over: 73.
+    const withPeers = l({ like_count: 6, like_median: 58000, sold_stats: sold(66000) });
+    expect(withPeers.score).toBe(73);
+    expect(withPeers.evidence.join(" ")).toContain("closely matched");
+  });
+
+  it("three or four peers do not outrank the left-the-market median", () => {
+    const price = priceFactor(listing({
+      price: 75000, mileage: 12000,
+      market_meta: { like_count: 4, like_median: 76000, sold_stats: sold(58000) },
+    }));
+    expect(price.score).toBe(55);
+    expect(price.evidence.join(" ")).toContain("left the market");
+    expect(price.evidence.join(" ")).not.toContain("directional");
+  });
+
+  it("three or four peers still anchor when nothing stronger exists, capped and marked directional", () => {
+    const price = priceFactor(listing({ price: 60000, mileage: 12000, market_meta: { like_count: 3, like_median: 76000 } }));
+    // 21% under the like median would score 98 uncapped.
+    expect(price.score).toBe(88);
+    expect(price.evidence).toContain("Small comparable sample — directional");
+    expect(price.evidence.join(" ")).toContain("3 closely matched listings");
+  });
+
+  it("the cap never raises a thin-sample score", () => {
+    const price = priceFactor(listing({ price: 80000, mileage: 12000, market_meta: { like_count: 4, like_median: 76000 } }));
+    // 5.3% over: 80 - 10.5 -> 69.
+    expect(price.score).toBe(69);
+    expect(price.evidence).toContain("Small comparable sample — directional");
+  });
+
+  it("five peers are neither capped nor marked directional", () => {
+    const price = priceFactor(listing({ price: 60000, mileage: 12000, market_meta: { like_count: 5, like_median: 76000 } }));
+    expect(price.score).toBe(98);
+    expect(price.evidence.join(" ")).not.toContain("directional");
+  });
+});
+
 describe("EPA figures belong to this car", () => {
   const lightning = { vehicleId: 44420, matchedOption: "2022 Ford F-150 Lightning 4WD — Auto (A1)", city: 76, highway: 61, combined: 68, fuelType: "Electricity", rangeMiles: 230 };
   const car = (mc: Record<string, unknown>, epa: unknown, trim = "XLT") =>

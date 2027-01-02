@@ -1152,6 +1152,7 @@ const buildSheetValue = (listing: VehicleListing): number | null => {
     return msrps.length ? msrps.reduce((a, b) => a + b, 0) : null;
 };
 const clampScore = (lo: number, hi: number, v: number) => Math.max(lo, Math.min(hi, Math.round(v)));
+const THIN_LIKE_SCORE_CAP = 88;
 export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleRating => {
     const isNew = String((listing as {
         condition?: string;
@@ -1175,13 +1176,16 @@ export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleR
     const statsMayPunish = trimRepresentative && milesRepresentative;
     const statsAnchor = statsRaw != null && d.price != null && d.price > statsRaw
         && likeAnchor == null && !statsMayPunish ? null : statsRaw;
-    const anchor = soldAnchor ?? likeAnchor ?? statsAnchor ?? (d.marketBasisWeak ? null : d.marketAvg) ?? (isNew ? d.msrp : null);
+    const likeWellFed = likeAnchor != null && m.likeCount != null && m.likeCount >= 5;
+    const anchor = (likeWellFed ? likeAnchor : null) ?? soldAnchor ?? likeAnchor ?? statsAnchor ?? (d.marketBasisWeak ? null : d.marketAvg) ?? (isNew ? d.msrp : null);
+    const anchorIsSold = soldAnchor != null && !likeWellFed;
+    const anchorIsThinLike = likeAnchor != null && !likeWellFed && !anchorIsSold;
     const priceEvidence: string[] = [];
     let priceScore: number | null = null;
     if (anchor != null && anchor > 0 && d.price != null) {
         const pct = ((d.price - anchor) / anchor) * 100;
         priceScore = clampScore(55, 98, 80 - pct * 2);
-        if (soldAnchor != null) {
+        if (anchorIsSold) {
             priceEvidence.push(`Median last advertised price of ${m.soldCount!.toLocaleString()} listings that left the market in ${m.soldState ?? "your state"}`);
         }
         else if (likeAnchor != null || statsAnchor != null || (!d.marketBasisWeak && d.marketAvg != null)) {
@@ -1205,6 +1209,10 @@ export const deriveRating = (listing: VehicleListing, d: PassportData): VehicleR
             priceEvidence.push(pct < 3
                 ? `Within ${Math.max(1, Math.round(pct))}% of the market benchmark`
                 : "Priced above the market benchmark for the model line");
+        }
+        if (anchorIsThinLike) {
+            priceScore = Math.min(priceScore, THIN_LIKE_SCORE_CAP);
+            priceEvidence.push("Small comparable sample \u2014 directional");
         }
     }
     const demandInputs: {
