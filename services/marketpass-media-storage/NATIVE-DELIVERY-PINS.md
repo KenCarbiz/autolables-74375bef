@@ -156,6 +156,22 @@ AutoLabels trusts that a holder of the request key sent this layout, for this ve
 
 `mp_authority_cap` moves every 20 seconds, so two reads of one unchanged authorization can name two deadlines. The gateway no longer compares deadlines for equality. It requires both to be ahead when the bytes are released, and the second not to be earlier than the first. Everything else the two reads return must still be equal.
 
+### What the gateway re-reads about the composite
+
+A signed delivery names one composition digest, delivered under one approval of that exact composite. The gateway's request carries neither. Until 2 January 2027 the gateway re-certified only the object, its vehicle source and its background on each of its two reads, so a composition digest that was excluded or flagged as a calibration render, or a delivery approval that was revoked, after the signature still released the bytes (six planted cases, all HTTP 200).
+
+On each of its two reads the gateway now reads `mp_native_delivery_registry` for the version itself and refuses unless that current record:
+
+- names the same tenant, version, object, vehicle source and background the gateway was asked for, and is not superseded;
+- is not a calibration render, and its object and background approvals and storage check stand;
+- carries a composition digest and a standing delivery approval with at least one registered layout;
+
+and unless that composition digest passes the same per-digest evidence as every other digest in the lineage (recorded, independently verified, not revoked, not historical, not a calibration render). The composition digest comes from the registry, never from the caller.
+
+**Limit.** The gateway does not know which layout the envelope was signed for, because the media proof does not carry it. It proves that an approval of this exact composite still stands, not that the approval still lists that layout. Narrowing an approval's layouts means revoking it and approving again; between those two commands the gateway refuses, and afterwards it serves if any layout is approved. Closing this would mean carrying the approval or the layout in the media proof, which is a change to what both sides handle and is not made here.
+
+The wire, the pins and the fixtures are unchanged.
+
 ### Proposed, not done: retiring `mp-ref02-desktop-hidpi`
 
 The profile is registered at 2560x1440 in `mp_generation_native_profiles`, the composition matrix and the generation contract as a MarketPASS destination. Native delivery refuses it, but a slot for it can still be registered. Retiring it means removing it from those three places in one coordinated change, after checking that the calibration work does not depend on the name. It is not touched here.

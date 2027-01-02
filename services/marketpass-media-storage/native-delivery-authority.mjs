@@ -90,6 +90,22 @@ export function createNativeDeliveryAuthority(config, ports) {
     return pinsDigest({ lineage, edges: edges.map((e) => `${e.child_sha}>${e.parent_sha}`).sort() });
   }
 
+  // What the byte gateway re-certifies on each of its two reads. Its request carries neither the composition digest
+  // nor the approval to deliver it, so both are taken from the registry's current record for this version, never
+  // from the caller: a composite whose digest or delivery approval was withdrawn after the signature is not served.
+  async function current({ tenantId, storeId, versionId, objectSha, sourceSha, backgroundSha }) {
+    need(uuid(tenantId) && uuid(storeId) && uuid(versionId), "registry");
+    const cur = row(await read("mp_native_delivery_registry", { p_tenant: tenantId, p_store: storeId, p_version: versionId }));
+    need(cur !== null, "registry");
+    fresh(cur);
+    need(cur.tenant_id === tenantId && cur.version_id === versionId && cur.object_sha === objectSha && cur.source_sha === sourceSha && cur.background_sha === backgroundSha, "registry");
+    need(cur.superseded_by === null, "registry");
+    need(cur.calibration === false, "calibration");
+    need(sha(cur.composition_sha) && typeof cur.composition_code === "string" && Array.isArray(cur.approved_layouts) && cur.approved_layouts.length > 0 && cur.approved_layouts.every((x) => REGISTERED_LAYOUTS.includes(x)), "composition");
+    need(cur.object_status === "approved" && cur.background_status === "approved" && cur.storage_verified === true, "approval");
+    return certify({ tenantId, objectSha, sourceSha, backgroundSha, compositionSha: cur.composition_sha });
+  }
+
   async function readGrant(t) {
     const s = t.scope;
     const a = row(await read("mp_artwork_exchange_authority", { p_tenant: s.tenantId, p_store: s.storeId, p_instance: s.instanceId, p_vin: s.vin, p_app: PLACEMENT.app, p_channel: t.channel, p_profile: t.profile, p_grant: t.grantId }));
@@ -195,6 +211,6 @@ export function createNativeDeliveryAuthority(config, ports) {
       } catch (e) { return refuse(e instanceof Refusal ? e.reason : "evidence-unavailable", fallback.value); }
     },
     // For the byte gateway, which re-certifies on both of its authorization reads.
-    async certified(digests) { try { await certify(digests); return true; } catch { return false; } },
+    async certified(version) { try { await current(version); return true; } catch { return false; } },
   });
 }
