@@ -23,6 +23,7 @@ on:
       - claude/marketpass-native-delivery-sql-20270101
       - claude/marketpass-native-delivery-readiness-20270102
       - claude/marketpass-integration-20270102
+      - claude/marketpass-admin-system-20270102
       - claude/infiniti-marketpass-photo-hardening-20261219
       - claude/infiniti-marketpass-prompt-freeze-prep-20261219
       - claude/marketpass-launch-commissioning-20261219
@@ -204,6 +205,9 @@ on:
       - supabase/proposed/20270101110000_marketpass_native_delivery_evidence.rollback.sql
       - supabase/proposed/20270101120000_marketpass_native_delivery_reads.rollback.sql
       - supabase/tests/marketpass_native_delivery/**
+      - supabase/proposed/20270102110000_marketpass_admin_system.sql
+      - supabase/proposed/20270102110000_marketpass_admin_system.rollback.sql
+      - supabase/tests/marketpass_admin_system/**
       - supabase/tests/marketpass_artwork_exchange/01_fixture.sql
       - supabase/tests/marketpass_artwork_exchange/79_admin_helpers.sql
       - scripts/test-marketpass-native-delivery-reads.sh
@@ -349,7 +353,7 @@ jobs:
       - name: Install the database driver the native delivery host uses
         if: always()
         run: npm install --prefix /tmp/alx-driver --no-save --no-audit --no-fund postgres@3.4.9
-      - name: Native delivery reads (proposed migration, rollback, database to image through the real host)
+      - name: Native delivery reads and administration system (proposed migrations, rollback, database to image, admin routes)
         if: always()
         shell: bash
         run: bash scripts/test-marketpass-native-delivery-reads.sh ${{ matrix.postgres }}

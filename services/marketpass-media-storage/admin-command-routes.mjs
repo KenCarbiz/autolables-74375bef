@@ -7,7 +7,9 @@
 // which calls the PostgreSQL function AS THAT USER (Supabase user-scoped client),
 // so every function decides for itself: the command center functions require
 // the platform Super Admin role, the studio functions require store membership
-// (save: a dealer administrator). No role, tenant or capability is taken from
+// (save: a dealer administrator). The settings routes are scoped by the database
+// to the caller's own rooftops or group, and the review routes to an
+// independent reviewer. No role, tenant or capability is taken from
 // the request body; the body only carries the command's own arguments, each
 // validated here for shape before the call and again by the database.
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
@@ -19,6 +21,15 @@ const obj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const iso=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d{1,3})?)?Z$/.test(v)&&Number.isFinite(Date.parse(v));
 const exact=(o,keys)=>obj(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const kinds=["master","background","rendition"];
+const nul=(v,test)=>v===null||test(v);
+const int=(v,max)=>Number.isInteger(v)&&v>=1&&v<=max;
+const layouts=(v,min)=>Array.isArray(v)&&v.length>=min&&v.length<=8&&v.every(x=>typeof x==="string"&&/^0[1-8]-[a-z]+$/.test(x))&&new Set(v).size===v.length;
+const why=v=>text(v,256);
+const ref=v=>text(v,256)&&v.trim().length>=3;
+const SETTING_MODES=["newMode","usedMode","cpoMode","seasonMode"],SETTING_FLAGS=["newEligible","usedEligible","cpoEligible"];
+// A settings document names all seven settings; null means "inherit".
+const settings=b=>exact(b,["expectedRevision","document","reason"])&&rev(b.expectedRevision)&&why(b.reason)&&exact(b.document,[...SETTING_MODES,...SETTING_FLAGS])&&
+ SETTING_MODES.every(k=>nul(b.document[k],v=>text(v,32)))&&SETTING_FLAGS.every(k=>nul(b.document[k],bool));
 const P="/api/marketpass/admin/";
 const U="([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})";
 
@@ -89,14 +100,70 @@ const ROUTES=[
  ["POST",new RegExp(`^${P}image-studio/${U}/document$`),"mp_dealer_image_studio_save",(b,m)=>
   exact(b,["expectedRevision","document","reason"])&&rev(b.expectedRevision)&&obj(b.document)&&text(b.reason,256)
    ?{p_store:m[1],p_expected:b.expectedRevision,p_document:b.document,p_reason:b.reason}:null],
+ // Platform artwork controls, approvals, photographs, calibration and history (20270102110000).
+ ...[["artwork-controls","mp_admin_artwork_controls"],["delivery-candidates","mp_admin_delivery_candidates"],["photographs","mp_admin_vehicle_photographs"],
+  ["calibration","mp_admin_calibration_provenance"],["approval-history","mp_admin_approval_history"],["generation-history","mp_admin_generation_history"],
+  ["scope-assignments","mp_admin_scope_assignments_read"]].map(([path,rpc])=>["GET",new RegExp(`^${P}command-center/${path}$`),rpc,()=>({})]),
+ ["POST",new RegExp(`^${P}command-center/layouts$`),"mp_admin_set_marketpass_layouts",b=>
+  exact(b,["condition","expectedRevision","layouts","reason"])&&["new","used","cpo"].includes(b.condition)&&rev(b.expectedRevision)&&layouts(b.layouts,0)&&why(b.reason)
+   ?{p_condition:b.condition,p_expected:b.expectedRevision,p_layouts:b.layouts,p_reason:b.reason}:null],
+ ["POST",new RegExp(`^${P}command-center/delivery-approve$`),"mp_admin_approve_composition_delivery",b=>
+  exact(b,["tenantId","renditionId","compositionSha","objectSha","vehicleSha","backgroundSha","layouts","reason"])&&uuid(b.tenantId)&&uuid(b.renditionId)&&
+  ["compositionSha","objectSha","vehicleSha","backgroundSha"].every(k=>sha(b[k]))&&layouts(b.layouts,1)&&why(b.reason)
+   ?{p_tenant:b.tenantId,p_rendition:b.renditionId,p_composition_sha:b.compositionSha,p_object_sha:b.objectSha,p_vehicle_sha:b.vehicleSha,p_background_sha:b.backgroundSha,p_layouts:b.layouts,p_reason:b.reason}:null],
+ ["POST",new RegExp(`^${P}command-center/delivery-revoke$`),"mp_admin_revoke_artwork_delivery",b=>
+  exact(b,["approvalId","reason"])&&uuid(b.approvalId)&&why(b.reason)?{p_approval:b.approvalId,p_reason:b.reason}:null],
+ ["POST",new RegExp(`^${P}command-center/calibration-flag$`),"mp_admin_flag_calibration_digest",b=>
+  exact(b,["sha256","reason"])&&sha(b.sha256)&&why(b.reason)?{p_sha:b.sha256,p_reason:b.reason}:null],
+ ["POST",new RegExp(`^${P}command-center/camera-evidence$`),"mp_admin_submit_camera_evidence",b=>
+  exact(b,["profile","expectedRevision","geometryFingerprint","evidenceRef","evidenceSha256","reason"])&&typeof b.profile==="string"&&/^[a-z][a-z0-9-]{2,40}$/.test(b.profile)&&
+  rev(b.expectedRevision)&&sha(b.geometryFingerprint)&&ref(b.evidenceRef)&&sha(b.evidenceSha256)&&why(b.reason)
+   ?{p_profile:b.profile,p_expected:b.expectedRevision,p_geometry_fingerprint:b.geometryFingerprint,p_evidence_ref:b.evidenceRef,p_evidence_sha256:b.evidenceSha256,p_reason:b.reason}:null],
+ ["POST",new RegExp(`^${P}command-center/camera-evidence-review$`),"mp_admin_review_camera_evidence",b=>
+  exact(b,["profile","expectedRevision","geometryFingerprint","decision","reason"])&&typeof b.profile==="string"&&/^[a-z][a-z0-9-]{2,40}$/.test(b.profile)&&
+  rev(b.expectedRevision)&&sha(b.geometryFingerprint)&&["approved","rejected"].includes(b.decision)&&why(b.reason)
+   ?{p_profile:b.profile,p_expected:b.expectedRevision,p_geometry_fingerprint:b.geometryFingerprint,p_decision:b.decision,p_reason:b.reason}:null],
+ ["POST",new RegExp(`^${P}command-center/configuration-document$`),"mp_admin_record_configuration_document",b=>
+  exact(b,["document"])&&obj(b.document)?{p_document:b.document}:null],
+ ["POST",new RegExp(`^${P}command-center/vehicle-decode$`),"mp_admin_record_vehicle_decode",b=>
+  exact(b,["sourceRecordId"])&&uuid(b.sourceRecordId)?{p_source_record:b.sourceRecordId}:null],
+ ["POST",new RegExp(`^${P}command-center/photograph-intake$`),"mp_admin_intake_vehicle_photograph",b=>
+  exact(b,["stayId","sha256","mimeType","byteCount","width","height","sourceRef","rightsEvidenceRef"])&&uuid(b.stayId)&&sha(b.sha256)&&
+  ["image/jpeg","image/png","image/webp"].includes(b.mimeType)&&int(b.byteCount,52428800)&&int(b.width,16384)&&int(b.height,16384)&&ref(b.sourceRef)&&ref(b.rightsEvidenceRef)
+   ?{p_stay:b.stayId,p_sha:b.sha256,p_mime:b.mimeType,p_bytes:b.byteCount,p_width:b.width,p_height:b.height,p_source_ref:b.sourceRef,p_rights_ref:b.rightsEvidenceRef}:null],
+ ["POST",new RegExp(`^${P}command-center/photograph-revoke$`),"mp_admin_revoke_vehicle_photograph",b=>
+  exact(b,["photographId","reason"])&&uuid(b.photographId)&&ref(b.reason)?{p_photograph:b.photographId,p_reason:b.reason}:null],
+ ["POST",new RegExp(`^${P}command-center/scope-assign$`),"mp_admin_assign_scope",b=>
+  exact(b,["tenantId","userId","scope","storeId","reason"])&&uuid(b.tenantId)&&uuid(b.userId)&&["group","store"].includes(b.scope)&&
+  (b.scope==="store"?uuid(b.storeId):b.storeId===null)&&why(b.reason)?{p_tenant:b.tenantId,p_user:b.userId,p_scope:b.scope,p_store:b.storeId,p_reason:b.reason}:null],
+ ["POST",new RegExp(`^${P}command-center/scope-revoke$`),"mp_admin_revoke_scope",b=>
+  exact(b,["assignmentId","reason"])&&uuid(b.assignmentId)&&why(b.reason)?{p_assignment:b.assignmentId,p_reason:b.reason}:null],
+ // Independent reviewer.
+ ["GET",new RegExp(`^${P}review/queue$`),"mp_reviewer_queue",()=>({})],
+ ["POST",new RegExp(`^${P}review/digest-verification$`),"mp_reviewer_verify_digest",b=>
+  exact(b,["sha256","calibration","width","height","evidenceRef"])&&sha(b.sha256)&&bool(b.calibration)&&nul(b.width,v=>int(v,16384))&&nul(b.height,v=>int(v,16384))&&
+  (b.width===null)===(b.height===null)&&ref(b.evidenceRef)?{p_sha:b.sha256,p_calibration:b.calibration,p_width:b.width,p_height:b.height,p_evidence_ref:b.evidenceRef}:null],
+ ["POST",new RegExp(`^${P}review/photograph-decision$`),"mp_reviewer_decide_vehicle_photograph",b=>
+  exact(b,["photographId","decision","vinSeen","evidenceRef"])&&uuid(b.photographId)&&["approved","rejected"].includes(b.decision)&&
+  nul(b.vinSeen,v=>typeof v==="string"&&/^[A-HJ-NPR-Z0-9]{17}$/.test(v))&&ref(b.evidenceRef)?{p_photograph:b.photographId,p_decision:b.decision,p_vin_seen:b.vinSeen,p_evidence_ref:b.evidenceRef}:null],
+ // Dealership settings: the caller's own rooftops and group only.
+ ["GET",new RegExp(`^${P}settings/scope$`),"mp_media_scope",()=>({})],
+ ["GET",new RegExp(`^${P}settings/stores/${U}$`),"mp_effective_media_settings",(_b,m)=>({p_store:m[1]})],
+ ["POST",new RegExp(`^${P}settings/stores/${U}$`),"mp_save_store_media_settings",(b,m)=>
+  settings(b)?{p_store:m[1],p_expected:b.expectedRevision,p_document:b.document,p_reason:b.reason}:null],
+ ["GET",new RegExp(`^${P}settings/groups/${U}$`),"mp_group_media_settings_read",(_b,m)=>({p_tenant:m[1]})],
+ ["POST",new RegExp(`^${P}settings/groups/${U}$`),"mp_save_group_media_settings",(b,m)=>
+  settings(b)?{p_tenant:m[1],p_expected:b.expectedRevision,p_document:b.document,p_reason:b.reason}:null],
 ];
 
 const noStore={"cache-control":"private, no-store, max-age=0","pragma":"no-cache","x-content-type-options":"nosniff",
  "cross-origin-resource-policy":"same-origin","referrer-policy":"no-referrer"};
 const deny=()=>new Response(null,{status:404,headers:{...noStore,"content-length":"0"}});
 const answer=(status,body)=>new Response(JSON.stringify(body),{status,headers:{...noStore,"content-type":"application/json"}});
-// SQLSTATE -> HTTP. Messages are the database's own refusal text (no row data).
-const FAIL={"40001":[409,"stale"],"42501":[403,"forbidden"],"22023":[422,"invalid"],"23514":[422,"invalid"]};
+// SQLSTATE -> HTTP. Messages are the database's own refusal text (no row data),
+// except for constraint violations, whose text names tables and gets a fixed one.
+const FAIL={"40001":[409,"stale"],"42501":[403,"forbidden"],"22023":[422,"invalid"],"23514":[422,"invalid"],"55000":[409,"not-ready"],
+ "23505":[409,"duplicate","This is already recorded."],"23503":[422,"invalid","The record referred to does not exist."]};
 
 export function createAdminCommandHandler(config,ports){
  const origin=config?.origin;
@@ -130,7 +197,7 @@ export function createAdminCommandHandler(config,ports){
    if(error){
     const f=FAIL[error.code];
     if(!f)return answer(502,{error:"unavailable",message:"The server could not complete the request."});
-    return answer(f[0],{error:f[1],message:typeof error.message==="string"?error.message.slice(0,400):"Refused."});
+    return answer(f[0],{error:f[1],message:f[2]??(typeof error.message==="string"?error.message.slice(0,400):"Refused.")});
    }
    return answer(200,{ok:true,result:data??null});
   }catch{return answer(502,{error:"unavailable",message:"The server could not complete the request."});}

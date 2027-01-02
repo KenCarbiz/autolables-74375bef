@@ -1,5 +1,5 @@
 -- Who may do what with artwork, and what a rooftop can change, through the existing commands. Rolled back.
--- Lines that start "FINDING" state what the existing controls do today where that differs from the owner's rule.
+-- Section 5 pins the owner's rules that 20270102110000 enforces; the administration suite covers them in full.
 \set ON_ERROR_STOP 1
 \ir 02_helpers.sql
 BEGIN;
@@ -14,12 +14,14 @@ CREATE FUNCTION pg_temp.doc(p jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS 
 CREATE FUNCTION pg_temp.save(p_store uuid,p_expected bigint,p jsonb DEFAULT '{}') RETURNS text LANGUAGE sql AS $$ SELECT format('SELECT public.mp_dealer_image_studio_save(%L,%s,%L,''synthetic'')',p_store,p_expected,pg_temp.doc(p)) $$;
 DO $$
 DECLARE n cw%ROWTYPE; u cw%ROWTYPE; s cw%ROWTYPE; own text:='66000000-0000-4000-8000-000000000001'; boss uuid:=gen_random_uuid(); rep uuid:=gen_random_uuid(); alien uuid:=gen_random_uuid();
- c text; j jsonb; fresh uuid:=gen_random_uuid(); sup text; r text;
+ c text; j jsonb; fresh uuid:=gen_random_uuid(); mgr uuid:=gen_random_uuid(); sup text; r text;
  sav text:='public.mp_dealer_image_studio_save(uuid,bigint,jsonb,text)'; eff text:='public.mp_effective_dealer_media_preferences(uuid,uuid)'; appr text:='public.mp_admin_artwork_approve(uuid,text,uuid,bigint,text,text,timestamptz,text,text)';
 BEGIN
  SELECT * INTO n FROM cw WHERE k='new'; SELECT * INTO u FROM cw WHERE k='used'; SELECT * INTO s FROM cw WHERE k='sister';
  sup:=format('SELECT pg_temp.act(%L);',own);
  INSERT INTO public.tenant_members(tenant_id,user_id,role,accepted_at) VALUES(n.tenant,boss,'owner',now()),(u.tenant,boss,'owner',now()),(n.tenant,rep,'sales',now()),(s.tenant,alien,'viewer',now());
+ -- The salesperson works at this one rooftop: they may read it, so only their role refuses their save.
+ PERFORM pg_temp.act(own); PERFORM public.mp_admin_assign_scope(n.tenant,rep,'store',n.store,'synthetic'); PERFORM pg_temp.act(NULL);
 
  -- 1. Super Admin controls. A dealership owner is refused by every one of them.
  PERFORM pg_temp.act(boss::text);
@@ -62,8 +64,8 @@ BEGIN
 
  -- 3. Inheritance. What Super Admin takes away is gone at once, whatever the rooftop saved.
  PERFORM pg_temp.plant('Super Admin turns MarketPASS off for the rooftop',format('UPDATE public.mp_media_rooftop_control SET marketpass=false WHERE store_id=%L',n.store),'pg_temp.eff(''new'')->''channels''=''[]''',ARRAY[[eff,'WHEN ''marketpass'' THEN r.marketpass','WHEN ''marketpass'' THEN true']]);
- PERFORM pg_temp.plant('Super Admin turns used enhancement off',format('UPDATE public.mp_media_rooftop_control SET used_enhancement=false WHERE store_id=%L',u.store),'pg_temp.eff(''used'')->>''usedMode''=''original''',ARRAY[[eff,E'used := CASE WHEN f.used_mode = ''original'' OR (f.used_mode = ''actual-enhanced'' AND r.used_enhancement)',E'used := CASE WHEN f.used_mode = ''original'' OR (f.used_mode = ''actual-enhanced'')']]);
- PERFORM pg_temp.plant('Super Admin closes delivery for the platform','UPDATE public.mp_media_platform_control SET delivery=false WHERE singleton','pg_temp.eff(''new'')->''channels''=''[]'' AND pg_temp.eff(''new'')->>''newMode''=''original''',ARRAY[[eff,'WHERE g.delivery AND CASE c','WHERE CASE c'],[eff,'f.new_mode = ''factory'' AND g.delivery','f.new_mode = ''factory''']]);
+ PERFORM pg_temp.plant('Super Admin turns used enhancement off',format('UPDATE public.mp_media_rooftop_control SET used_enhancement=false WHERE store_id=%L',u.store),'pg_temp.eff(''used'')->>''usedMode''=''original''',ARRAY[['public.mp_media_clamped_settings(uuid,uuid)','AND s.used_eligible AND r.used_enhancement THEN','AND s.used_eligible THEN']]);
+ PERFORM pg_temp.plant('Super Admin closes delivery for the platform','UPDATE public.mp_media_platform_control SET delivery=false WHERE singleton','pg_temp.eff(''new'')->''channels''=''[]'' AND pg_temp.eff(''new'')->>''newMode''=''original''',ARRAY[[eff,'WHERE g.delivery AND c = ANY','WHERE c = ANY'],['public.mp_media_clamped_settings(uuid,uuid)','AND s.new_eligible AND g.delivery THEN','AND s.new_eligible THEN']]);
  PERFORM pg_temp.plant('a platform change makes the saved preference stale','UPDATE public.mp_media_platform_control SET revision=revision+1 WHERE singleton','NOT (pg_temp.eff(''new'')->>''fenceCurrent'')::boolean',ARRAY[[eff,'stale := f.platform_revision <> g.revision OR','stale := ']]);
  PERFORM pg_temp.plant('Super Admin suspends the rooftop',sup||format('SELECT public.mp_admin_set_rooftop_privilege(%L,%L,2,''suspend'',''synthetic'');',n.tenant,n.store)||'SELECT pg_temp.act(NULL)','pg_temp.eff(''new'')->>''reason''=''disabled'' AND pg_temp.eff(''new'')->''channels''=''[]'' AND pg_temp.eff(''used'')->''channels''=''["marketpass"]''');
  INSERT INTO public.dealer_stores(id,group_id,tenant_id,display_name,status,subscription_status) SELECT fresh,d.group_id,d.tenant_id,'Synthetic new store','active','subscribed' FROM public.dealer_stores d WHERE d.id=u.store;
@@ -77,19 +79,34 @@ BEGIN
  PERFORM pg_temp.ok(pg_temp.raises(pg_temp.save(n.store,3,'{"channels":[],"facades":{"marketpass":"default","retailInventory":"default"},"compositions":{"marketpass":"default","retailInventory":"default"}}'),'42501') AND public.mp_effective_dealer_media_preferences(u.tenant,n.store)->>'reason'='no-preference','a member of another tenant cannot save, and a store read under the wrong tenant has nothing');
  PERFORM pg_temp.act(NULL);
 
- -- 5. Findings: what the existing controls do today.
- PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname NOT LIKE 'mp\_admin\_%' AND p.prosrc ~ 'default_(new|used|cpo|season)_mode'),'FINDING Super Admin''s default modes are stored and shown but no rooftop inherits them');
- PERFORM pg_temp.ok(NOT EXISTS(SELECT 1 FROM information_schema.columns c2 WHERE c2.table_schema='public' AND c2.table_name LIKE 'mp\_%' AND c2.column_name='group_id'),'FINDING there is no dealer group level: nothing to inherit between the platform and the rooftop');
+ -- 5. The owner's rules that the administration system enforces (findings 1, 2, 3 and 4 of PR #290, corrected).
+ PERFORM pg_temp.ok((public.mp_effective_dealer_media_preferences(u.tenant,fresh)->>'reason')='no-preference','1: a new rooftop with no grant is still closed');
+ INSERT INTO public.mp_media_rooftop_control(tenant_id,store_id,revision,enabled,preparation,marketpass,used_enhancement) VALUES(u.tenant,fresh,1,true,true,true,true);
+ PERFORM pg_temp.plant('1: a granted rooftop that saved nothing inherits Super Admin''s default mode, with no channel and no delivery fence',
+  'UPDATE public.mp_media_platform_policy SET default_used_mode=''actual-enhanced'' WHERE singleton',
+  format('(SELECT e->>''usedMode''=''actual-enhanced'' AND e->>''reason''=''inherited'' AND e->''channels''=''[]'' AND e->>''fenceCurrent''=''false'' FROM (SELECT public.mp_effective_dealer_media_preferences(%L,%L) AS e) q)',u.tenant,fresh),
+  ARRAY[['public.mp_media_resolved_settings(uuid,uuid)','coalesce(o.used_mode,g.used_mode,y.default_used_mode)','coalesce(o.used_mode,g.used_mode,''original'')']]);
  PERFORM pg_temp.act(boss::text);
- PERFORM pg_temp.plant('FINDING a manager of the tenant can save for every store in it','SELECT 1',format('pg_temp.raises(%L,''42501'') IS FALSE AND pg_temp.raises(%L,''42501'') IS FALSE',pg_temp.save(u.store,3,'{"channels":[],"facades":{"marketpass":"default","retailInventory":"default"},"compositions":{"marketpass":"default","retailInventory":"default"}}'),pg_temp.save(s.store,3,'{"channels":[],"facades":{"marketpass":"default","retailInventory":"default"},"compositions":{"marketpass":"default","retailInventory":"default"}}')));
+ PERFORM pg_temp.plant('2: the tenant owner still acts for the whole group','SELECT 1',format('NOT pg_temp.raises(%L,''42501'')',pg_temp.save(u.store,3,'{"channels":[],"facades":{"marketpass":"default","retailInventory":"default"},"compositions":{"marketpass":"default","retailInventory":"default"}}')));
  PERFORM pg_temp.act(NULL);
- PERFORM pg_temp.plant('FINDING a condition Super Admin closed still resolves in the preferences; the layout read is what stops it','UPDATE public.mp_media_platform_policy SET revision=revision+1,condition_used=false WHERE singleton','pg_temp.eff(''used'')->>''usedMode''=''actual-enhanced'' AND pg_temp.lay(''used'',''used'') IS NULL');
+ INSERT INTO public.tenant_members(tenant_id,user_id,role,accepted_at) VALUES(u.tenant,mgr,'manager',now());
+ PERFORM pg_temp.act(own); PERFORM public.mp_admin_assign_scope(u.tenant,mgr,'store',u.store,'synthetic');
+ PERFORM pg_temp.act(mgr::text);
+ PERFORM pg_temp.plant('2: a manager saves the rooftop they are assigned to','SELECT 1',format('NOT pg_temp.raises(%L,''42501'')',pg_temp.save(u.store,3,'{"channels":[],"facades":{"marketpass":"default","retailInventory":"default"},"compositions":{"marketpass":"default","retailInventory":"default"}}')));
+ PERFORM pg_temp.barred('2: a manager cannot save a sister store',pg_temp.save(s.store,3,'{"channels":[],"facades":{"marketpass":"default","retailInventory":"default"},"compositions":{"marketpass":"default","retailInventory":"default"}}'),'42501',
+  ARRAY[['public.mp_admin_member_scope(uuid,uuid,uuid)',' AND a.store_id=p_store','']]);
+ PERFORM pg_temp.act(NULL);
+ PERFORM pg_temp.plant('3: a condition Super Admin closed no longer resolves in the preferences either','UPDATE public.mp_media_platform_policy SET revision=revision+1,condition_used=false WHERE singleton',
+  'pg_temp.eff(''used'')->>''usedMode''=''original'' AND pg_temp.lay(''used'',''used'') IS NULL',
+  ARRAY[['public.mp_media_resolved_settings(uuid,uuid)','y.condition_used AND coalesce(o.used_eligible,g.used_eligible,true),','coalesce(o.used_eligible,g.used_eligible,true),']]);
  PERFORM pg_temp.act(boss::text);
  PERFORM pg_temp.plant('used vehicles stay on their own photographs even where Super Admin granted representative artwork',format('UPDATE public.mp_media_rooftop_control SET representative_used=true WHERE store_id=%L',u.store),
-  format('pg_temp.raises_like(%L,''42501'',''actual VIN photography only'')',pg_temp.save(u.store,3,'{"usedMode":"representative"}')),ARRAY[['public.mp_dealer_media_preferences_guard()','IF u OR c THEN','IF false THEN']]);
+  format('pg_temp.raises(%L,''42501'')',pg_temp.save(u.store,3,'{"usedMode":"representative"}')),
+  ARRAY[['public.mp_dealer_media_preferences_guard()','IF u OR c THEN','IF false THEN'],[sav,'IF NOT (lim->''usedModes'') ? (doc->>''usedMode'')','IF false']]);
  PERFORM pg_temp.act(NULL);
- PERFORM pg_temp.plant('FINDING a representative choice saved before that guard still resolves; native delivery has no record for it',format('UPDATE public.mp_media_rooftop_control SET representative_used=true WHERE store_id=%1$L;ALTER TABLE public.mp_dealer_media_preferences DISABLE TRIGGER USER;UPDATE public.mp_dealer_media_preferences SET used_mode=''representative'' WHERE store_id=%1$L;ALTER TABLE public.mp_vehicle_masters DISABLE TRIGGER USER;UPDATE public.mp_vehicle_masters SET source_kind=''representative'',stay_id=NULL,store_id=NULL,vin=NULL,exact_configuration_sha=%2$L WHERE tenant_id=%3$L AND stay_id=%4$L',u.store,nd_test.cfg(),u.tenant,u.stay),
-  'pg_temp.eff(''used'')->>''usedMode''=''representative'' AND pg_temp.reg(''used'') IS NULL');
+ PERFORM pg_temp.plant('4: a representative choice saved before the guard no longer resolves',format('UPDATE public.mp_media_rooftop_control SET representative_used=true WHERE store_id=%1$L;ALTER TABLE public.mp_dealer_media_preferences DISABLE TRIGGER mp_dealer_media_preferences_guard;UPDATE public.mp_dealer_media_preferences SET used_mode=''representative'' WHERE store_id=%1$L',u.store),
+  'pg_temp.eff(''used'')->>''usedMode''=''original''',
+  ARRAY[['public.mp_effective_dealer_media_preferences(uuid,uuid)','''usedMode'', e.used_mode, ''cpoMode'', e.cpo_mode, ''seasonMode'', e.season_mode, ''channels'', to_jsonb(ch)','''usedMode'', f.used_mode, ''cpoMode'', e.cpo_mode, ''seasonMode'', e.season_mode, ''channels'', to_jsonb(ch)']]);
 
  -- 6. Native output dimensions, all eleven, as registered before this work.
  SELECT string_agg(p.device_profile||' '||p.width||'x'||p.height,', ' ORDER BY p.device_profile) INTO r FROM public.mp_generation_native_profiles p;

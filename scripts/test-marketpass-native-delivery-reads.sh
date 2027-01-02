@@ -15,11 +15,13 @@ X=supabase/tests/marketpass_artwork_exchange
 T=supabase/tests/marketpass_native_delivery
 EVIDENCE=supabase/proposed/20270101110000_marketpass_native_delivery_evidence
 READS=supabase/proposed/20270101120000_marketpass_native_delivery_reads
+ADMIN=supabase/proposed/20270102110000_marketpass_admin_system
+A=supabase/tests/marketpass_admin_system
 PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql supabase/proposed/20261215225000_marketpass_approval_policy.sql supabase/proposed/20261215230000_marketpass_destination_activation.sql supabase/proposed/20261215240000_marketpass_plate_production_authority.sql supabase/proposed/20261215250000_marketpass_charge_settlement.sql supabase/proposed/20261216260000_marketpass_review_separation.sql supabase/proposed/20261216270000_marketpass_reviewer_provisioning.sql supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql supabase/proposed/20261217110000_marketpass_photo_design_subject_guard.sql"
 LOG="$(mktemp)"
 psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
 P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
-cleanup(){ psql_admin -c "DROP DATABASE IF EXISTS \"$DB\" WITH (FORCE)" >/dev/null 2>&1 || true; rm -f "$LOG"; }
+cleanup(){ for d in "$DB" "${DB}_adm"; do psql_admin -c "DROP DATABASE IF EXISTS \"$d\" WITH (FORCE)" >/dev/null 2>&1 || true; done; rm -f "$LOG"; }
 trap cleanup EXIT
 MAJOR=$(psql_admin -At -c "show server_version_num" | cut -c1-2)
 [ -z "$WANT" ] || [ "$WANT" = "$MAJOR" ] || { echo "ERROR server major version is $MAJOR, wanted $WANT" >&2; exit 1; }
@@ -42,6 +44,8 @@ for f in "$EVIDENCE" "$READS"; do
  grep -qE 'requires (the vehicle truth layer|20270101110000)' "$LOG" || { echo "ERROR wrong refusal"; cat "$LOG"; exit 1; }
 done
 echo "ok  both migrations refuse to apply without their prerequisites"
+if "${P[@]}" -f "$ADMIN.sql" >/dev/null 2>"$LOG"; then echo "ERROR the admin system applied without its prerequisites"; exit 1; fi
+grep -q 'requires 20270101120000' "$LOG" || { echo "ERROR wrong refusal"; cat "$LOG"; exit 1; }
 for f in $PROPOSED; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 # Every public mp_ object, so a change to anything that already existed is seen too.
 FP="SELECT md5(string_agg(x,'|' ORDER BY x)) FROM (
@@ -66,6 +70,15 @@ for round in 1 2; do for f in "$READS" "$EVIDENCE"; do "${P[@]}" -f "$f.rollback
 apply
 [ "$("${P[@]}" -At -c "$FP")" = "$BEFORE" ] || { echo "ERROR re-applying gave another schema"; exit 1; }
 echo "ok  rolled back in order (twice) to the exact prior schema, and re-applied to the same fingerprint"
+ADMIN_BEFORE="$BEFORE"
+admin(){ "${P[@]}" -f "$ADMIN.sql" >/dev/null 2>"$LOG" || { echo "ERROR applying $ADMIN.sql"; cat "$LOG"; exit 1; }; }
+admin; WITH=$("${P[@]}" -At -c "$FP"); admin; admin
+[ "$WITH" != "$ADMIN_BEFORE" ] && [ "$("${P[@]}" -At -c "$FP")" = "$WITH" ] || { echo "ERROR replaying the admin system changed the schema"; exit 1; }
+for round in 1 2; do "${P[@]}" -f "$ADMIN.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the admin system"; cat "$LOG"; exit 1; }; done
+[ "$("${P[@]}" -At -c "$FP")" = "$ADMIN_BEFORE" ] || { echo "ERROR the admin system rollback did not restore the schema"; exit 1; }
+admin
+[ "$("${P[@]}" -At -c "$FP")" = "$WITH" ] || { echo "ERROR re-applying the admin system gave another schema"; exit 1; }
+echo "ok  admin system applied, replayed, rolled back to the exact prior schema and re-applied"
 LAYOUTS=$(node -p "JSON.parse(require('fs').readFileSync('services/marketpass-media-storage/marketpass-layout-registry-v1.json')).layouts.map(l=>l.id).join()")
 for t in mp_marketpass_layout_policy mp_artwork_delivery_approvals; do
  [ "$("${P[@]}" -At -c "SELECT string_agg(m[1],',' ORDER BY m[1]) FROM pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid),'''([0-9]{2}-[a-z]+)''','g') m WHERE c.conrelid='public.$t'::regclass")" = "$LAYOUTS" ] || { echo "ERROR the $t layouts are not the registry"; exit 1; }
@@ -93,9 +106,21 @@ for t in 10_reads 20_records 25_generation_job 30_privileges 40_admin_readiness;
  [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
  echo "ok  $t.sql: $N assertions"
 done
+# The administration suite starts from its own copy of the fixture database: its records would change the others.
+psql_admin -c "CREATE DATABASE \"${DB}_adm\" TEMPLATE \"$DB\""
+for t in 10_scope 20_inheritance 30_artwork; do
+ OUT=$(psql -X -q -v ON_ERROR_STOP=1 -d "${DB}_adm" -f "$A/$t.sql" 2>&1) || { echo "$OUT" | sed 's/^psql:[^ ]* //'; echo "ERROR $t.sql failed"; exit 1; }
+ echo "$OUT" | grep -q 'FAILED' && { echo "$OUT"; echo "ERROR $t.sql"; exit 1; }
+ N=$(echo "$OUT" | grep -c 'NOTICE:  ok ' || true)
+ [ "$N" -gt 0 ] || { echo "ERROR $t.sql made no assertions"; exit 1; }
+ echo "ok  admin $t.sql: $N assertions"
+done
+ALX_DB="${DB}_adm" node services/marketpass-media-storage/test-admin-system-integration.mjs
+# Both delivery suites run with the administration system applied: a revoked photograph is refused as "unmatched".
 ALX_DB="$DB" node services/marketpass-media-storage/test-native-delivery-integration.mjs
 # The driver the host is given in production. CI: npm install --prefix /tmp/alx-driver postgres@3.4.9. Absent is a failure, not a skip.
 ALX_DB="$DB" ALX_POSTGRES_DRIVER="${ALX_POSTGRES_DRIVER:-/tmp/alx-driver/node_modules/postgres/src/index.js}" node services/marketpass-media-storage/test-native-delivery-host-integration.mjs
+"${P[@]}" -f "$ADMIN.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the admin system"; cat "$LOG"; exit 1; }
 "${P[@]}" -f "$READS.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the reads"; cat "$LOG"; exit 1; }
 if "${P[@]}" -f "$EVIDENCE.rollback.sql" >/dev/null 2>"$LOG"; then echo "ERROR rollback dropped recorded evidence"; exit 1; fi
 grep -q 'rollback refused' "$LOG" || { echo "ERROR rollback failed for the wrong reason"; cat "$LOG"; exit 1; }

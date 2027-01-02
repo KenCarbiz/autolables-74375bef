@@ -139,7 +139,7 @@ const REFUSED = [
   ["composition", "the composite's approval revoked", "new", (w) => su(`SELECT public.mp_admin_revoke_artwork_delivery('${w.approval}','synthetic')`), "neutral-scenery"],
   ["unmatched", "the rendition's approval revoked", "used", (w) => `INSERT INTO public.mp_media_review_decisions(tenant_id,rendition_id,object_sha,decision_revision,decision,reviewer_id,evidence_ref,policy_revision) VALUES('${w.tenant}','${w.rendition}','${w.object}',2,'revoked',gen_random_uuid(),'synthetic','policy')`, "actual-vin-photo"],
   ["rendition", "the object is 2560x1440", "new", (w) => quiet("mp_media_objects", `UPDATE public.mp_media_objects SET width=2560,height=1440 WHERE tenant_id='${w.tenant}' AND sha256='${w.object}'`), "neutral-scenery"],
-  ["registry", "the photograph was revoked", "used", (w) => su(`SELECT public.mp_admin_revoke_vehicle_photograph('${w.photograph}','synthetic')`), "neutral-scenery"],
+  ["unmatched", "the photograph was revoked", "used", (w) => su(`SELECT public.mp_admin_revoke_vehicle_photograph('${w.photograph}','synthetic')`), "neutral-scenery"],
   ["historical", "the vehicle master is in the archive", archived, null, "neutral-scenery"],
   ["revoked", "the vehicle master is excluded", "used", (w) => `INSERT INTO public.mp_generation_excluded_digests(sha256,reason,evidence_ref) VALUES('${w.master}','derivative','synthetic')`, "actual-vin-photo"],
   ["calibration", "the vehicle master is a calibration render", "cpo", (w) => su(`SELECT public.mp_admin_flag_calibration_digest('${w.master}','synthetic')`), "actual-vin-photo"],

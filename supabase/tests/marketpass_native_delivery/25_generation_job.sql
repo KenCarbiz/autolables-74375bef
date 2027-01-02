@@ -104,5 +104,11 @@ BEGIN
   format('(SELECT t.reference FROM public.mp_native_delivery_trust(ARRAY[%L]) t)<>%L AND pg_temp.ev(%L)->''calibration''=''true''',x,r->>'provider_receipt_sha256',x));
  PERFORM pg_temp.ok(pg_temp.trust('new','background_sha')->>'kind'='registry' AND pg_temp.trust('new','background_sha')->>'reference' LIKE 'background-slot:%','the approved background is vouched for by its slot');
  PERFORM pg_temp.ok((SELECT count(*) FROM public.mp_native_delivery_trust(ARRAY[nd_test.sha('nobody knows this')]))=0,'an unknown digest is vouched for by nobody');
+
+ -- The administration history reports these jobs from their stored records. No provider charge was recorded: NULL, not zero.
+ PERFORM pg_temp.act(own);
+ r:=public.mp_admin_generation_history();
+ PERFORM pg_temp.ok((SELECT count(*)=3 AND bool_and((e->>'actualCents')::int=4 AND e->'providerCharge'='null' AND e->'events'<>'[]') FROM jsonb_array_elements(r->'jobs') e) AND r#>>'{perRooftopGenerationCost,recorded}'='false','generation history: three jobs, their settled amounts, no invented charge and no rooftop attribution');
+ PERFORM pg_temp.act(NULL);
 END $$;
 ROLLBACK;
