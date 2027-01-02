@@ -1,0 +1,321 @@
+{
+ "configurations": {
+  "A": {
+   "document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "serial_suffix": "332112"
+  },
+  "B": {
+   "document_sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "serial_suffix": "346379"
+  }
+ },
+ "geometry_sha256": "53ad9637c9f4b77fdf4b97ae223b8b9cdbfdbdfb85266769060a21ce85775f60",
+ "items": [
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": null,
+   "freeze_refusals": [],
+   "id": "background-daylight-center",
+   "kind": "background",
+   "lighting": "daylight",
+   "placement": "center",
+   "prompt": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 1920x1080 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 50 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 1.7 percent of the image width places it there. The forecourt from the camera to the building is one uniform surface and the vehicle position is completely empty. Light: clear daylight, sun 42 degrees above the horizon at azimuth 75 degrees in the scene frame, about 5600 K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm interior lights are softly visible through the glass; the concrete forecourt is dry and light grey. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2828,
+   "prompt_sha256": "474f37ab5adc5b06a3b51b5884a0f6cacaf22257f77cd75b0153646ca3c9e25c",
+   "references": [],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "complete"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": null,
+   "freeze_refusals": [],
+   "id": "background-daylight-right",
+   "kind": "background",
+   "lighting": "daylight",
+   "placement": "right",
+   "prompt": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 1920x1080 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 64 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 15.7 percent of the image width places it there. The forecourt from the camera to the building is one uniform surface and the vehicle position is completely empty. Light: clear daylight, sun 42 degrees above the horizon at azimuth 75 degrees in the scene frame, about 5600 K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm interior lights are softly visible through the glass; the concrete forecourt is dry and light grey. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2829,
+   "prompt_sha256": "5102609bc435103e47cf2512a24f6c82270f8da9dfeab562e60688830f0dc37d",
+   "references": [],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "complete"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": null,
+   "freeze_refusals": [],
+   "id": "background-dusk-center",
+   "kind": "background",
+   "lighting": "dusk",
+   "placement": "center",
+   "prompt": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 1920x1080 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 50 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 1.7 percent of the image width places it there. The forecourt from the camera to the building is one uniform surface and the vehicle position is completely empty. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same dry light-grey concrete forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2913,
+   "prompt_sha256": "1c43462e534cd78d7844d8faafcccc750dcf4f4a1feb715d63f038b00b66f5f2",
+   "references": [],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "complete"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": null,
+   "freeze_refusals": [],
+   "id": "background-dusk-right",
+   "kind": "background",
+   "lighting": "dusk",
+   "placement": "right",
+   "prompt": "Photorealistic exterior photograph of a contemporary luxury automotive showroom, 1920x1080 pixels. Architecture: a single-story rectilinear showroom 56 metres long and 7.6 metres tall with a low flat roof and a thin coping, its long front facade receding at 38 degrees to the image plane with the right end nearer the camera, about 102 metres beyond the empty apron. A brushed silver-gray metal-panel fascia band 1.4 metres deep runs the full length under the roof edge. Solid silver-gray metal-panel wings close both ends (10 metres on the left, 8 metres on the right); between them a full-height showroom of clear glazing with dark bronze-black vertical mullions about 1.9 metres apart. Glass entrance doors sit under a thin warm-toned canopy with a warm wood-look soffit, projecting 3 metres; warm wood accents and warm interior lighting are visible through the glass. On the right wing a flat blank rectangular panel 3 metres wide and 2.4 metres tall, and on the fascia above it a flat blank band 4.6 metres long, are left completely plain: no letters, no logo, no emblem, no marks. Restrained low planting beds stand in front of the two solid wings only; nothing else stands in front of the building. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 64 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 15.7 percent of the image width places it there. The forecourt from the camera to the building is one uniform surface and the vehicle position is completely empty. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same dry light-grey concrete forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain. Do not show: vehicles of any kind anywhere in the image; people; parked cars, curbs, kerbs, wheel stops or painted parking stripes in or near the hero footprint; generic dealer-category lettering; any lettering, logo, emblem or wordmark drawn by the generator; dealer names, phone numbers, prices, flags, banners or temporary signage; another manufacturer's facade design. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2914,
+   "prompt_sha256": "a55b54e778a2d64b4d0225daa8af67a7cf43e411aa14358687966694429a186f",
+   "references": [],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "complete"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": "A",
+   "freeze_refusals": [
+    "placeholder not filled: OEM_EXTERIOR_REFERENCE",
+    "placeholder not filled: ROOF_COLOUR_AND_FINISH",
+    "placeholder not filled: WHEEL_DESIGN_AND_FINISH",
+    "the configuration transcription has not been independently reviewed"
+   ],
+   "id": "vehicle-a-daylight-center",
+   "kind": "vehicle",
+   "lighting": "daylight",
+   "placement": "center",
+   "prompt": "Photorealistic vehicle photograph on the attached approved showroom background, 1920x1080 pixels. Vehicle: one 2027 INFINITI QX60 LUXE AWD. Body paint: Radiant White. Roof: {{ROOF_COLOUR_AND_FINISH}}. Wheels: 20-Inch Aluminum-Alloy Wheels, design and finish {{WHEEL_DESIGN_AND_FINISH}}. Factory items visible on this vehicle: splash guards. Body, lamps, grille, mirrors, roof rails, trim and glass exactly as the authorized reference {{OEM_EXTERIOR_REFERENCE}} shows them; nothing added, removed or restyled; no licence plate text, no dealer badge. Pose: front three-quarter view showing the front and the driver (left) side, nose toward the left of the frame, front wheels pointed straight ahead, the vehicle spanning 56 percent of the image width, all four tyres on the ground. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 50 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 1.7 percent of the image width places it there. Light: clear daylight, sun 42 degrees above the horizon at azimuth 75 degrees in the scene frame, about 5600 K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm interior lights are softly visible through the glass; the concrete forecourt is dry and light grey. Keep the attached background unchanged apart from the vehicle, its contact shadow and its reflections on the dry light-grey concrete. Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized artwork is applied afterwards. Do not show: any other vehicle; people; lettering, logos or emblems drawn by the generator; dealer names, prices or signage. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2404,
+   "prompt_sha256": "b18ece6b86b0ee8b0d74fbf049c23ec0d4b07d7187b78d882baa7e2f5e225f21",
+   "references": [
+    "the approved background of the same lighting and placement",
+    "{{OEM_EXTERIOR_REFERENCE}}",
+    "never an earlier generated vehicle image"
+   ],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "required"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": "A",
+   "freeze_refusals": [
+    "placeholder not filled: OEM_EXTERIOR_REFERENCE",
+    "placeholder not filled: ROOF_COLOUR_AND_FINISH",
+    "placeholder not filled: WHEEL_DESIGN_AND_FINISH",
+    "the configuration transcription has not been independently reviewed"
+   ],
+   "id": "vehicle-a-daylight-right",
+   "kind": "vehicle",
+   "lighting": "daylight",
+   "placement": "right",
+   "prompt": "Photorealistic vehicle photograph on the attached approved showroom background, 1920x1080 pixels. Vehicle: one 2027 INFINITI QX60 LUXE AWD. Body paint: Radiant White. Roof: {{ROOF_COLOUR_AND_FINISH}}. Wheels: 20-Inch Aluminum-Alloy Wheels, design and finish {{WHEEL_DESIGN_AND_FINISH}}. Factory items visible on this vehicle: splash guards. Body, lamps, grille, mirrors, roof rails, trim and glass exactly as the authorized reference {{OEM_EXTERIOR_REFERENCE}} shows them; nothing added, removed or restyled; no licence plate text, no dealer badge. Pose: front three-quarter view showing the front and the driver (left) side, nose toward the left of the frame, front wheels pointed straight ahead, the vehicle spanning 56 percent of the image width, all four tyres on the ground. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 64 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 15.7 percent of the image width places it there. Light: clear daylight, sun 42 degrees above the horizon at azimuth 75 degrees in the scene frame, about 5600 K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm interior lights are softly visible through the glass; the concrete forecourt is dry and light grey. Keep the attached background unchanged apart from the vehicle, its contact shadow and its reflections on the dry light-grey concrete. Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized artwork is applied afterwards. Do not show: any other vehicle; people; lettering, logos or emblems drawn by the generator; dealer names, prices or signage. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2405,
+   "prompt_sha256": "85de9b577f416226749102296c1be7b4b462a937b72de49c52d3341ac5977b5b",
+   "references": [
+    "the approved background of the same lighting and placement",
+    "{{OEM_EXTERIOR_REFERENCE}}",
+    "never an earlier generated vehicle image"
+   ],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "required"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": "A",
+   "freeze_refusals": [
+    "placeholder not filled: OEM_EXTERIOR_REFERENCE",
+    "placeholder not filled: ROOF_COLOUR_AND_FINISH",
+    "placeholder not filled: WHEEL_DESIGN_AND_FINISH",
+    "the configuration transcription has not been independently reviewed"
+   ],
+   "id": "vehicle-a-dusk-center",
+   "kind": "vehicle",
+   "lighting": "dusk",
+   "placement": "center",
+   "prompt": "Photorealistic vehicle photograph on the attached approved showroom background, 1920x1080 pixels. Vehicle: one 2027 INFINITI QX60 LUXE AWD. Body paint: Radiant White. Roof: {{ROOF_COLOUR_AND_FINISH}}. Wheels: 20-Inch Aluminum-Alloy Wheels, design and finish {{WHEEL_DESIGN_AND_FINISH}}. Factory items visible on this vehicle: splash guards. Body, lamps, grille, mirrors, roof rails, trim and glass exactly as the authorized reference {{OEM_EXTERIOR_REFERENCE}} shows them; nothing added, removed or restyled; no licence plate text, no dealer badge. Pose: front three-quarter view showing the front and the driver (left) side, nose toward the left of the frame, front wheels pointed straight ahead, the vehicle spanning 56 percent of the image width, all four tyres on the ground. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 50 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 1.7 percent of the image width places it there. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same dry light-grey concrete forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain. Keep the attached background unchanged apart from the vehicle, its contact shadow and its reflections on the dry light-grey concrete. Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized artwork is applied afterwards. Do not show: any other vehicle; people; lettering, logos or emblems drawn by the generator; dealer names, prices or signage. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2489,
+   "prompt_sha256": "6edc1efb075df1146b440372309b3565d90f90a4247e9cea59a7a27ebcc157f5",
+   "references": [
+    "the approved background of the same lighting and placement",
+    "{{OEM_EXTERIOR_REFERENCE}}",
+    "never an earlier generated vehicle image"
+   ],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "required"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": "A",
+   "freeze_refusals": [
+    "placeholder not filled: OEM_EXTERIOR_REFERENCE",
+    "placeholder not filled: ROOF_COLOUR_AND_FINISH",
+    "placeholder not filled: WHEEL_DESIGN_AND_FINISH",
+    "the configuration transcription has not been independently reviewed"
+   ],
+   "id": "vehicle-a-dusk-right",
+   "kind": "vehicle",
+   "lighting": "dusk",
+   "placement": "right",
+   "prompt": "Photorealistic vehicle photograph on the attached approved showroom background, 1920x1080 pixels. Vehicle: one 2027 INFINITI QX60 LUXE AWD. Body paint: Radiant White. Roof: {{ROOF_COLOUR_AND_FINISH}}. Wheels: 20-Inch Aluminum-Alloy Wheels, design and finish {{WHEEL_DESIGN_AND_FINISH}}. Factory items visible on this vehicle: splash guards. Body, lamps, grille, mirrors, roof rails, trim and glass exactly as the authorized reference {{OEM_EXTERIOR_REFERENCE}} shows them; nothing added, removed or restyled; no licence plate text, no dealer badge. Pose: front three-quarter view showing the front and the driver (left) side, nose toward the left of the frame, front wheels pointed straight ahead, the vehicle spanning 56 percent of the image width, all four tyres on the ground. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 64 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 15.7 percent of the image width places it there. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same dry light-grey concrete forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain. Keep the attached background unchanged apart from the vehicle, its contact shadow and its reflections on the dry light-grey concrete. Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized artwork is applied afterwards. Do not show: any other vehicle; people; lettering, logos or emblems drawn by the generator; dealer names, prices or signage. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2490,
+   "prompt_sha256": "736d72c8ef7ab8e6017336a832661460ec03b2df93b7217025e3f313bc50ed8c",
+   "references": [
+    "the approved background of the same lighting and placement",
+    "{{OEM_EXTERIOR_REFERENCE}}",
+    "never an earlier generated vehicle image"
+   ],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "required"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": "B",
+   "freeze_refusals": [
+    "placeholder not filled: BODY_PAINT_NAME",
+    "placeholder not filled: OEM_EXTERIOR_REFERENCE",
+    "placeholder not filled: ROOF_COLOUR_AND_FINISH",
+    "placeholder not filled: WHEEL_DESIGN_AND_FINISH",
+    "the configuration transcription has not been independently reviewed"
+   ],
+   "id": "vehicle-b-daylight-center",
+   "kind": "vehicle",
+   "lighting": "daylight",
+   "placement": "center",
+   "prompt": "Photorealistic vehicle photograph on the attached approved showroom background, 1920x1080 pixels. Vehicle: one 2027 INFINITI QX60 Autograph AWD. Body paint: {{BODY_PAINT_NAME}}. Roof: {{ROOF_COLOUR_AND_FINISH}}. Wheels: 20-Inch Aluminum-Alloy Wheels, design and finish {{WHEEL_DESIGN_AND_FINISH}}. Factory items visible on this vehicle: black roof rail crossbars, splash guards. Body, lamps, grille, mirrors, roof rails, trim and glass exactly as the authorized reference {{OEM_EXTERIOR_REFERENCE}} shows them; nothing added, removed or restyled; no licence plate text, no dealer badge. Pose: front three-quarter view showing the front and the driver (left) side, nose toward the left of the frame, front wheels pointed straight ahead, the vehicle spanning 56 percent of the image width, all four tyres on the ground. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 50 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 1.7 percent of the image width places it there. Light: clear daylight, sun 42 degrees above the horizon at azimuth 75 degrees in the scene frame, about 5600 K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm interior lights are softly visible through the glass; the concrete forecourt is dry and light grey. Keep the attached background unchanged apart from the vehicle, its contact shadow and its reflections on the dry light-grey concrete. Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized artwork is applied afterwards. Do not show: any other vehicle; people; lettering, logos or emblems drawn by the generator; dealer names, prices or signage. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2442,
+   "prompt_sha256": "f172c102932d9dcd2c69319242a8660d4b40a940f760b7d69ba3208626bcbd44",
+   "references": [
+    "the approved background of the same lighting and placement",
+    "{{OEM_EXTERIOR_REFERENCE}}",
+    "never an earlier generated vehicle image"
+   ],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "required"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": "B",
+   "freeze_refusals": [
+    "placeholder not filled: BODY_PAINT_NAME",
+    "placeholder not filled: OEM_EXTERIOR_REFERENCE",
+    "placeholder not filled: ROOF_COLOUR_AND_FINISH",
+    "placeholder not filled: WHEEL_DESIGN_AND_FINISH",
+    "the configuration transcription has not been independently reviewed"
+   ],
+   "id": "vehicle-b-daylight-right",
+   "kind": "vehicle",
+   "lighting": "daylight",
+   "placement": "right",
+   "prompt": "Photorealistic vehicle photograph on the attached approved showroom background, 1920x1080 pixels. Vehicle: one 2027 INFINITI QX60 Autograph AWD. Body paint: {{BODY_PAINT_NAME}}. Roof: {{ROOF_COLOUR_AND_FINISH}}. Wheels: 20-Inch Aluminum-Alloy Wheels, design and finish {{WHEEL_DESIGN_AND_FINISH}}. Factory items visible on this vehicle: black roof rail crossbars, splash guards. Body, lamps, grille, mirrors, roof rails, trim and glass exactly as the authorized reference {{OEM_EXTERIOR_REFERENCE}} shows them; nothing added, removed or restyled; no licence plate text, no dealer badge. Pose: front three-quarter view showing the front and the driver (left) side, nose toward the left of the frame, front wheels pointed straight ahead, the vehicle spanning 56 percent of the image width, all four tyres on the ground. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 64 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 15.7 percent of the image width places it there. Light: clear daylight, sun 42 degrees above the horizon at azimuth 75 degrees in the scene frame, about 5600 K, crisp hard shadows on the ground plane, open blue sky; the showroom's warm interior lights are softly visible through the glass; the concrete forecourt is dry and light grey. Keep the attached background unchanged apart from the vehicle, its contact shadow and its reflections on the dry light-grey concrete. Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized artwork is applied afterwards. Do not show: any other vehicle; people; lettering, logos or emblems drawn by the generator; dealer names, prices or signage. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2443,
+   "prompt_sha256": "f88025c6b3105b5c0bbd4de1ffa61ce4f3e18df3d6f3cb2f44a0eb7632a2a1be",
+   "references": [
+    "the approved background of the same lighting and placement",
+    "{{OEM_EXTERIOR_REFERENCE}}",
+    "never an earlier generated vehicle image"
+   ],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "required"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": "B",
+   "freeze_refusals": [
+    "placeholder not filled: BODY_PAINT_NAME",
+    "placeholder not filled: OEM_EXTERIOR_REFERENCE",
+    "placeholder not filled: ROOF_COLOUR_AND_FINISH",
+    "placeholder not filled: WHEEL_DESIGN_AND_FINISH",
+    "the configuration transcription has not been independently reviewed"
+   ],
+   "id": "vehicle-b-dusk-center",
+   "kind": "vehicle",
+   "lighting": "dusk",
+   "placement": "center",
+   "prompt": "Photorealistic vehicle photograph on the attached approved showroom background, 1920x1080 pixels. Vehicle: one 2027 INFINITI QX60 Autograph AWD. Body paint: {{BODY_PAINT_NAME}}. Roof: {{ROOF_COLOUR_AND_FINISH}}. Wheels: 20-Inch Aluminum-Alloy Wheels, design and finish {{WHEEL_DESIGN_AND_FINISH}}. Factory items visible on this vehicle: black roof rail crossbars, splash guards. Body, lamps, grille, mirrors, roof rails, trim and glass exactly as the authorized reference {{OEM_EXTERIOR_REFERENCE}} shows them; nothing added, removed or restyled; no licence plate text, no dealer badge. Pose: front three-quarter view showing the front and the driver (left) side, nose toward the left of the frame, front wheels pointed straight ahead, the vehicle spanning 56 percent of the image width, all four tyres on the ground. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 50 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 1.7 percent of the image width places it there. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same dry light-grey concrete forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain. Keep the attached background unchanged apart from the vehicle, its contact shadow and its reflections on the dry light-grey concrete. Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized artwork is applied afterwards. Do not show: any other vehicle; people; lettering, logos or emblems drawn by the generator; dealer names, prices or signage. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2527,
+   "prompt_sha256": "1e1e433088df7504c326c629913f5977889e0de9bc0a3e7f66fc7833f88ddd36",
+   "references": [
+    "the approved background of the same lighting and placement",
+    "{{OEM_EXTERIOR_REFERENCE}}",
+    "never an earlier generated vehicle image"
+   ],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "required"
+  },
+  {
+   "canvas": [
+    1920,
+    1080
+   ],
+   "configuration": "B",
+   "freeze_refusals": [
+    "placeholder not filled: BODY_PAINT_NAME",
+    "placeholder not filled: OEM_EXTERIOR_REFERENCE",
+    "placeholder not filled: ROOF_COLOUR_AND_FINISH",
+    "placeholder not filled: WHEEL_DESIGN_AND_FINISH",
+    "the configuration transcription has not been independently reviewed"
+   ],
+   "id": "vehicle-b-dusk-right",
+   "kind": "vehicle",
+   "lighting": "dusk",
+   "placement": "right",
+   "prompt": "Photorealistic vehicle photograph on the attached approved showroom background, 1920x1080 pixels. Vehicle: one 2027 INFINITI QX60 Autograph AWD. Body paint: {{BODY_PAINT_NAME}}. Roof: {{ROOF_COLOUR_AND_FINISH}}. Wheels: 20-Inch Aluminum-Alloy Wheels, design and finish {{WHEEL_DESIGN_AND_FINISH}}. Factory items visible on this vehicle: black roof rail crossbars, splash guards. Body, lamps, grille, mirrors, roof rails, trim and glass exactly as the authorized reference {{OEM_EXTERIOR_REFERENCE}} shows them; nothing added, removed or restyled; no licence plate text, no dealer badge. Pose: front three-quarter view showing the front and the driver (left) side, nose toward the left of the frame, front wheels pointed straight ahead, the vehicle spanning 56 percent of the image width, all four tyres on the ground. Camera: 70 mm full-frame-equivalent lens at 0.65 metres above the ground, held level, pitch 0 degrees and roll 0 degrees, vertical lines vertical, a vertical lens shift placing the horizon at 55.8 percent of the image height from the top. The camera is 16.2 metres from the vehicle position, 38 degrees off the head-on axis toward the front-left corner of a vehicle facing the left of the frame. The vehicle position is centred at 64 percent of the image width from the left; the camera does not move or turn, and a horizontal perspective-control lens shift of 15.7 percent of the image width places it there. Light: cinematic dusk just after sunset, sun 4 degrees below the horizon, deep blue sky dome around 9000 K, warm 3200 K interior glow filling the showroom, warm canopy downlights on, soft diffuse shadows; the same dry light-grey concrete forecourt with only a soft dusk sheen from the warm light, no wet look and no puddles; the blank panel and band stay unlit and plain. Keep the attached background unchanged apart from the vehicle, its contact shadow and its reflections on the dry light-grey concrete. Brand emblems and model lettering are rendered as smooth, plain, unmarked shapes in their factory positions, sizes and finishes, with no letters, numbers, marks or symbols on them, because authorized artwork is applied afterwards. Do not show: any other vehicle; people; lettering, logos or emblems drawn by the generator; dealer names, prices or signage. Photorealistic, as if shot on a full-frame camera; neutral, accurate colour; no people; no text, letters, numbers, logos, badges added beyond what is described; no watermark; no border; do not crop, pad or resample: fill the whole canvas.",
+   "prompt_chars": 2528,
+   "prompt_sha256": "8591ed538e605cb5b9d0e8552d77bf4d46b7ad0c8b148abae15b9e4576475791",
+   "references": [
+    "the approved background of the same lighting and placement",
+    "{{OEM_EXTERIOR_REFERENCE}}",
+    "never an earlier generated vehicle image"
+   ],
+   "status": "candidate: not frozen, not approved",
+   "transcription_review": "required"
+  }
+ ],
+ "placeholders": {
+  "BODY_PAINT_NAME": "the manufacturer's colour name as the order guide or an original label prints it for this paint code",
+  "OEM_EXTERIOR_REFERENCE": "an authorized front three-quarter image of this exact configuration, with written usage rights, pinned by sha256",
+  "ROOF_COLOUR_AND_FINISH": "the order guide entry for the paint code, or the physical vehicle",
+  "WHEEL_DESIGN_AND_FINISH": "the order guide or a wheel code label, and an authorized image of that wheel"
+ },
+ "prompts_sha256": "a1857e85337bcd3d8a8bf1e571d6550b9f560b2c426c46a300e1720dc55f1e5c",
+ "schema": "mp-infiniti-qx60-candidate-prompts-v1",
+ "source_files": [
+  "scripts/marketpass-media/out/infiniti-artwork/building-direction-b-spec-v1.json",
+  "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json"
+ ],
+ "standing": "candidates for review; not frozen; no attempt, plan or runner reads this file",
+ "status": "candidate: not frozen, not approved"
+}

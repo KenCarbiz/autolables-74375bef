@@ -1,4 +1,4 @@
-"""2027 INFINITI evidence intake for QX60 (first), QX80 (including 2027.5) and QX65 (including the mid-year change).
+"""2027 INFINITI evidence intake for QX60 (first), QX65 (including the mid-year change) and QX80 (including 2027.5).
 
 Reads the candidate files under evidence/infiniti-2027/, checks that every record keeps its source, raw reading, stated model year
 and revision, candidate status and independent-review requirement, that conflicts keep every raw reading, and that the QX60
@@ -106,7 +106,7 @@ VIN = re.compile(r"[A-HJ-NPR-Z0-9]{17}")
 SHA = re.compile(r"[0-9a-f]{64}")
 MODEL_LINE = re.compile(r"(\d{5})-(\d{6}) ([A-Z0-9]{3})-([A-Z])")
 PREFERENCE = re.compile(r"(?i)\b(hold \w+ as|are wrong|is wrong|is correct|prefer(red)?|likely)\b")
-PRIORITY = {"QX60": 1, "QX80": 2, "QX65": 3, None: 1}
+PRIORITY = {"QX60": 1, "QX65": 2, "QX80": 3, None: 1}  # owner directive 2027-01-01
 REVISIONS = {"2026", "2027", "2027.5", "2027 MID-YEAR CHANGE"}
 DOCUMENT_REQUESTS = [
     {"id": "D1", "owner": "ken", "doc": "original 2027 QX60, QX65 (v2) and QX80 brochure PDFs downloaded in a browser from infinitiusa.com "

@@ -247,7 +247,7 @@
     "contractRepository": "KenCarbiz/marketpass-artwork",
     "contractCommit": "9fa920f588501a066151f4467d9970898c1a6c1a",
     "contractSha256": "6565f821c9d845a8686f59705a39fa870e14a1b9df57bc5e5974e13973201de1",
-    "sceneContractSha256": "db6fa364f3d01fde423720efc68fbbd9109797dea0347e21f1227af5bdcd124c",
+    "sceneContractSha256": "1b6be7a9743305713edaaf965726885d2a80d8b877adcf6d791958db64047ec1",
     "orientation": "driver-side-front-three-quarter-nose-left",
     "yawDegFromHeadOn": 38,
     "cameraHeightM": 0.65,

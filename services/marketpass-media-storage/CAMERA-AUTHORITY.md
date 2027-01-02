@@ -6,7 +6,7 @@ Governing visual composition contract: `KenCarbiz/marketpass-artwork@9fa920f5885
 
 | Camera | Database profile | Compositions | Design targets | Authority |
 |---|---|---|---|---|
-| MarketPASS Signature | `mp-locked-straight` | MP-01 to MP-04 | 38 deg from head-on, 1.10 m, 70 mm full-frame equivalent, roll 0, wheels 0, driver-side front three-quarter nose left (Ken, 2026-12-15). Distance and pitch come from the virtual geometry. | Ken sets the targets; one Super Admin proposes them, a different Super Admin certifies them |
+| MarketPASS Signature | `mp-locked-straight` | MP-01 to MP-04 | 38 deg from head-on, 0.65 m, 70 mm full-frame equivalent, roll 0, wheels 0, driver-side front three-quarter nose left (owner final photographic handoff 2026-12-17 22:13; owner directives 2026-12-18 and 2027-01-01; supersedes 0.61 m of Ken 2026-12-15 11:37; history in `scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json`). Distance and pitch come from the virtual geometry. | Ken sets the targets; one Super Admin proposes them, a different Super Admin certifies them |
 | Retail Signature | `ri-signature-straight` | RI-01, RI-03 | None assigned. The prior retail proposal (30 deg, 1.25 m, 70 mm) is history and is used only for labelled previews. | Same process, its own revisions; nothing inherited from MarketPASS |
 | Retail Sport | `ri-sport-turned` | RI-02, RI-04 | None assigned; needs a non-zero steering angle | Same process, its own revisions |
 | Customer Room | none | premium-hero-v1, v2 | Held | Independent; not derived from any camera above; no table or function here can set it |
