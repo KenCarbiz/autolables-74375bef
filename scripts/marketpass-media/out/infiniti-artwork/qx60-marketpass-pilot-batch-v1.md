@@ -125,4 +125,4 @@ Recorded in `scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-
 | https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx60-press-kit | 2027-01-02T00:37:27Z | refused: the network proxy answered CONNECT 403; no request reached the site |
 | https://developers.openai.com/api/docs/pricing | 2027-01-02T00:37:27Z | refused: the network proxy answered CONNECT 403; no request reached the site |
 
-Manifest digest `d5267d96bd6dc57ac0163aff1f3ad9e25ebd9b3577dd4912153d83692cb78b94`.
+Manifest digest `2088636c5e6ae096c480caca4b2f651e29bdd062e06b60311dd09fd9a1a901f7`.

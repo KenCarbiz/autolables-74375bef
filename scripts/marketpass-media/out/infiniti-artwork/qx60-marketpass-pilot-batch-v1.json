@@ -742,7 +742,7 @@
   "Official INFINITI pages and the provider's price page could not be read from this environment."
  ],
  "issue": 239,
- "manifest_sha256": "d5267d96bd6dc57ac0163aff1f3ad9e25ebd9b3577dd4912153d83692cb78b94",
+ "manifest_sha256": "2088636c5e6ae096c480caca4b2f651e29bdd062e06b60311dd09fd9a1a901f7",
  "native_method": {
   "left_to_settle": [
    "an independent reviewer passes the daylight and dusk background against the photographic checklist",
@@ -805,71 +805,98 @@
  "o2b": {
   "apron_mean_rgb": {
    "daylight": [
-    180,
-    180,
-    185
+    175,
+    174,
+    174
    ],
    "dusk": [
-    53,
-    67,
-    91
+    176,
+    172,
+    168
    ]
   },
-  "frames": [
+  "calibration_frames": [
    {
-    "geometry_pass_sha256": "7092e6ca723c89303cf3202b3d533ccb7af4237d7fc3b812aa837269e3a25684",
+    "geometry_pass_sha256": "6e9f2d933ea896db688c72421038af5d673b8b451e8879b40adcba6784d29ea8",
     "name": "daylight-center-empty",
-    "seconds": 116.7,
-    "sha256": "c8bd0beb7a3a7a617065904a3bad258a916b32d2fa81d34c9b1fd44194496a42"
+    "seconds": 189.4,
+    "sha256": "e09ecbeb931d99bdef2c5c054801ea25a74def70c7d6106890f917da2762075f"
    },
    {
-    "geometry_pass_sha256": "a13c6c2056d2e82f546e5e46e0c7352cd59144abef9a66aa9e38358f53452f80",
-    "name": "daylight-center-proxy",
-    "seconds": 92.1,
-    "sha256": "9228cacf8b0c94e5421f57a37b2bc1ffdfde856c8691dca390c974beddb3367d"
-   },
-   {
-    "geometry_pass_sha256": "4639d92d334e7e262ab345aec3f1d135d05a0448cdcd3b63f103506a3633b64b",
+    "geometry_pass_sha256": "c15cada94dc3956177d95210dd3aa17d297253373651d4fbec253e2f0c01df7b",
     "name": "daylight-right-empty",
-    "seconds": 97.9,
-    "sha256": "5aba5335568f04a8466ff0e045cea2458311dedb648eceabe1213a229d5a14d8"
+    "seconds": 385.6,
+    "sha256": "8a5b05eb352f1247a4fae0ff0b749a2ef053c37e2be2298d632b2830c7153128"
    },
    {
-    "geometry_pass_sha256": "b90f3ff8e353ee26e83bafb7f28fa528d0ae51612bfd58fe9f420c023b45201d",
-    "name": "daylight-right-proxy",
-    "seconds": 112.4,
-    "sha256": "21abdd1cca355325b481ca542b2d2943701ca0f8bae602f614f01c553f904367"
-   },
-   {
-    "geometry_pass_sha256": "7092e6ca723c89303cf3202b3d533ccb7af4237d7fc3b812aa837269e3a25684",
+    "geometry_pass_sha256": "6e9f2d933ea896db688c72421038af5d673b8b451e8879b40adcba6784d29ea8",
     "name": "dusk-center-empty",
-    "seconds": 118.7,
-    "sha256": "0b64a3eee63dc4a18f45558db1444337092bdaa849c57a7184ee92a98dbdea88"
+    "seconds": 275.3,
+    "sha256": "ed09f43f1540c2f0d87c5789c3302fc35f370f6e6b9593d81ce9127240d37fd6"
    },
    {
-    "geometry_pass_sha256": "a13c6c2056d2e82f546e5e46e0c7352cd59144abef9a66aa9e38358f53452f80",
-    "name": "dusk-center-proxy",
-    "seconds": 156.3,
-    "sha256": "6017b334c91032967f2833f4ca131d6356e04f6cdb438dd7c509630a944f9bdc"
-   },
-   {
-    "geometry_pass_sha256": "4639d92d334e7e262ab345aec3f1d135d05a0448cdcd3b63f103506a3633b64b",
+    "geometry_pass_sha256": "c15cada94dc3956177d95210dd3aa17d297253373651d4fbec253e2f0c01df7b",
     "name": "dusk-right-empty",
-    "seconds": 118.3,
-    "sha256": "b7aaa8e18974b38f882b7237178bbeca97f0209729a4fb9f07f94e5978f13881"
-   },
-   {
-    "geometry_pass_sha256": "b90f3ff8e353ee26e83bafb7f28fa528d0ae51612bfd58fe9f420c023b45201d",
-    "name": "dusk-right-proxy",
-    "seconds": 153.7,
-    "sha256": "0d169f64a8a441a94a68aa1752e71fec548c9687b6baa7493cb5a50b4447a1f2"
+    "seconds": 351.6,
+    "sha256": "d6093976e00a460449e9624ba50860fe7d1804620d761080444b2f991f1ea425"
    }
   ],
+  "frames": [
+   {
+    "geometry_pass_sha256": "3c44f4066a5a70fc6555bcdcefb44ae0da53984211878b9a92bf73ad1aaa9045",
+    "name": "daylight-center-empty",
+    "seconds": 120.8,
+    "sha256": "108e3092973b66955b07ec6f12742e5f9dd6143af26bf0e515bd19fbbc1a2366"
+   },
+   {
+    "geometry_pass_sha256": "5d15f579ad1ad203a3c7236f31fe3b8ed1f45a11ecd27161a6ace545d308145c",
+    "name": "daylight-center-proxy",
+    "seconds": 125.9,
+    "sha256": "5cfa979cc9f33783cbcc02360a799639cdc0b779dacb058908beb1e38813ee57"
+   },
+   {
+    "geometry_pass_sha256": "e9320c0a7e3e3794dac60269ff3dd789529b3f57e7d40f1960144b9c1316bc14",
+    "name": "daylight-right-empty",
+    "seconds": 116.7,
+    "sha256": "eed3a4403b30f2cfe7c512e8bbbf66a759a131452c925d69ca9958b739adb57d"
+   },
+   {
+    "geometry_pass_sha256": "ddbd00231a954acc9a1d6ad3903d962db9f1f8954e2a53665722ed9eff21ca4c",
+    "name": "daylight-right-proxy",
+    "seconds": 175.5,
+    "sha256": "edc334cfc0217c9e6b9c802484e86279a9b7e42eeb45e980ff1a92d6619872e0"
+   },
+   {
+    "geometry_pass_sha256": "3c44f4066a5a70fc6555bcdcefb44ae0da53984211878b9a92bf73ad1aaa9045",
+    "name": "dusk-center-empty",
+    "seconds": 147.7,
+    "sha256": "bc36d4ee4677dcebda79e08a042a87968fb73251eef52fd33f79517aca438919"
+   },
+   {
+    "geometry_pass_sha256": "5d15f579ad1ad203a3c7236f31fe3b8ed1f45a11ecd27161a6ace545d308145c",
+    "name": "dusk-center-proxy",
+    "seconds": 132.3,
+    "sha256": "cae614ba28f3dd50fa11e03db7aae15403f134422c6cb01f8e7b88e5e2dc5022"
+   },
+   {
+    "geometry_pass_sha256": "e9320c0a7e3e3794dac60269ff3dd789529b3f57e7d40f1960144b9c1316bc14",
+    "name": "dusk-right-empty",
+    "seconds": 138.8,
+    "sha256": "bbc348d9ced625eb2a91b4b62158e8dd0af6171c769d71060c2a7da88fb07722"
+   },
+   {
+    "geometry_pass_sha256": "ddbd00231a954acc9a1d6ad3903d962db9f1f8954e2a53665722ed9eff21ca4c",
+    "name": "dusk-right-proxy",
+    "seconds": 147.2,
+    "sha256": "d3678c799b9d39b0f76f519bb00067f83230fb508afd482e851d57408a0a5596"
+   }
+  ],
+  "framing_departure": "to keep the whole building inside both placements, this prototype sets it 116 m back and 12 m to the left; the building specification records 101.996 m and 2 m. The massing, the camera and the vehicle angle are unchanged. You have not approved the move",
   "images_committed": false,
-  "lowest_object_agreement": 0.999935,
+  "lowest_object_agreement": 0.999731,
   "manifest": "scripts/marketpass-media/out/infiniti-artwork/o2b-proof-manifest-v1.json",
-  "manifest_sha256": "4c94d66600b1d103193789ce9aa366de3bdf638ed02360ae8faa3b4c7b1201cf",
-  "mean_render_seconds": 121,
+  "manifest_sha256": "80825a70d7908467b7c5ef4b58c860723674155756047e4dc0fa6ed0c2215439",
+  "mean_render_seconds": 138,
   "not_proven": [
    "the picture has had no independent or owner review",
    "a vehicle: the block is a placeholder with no design",
@@ -878,8 +905,8 @@
    "that the materials match any real surface",
    "lamp strengths and exposure, which are prototype choices"
   ],
-  "renderer": "Blender Cycles (bpy module) 5.0.1, CPU, 64 samples, seed 0, 4 threads, OpenImageDenoise",
-  "repeated_frames": 4,
+  "renderer": "Blender Cycles (bpy module) 5.0.1, CPU, 48 samples, seed 0, 4 threads, OpenImageDenoise",
+  "repeated_frames": 5,
   "worst_camera_error_px": 0.00308
  },
  "order_of_operations": [
@@ -1266,7 +1293,7 @@
   "scripts/marketpass-media/out/infiniti-artwork/first-image-authorization-checklist-v1.json": "3b4e37cff222d19757347d9331ee693e951e4c44f078894c0f97f1eab56fd0be",
   "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json": "ee8711ee523086b0b220951d3731f0d1307b7a2c2f9ed96000bbbb77bdfce03b",
   "scripts/marketpass-media/out/infiniti-artwork/mp-g02-hidpi-calibration-records-v1.json": "18184cc3d02b84ba29b1d3aada15824778e5e68b50b7fe27197836d719ede93c",
-  "scripts/marketpass-media/out/infiniti-artwork/o2b-proof-manifest-v1.json": "ce38a41a48aee19766995fae77b320cbc97a51a18752e380a8b65b56152527bf",
+  "scripts/marketpass-media/out/infiniti-artwork/o2b-proof-manifest-v1.json": "0dff51c21bc4bf75dd2409d4597ba182150cbb6e5aa732014109cd77e549fa68",
   "scripts/marketpass-media/out/infiniti-artwork/qx60-marketpass-candidate-prompts-v1.json": "08a20d99d745708500341b25fec9b45cdaa4e0fbe8a1a3be3e950fefb580cebc",
   "scripts/marketpass-media/out/infiniti-artwork/qx60-web-fetch-log-v1.json": "956213751640084c087a522c35e3983b87f98a90219eaddc12504290dc24c6e0",
   "scripts/marketpass-media/out/infiniti-regeneration-requirement-v1.json": "5f2a3674ef3f5d621f5585c2ccffcaf6989fb29a4ca8d4964c975bbafdd8c947",

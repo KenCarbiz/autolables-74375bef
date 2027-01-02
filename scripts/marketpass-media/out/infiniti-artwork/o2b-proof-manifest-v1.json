@@ -1,4 +1,111 @@
 {
+ "architecture_extent_px": {
+  "center": [
+   46.45102890686602,
+   1610.8444113381906,
+   370.21750316314166
+  ],
+  "right": [
+   315.2510289068658,
+   1879.6444113381904,
+   370.21750316314166
+  ]
+ },
+ "calibration_frames": {
+  "daylight-center-empty": {
+   "apron_mean_rgb": [
+    175,
+    174,
+    174
+   ],
+   "bytes": 3130726,
+   "camera_error_px": 0.00411,
+   "file": "private-calibration-daylight-center-empty-2560x1440.png",
+   "geometry_pass_sha256": "6e9f2d933ea896db688c72421038af5d673b8b451e8879b40adcba6784d29ea8",
+   "geometry_sha256": "07046a11e9a00477af0b97b967cb35f4ba53b38fee2696cb0710e1bb54b3c2c9",
+   "lighting": "daylight",
+   "numpy_raster_agreement": 0.999731,
+   "placement": "center",
+   "render_seconds": 189.4,
+   "scene_objects_sha256": "2056e44c1dc448feaa1dd4af7073a508f7b9693c9961c7db149dc3adc0d61494",
+   "sha256": "e09ecbeb931d99bdef2c5c054801ea25a74def70c7d6106890f917da2762075f",
+   "size": [
+    2560,
+    1440
+   ],
+   "vehicle_proxy": false
+  },
+  "daylight-right-empty": {
+   "apron_mean_rgb": [
+    175,
+    174,
+    174
+   ],
+   "bytes": 3121222,
+   "camera_error_px": 0.00377,
+   "file": "private-calibration-daylight-right-empty-2560x1440.png",
+   "geometry_pass_sha256": "c15cada94dc3956177d95210dd3aa17d297253373651d4fbec253e2f0c01df7b",
+   "geometry_sha256": "97e7710efcf4ef830589b87addb3ee4c77ca08bc39405a83415a5a80793b15fa",
+   "lighting": "daylight",
+   "numpy_raster_agreement": 0.999685,
+   "placement": "right",
+   "render_seconds": 385.6,
+   "scene_objects_sha256": "5383c84a699aabee02153b1de7cbc4b3927afaf592ac31d098be1f69c0694661",
+   "sha256": "8a5b05eb352f1247a4fae0ff0b749a2ef053c37e2be2298d632b2830c7153128",
+   "size": [
+    2560,
+    1440
+   ],
+   "vehicle_proxy": false
+  },
+  "dusk-center-empty": {
+   "apron_mean_rgb": [
+    176,
+    171,
+    168
+   ],
+   "bytes": 3103230,
+   "camera_error_px": 0.00411,
+   "file": "private-calibration-dusk-center-empty-2560x1440.png",
+   "geometry_pass_sha256": "6e9f2d933ea896db688c72421038af5d673b8b451e8879b40adcba6784d29ea8",
+   "geometry_sha256": "07046a11e9a00477af0b97b967cb35f4ba53b38fee2696cb0710e1bb54b3c2c9",
+   "lighting": "dusk",
+   "numpy_raster_agreement": 0.999731,
+   "placement": "center",
+   "render_seconds": 275.3,
+   "scene_objects_sha256": "2056e44c1dc448feaa1dd4af7073a508f7b9693c9961c7db149dc3adc0d61494",
+   "sha256": "ed09f43f1540c2f0d87c5789c3302fc35f370f6e6b9593d81ce9127240d37fd6",
+   "size": [
+    2560,
+    1440
+   ],
+   "vehicle_proxy": false
+  },
+  "dusk-right-empty": {
+   "apron_mean_rgb": [
+    176,
+    172,
+    168
+   ],
+   "bytes": 3103151,
+   "camera_error_px": 0.00377,
+   "file": "private-calibration-dusk-right-empty-2560x1440.png",
+   "geometry_pass_sha256": "c15cada94dc3956177d95210dd3aa17d297253373651d4fbec253e2f0c01df7b",
+   "geometry_sha256": "97e7710efcf4ef830589b87addb3ee4c77ca08bc39405a83415a5a80793b15fa",
+   "lighting": "dusk",
+   "numpy_raster_agreement": 0.999685,
+   "placement": "right",
+   "render_seconds": 351.6,
+   "scene_objects_sha256": "5383c84a699aabee02153b1de7cbc4b3927afaf592ac31d098be1f69c0694661",
+   "sha256": "d6093976e00a460449e9624ba50860fe7d1804620d761080444b2f991f1ea425",
+   "size": [
+    2560,
+    1440
+   ],
+   "vehicle_proxy": false
+  }
+ },
+ "calibration_use": "private calibration, never customer-facing",
  "camera": {
   "primary": {
    "azimuth_deg": 38.0,
@@ -24,20 +131,21 @@
  "frames": {
   "daylight-center-empty": {
    "apron_mean_rgb": [
-    180,
-    180,
-    185
+    175,
+    174,
+    174
    ],
-   "bytes": 1691567,
+   "bytes": 1790357,
    "camera_error_px": 0.00308,
    "file": "daylight-center-empty.png",
-   "geometry_pass_sha256": "7092e6ca723c89303cf3202b3d533ccb7af4237d7fc3b812aa837269e3a25684",
-   "geometry_sha256": "9a738b2e46dba0d7cfdb6962a6ba5f8dcc4c29f307cd0c5f1e9d9bfc35901362",
+   "geometry_pass_sha256": "3c44f4066a5a70fc6555bcdcefb44ae0da53984211878b9a92bf73ad1aaa9045",
+   "geometry_sha256": "07046a11e9a00477af0b97b967cb35f4ba53b38fee2696cb0710e1bb54b3c2c9",
    "lighting": "daylight",
-   "numpy_raster_agreement": 0.999949,
+   "numpy_raster_agreement": 0.999731,
    "placement": "center",
-   "render_seconds": 116.7,
-   "sha256": "c8bd0beb7a3a7a617065904a3bad258a916b32d2fa81d34c9b1fd44194496a42",
+   "render_seconds": 120.8,
+   "scene_objects_sha256": "2056e44c1dc448feaa1dd4af7073a508f7b9693c9961c7db149dc3adc0d61494",
+   "sha256": "108e3092973b66955b07ec6f12742e5f9dd6143af26bf0e515bd19fbbc1a2366",
    "size": [
     1920,
     1080
@@ -46,20 +154,21 @@
   },
   "daylight-center-proxy": {
    "apron_mean_rgb": [
-    180,
-    180,
-    185
+    175,
+    174,
+    173
    ],
-   "bytes": 1647303,
+   "bytes": 1735781,
    "camera_error_px": 0.00308,
    "file": "daylight-center-proxy.png",
-   "geometry_pass_sha256": "a13c6c2056d2e82f546e5e46e0c7352cd59144abef9a66aa9e38358f53452f80",
-   "geometry_sha256": "f1df44b63f028802f958e0bb5df279d5dec3d4e8eee9d79e8fc5ba9bf10c412b",
+   "geometry_pass_sha256": "5d15f579ad1ad203a3c7236f31fe3b8ed1f45a11ecd27161a6ace545d308145c",
+   "geometry_sha256": "da8778f4011254d1d04022ee8cfc4cf890a45fce99e709e6f753b808a2d27f67",
    "lighting": "daylight",
-   "numpy_raster_agreement": 1.0,
+   "numpy_raster_agreement": 0.999795,
    "placement": "center",
-   "render_seconds": 92.1,
-   "sha256": "9228cacf8b0c94e5421f57a37b2bc1ffdfde856c8691dca390c974beddb3367d",
+   "render_seconds": 125.9,
+   "scene_objects_sha256": "126459738214b237bfd554a22b3a3a78670d632c4c7c9a3a6cd869b764c4b748",
+   "sha256": "5cfa979cc9f33783cbcc02360a799639cdc0b779dacb058908beb1e38813ee57",
    "size": [
     1920,
     1080
@@ -68,20 +177,21 @@
   },
   "daylight-right-empty": {
    "apron_mean_rgb": [
-    179,
-    180,
-    185
+    175,
+    174,
+    174
    ],
-   "bytes": 1691952,
+   "bytes": 1785693,
    "camera_error_px": 0.00283,
    "file": "daylight-right-empty.png",
-   "geometry_pass_sha256": "4639d92d334e7e262ab345aec3f1d135d05a0448cdcd3b63f103506a3633b64b",
-   "geometry_sha256": "5bb87ffea080d66668a5aaf1cb8aa433d76403daa04350a8265e949761539b21",
+   "geometry_pass_sha256": "e9320c0a7e3e3794dac60269ff3dd789529b3f57e7d40f1960144b9c1316bc14",
+   "geometry_sha256": "97e7710efcf4ef830589b87addb3ee4c77ca08bc39405a83415a5a80793b15fa",
    "lighting": "daylight",
-   "numpy_raster_agreement": 0.999935,
+   "numpy_raster_agreement": 0.999744,
    "placement": "right",
-   "render_seconds": 97.9,
-   "sha256": "5aba5335568f04a8466ff0e045cea2458311dedb648eceabe1213a229d5a14d8",
+   "render_seconds": 116.7,
+   "scene_objects_sha256": "5383c84a699aabee02153b1de7cbc4b3927afaf592ac31d098be1f69c0694661",
+   "sha256": "eed3a4403b30f2cfe7c512e8bbbf66a759a131452c925d69ca9958b739adb57d",
    "size": [
     1920,
     1080
@@ -90,20 +200,21 @@
   },
   "daylight-right-proxy": {
    "apron_mean_rgb": [
-    179,
-    180,
-    185
+    175,
+    174,
+    174
    ],
-   "bytes": 1646237,
+   "bytes": 1731651,
    "camera_error_px": 0.00283,
    "file": "daylight-right-proxy.png",
-   "geometry_pass_sha256": "b90f3ff8e353ee26e83bafb7f28fa528d0ae51612bfd58fe9f420c023b45201d",
-   "geometry_sha256": "ddc94d3aa49c5ab0e446a71e648199944b8cd95be88cd7a20268139683e2fdce",
+   "geometry_pass_sha256": "ddbd00231a954acc9a1d6ad3903d962db9f1f8954e2a53665722ed9eff21ca4c",
+   "geometry_sha256": "3dc38401c104800f9f8988d460555df1c798fd8ba0ce836ffc8671381c0457bc",
    "lighting": "daylight",
-   "numpy_raster_agreement": 0.999999,
+   "numpy_raster_agreement": 0.99982,
    "placement": "right",
-   "render_seconds": 112.4,
-   "sha256": "21abdd1cca355325b481ca542b2d2943701ca0f8bae602f614f01c553f904367",
+   "render_seconds": 175.5,
+   "scene_objects_sha256": "b0bf522a985720a238b41ee2d618b81399d10ca2e33882899c668fb6ac8a46f3",
+   "sha256": "edc334cfc0217c9e6b9c802484e86279a9b7e42eeb45e980ff1a92d6619872e0",
    "size": [
     1920,
     1080
@@ -112,20 +223,21 @@
   },
   "dusk-center-empty": {
    "apron_mean_rgb": [
-    53,
-    67,
-    91
+    176,
+    172,
+    168
    ],
-   "bytes": 1713747,
+   "bytes": 1790284,
    "camera_error_px": 0.00308,
    "file": "dusk-center-empty.png",
-   "geometry_pass_sha256": "7092e6ca723c89303cf3202b3d533ccb7af4237d7fc3b812aa837269e3a25684",
-   "geometry_sha256": "9a738b2e46dba0d7cfdb6962a6ba5f8dcc4c29f307cd0c5f1e9d9bfc35901362",
+   "geometry_pass_sha256": "3c44f4066a5a70fc6555bcdcefb44ae0da53984211878b9a92bf73ad1aaa9045",
+   "geometry_sha256": "07046a11e9a00477af0b97b967cb35f4ba53b38fee2696cb0710e1bb54b3c2c9",
    "lighting": "dusk",
-   "numpy_raster_agreement": 0.999949,
+   "numpy_raster_agreement": 0.999731,
    "placement": "center",
-   "render_seconds": 118.7,
-   "sha256": "0b64a3eee63dc4a18f45558db1444337092bdaa849c57a7184ee92a98dbdea88",
+   "render_seconds": 147.7,
+   "scene_objects_sha256": "2056e44c1dc448feaa1dd4af7073a508f7b9693c9961c7db149dc3adc0d61494",
+   "sha256": "bc36d4ee4677dcebda79e08a042a87968fb73251eef52fd33f79517aca438919",
    "size": [
     1920,
     1080
@@ -134,20 +246,21 @@
   },
   "dusk-center-proxy": {
    "apron_mean_rgb": [
-    48,
-    64,
-    88
+    176,
+    171,
+    168
    ],
-   "bytes": 1626970,
+   "bytes": 1735015,
    "camera_error_px": 0.00308,
    "file": "dusk-center-proxy.png",
-   "geometry_pass_sha256": "a13c6c2056d2e82f546e5e46e0c7352cd59144abef9a66aa9e38358f53452f80",
-   "geometry_sha256": "f1df44b63f028802f958e0bb5df279d5dec3d4e8eee9d79e8fc5ba9bf10c412b",
+   "geometry_pass_sha256": "5d15f579ad1ad203a3c7236f31fe3b8ed1f45a11ecd27161a6ace545d308145c",
+   "geometry_sha256": "da8778f4011254d1d04022ee8cfc4cf890a45fce99e709e6f753b808a2d27f67",
    "lighting": "dusk",
-   "numpy_raster_agreement": 1.0,
+   "numpy_raster_agreement": 0.999795,
    "placement": "center",
-   "render_seconds": 156.3,
-   "sha256": "6017b334c91032967f2833f4ca131d6356e04f6cdb438dd7c509630a944f9bdc",
+   "render_seconds": 132.3,
+   "scene_objects_sha256": "126459738214b237bfd554a22b3a3a78670d632c4c7c9a3a6cd869b764c4b748",
+   "sha256": "cae614ba28f3dd50fa11e03db7aae15403f134422c6cb01f8e7b88e5e2dc5022",
    "size": [
     1920,
     1080
@@ -156,20 +269,21 @@
   },
   "dusk-right-empty": {
    "apron_mean_rgb": [
-    53,
-    67,
-    91
+    177,
+    172,
+    168
    ],
-   "bytes": 1708916,
+   "bytes": 1790284,
    "camera_error_px": 0.00283,
    "file": "dusk-right-empty.png",
-   "geometry_pass_sha256": "4639d92d334e7e262ab345aec3f1d135d05a0448cdcd3b63f103506a3633b64b",
-   "geometry_sha256": "5bb87ffea080d66668a5aaf1cb8aa433d76403daa04350a8265e949761539b21",
+   "geometry_pass_sha256": "e9320c0a7e3e3794dac60269ff3dd789529b3f57e7d40f1960144b9c1316bc14",
+   "geometry_sha256": "97e7710efcf4ef830589b87addb3ee4c77ca08bc39405a83415a5a80793b15fa",
    "lighting": "dusk",
-   "numpy_raster_agreement": 0.999935,
+   "numpy_raster_agreement": 0.999744,
    "placement": "right",
-   "render_seconds": 118.3,
-   "sha256": "b7aaa8e18974b38f882b7237178bbeca97f0209729a4fb9f07f94e5978f13881",
+   "render_seconds": 138.8,
+   "scene_objects_sha256": "5383c84a699aabee02153b1de7cbc4b3927afaf592ac31d098be1f69c0694661",
+   "sha256": "bbc348d9ced625eb2a91b4b62158e8dd0af6171c769d71060c2a7da88fb07722",
    "size": [
     1920,
     1080
@@ -178,20 +292,21 @@
   },
   "dusk-right-proxy": {
    "apron_mean_rgb": [
-    48,
-    64,
-    87
+    176,
+    172,
+    168
    ],
-   "bytes": 1622159,
+   "bytes": 1735926,
    "camera_error_px": 0.00283,
    "file": "dusk-right-proxy.png",
-   "geometry_pass_sha256": "b90f3ff8e353ee26e83bafb7f28fa528d0ae51612bfd58fe9f420c023b45201d",
-   "geometry_sha256": "ddc94d3aa49c5ab0e446a71e648199944b8cd95be88cd7a20268139683e2fdce",
+   "geometry_pass_sha256": "ddbd00231a954acc9a1d6ad3903d962db9f1f8954e2a53665722ed9eff21ca4c",
+   "geometry_sha256": "3dc38401c104800f9f8988d460555df1c798fd8ba0ce836ffc8671381c0457bc",
    "lighting": "dusk",
-   "numpy_raster_agreement": 0.999999,
+   "numpy_raster_agreement": 0.99982,
    "placement": "right",
-   "render_seconds": 153.7,
-   "sha256": "0d169f64a8a441a94a68aa1752e71fec548c9687b6baa7493cb5a50b4447a1f2",
+   "render_seconds": 147.2,
+   "scene_objects_sha256": "b0bf522a985720a238b41ee2d618b81399d10ca2e33882899c668fb6ac8a46f3",
+   "sha256": "d3678c799b9d39b0f76f519bb00067f83230fb508afd482e851d57408a0a5596",
    "size": [
     1920,
     1080
@@ -200,21 +315,35 @@
   }
  },
  "images_committed": false,
- "manifest_sha256": "4c94d66600b1d103193789ce9aa366de3bdf638ed02360ae8faa3b4c7b1201cf",
+ "manifest_sha256": "80825a70d7908467b7c5ef4b58c860723674155756047e4dc0fa6ed0c2215439",
  "modelling_choices": {
+  "bollard_distance_m": 6.0,
+  "bollard_pitch_m": 5.5,
+  "building_lateral_offset_m": -12.0,
+  "building_setback_m": 116.0,
+  "column_pitch_m": 7.6,
   "fascia_projection_m": 0.15,
   "glazing_setback_m": 0.12,
   "interior_depth_m": 16.0,
-  "marker_m": [
-   0.16,
-   0.06,
-   0.02
+  "joint_pitch_m": 4.5,
+  "leaves_per_shrub": 110,
+  "mullion_depth_m": 0.16,
+  "mullion_width_m": 0.09,
+  "portal_blade_m": 0.7,
+  "portal_height_m": 8.5,
+  "portal_projection_m": 1.4,
+  "portal_s": [
+   26.0,
+   36.0
   ],
-  "mullion_depth_m": 0.12,
-  "mullion_width_m": 0.07,
+  "proxy_clearance_m": 0.16,
+  "proxy_pad_m": [
+   0.42,
+   0.26
+  ],
   "roof_overhang_m": 0.3,
   "roof_thickness_m": 0.18,
-  "shrubs_per_metre": 1.4,
+  "shrubs_per_metre": 1.6,
   "wing_thickness_m": 0.4
  },
  "proxy_dimensions_m": {
@@ -231,13 +360,17 @@
   "engine": "Blender Cycles (bpy module)",
   "logical_cpus": 4,
   "machine": "x86_64",
-  "samples": 64,
+  "samples": 48,
   "seed": 0,
   "threads": 4,
   "version": "5.0.1",
   "view_transform": "AgX"
  },
  "repeat_run": {
+  "calibration:dusk-right-empty": {
+   "geometry_pass_identical": true,
+   "image_identical": true
+  },
   "daylight-center-proxy": {
    "geometry_pass_identical": true,
    "image_identical": true
@@ -260,6 +393,10 @@
   "border": false,
   "compositor": false,
   "percentage": 100,
+  "private_calibration_size": [
+   2560,
+   1440
+  ],
   "sequencer": false,
   "size": [
    1920,

@@ -117,20 +117,31 @@ O2a flat proof (`scripts/marketpass-media/infiniti_artwork/native_render_proof.p
 
 ### O2b prototype
 
-Blender Cycles (bpy module) 5.0.1, CPU, 64 samples, seed 0, 4 threads, OpenImageDenoise. Run `infiniti_artwork/o2b_render.py` by hand; CI does not render. Record: `scripts/marketpass-media/out/infiniti-artwork/o2b-proof-manifest-v1.json`. The images are not committed.
+Blender Cycles (bpy module) 5.0.1, CPU, 48 samples, seed 0, 4 threads, OpenImageDenoise. Run `infiniti_artwork/o2b_render.py` by hand; CI does not render. Record: `scripts/marketpass-media/out/infiniti-artwork/o2b-proof-manifest-v1.json`. The images are not committed.
 
-Camera check against the repository pinhole: at most 0.00308 px. Objects matching the repository's own rasterizer: at least 99.993 percent of pixels. Mean apron colour (RGB): daylight (180, 180, 185), dusk (53, 67, 91).
+Camera check against the repository pinhole: at most 0.00308 px. Objects matching the repository's own rasterizer: at least 99.973 percent of pixels. Mean apron colour (RGB): daylight (175, 174, 174), dusk (176, 172, 168).
 
 | Frame | Image sha256 | Geometry pass sha256 | Seconds |
 |---|---|---|---|
-| daylight-center-empty | c8bd0beb7a3a7a61 | 7092e6ca723c8930 | 116.7 |
-| daylight-center-proxy | 9228cacf8b0c94e5 | a13c6c2056d2e82f | 92.1 |
-| daylight-right-empty | 5aba5335568f04a8 | 4639d92d334e7e26 | 97.9 |
-| daylight-right-proxy | 21abdd1cca355325 | b90f3ff8e353ee26 | 112.4 |
-| dusk-center-empty | 0b64a3eee63dc4a1 | 7092e6ca723c8930 | 118.7 |
-| dusk-center-proxy | 6017b334c9103296 | a13c6c2056d2e82f | 156.3 |
-| dusk-right-empty | b7aaa8e18974b38f | 4639d92d334e7e26 | 118.3 |
-| dusk-right-proxy | 0d169f64a8a441a9 | b90f3ff8e353ee26 | 153.7 |
+| daylight-center-empty | 108e3092973b6695 | 3c44f4066a5a70fc | 120.8 |
+| daylight-center-proxy | 5cfa979cc9f33783 | 5d15f579ad1ad203 | 125.9 |
+| daylight-right-empty | eed3a4403b30f2cf | e9320c0a7e3e3794 | 116.7 |
+| daylight-right-proxy | edc334cfc0217c9e | ddbd00231a954acc | 175.5 |
+| dusk-center-empty | bc36d4ee4677dceb | 3c44f4066a5a70fc | 147.7 |
+| dusk-center-proxy | cae614ba28f3dd50 | 5d15f579ad1ad203 | 132.3 |
+| dusk-right-empty | bbc348d9ced625eb | e9320c0a7e3e3794 | 138.8 |
+| dusk-right-proxy | d3678c799b9d39b0 | ddbd00231a954acc | 147.2 |
+
+Private calibration at 2560x1440, never customer-facing, each rendered at that size:
+
+| Frame | Image sha256 | Geometry pass sha256 | Seconds |
+|---|---|---|---|
+| daylight-center-empty | e09ecbeb931d99bd | 6e9f2d933ea896db | 189.4 |
+| daylight-right-empty | 8a5b05eb352f1247 | c15cada94dc39561 | 385.6 |
+| dusk-center-empty | ed09f43f1540c2f0 | 6e9f2d933ea896db | 275.3 |
+| dusk-right-empty | d6093976e00a4604 | c15cada94dc39561 | 351.6 |
+
+Framing: to keep the whole building inside both placements, this prototype sets it 116 m back and 12 m to the left; the building specification records 101.996 m and 2 m. The massing, the camera and the vehicle angle are unchanged. You have not approved the move.
 
 Not proven: the picture has had no independent or owner review; a vehicle: the block is a placeholder with no design; straight wheels: the block has none; the same bytes on another machine or library version; that the materials match any real surface; lamp strengths and exposure, which are prototype choices.
 

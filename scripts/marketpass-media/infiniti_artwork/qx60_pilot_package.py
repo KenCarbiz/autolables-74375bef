@@ -280,6 +280,7 @@ def o2b_evidence(src):
     if problems:
         raise ValueError("the render cannot be cited: " + "; ".join(problems))
     frames = m["frames"]
+    calibration = m["calibration_frames"]
     r = m["renderer"]
     return {
         "repeated_frames": len(repeat),
@@ -291,6 +292,11 @@ def o2b_evidence(src):
         "apron_mean_rgb": {k: frames[f"{k}-center-empty"]["apron_mean_rgb"] for k in ("daylight", "dusk")},
         "frames": [{"name": n, "sha256": f["sha256"], "geometry_pass_sha256": f["geometry_pass_sha256"], "seconds": f["render_seconds"]}
                    for n, f in sorted(frames.items())],
+        "calibration_frames": [{"name": n, "sha256": f["sha256"], "geometry_pass_sha256": f["geometry_pass_sha256"], "seconds": f["render_seconds"]}
+                               for n, f in sorted(calibration.items())],
+        "framing_departure": (f"to keep the whole building inside both placements, this prototype sets it {m['modelling_choices']['building_setback_m']:g} m back "
+                              f"and {abs(m['modelling_choices']['building_lateral_offset_m']):g} m to the left; the building specification records 101.996 m and 2 m. "
+                              "The massing, the camera and the vehicle angle are unchanged. You have not approved the move"),
         "not_proven": ["the picture has had no independent or owner review", "a vehicle: the block is a placeholder with no design",
                        "straight wheels: the block has none", "the same bytes on another machine or library version",
                        "that the materials match any real surface", "lamp strengths and exposure, which are prototype choices"],
@@ -642,6 +648,10 @@ def appendix(b, src):
             f"dusk {tuple(o['apron_mean_rgb']['dusk'])}.", ""]
     out += _table(("Frame", "Image sha256", "Geometry pass sha256", "Seconds"),
                   [(f["name"], f["sha256"][:16], f["geometry_pass_sha256"][:16], f["seconds"]) for f in o["frames"]])
+    out += ["", "Private calibration at 2560x1440, never customer-facing, each rendered at that size:", ""]
+    out += _table(("Frame", "Image sha256", "Geometry pass sha256", "Seconds"),
+                  [(f["name"], f["sha256"][:16], f["geometry_pass_sha256"][:16], f["seconds"]) for f in o["calibration_frames"]])
+    out += ["", f"Framing: {o['framing_departure']}."]
     out += ["", "Not proven: " + "; ".join(o["not_proven"]) + ".", "",
             f"{n['recommendation']} Left to settle: {'; '.join(n['left_to_settle'])}.", "",
             "## Photorealistic vehicle: options", ""]
@@ -686,7 +696,8 @@ def package(b):
            "- The dealership background renders at exactly 1920x1080 with your camera (0.65 m, 70 mm, 38 degrees), nothing cropped or resized.",
            "- Daylight and dusk have identical geometry; only light changes. Right placement is a lens shift of the center one.",
            "- A plain block of QX60 size stands in for the vehicle. No vehicle design is drawn, and wheels are not shown.",
-           f"- Proof: `{o['manifest']}` (digests of 8 frames; images are not committed). {o['repeated_frames']} frames rendered again here gave the same bytes.", "",
+           f"- Proof: `{o['manifest']}` (digests of {len(o['frames'])} frames and {len(o['calibration_frames'])} private 2560x1440 calibration frames; images are not committed). {o['repeated_frames']} frames rendered again here gave the same bytes.",
+           f"- Framing: {o['framing_departure']}.", "",
            "## Blocked, and by what", ""] + [f"- {g}" for g in b["gaps"]]
     out += ["", "## Recommended", "",
             f"- Backgrounds: O2b, the 3D render above (about {o['mean_render_seconds']} seconds a frame, no provider charge).",
