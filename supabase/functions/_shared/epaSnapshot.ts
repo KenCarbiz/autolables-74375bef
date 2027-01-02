@@ -386,6 +386,8 @@ export interface EpaView {
   feScore: number | null;
   co2TailpipeGpm: number | null;
   atvType: string | null;
+  /** Unit of city, highway and combined: MPGe for an all-electric record. A plug-in hybrid's are its gasoline MPG. */
+  unit: "MPG" | "MPGe";
   /** Only a verified smog rating (every EPA certification record agreed); otherwise null. */
   smogScore: number | null;
   combinedMpge: number | null;
@@ -440,6 +442,8 @@ export function readEpa(
     feScore: score10(r.feScore),
     co2TailpipeGpm: measured(r.co2TailpipeGpm),
     atvType: text(r.atvType),
+    // Records from before atvType was kept are electric by their single fuel.
+    unit: EV_ATV.test(text(r.atvType) ?? "") || /^electricity$/i.test(text(r.fuelType) ?? "") ? "MPGe" : "MPG",
     smogScore: r.smogStatus === "verified" ? score10(r.smogScore) : null,
     combinedMpge: positive(r.combinedMpge),
     gasCombinedMpg: positive(r.gasCombinedMpg),

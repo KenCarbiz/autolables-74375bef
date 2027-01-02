@@ -397,6 +397,7 @@ export interface PassportData {
         fiveYear?: EpaView["fiveYear"];
         retrievedAt?: string | null;
         annualFuelCostFuel?: string | null;
+        unit?: EpaView["unit"];
     } | null;
     overview: string;
     whyBuy: string[];
@@ -904,6 +905,7 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
         fiveYear: epaView.fiveYear,
         retrievedAt: epaView.retrievedAt,
         annualFuelCostFuel: epaView.annualFuelCostFuel,
+        unit: epaView.unit,
     } : null;
     const keySpecs = ([
         ["Engine", ks.engine],
@@ -911,7 +913,7 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
         ["Transmission", ks.transmission],
         ["Drivetrain", ks.drivetrain],
         ["Fuel Economy", epa && epa.city && epa.highway
-                ? `${epa.city}/${epa.highway} MPG (EPA)`
+                ? `${epa.city}/${epa.highway} ${epa.unit} (EPA)`
                 : ks.mpg_city && ks.mpg_hwy ? `${ks.mpg_city}/${ks.mpg_hwy} MPG` : ks.fuel || null],
         ["EPA Range", epa?.rangeMiles ? `${epa.rangeMiles} mi` : null],
         ["Exterior Color", ks.exterior_color],

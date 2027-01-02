@@ -237,6 +237,16 @@ describe("EPA figures belong to this car", () => {
     expect(derivePassport(car({ powertrain_type: "Combustion", engine: "2.7L V6", drivetrain: "4WD" }, ok)).epa?.combined).toBe(21);
   });
 
+  it("labels an electric car's EPA figures MPGe and a gasoline car's MPG", () => {
+    const ev = derivePassport(car({ powertrain_type: "BEV", fuel_type: "Electric" }, lightning, "Lightning Lariat"));
+    expect(ev.epa?.unit).toBe("MPGe");
+    expect(ev.keySpecs.find(([k]) => k === "Fuel Economy")?.[1]).toBe("76/61 MPGe (EPA)");
+    const ok = { vehicleId: 44306, matchedOption: "2022 Ford F150 Pickup 4WD — Auto 10-spd, 6 cyl, 2.7 L, Turbo", city: 19, highway: 24, combined: 21, fuelType: "Regular" };
+    const gas = derivePassport(car({ powertrain_type: "Combustion", engine: "2.7L V6", drivetrain: "4WD" }, ok));
+    expect(gas.epa?.unit).toBe("MPG");
+    expect(gas.keySpecs.find(([k]) => k === "Fuel Economy")?.[1]).toBe("19/24 MPG (EPA)");
+  });
+
   it("hides figures that do not name the EPA vehicle record they came from", () => {
     const untraceable = { matchedOption: "2022 Ford F150 Pickup 4WD — Auto 10-spd, 6 cyl, 2.7 L, Turbo", city: 19, highway: 24, combined: 21, fuelType: "Regular" };
     expect(derivePassport(car({ powertrain_type: "Combustion", engine: "2.7L V6", drivetrain: "4WD" }, untraceable)).epa).toBeNull();
