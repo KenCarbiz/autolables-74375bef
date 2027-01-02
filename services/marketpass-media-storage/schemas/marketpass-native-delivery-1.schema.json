@@ -1,0 +1,1151 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "marketpass-native-delivery-1",
+ "title": "marketpass-native-delivery/1 wire",
+ "description": "The root is the signed envelope, used in both directions. `body` is a string: for a request, the JSON of $defs/requestBody with its keys in the listed order and no whitespace; for a reply, the JSON array [sha256(request body), nonce, payload string], whose payload string is the JSON of $defs/replyPayload.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "keyId",
+  "body",
+  "signature"
+ ],
+ "properties": {
+  "keyId": {
+   "$ref": "#/$defs/slug"
+  },
+  "body": {
+   "type": "string",
+   "maxLength": 16384
+  },
+  "signature": {
+   "$ref": "#/$defs/sha256"
+  }
+ },
+ "$defs": {
+  "uuid": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+  },
+  "sha256": {
+   "type": "string",
+   "pattern": "^[a-f0-9]{64}$"
+  },
+  "slug": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+  },
+  "token": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+  },
+  "revision": {
+   "type": "string",
+   "pattern": "^(0|[1-9][0-9]{0,18})$",
+   "description": "Decimal string, at most 9223372036854775807."
+  },
+  "positiveRevision": {
+   "type": "string",
+   "pattern": "^[1-9][0-9]{0,18}$",
+   "description": "Decimal string, at most 9223372036854775807."
+  },
+  "timestamp": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+   "description": "Must also be a real calendar instant: new Date(v).toISOString() === v."
+  },
+  "origin": {
+   "type": "string",
+   "pattern": "^https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
+   "description": "Origin only: no port, path, user or query."
+  },
+  "layout": {
+   "enum": [
+    "01-overview",
+    "02-advisor",
+    "03-verified",
+    "04-scenic",
+    "05-intelligence",
+    "06-dashboard",
+    "07-dealership",
+    "08-mountain"
+   ]
+  },
+  "lighting": {
+   "enum": [
+    "daylight",
+    "dusk"
+   ]
+  },
+  "position": {
+   "enum": [
+    "center",
+    "right"
+   ]
+  },
+  "scope": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "tenantId",
+    "storeId",
+    "instanceId",
+    "vin"
+   ],
+   "properties": {
+    "tenantId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "storeId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "instanceId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "vin": {
+     "type": "string",
+     "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+    }
+   }
+  },
+  "placement": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "app",
+    "channel",
+    "family"
+   ],
+   "properties": {
+    "app": {
+     "const": "autofilm"
+    },
+    "channel": {
+     "const": "marketpass"
+    },
+    "family": {
+     "const": "signature-v1"
+    }
+   }
+  },
+  "revisions": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "platform",
+    "rooftop",
+    "preferences",
+    "snapshot",
+    "head",
+    "custodySeq",
+    "source",
+    "publication",
+    "media",
+    "policy",
+    "climate",
+    "sign"
+   ],
+   "properties": {
+    "platform": {
+     "$ref": "#/$defs/revision"
+    },
+    "rooftop": {
+     "$ref": "#/$defs/revision"
+    },
+    "preferences": {
+     "$ref": "#/$defs/revision"
+    },
+    "snapshot": {
+     "$ref": "#/$defs/positiveRevision"
+    },
+    "head": {
+     "$ref": "#/$defs/positiveRevision"
+    },
+    "custodySeq": {
+     "$ref": "#/$defs/revision"
+    },
+    "source": {
+     "$ref": "#/$defs/token"
+    },
+    "publication": {
+     "$ref": "#/$defs/token"
+    },
+    "media": {
+     "$ref": "#/$defs/token"
+    },
+    "policy": {
+     "$ref": "#/$defs/token"
+    },
+    "climate": {
+     "$ref": "#/$defs/token"
+    },
+    "sign": {
+     "$ref": "#/$defs/token"
+    }
+   }
+  },
+  "identity": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "artworkId",
+      "compositionSha",
+      "sourceKind",
+      "appearanceSha",
+      "configurationSha",
+      "sourceSha",
+      "backgroundSha"
+     ],
+     "properties": {
+      "artworkId": {
+       "$ref": "#/$defs/uuid"
+      },
+      "compositionSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "sourceKind": {
+       "const": "factory"
+      },
+      "appearanceSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "configurationSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "sourceSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "backgroundSha": {
+       "$ref": "#/$defs/sha256"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "artworkId",
+      "compositionSha",
+      "sourceKind",
+      "appearanceSha",
+      "configurationSha",
+      "sourceSha",
+      "backgroundSha"
+     ],
+     "properties": {
+      "artworkId": {
+       "$ref": "#/$defs/uuid"
+      },
+      "compositionSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "sourceKind": {
+       "const": "actual-enhanced"
+      },
+      "appearanceSha": {
+       "type": "null"
+      },
+      "configurationSha": {
+       "type": "null"
+      },
+      "sourceSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "backgroundSha": {
+       "$ref": "#/$defs/sha256"
+      }
+     }
+    }
+   ]
+  },
+  "rendition": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "versionId",
+    "objectSha",
+    "mime",
+    "byteCount",
+    "width",
+    "height",
+    "profile"
+   ],
+   "properties": {
+    "versionId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "objectSha": {
+     "$ref": "#/$defs/sha256"
+    },
+    "mime": {
+     "const": "image/webp"
+    },
+    "byteCount": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 16777216
+    },
+    "width": {
+     "const": 1920
+    },
+    "height": {
+     "const": 1080
+    },
+    "profile": {
+     "const": "wide-16x9"
+    }
+   }
+  },
+  "pins": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "contract",
+    "issuer",
+    "audience",
+    "environment",
+    "producerOrigin",
+    "gatewayAudience",
+    "scope",
+    "condition",
+    "placement",
+    "grant",
+    "revisions",
+    "identity",
+    "rendition",
+    "composition",
+    "lineage"
+   ],
+   "properties": {
+    "contract": {
+     "const": "mp-native-delivery-pins-v2"
+    },
+    "issuer": {
+     "const": "autolabels-server"
+    },
+    "audience": {
+     "const": "autofilm-server"
+    },
+    "environment": {
+     "$ref": "#/$defs/slug"
+    },
+    "producerOrigin": {
+     "$ref": "#/$defs/origin"
+    },
+    "gatewayAudience": {
+     "const": "autolabels-private-marketpass-media"
+    },
+    "scope": {
+     "$ref": "#/$defs/scope"
+    },
+    "condition": {
+     "enum": [
+      "new",
+      "used",
+      "cpo"
+     ]
+    },
+    "placement": {
+     "$ref": "#/$defs/placement"
+    },
+    "grant": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "grantId",
+      "grantRevision",
+      "mappingRevision"
+     ],
+     "properties": {
+      "grantId": {
+       "$ref": "#/$defs/uuid"
+      },
+      "grantRevision": {
+       "$ref": "#/$defs/slug"
+      },
+      "mappingRevision": {
+       "$ref": "#/$defs/slug"
+      }
+     }
+    },
+    "revisions": {
+     "$ref": "#/$defs/revisions"
+    },
+    "identity": {
+     "$ref": "#/$defs/identity"
+    },
+    "rendition": {
+     "$ref": "#/$defs/rendition"
+    },
+    "composition": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "layout",
+      "lighting",
+      "position",
+      "code",
+      "registryRevision"
+     ],
+     "properties": {
+      "layout": {
+       "$ref": "#/$defs/layout"
+      },
+      "lighting": {
+       "$ref": "#/$defs/lighting"
+      },
+      "position": {
+       "$ref": "#/$defs/position"
+      },
+      "code": {
+       "enum": [
+        "MP-01",
+        "MP-02",
+        "MP-03",
+        "MP-04"
+       ]
+      },
+      "registryRevision": {
+       "$ref": "#/$defs/positiveRevision"
+      }
+     },
+     "description": "code follows lighting and position (see marketpass-layout-registry-v1.json); registryRevision equals revisions.head."
+    },
+    "lineage": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "historicalManifestSha256",
+      "ancestrySha256"
+     ],
+     "properties": {
+      "historicalManifestSha256": {
+       "$ref": "#/$defs/sha256"
+      },
+      "ancestrySha256": {
+       "$ref": "#/$defs/sha256"
+      }
+     }
+    }
+   },
+   "oneOf": [
+    {
+     "properties": {
+      "condition": {
+       "const": "new"
+      },
+      "identity": {
+       "properties": {
+        "sourceKind": {
+         "const": "factory"
+        }
+       }
+      }
+     }
+    },
+    {
+     "properties": {
+      "condition": {
+       "enum": [
+        "used",
+        "cpo"
+       ]
+      },
+      "identity": {
+       "properties": {
+        "sourceKind": {
+         "const": "actual-enhanced"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "requestBody": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "protocol",
+      "issuer",
+      "audience",
+      "method",
+      "environment",
+      "producerOrigin",
+      "operation",
+      "scope",
+      "channel",
+      "profile",
+      "grantId",
+      "grantRevision",
+      "mappingRevision",
+      "mediaGrantId",
+      "mediaAccessRevision",
+      "composition",
+      "registryRevision",
+      "pinsDigest",
+      "nonce",
+      "issuedMs",
+      "expiresMs"
+     ],
+     "properties": {
+      "protocol": {
+       "const": "marketpass-native-delivery/1"
+      },
+      "issuer": {
+       "const": "autofilm-server"
+      },
+      "audience": {
+       "const": "autolabels-server"
+      },
+      "method": {
+       "const": "POST"
+      },
+      "environment": {
+       "$ref": "#/$defs/slug"
+      },
+      "producerOrigin": {
+       "$ref": "#/$defs/origin"
+      },
+      "operation": {
+       "const": "authorize"
+      },
+      "scope": {
+       "$ref": "#/$defs/scope"
+      },
+      "channel": {
+       "const": "marketpass"
+      },
+      "profile": {
+       "const": "wide-16x9"
+      },
+      "grantId": {
+       "$ref": "#/$defs/uuid"
+      },
+      "grantRevision": {
+       "$ref": "#/$defs/slug"
+      },
+      "mappingRevision": {
+       "$ref": "#/$defs/slug"
+      },
+      "mediaGrantId": {
+       "type": "null"
+      },
+      "mediaAccessRevision": {
+       "type": "null"
+      },
+      "composition": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "layout",
+        "lighting",
+        "position"
+       ],
+       "properties": {
+        "layout": {
+         "$ref": "#/$defs/layout"
+        },
+        "lighting": {
+         "$ref": "#/$defs/lighting"
+        },
+        "position": {
+         "$ref": "#/$defs/position"
+        }
+       }
+      },
+      "registryRevision": {
+       "type": "null"
+      },
+      "pinsDigest": {
+       "type": "null"
+      },
+      "nonce": {
+       "$ref": "#/$defs/uuid"
+      },
+      "issuedMs": {
+       "type": "integer",
+       "minimum": 1000000000000,
+       "maximum": 9999999999999
+      },
+      "expiresMs": {
+       "type": "integer",
+       "minimum": 1000000000000,
+       "maximum": 9999999999999
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "protocol",
+      "issuer",
+      "audience",
+      "method",
+      "environment",
+      "producerOrigin",
+      "operation",
+      "scope",
+      "channel",
+      "profile",
+      "grantId",
+      "grantRevision",
+      "mappingRevision",
+      "mediaGrantId",
+      "mediaAccessRevision",
+      "composition",
+      "registryRevision",
+      "pinsDigest",
+      "nonce",
+      "issuedMs",
+      "expiresMs"
+     ],
+     "properties": {
+      "protocol": {
+       "const": "marketpass-native-delivery/1"
+      },
+      "issuer": {
+       "const": "autofilm-server"
+      },
+      "audience": {
+       "const": "autolabels-server"
+      },
+      "method": {
+       "const": "POST"
+      },
+      "environment": {
+       "$ref": "#/$defs/slug"
+      },
+      "producerOrigin": {
+       "$ref": "#/$defs/origin"
+      },
+      "operation": {
+       "const": "deliver"
+      },
+      "scope": {
+       "$ref": "#/$defs/scope"
+      },
+      "channel": {
+       "const": "marketpass"
+      },
+      "profile": {
+       "const": "wide-16x9"
+      },
+      "grantId": {
+       "$ref": "#/$defs/uuid"
+      },
+      "grantRevision": {
+       "$ref": "#/$defs/slug"
+      },
+      "mappingRevision": {
+       "$ref": "#/$defs/slug"
+      },
+      "mediaGrantId": {
+       "$ref": "#/$defs/uuid"
+      },
+      "mediaAccessRevision": {
+       "$ref": "#/$defs/slug"
+      },
+      "composition": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "layout",
+        "lighting",
+        "position"
+       ],
+       "properties": {
+        "layout": {
+         "$ref": "#/$defs/layout"
+        },
+        "lighting": {
+         "$ref": "#/$defs/lighting"
+        },
+        "position": {
+         "$ref": "#/$defs/position"
+        }
+       }
+      },
+      "registryRevision": {
+       "$ref": "#/$defs/positiveRevision"
+      },
+      "pinsDigest": {
+       "$ref": "#/$defs/sha256"
+      },
+      "nonce": {
+       "$ref": "#/$defs/uuid"
+      },
+      "issuedMs": {
+       "type": "integer",
+       "minimum": 1000000000000,
+       "maximum": 9999999999999
+      },
+      "expiresMs": {
+       "type": "integer",
+       "minimum": 1000000000000,
+       "maximum": 9999999999999
+      }
+     }
+    }
+   ]
+  },
+  "replyPayload": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "contract",
+      "operation",
+      "outcome",
+      "reason",
+      "fallback",
+      "issuer",
+      "audience",
+      "environment",
+      "pins",
+      "pinsDigest",
+      "reference",
+      "gateway",
+      "issuedAt",
+      "expiresAt",
+      "publicationAuthorized",
+      "paidDispatch"
+     ],
+     "properties": {
+      "contract": {
+       "const": "marketpass-native-delivery/1"
+      },
+      "operation": {
+       "const": "authorize"
+      },
+      "outcome": {
+       "const": "authorized"
+      },
+      "reason": {
+       "type": "null"
+      },
+      "fallback": {
+       "type": "null"
+      },
+      "issuer": {
+       "const": "autolabels-server"
+      },
+      "audience": {
+       "const": "autofilm-server"
+      },
+      "environment": {
+       "$ref": "#/$defs/slug"
+      },
+      "pins": {
+       "$ref": "#/$defs/pins"
+      },
+      "pinsDigest": {
+       "$ref": "#/$defs/sha256"
+      },
+      "reference": {
+       "type": "null"
+      },
+      "gateway": {
+       "type": "null"
+      },
+      "issuedAt": {
+       "$ref": "#/$defs/timestamp"
+      },
+      "expiresAt": {
+       "$ref": "#/$defs/timestamp"
+      },
+      "publicationAuthorized": {
+       "const": false
+      },
+      "paidDispatch": {
+       "const": false
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "contract",
+      "operation",
+      "outcome",
+      "reason",
+      "fallback",
+      "issuer",
+      "audience",
+      "environment",
+      "pins",
+      "pinsDigest",
+      "reference",
+      "gateway",
+      "issuedAt",
+      "expiresAt",
+      "publicationAuthorized",
+      "paidDispatch"
+     ],
+     "properties": {
+      "contract": {
+       "const": "marketpass-native-delivery/1"
+      },
+      "operation": {
+       "const": "deliver"
+      },
+      "outcome": {
+       "const": "authorized"
+      },
+      "reason": {
+       "type": "null"
+      },
+      "fallback": {
+       "type": "null"
+      },
+      "issuer": {
+       "const": "autolabels-server"
+      },
+      "audience": {
+       "const": "autofilm-server"
+      },
+      "environment": {
+       "$ref": "#/$defs/slug"
+      },
+      "pins": {
+       "$ref": "#/$defs/pins"
+      },
+      "pinsDigest": {
+       "$ref": "#/$defs/sha256"
+      },
+      "reference": {
+       "oneOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "contract",
+          "scope",
+          "condition",
+          "placement",
+          "revisions",
+          "identity",
+          "rendition",
+          "disclosure",
+          "issuedAt",
+          "expiresAt"
+         ],
+         "properties": {
+          "contract": {
+           "const": "marketpass-artwork-1.0.0-candidate"
+          },
+          "scope": {
+           "$ref": "#/$defs/scope"
+          },
+          "condition": {
+           "const": "new"
+          },
+          "placement": {
+           "$ref": "#/$defs/placement"
+          },
+          "revisions": {
+           "$ref": "#/$defs/revisions"
+          },
+          "identity": {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "artworkId",
+            "compositionSha",
+            "sourceKind",
+            "appearanceSha",
+            "configurationSha",
+            "sourceSha",
+            "backgroundSha"
+           ],
+           "properties": {
+            "artworkId": {
+             "$ref": "#/$defs/uuid"
+            },
+            "compositionSha": {
+             "$ref": "#/$defs/sha256"
+            },
+            "sourceKind": {
+             "const": "factory"
+            },
+            "appearanceSha": {
+             "$ref": "#/$defs/sha256"
+            },
+            "configurationSha": {
+             "$ref": "#/$defs/sha256"
+            },
+            "sourceSha": {
+             "$ref": "#/$defs/sha256"
+            },
+            "backgroundSha": {
+             "$ref": "#/$defs/sha256"
+            }
+           }
+          },
+          "rendition": {
+           "$ref": "#/$defs/rendition"
+          },
+          "disclosure": {
+           "const": "Vehicle illustration — not actual VIN photography."
+          },
+          "issuedAt": {
+           "$ref": "#/$defs/timestamp"
+          },
+          "expiresAt": {
+           "$ref": "#/$defs/timestamp"
+          }
+         }
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "contract",
+          "scope",
+          "condition",
+          "placement",
+          "revisions",
+          "identity",
+          "rendition",
+          "disclosure",
+          "issuedAt",
+          "expiresAt"
+         ],
+         "properties": {
+          "contract": {
+           "const": "marketpass-artwork-1.0.0-candidate"
+          },
+          "scope": {
+           "$ref": "#/$defs/scope"
+          },
+          "condition": {
+           "enum": [
+            "used",
+            "cpo"
+           ]
+          },
+          "placement": {
+           "$ref": "#/$defs/placement"
+          },
+          "revisions": {
+           "$ref": "#/$defs/revisions"
+          },
+          "identity": {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "artworkId",
+            "compositionSha",
+            "sourceKind",
+            "appearanceSha",
+            "configurationSha",
+            "sourceSha",
+            "backgroundSha"
+           ],
+           "properties": {
+            "artworkId": {
+             "$ref": "#/$defs/uuid"
+            },
+            "compositionSha": {
+             "$ref": "#/$defs/sha256"
+            },
+            "sourceKind": {
+             "const": "actual-enhanced"
+            },
+            "appearanceSha": {
+             "type": "null"
+            },
+            "configurationSha": {
+             "type": "null"
+            },
+            "sourceSha": {
+             "$ref": "#/$defs/sha256"
+            },
+            "backgroundSha": {
+             "$ref": "#/$defs/sha256"
+            }
+           }
+          },
+          "rendition": {
+           "$ref": "#/$defs/rendition"
+          },
+          "disclosure": {
+           "const": "Actual vehicle — background digitally enhanced."
+          },
+          "issuedAt": {
+           "$ref": "#/$defs/timestamp"
+          },
+          "expiresAt": {
+           "$ref": "#/$defs/timestamp"
+          }
+         }
+        }
+       ]
+      },
+      "gateway": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "audience",
+        "method",
+        "path",
+        "headers"
+       ],
+       "properties": {
+        "audience": {
+         "const": "autolabels-private-marketpass-media"
+        },
+        "method": {
+         "const": "GET"
+        },
+        "path": {
+         "type": "string",
+         "pattern": "^/private-marketpass-media/v1/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "headers": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "x-mp-media-proof",
+          "x-mp-media-signature"
+         ],
+         "properties": {
+          "x-mp-media-proof": {
+           "type": "string",
+           "maxLength": 1024,
+           "pattern": "^mp-media-request-v2\\."
+          },
+          "x-mp-media-signature": {
+           "$ref": "#/$defs/sha256"
+          }
+         }
+        }
+       }
+      },
+      "issuedAt": {
+       "$ref": "#/$defs/timestamp"
+      },
+      "expiresAt": {
+       "$ref": "#/$defs/timestamp"
+      },
+      "publicationAuthorized": {
+       "const": false
+      },
+      "paidDispatch": {
+       "const": false
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "contract",
+      "operation",
+      "outcome",
+      "reason",
+      "fallback",
+      "issuer",
+      "audience",
+      "environment",
+      "pins",
+      "pinsDigest",
+      "reference",
+      "gateway",
+      "issuedAt",
+      "expiresAt",
+      "publicationAuthorized",
+      "paidDispatch"
+     ],
+     "properties": {
+      "contract": {
+       "const": "marketpass-native-delivery/1"
+      },
+      "operation": {
+       "enum": [
+        "authorize",
+        "deliver"
+       ]
+      },
+      "outcome": {
+       "const": "refused"
+      },
+      "reason": {
+       "enum": [
+        "custody",
+        "permission",
+        "vehicle",
+        "composition",
+        "unmatched",
+        "source-kind",
+        "configuration-mismatch",
+        "vin-photo-mismatch",
+        "rendition",
+        "revisions",
+        "registry",
+        "approval",
+        "historical",
+        "revoked",
+        "calibration",
+        "lineage",
+        "reference",
+        "evidence-stale",
+        "evidence-unavailable",
+        "pins-stale",
+        "media-grant",
+        "expiry"
+       ]
+      },
+      "fallback": {
+       "enum": [
+        null,
+        "actual-vin-photo",
+        "neutral-scenery"
+       ]
+      },
+      "issuer": {
+       "const": "autolabels-server"
+      },
+      "audience": {
+       "const": "autofilm-server"
+      },
+      "environment": {
+       "$ref": "#/$defs/slug"
+      },
+      "pins": {
+       "type": "null"
+      },
+      "pinsDigest": {
+       "type": "null"
+      },
+      "reference": {
+       "type": "null"
+      },
+      "gateway": {
+       "type": "null"
+      },
+      "issuedAt": {
+       "$ref": "#/$defs/timestamp"
+      },
+      "expiresAt": {
+       "$ref": "#/$defs/timestamp"
+      },
+      "publicationAuthorized": {
+       "const": false
+      },
+      "paidDispatch": {
+       "const": false
+      }
+     }
+    }
+   ]
+  }
+ }
+}

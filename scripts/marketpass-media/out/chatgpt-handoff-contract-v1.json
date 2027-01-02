@@ -262,16 +262,16 @@
    "removed_lines": 2
   },
   {
-   "added_lines": 2,
+   "added_lines": 4,
    "base_commit": "65a0fe14",
-   "diff": "diff --git a/scripts/test-marketpass-media-contracts.sh b/scripts/test-marketpass-media-contracts.sh\nindex 52eab072..053c1023 100755\n--- a/scripts/test-marketpass-media-contracts.sh\n+++ b/scripts/test-marketpass-media-contracts.sh\n@@ -47,6 +47,8 @@ tests=(\n  test-showroom-branding.mjs\n  test-staging-intake-project-identity.mjs\n  test-vin-artwork-command.mjs\n+ test-historical-lineage.mjs\n+ test-native-delivery-authority.mjs\n )\n # Fail closed if a new isolated test is added without registration here.\n shopt -s nullglob\n",
-   "diff_sha256": "0774a9b62a05d068cf22ac59f31f5c2ff1e557884064473b8d518f60f0b203b7",
+   "diff": "diff --git a/scripts/test-marketpass-media-contracts.sh b/scripts/test-marketpass-media-contracts.sh\nindex 52eab072..325f4b25 100755\n--- a/scripts/test-marketpass-media-contracts.sh\n+++ b/scripts/test-marketpass-media-contracts.sh\n@@ -47,6 +47,10 @@ tests=(\n  test-showroom-branding.mjs\n  test-staging-intake-project-identity.mjs\n  test-vin-artwork-command.mjs\n+ test-historical-lineage.mjs\n+ test-native-delivery-authority.mjs\n+ test-native-delivery-exchange.mjs\n+ test-private-gateway-boundary.mjs\n )\n # Fail closed if a new isolated test is added without registration here.\n shopt -s nullglob\n",
+   "diff_sha256": "6def16231a2983d35915334f62896bc3b5ac1ae434e35ba68c7feb51fb538511",
    "file": "scripts/test-marketpass-media-contracts.sh",
-   "head_file_sha256": "e96837fbb92a1fdd06388be1f5d8319712828371f504e3802ebc6766d2b4b939",
+   "head_file_sha256": "d23c42d997e89c593bb2fdeae5c4ed5d3649c38fefdb9353256dadd7c430d1fd",
    "removed_lines": 0
   }
  ],
- "contract_sha256": "f355a19cc902cdc09754028380ef7b856204d64917e54d16e1754aa080772c5f",
+ "contract_sha256": "2707886eb2a3964ba44a50b4c0db5eb872908e7ec9da5ba24cec0e2805fa850f",
  "customer_room_camera_profiles": {
   "adoption_check": "generation_readiness_report.sql_has_cr_profiles",
   "camera_dependency": {

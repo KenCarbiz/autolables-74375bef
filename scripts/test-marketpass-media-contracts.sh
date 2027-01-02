@@ -49,6 +49,8 @@ tests=(
  test-vin-artwork-command.mjs
  test-historical-lineage.mjs
  test-native-delivery-authority.mjs
+ test-native-delivery-exchange.mjs
+ test-private-gateway-boundary.mjs
 )
 # Fail closed if a new isolated test is added without registration here.
 shopt -s nullglob

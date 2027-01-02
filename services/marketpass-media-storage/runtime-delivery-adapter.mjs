@@ -66,14 +66,15 @@ export function createMarketpassDeliveryRuntime(config,ports){
    policyRevision:e.policyRevision,settingsRevision:e.settingsRevision,sourceKind:e.sourceKind,
    configurationSha:e.configurationSha,masterSourceSha:e.masterSourceSha,backgroundSha:e.backgroundSha,
    sourceRevision:e.sourceRevision,publicationRevision:e.publicationRevision,mediaRevision:e.mediaRevision,
-   custodySeq:e.custodySeq,snapshotRevision:e.snapshotRevision,snapshotSha:e.snapshotSha,authorityExpiresAt};
+   custodySeq:e.custodySeq,snapshotRevision:e.snapshotRevision,snapshotSha:e.snapshotSha};
   live(o);
+  // The deadline is left out: the gateway compares it in order, not for equality.
   const scopeRevision=await ports.sha256(new TextEncoder().encode(JSON.stringify([
    "mp-runtime-binding-v1",id,scope.tenant,scope.store,scope.stay,scope.channel,scope.profile,
    accessRevision,billingRevision,e.evidenceRevision, ...Object.values(bound)
   ])));
   if(!digest(scopeRevision)||!future(authorityExpiresAt))return null;
-  return Object.freeze({...bound,scopeRevision,current:true,entitled:true,channelAuthorized:true,placementApproved:true,appearanceVerified:true,regionVerified:true});
+  return Object.freeze({...bound,authorityExpiresAt,scopeRevision,current:true,entitled:true,channelAuthorized:true,placementApproved:true,appearanceVerified:true,regionVerified:true});
  }
  async function lookupCurrent(a,id,o){
   // Execute using a primary READ COMMITTED connection with separately

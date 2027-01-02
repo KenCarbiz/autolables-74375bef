@@ -43,6 +43,9 @@ def plan(ledger, calibration, canvas, regeneration, pilot, price, authority=None
     cells = [c for c in canvas["cells"] if c["layout"] == LAYOUT]
     pinned = next(c for c in cells if c["profile"] == profiles[0])
     cost = regeneration["calculator"]["generation_attempts_and_projected_cost"]["backgrounds"]
+    # The calculator's worst case for one background item is three attempts at the 75-cent plate planning price (225). The plan
+    # uses that figure as the ceiling for ONE 2560x1440 attempt (provider-confirmation-v1.json planner_ceiling_cents_per_attempt).
+    # It is a planning ceiling, not a price; changing it changes the plan digest the owner authorizes.
     per_item_worst = cost["cents"]["max"] // max(1, cost["items"])
     selected = pilot["price_estimate"]["model"]
     by_model = canvas["by_layout"][LAYOUT]["compatible_profiles_by_model"]

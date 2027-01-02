@@ -24,7 +24,7 @@ SNAPSHOT = MEDIA / "photographic" / "hosted-oem-evidence-snapshot-2026-12-15.jso
 LEDGER = MEDIA / "photographic" / "out" / "six-layout-authority-v1.json"
 BATCH_OUT = OUT / "configuration-batch-v1.json"
 HOME = "HARTE INFINITI, INC."
-ORDER = {"QX60": 0, "QX80": 1, "QX65": 2}
+ORDER = {"QX60": 0, "QX65": 1, "QX80": 2}  # owner directive 2027-01-01
 
 
 def marketpass_compositions():
@@ -96,7 +96,7 @@ def build():
         coverage[f"{t['model']} {t['trim']}"] = {"owner_held_vins": vins, "in_batch": [r["vin"] for r in rows if r["vin"] in vins and r["eligible"]],
                                                  "displayed_paint_codes": len(t["paint_codes"]["codes"]),
                                                  "status": "covered by a candidate" if any(r["eligible"] for r in rows if r["vin"] in vins) else "missing VIN-level in-stock evidence"}
-    body = {"schema": SCHEMA, "issue": 239, "order": "QX60 first, then QX80, then QX65",
+    body = {"schema": SCHEMA, "issue": 239, "order": "QX60 first, then QX65, then QX80",
             "rule": "VIN-level OEM evidence plus trim-level paint and wheel mapping plus in-stock evidence; never a Cartesian enumeration; cabin-only options add no hero",
             "batch": batch, "batch_configurations": len(batch), "batch_hero_compositions": len(batch) * len(comps),
             "rows": rows, "provider_decoded_only": decoded_only, "coverage": coverage, "enumerated_combinations": 0,

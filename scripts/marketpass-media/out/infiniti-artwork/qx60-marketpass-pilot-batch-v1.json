@@ -1,0 +1,1250 @@
+{
+ "backgrounds": [
+  "daylight",
+  "dusk"
+ ],
+ "configurations": [
+  {
+   "appearance_key_sha256": "97e39da7000f636f0610a0e313c6f01aea36e72a6f0c983e6ac31fca3501a8f3",
+   "appearance_options": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": [
+     "splash-guards"
+    ]
+   },
+   "condition_new": {
+    "status": "unverified",
+    "value": "unverified: needs a dealer inventory record showing the unit as new (a sticker does not show this)"
+   },
+   "configuration_registration": {
+    "status": "unverified",
+    "value": "unverified: needs a registered configuration digest in scripts/marketpass-media/pilot-evidence-state-v1.json (none is registered)"
+   },
+   "drivetrain": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "AWD"
+   },
+   "evidence_record": {
+    "document_committed": false,
+    "document_sha256": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json"
+   },
+   "id": "A",
+   "model_code": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "read by position; meaning needs the order guide",
+    "value": "84217"
+   },
+   "model_year": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "2027"
+   },
+   "paint_code": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "read by position; meaning needs the order guide",
+    "value": "QBE"
+   },
+   "paint_name": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "RADIANT WHITE"
+   },
+   "roof": {
+    "status": "unverified",
+    "value": "unverified: needs the 2027 QX60 order guide entry for QBE, or the physical vehicle (the copy prints no roof colour)"
+   },
+   "serial_suffix": "332112",
+   "stock_at_pilot_rooftop": {
+    "status": "unverified",
+    "value": "unverified: needs Ken's DMS or on-lot confirmation (no rooftop-level stock record is committed)"
+   },
+   "trim": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "LUXE"
+   },
+   "wheel_candidate": {
+    "source": "scripts/marketpass-media/evidence/infiniti-2027/trim-appearance-candidates-v1.json claim 60-12",
+    "status": "web-read trim descriptor; exact design unpinned; not bound to this vehicle",
+    "value": "20 in machined dark silver"
+   },
+   "wheel_code": {
+    "status": "unverified",
+    "value": "unverified: needs the 2027 QX60 order guide or a wheel code label (the copy prints no wheel code)"
+   },
+   "wheel_design": {
+    "status": "unverified",
+    "value": "unverified: needs the order guide and an authorized image of the wheel"
+   }
+  },
+  {
+   "appearance_key_sha256": "65ab52b1ad5842472e9f93501de56782377bf1ab7b60bc309ad84af394d9caa5",
+   "appearance_options": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": [
+     "roof-crossbars-black",
+     "splash-guards"
+    ]
+   },
+   "condition_new": {
+    "status": "unverified",
+    "value": "unverified: needs a dealer inventory record showing the unit as new (a sticker does not show this)"
+   },
+   "configuration_registration": {
+    "status": "unverified",
+    "value": "unverified: needs a registered configuration digest in scripts/marketpass-media/pilot-evidence-state-v1.json (none is registered)"
+   },
+   "drivetrain": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "AWD"
+   },
+   "evidence_record": {
+    "document_committed": false,
+    "document_sha256": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+    "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json"
+   },
+   "id": "B",
+   "model_code": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "read by position; meaning needs the order guide",
+    "value": "84617"
+   },
+   "model_year": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "2027"
+   },
+   "paint_code": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "read by position; meaning needs the order guide",
+    "value": "XKJ"
+   },
+   "paint_name": {
+    "status": "unverified",
+    "value": "unverified: needs the order guide name for XKJ (the copy prints only '2T RAD WHT')"
+   },
+   "roof": {
+    "status": "unverified",
+    "value": "unverified: needs the 2027 QX60 order guide entry for XKJ, or the physical vehicle (the copy prints no roof colour)"
+   },
+   "serial_suffix": "346379",
+   "stock_at_pilot_rooftop": {
+    "status": "unverified",
+    "value": "unverified: needs Ken's DMS or on-lot confirmation (no rooftop-level stock record is committed)"
+   },
+   "trim": {
+    "source": "owner-held INFINITI informational sticker copy, sha256 1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27, transcribed in scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json (unreviewed)",
+    "status": "printed on the sticker copy; not independently reviewed",
+    "value": "AUTOGRAPH"
+   },
+   "wheel_candidate": {
+    "source": "scripts/marketpass-media/evidence/infiniti-2027/trim-appearance-candidates-v1.json claim 60-14",
+    "status": "web-read trim descriptor; exact design unpinned; not bound to this vehicle",
+    "value": "20 in machined tinted clear"
+   },
+   "wheel_code": {
+    "status": "unverified",
+    "value": "unverified: needs the 2027 QX60 order guide or a wheel code label (the copy prints no wheel code)"
+   },
+   "wheel_design": {
+    "status": "unverified",
+    "value": "unverified: needs the order guide and an authorized image of the wheel"
+   }
+  }
+ ],
+ "conflict_resolutions": [
+  {
+   "approval": "owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18; owner directive 2027-01-01 (relayed to this task; not a posted issue comment)",
+   "approved_words": "Camera height: 0.65 m.",
+   "before": "services/marketpass-media-storage/CAMERA-AUTHORITY.md:9 said 1.10 m; scripts/marketpass-media/marketpass_virtual_scene.py:15, 402 and 417 said 1.10 m",
+   "changed": "both now say 0.65 m (the script reads it from the scene contract); geometry code unchanged",
+   "id": "camera-height",
+   "left_for_owner": "nothing",
+   "now": [
+    "services/marketpass-media-storage/CAMERA-AUTHORITY.md:9"
+   ]
+  },
+  {
+   "approval": "issue 239 comment 7858510008 (2026-12-19), recorded in building_direction.DECISIONS; owner directive 2027-01-01 (relayed to this task; not a posted issue comment)",
+   "approved_words": "Dry light-gray concrete. Identical daylight and dusk geometry; lighting changes only.",
+   "before": "scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json:197 said 'dry dark asphalt' for dusk",
+   "changed": "contract text now says dry light-grey concrete; four digest pins regenerated; calibration records and prompts unchanged",
+   "id": "ground-surface",
+   "left_for_owner": "the active MP-G01 records still carry 'wet-look dark asphalt' until you adopt the re-derived records",
+   "now": [
+    "scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json:197",
+    "scripts/marketpass-media/photographic/virtual_layout_calibration.py:273"
+   ]
+  },
+  {
+   "approval": "owner directive 2027-01-01 (relayed to this task; not a posted issue comment)",
+   "approved_words": "Prioritize: INFINITI QX60. INFINITI QX65. INFINITI QX80.",
+   "before": "scripts/marketpass-media/infiniti_artwork/configuration_batch.py:27 and :99, evidence_intake.py:109 ordered QX60, QX80, QX65",
+   "changed": "both now order QX60, QX65, QX80; their outputs regenerated",
+   "id": "model-order",
+   "left_for_owner": "nothing",
+   "now": [
+    "scripts/marketpass-media/infiniti_artwork/configuration_batch.py:27",
+    "scripts/marketpass-media/infiniti_artwork/evidence_intake.py:109"
+   ]
+  },
+  {
+   "approval": "no explicit owner approval",
+   "approved_words": "",
+   "before": "scripts/marketpass-media/evidence/infiniti-2027-qx60-*332112.intake.json:21 records your 15 December selection for the Inventory pilot; a later MarketPASS proposal you have not accepted names serial 346379 first",
+   "changed": "no configuration is chosen; prompts and evidence cover both",
+   "id": "pilot-vehicle",
+   "left_for_owner": "which vehicle",
+   "now": [
+    "scripts/marketpass-media/evidence/infiniti-2027-qx60-*332112.intake.json:21",
+    "scripts/marketpass-media/infiniti_artwork/commissioning_package.py:26"
+   ]
+  },
+  {
+   "approval": "no explicit owner approval",
+   "approved_words": "",
+   "before": "the controller can send only MP-G01 (dusk); your records make daylight the architectural master (7857090326) and approve the MP-G02 calibration canvas (7871614153), but set no calibration order",
+   "changed": "native work is planned daylight first, following the daylight master",
+   "id": "lighting-order",
+   "left_for_owner": "which calibration image goes first",
+   "now": [
+    "scripts/marketpass-media/pilot_batch_controller.py:51",
+    "scripts/marketpass-media/infiniti_artwork/building_direction.py:82"
+   ]
+  },
+  {
+   "approval": "no explicit owner approval",
+   "approved_words": "",
+   "before": "scripts/marketpass-media/mp_g01_calibration_runbook.py:46 takes the 3-attempt cost of one item (225 = 3 x 75) as the price of one attempt",
+   "changed": "comment corrected; the figure is kept as the recorded per-attempt ceiling. 75 is the Inventory plate price at 1920x1440; the recorded estimate for 2560x1440 is 87, so 75 would be too low. Changing 225 would change the calibration plan digest",
+   "id": "per-attempt-price",
+   "left_for_owner": "nothing unless you want a lower ceiling",
+   "now": [
+    "scripts/marketpass-media/mp_g01_calibration_runbook.py:48",
+    "scripts/marketpass-media/provider-confirmation-v1.json:335"
+   ]
+  },
+  {
+   "approval": "issue 239 comment 7871693720 condition 4; owner directive 2027-01-01 (relayed to this task; not a posted issue comment)",
+   "approved_words": "Private calibration: 2560 x 1440, never customer-facing.",
+   "before": "the previous package listed mp-ref02-desktop-hidpi (2560x1440) among output sizes",
+   "changed": "the package proposes no 2560x1440 destination",
+   "id": "private-calibration",
+   "left_for_owner": "whether to retire the destination profile",
+   "now": [
+    "scripts/marketpass-media/calibration_canvas_authority.py:41"
+   ]
+  }
+ ],
+ "costs": {
+  "price_sources": [
+   "scripts/marketpass-media/provider-confirmation-v1.json:322",
+   "scripts/marketpass-media/provider-confirmation-v1.json:335"
+  ],
+  "recorded_ceiling_subtotal_cents": 1350,
+  "recorded_estimate_subtotal_cents": 522,
+  "rows": [
+   {
+    "attempts_allowed": 3,
+    "ceiling_cents_per_attempt": 225,
+    "ceiling_subtotal_cents": 675,
+    "estimate_cents_per_attempt": 87,
+    "estimate_subtotal_cents": 261,
+    "output": "cal-mp-g01-center"
+   },
+   {
+    "attempts_allowed": 3,
+    "ceiling_cents_per_attempt": 225,
+    "ceiling_subtotal_cents": 675,
+    "estimate_cents_per_attempt": 87,
+    "estimate_subtotal_cents": 261,
+    "output": "cal-mp-g02-center"
+   },
+   {
+    "attempts_allowed": 3,
+    "ceiling_cents_per_attempt": "price not recorded",
+    "ceiling_subtotal_cents": "price not recorded",
+    "estimate_cents_per_attempt": "price not recorded",
+    "estimate_subtotal_cents": "price not recorded",
+    "output": "background-mp-03"
+   },
+   {
+    "attempts_allowed": 3,
+    "ceiling_cents_per_attempt": "price not recorded",
+    "ceiling_subtotal_cents": "price not recorded",
+    "estimate_cents_per_attempt": "price not recorded",
+    "estimate_subtotal_cents": "price not recorded",
+    "output": "background-mp-04"
+   },
+   {
+    "attempts_allowed": 3,
+    "ceiling_cents_per_attempt": "price not recorded",
+    "ceiling_subtotal_cents": "price not recorded",
+    "estimate_cents_per_attempt": "price not recorded",
+    "estimate_subtotal_cents": "price not recorded",
+    "output": "hero-mp-03"
+   },
+   {
+    "attempts_allowed": 3,
+    "ceiling_cents_per_attempt": "price not recorded",
+    "ceiling_subtotal_cents": "price not recorded",
+    "estimate_cents_per_attempt": "price not recorded",
+    "estimate_subtotal_cents": "price not recorded",
+    "output": "hero-mp-04"
+   },
+   {
+    "attempts_allowed": 3,
+    "ceiling_cents_per_attempt": "price not recorded",
+    "ceiling_subtotal_cents": "price not recorded",
+    "estimate_cents_per_attempt": "price not recorded",
+    "estimate_subtotal_cents": "price not recorded",
+    "output": "background-mp-01"
+   },
+   {
+    "attempts_allowed": 3,
+    "ceiling_cents_per_attempt": "price not recorded",
+    "ceiling_subtotal_cents": "price not recorded",
+    "estimate_cents_per_attempt": "price not recorded",
+    "estimate_subtotal_cents": "price not recorded",
+    "output": "background-mp-02"
+   },
+   {
+    "attempts_allowed": 3,
+    "ceiling_cents_per_attempt": "price not recorded",
+    "ceiling_subtotal_cents": "price not recorded",
+    "estimate_cents_per_attempt": "price not recorded",
+    "estimate_subtotal_cents": "price not recorded",
+    "output": "hero-mp-01"
+   },
+   {
+    "attempts_allowed": 3,
+    "ceiling_cents_per_attempt": "price not recorded",
+    "ceiling_subtotal_cents": "price not recorded",
+    "estimate_cents_per_attempt": "price not recorded",
+    "estimate_subtotal_cents": "price not recorded",
+    "output": "hero-mp-02"
+   }
+  ],
+  "standing": "planning figures built on a proxy, not a provider quote; the calibration plan covers MP-G01 only, and the same canvas figures are applied to MP-G02",
+  "total": "recorded subtotal 1350 cents at the ceiling (522 cents at the estimate) + 8 unpriced items",
+  "unpriced_items": 8
+ },
+ "decisions": [
+  {
+   "answer": "A (serial 332112, LUXE, Radiant White) or B (serial 346379, Autograph, two-tone)",
+   "id": "D1",
+   "question": "Pilot vehicle"
+  },
+  {
+   "answer": "yes or no",
+   "id": "D2",
+   "question": "Adopt the dry-concrete calibration records (appendix statement A1)"
+  },
+  {
+   "answer": "yes or no",
+   "id": "D3",
+   "question": "Final approval of the frozen calibration prompt pair (statement A2), after D2"
+  },
+  {
+   "answer": "dusk (sendable today) or daylight (needs a controller change)",
+   "id": "D4",
+   "question": "Which calibration image first"
+  },
+  {
+   "answer": "yes or no",
+   "id": "D5",
+   "question": "Build the no-spend O2b render prototype"
+  },
+  {
+   "answer": "yes or no",
+   "id": "D6",
+   "question": "Retire the 2560x1440 destination profile mp-ref02-desktop-hidpi"
+  },
+  {
+   "answer": "$13.50 or another amount",
+   "id": "D7",
+   "question": "Spend ceiling for the two calibration images (recorded ceiling $13.50)"
+  },
+  {
+   "answer": "yes or no",
+   "id": "D8",
+   "question": "Keep the sign zones blank for the pilot"
+  },
+  {
+   "answer": "a name",
+   "id": "D9",
+   "question": "Independent reviewer (not you)"
+  },
+  {
+   "answer": "a name",
+   "id": "D10",
+   "question": "Generator account holder (not you, not the reviewer)"
+  },
+  {
+   "answer": "yes or no",
+   "id": "L1",
+   "question": "Authorize the calibration scene, V7 (statement A3)"
+  },
+  {
+   "answer": "yes or no",
+   "id": "L2",
+   "question": "Hosted migration, as its own operation"
+  },
+  {
+   "answer": "yes or no",
+   "id": "L3",
+   "question": "Live-switch commit"
+  },
+  {
+   "answer": "yes or no",
+   "id": "L4",
+   "question": "First-generation authorization of the exact plan, seven days or less"
+  },
+  {
+   "answer": "approve or reject",
+   "id": "L5",
+   "question": "Each generated calibration image, after review and cost reconciliation"
+  },
+  {
+   "answer": "yes or no",
+   "id": "L6",
+   "question": "Any deployment or MarketPASS activation"
+  }
+ ],
+ "destinations": [
+  "mp-layered-desktop",
+  "mp-ref02-desktop",
+  "mp-ref02-tablet",
+  "mp-ref02-mobile",
+  "mp-ref02-ultrawide"
+ ],
+ "dimensions": [
+  {
+   "date": "2026-12-19",
+   "digest": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
+   "fact": "V5 wheelbase_m",
+   "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
+   "held": "2.90068 m, printed 114.2\" on p73",
+   "review": "independent-review-required",
+   "supply": "the brochure bytes to commit (or approve a private verified original), and a registered reviewer"
+  },
+  {
+   "date": "2026-12-19",
+   "digest": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
+   "fact": "V5 length_m",
+   "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
+   "held": "5.0292 m, printed 198.0\" on p73",
+   "review": "independent-review-required",
+   "supply": "the brochure bytes to commit (or approve a private verified original), and a registered reviewer"
+  },
+  {
+   "date": "2026-12-19",
+   "digest": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
+   "fact": "V5 width_m",
+   "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
+   "held": "1.9812 m, printed 78.0\" on p73",
+   "review": "independent-review-required",
+   "supply": "the brochure bytes to commit (or approve a private verified original), and a registered reviewer"
+  },
+  {
+   "date": "2026-12-19",
+   "digest": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
+   "fact": "V5 height_m",
+   "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
+   "held": "1.77038 m, printed 69.7\" on p74",
+   "review": "independent-review-required",
+   "supply": "the brochure bytes to commit (or approve a private verified original), and a registered reviewer"
+  },
+  {
+   "date": "2026-12-19",
+   "digest": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
+   "fact": "V5 track_m",
+   "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
+   "held": "1.69926 m, printed 66.9\" on p73",
+   "review": "independent-review-required",
+   "supply": "the brochure bytes to commit (or approve a private verified original), and a registered reviewer"
+  },
+  {
+   "date": "2026-12-19",
+   "digest": "none",
+   "fact": "V5 front_overhang_m",
+   "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
+   "held": "no printed source; owner-adopted non-OEM proxy (comment 7859667817) cannot satisfy V5",
+   "review": "not held",
+   "supply": "an INFINITI dimensional drawing or specification sheet for the 2027 QX60, or the measured same-VIN protocol"
+  },
+  {
+   "date": "2026-12-19",
+   "digest": "d75bd105ac65f39b8e76b0da43891faf93119ba9891883b328fefd550de528fa",
+   "fact": "V5 tyre_radius_m",
+   "file": "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json",
+   "held": "0.3815 m derived from 255/50R20, not printed",
+   "review": "derived",
+   "supply": "a measured loaded radius, the tyre maker's data for the fitted tyre, or your decision to accept the derived value"
+  }
+ ],
+ "evidence": [
+  {
+   "configuration": "A",
+   "date": "2026-12-15",
+   "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "fact": "model year",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "2027",
+   "review": "independent review required",
+   "supply": "an original Monroney label or the original copy for independent review"
+  },
+  {
+   "configuration": "A",
+   "date": "2026-12-15",
+   "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "fact": "model code",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "84217",
+   "review": "independent review required",
+   "supply": "the 2027 QX60 order guide, pinned by sha256"
+  },
+  {
+   "configuration": "A",
+   "date": "2026-12-15",
+   "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "fact": "trim",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "LUXE",
+   "review": "independent review required",
+   "supply": "an original Monroney label or the original copy for independent review"
+  },
+  {
+   "configuration": "A",
+   "date": "2026-12-15",
+   "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "fact": "drivetrain",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "AWD",
+   "review": "independent review required",
+   "supply": "an original Monroney label or the original copy for independent review"
+  },
+  {
+   "configuration": "A",
+   "date": "2026-12-15",
+   "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "fact": "paint code",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "QBE",
+   "review": "independent review required",
+   "supply": "the 2027 QX60 order guide, pinned by sha256"
+  },
+  {
+   "configuration": "A",
+   "date": "2026-12-15",
+   "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "fact": "paint name",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "RADIANT WHITE",
+   "review": "independent review required",
+   "supply": "the 2027 QX60 order guide, pinned by sha256"
+  },
+  {
+   "configuration": "A",
+   "date": "none",
+   "digest": "none",
+   "fact": "roof",
+   "file": "none",
+   "held": "not held",
+   "review": "not held",
+   "supply": "the 2027 QX60 order guide, pinned by sha256, or a photograph of the vehicle"
+  },
+  {
+   "configuration": "A",
+   "date": "none",
+   "digest": "none",
+   "fact": "wheel code",
+   "file": "none",
+   "held": "not held",
+   "review": "not held",
+   "supply": "the 2027 QX60 order guide, pinned by sha256, or the wheel code label"
+  },
+  {
+   "configuration": "A",
+   "date": "none",
+   "digest": "none",
+   "fact": "wheel design",
+   "file": "none",
+   "held": "not held",
+   "review": "not held",
+   "supply": "an authorized image of the wheel on this configuration"
+  },
+  {
+   "configuration": "A",
+   "date": "2026-12-15",
+   "digest": "2b49ec40a0b5079de9dced846f3e5cf1b64b9f2bb4b290653cc3e03ceb2d7a6b",
+   "fact": "appearance options",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "splash-guards",
+   "review": "independent review required",
+   "supply": "an original Monroney label or the original copy for independent review"
+  },
+  {
+   "configuration": "A",
+   "date": "none",
+   "digest": "none",
+   "fact": "authorized exterior reference image",
+   "file": "none",
+   "held": "not held",
+   "review": "not held",
+   "supply": "a front three-quarter image of this exact configuration with written usage rights"
+  },
+  {
+   "configuration": "B",
+   "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
+   "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "fact": "model year",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "2027",
+   "review": "independent review required",
+   "supply": "an original Monroney label or the original copy for independent review"
+  },
+  {
+   "configuration": "B",
+   "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
+   "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "fact": "model code",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "84617",
+   "review": "independent review required",
+   "supply": "the 2027 QX60 order guide, pinned by sha256"
+  },
+  {
+   "configuration": "B",
+   "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
+   "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "fact": "trim",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "AUTOGRAPH",
+   "review": "independent review required",
+   "supply": "an original Monroney label or the original copy for independent review"
+  },
+  {
+   "configuration": "B",
+   "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
+   "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "fact": "drivetrain",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "AWD",
+   "review": "independent review required",
+   "supply": "an original Monroney label or the original copy for independent review"
+  },
+  {
+   "configuration": "B",
+   "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
+   "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "fact": "paint code",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "XKJ",
+   "review": "independent review required",
+   "supply": "the 2027 QX60 order guide, pinned by sha256"
+  },
+  {
+   "configuration": "B",
+   "date": "none",
+   "digest": "none",
+   "fact": "paint name",
+   "file": "none",
+   "held": "not held",
+   "review": "not held",
+   "supply": "the 2027 QX60 order guide, pinned by sha256"
+  },
+  {
+   "configuration": "B",
+   "date": "none",
+   "digest": "none",
+   "fact": "roof",
+   "file": "none",
+   "held": "not held",
+   "review": "not held",
+   "supply": "the 2027 QX60 order guide, pinned by sha256, or a photograph of the vehicle"
+  },
+  {
+   "configuration": "B",
+   "date": "none",
+   "digest": "none",
+   "fact": "wheel code",
+   "file": "none",
+   "held": "not held",
+   "review": "not held",
+   "supply": "the 2027 QX60 order guide, pinned by sha256, or the wheel code label"
+  },
+  {
+   "configuration": "B",
+   "date": "none",
+   "digest": "none",
+   "fact": "wheel design",
+   "file": "none",
+   "held": "not held",
+   "review": "not held",
+   "supply": "an authorized image of the wheel on this configuration"
+  },
+  {
+   "configuration": "B",
+   "date": "issue 176 transcription 2026-12-13; re-read 2026-12-19",
+   "digest": "1bbcf39785c975bb0b73e6687bc4d63736e2e044f1231eb0e4bf621638a1cf27",
+   "fact": "appearance options",
+   "file": "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json",
+   "held": "roof-crossbars-black, splash-guards",
+   "review": "independent review required",
+   "supply": "an original Monroney label or the original copy for independent review"
+  },
+  {
+   "configuration": "B",
+   "date": "none",
+   "digest": "none",
+   "fact": "authorized exterior reference image",
+   "file": "none",
+   "held": "not held",
+   "review": "not held",
+   "supply": "a front three-quarter image of this exact configuration with written usage rights"
+  }
+ ],
+ "fallback_rule": "used and CPO vehicles keep their own VIN photography; when exact matching fails, an authorized honest fallback; never another vehicle's artwork",
+ "gaps": [
+  "No method produces native 1920x1080 yet; resampling a 2560x1440 original stays held.",
+  "Vehicle prompts cannot be frozen: unfilled placeholders and unreviewed transcriptions.",
+  "MP-G02 daylight calibration has a frozen prompt and canvas but no plan or controller path.",
+  "No physical calibration measurement is recorded; all calibration records are virtual geometry.",
+  "No independent reviewer or generator account exists."
+ ],
+ "issue": 239,
+ "manifest_sha256": "412c3563e130d5c8668a8f4403eb673ade837d522ec7c6bf9c9271fe41872d43",
+ "native_method": {
+  "options": [
+   {
+    "bytes": "the provider's PNG or WebP, 1920x1080, unchanged",
+    "id": "O1",
+    "state": "not available: no such size is documented for the pinned model, and 1080 is not a multiple of 16",
+    "what": "a provider that returns exactly 1920x1080"
+   },
+   {
+    "bytes": "unknown: delivered pixel size unverified",
+    "id": "O1b",
+    "state": "needs one paid call to settle; prompts exceed its length limit; no camera control found",
+    "what": "Runway, whose SDK lists 1920:1080"
+   },
+   {
+    "bytes": "a PNG encoded from a 1920x1080 canvas drawn once",
+    "id": "O2a",
+    "state": "size and geometry proven below; flat colours only, not a usable picture",
+    "what": "the repository's flat renderer"
+   },
+   {
+    "bytes": "a lossless image written by the renderer at 1920x1080",
+    "id": "O2b",
+    "state": "not proven: no renderer or 3D asset is in this environment or repository",
+    "what": "physically based 3D render (for example Blender Cycles) at the locked camera"
+   },
+   {
+    "bytes": "transformed pixels",
+    "id": "crop or downscale",
+    "state": "excluded by your no-transformation rule",
+    "what": "generate larger, then transform"
+   }
+  ],
+  "proof": {
+   "checks": {
+    "daylight_and_dusk_geometry_identical": true,
+    "exact_native_size": true,
+    "horizon_matches_record": true,
+    "right_is_center_moved_sideways_only": true,
+    "same_bytes_on_repeat": true
+   },
+   "horizon_y_px": 602.64,
+   "not_shown": [
+    "photorealism",
+    "lighting, shadow or reflection",
+    "any vehicle",
+    "byte identity across machines or library versions"
+   ],
+   "passed": true,
+   "right_shift_px": 268.8,
+   "script": "scripts/marketpass-media/infiniti_artwork/native_render_proof.py"
+  },
+  "recommendation": "Recommended: O2b for backgrounds, because it reaches 1920x1080 by construction. The choice is yours.",
+  "recommended": "O2b",
+  "smallest_no_spend_proof": {
+   "acceptance": [
+    "file is exactly 1920x1080 and no image was resized, cropped or scaled",
+    "horizon row and facade corners within the pinned tolerances of the active record",
+    "passes the photographic acceptance checklist for an empty background"
+   ],
+   "inputs": [
+    "the building specification (geometry, materials, daylight lighting)",
+    "the active MP-G02 center camera solution",
+    "a renderer and materials with recorded licences"
+   ],
+   "review": "an independent reviewer who is neither the author nor the owner; then the owner accepts or rejects the picture",
+   "steps": [
+    "model direction B from the specification, dry light-grey concrete apron",
+    "render one empty daylight center frame at 1920x1080",
+    "record the file's sha256, size, renderer version and scene digest"
+   ]
+  },
+  "vehicle_note": "no option is proven for the vehicle: a rendered vehicle needs an authorized 3D model of the exact configuration, and none is held"
+ },
+ "order_of_operations": [
+  {
+   "gates": [
+    "evidence for the pilot configuration (table below)",
+    "three distinct registered accounts",
+    "provider project, confirmed price and hard cap",
+    "hosted migrations applied with generation disabled",
+    "reviewed live-switch commit"
+   ],
+   "name": "prerequisites",
+   "outputs": [],
+   "step": "0"
+  },
+  {
+   "gates": [
+    "record adoption",
+    "final prompt approval",
+    "V5, V6 and V7",
+    "seven-day authorization of the exact plan",
+    "per image: reviewer certifies, cost day reconciles, Ken approves",
+    "pair geometry check on the two real images"
+   ],
+   "name": "private calibration, dusk MP-G01 and daylight MP-G02 (2560x1440); their order is an open decision",
+   "outputs": [
+    "cal-mp-g01-center",
+    "cal-mp-g02-center"
+   ],
+   "step": "1"
+  },
+  {
+   "gates": [
+    "calibration accepted",
+    "native method chosen and approved",
+    "certify, reconcile, approve each image"
+   ],
+   "name": "daylight backgrounds (1920x1080)",
+   "outputs": [
+    "background-mp-03",
+    "background-mp-04"
+   ],
+   "step": "2"
+  },
+  {
+   "gates": [
+    "approved daylight background",
+    "registered verified configuration",
+    "OEM reference rights",
+    "emblem handling decided",
+    "its own authorization if anything is paid"
+   ],
+   "name": "daylight vehicle (1920x1080)",
+   "outputs": [
+    "hero-mp-03",
+    "hero-mp-04"
+   ],
+   "step": "3"
+  },
+  {
+   "gates": [
+    "daylight batch approved",
+    "same geometry records as daylight; lighting only",
+    "certify, reconcile, approve each image"
+   ],
+   "name": "dusk backgrounds (1920x1080)",
+   "outputs": [
+    "background-mp-01",
+    "background-mp-02"
+   ],
+   "step": "4"
+  },
+  {
+   "gates": [
+    "approved dusk background",
+    "same gates as step 3"
+   ],
+   "name": "dusk vehicle (1920x1080)",
+   "outputs": [
+    "hero-mp-01",
+    "hero-mp-02"
+   ],
+   "step": "5"
+  }
+ ],
+ "other_evidence": [
+  {
+   "held": "141 intake photographs, 63 of the QX60. None establishes either pilot configuration: the only QX60 frames with an Autograph badge are 2 rear detail shots (P1-01, P1-04) from a set the record describes as one green two-tone vehicle, with no VIN or label. All were read from reduced previews, not the originals. Review only, never a generation input or reference. Recorded in scripts/marketpass-media/evidence/infiniti-2027/photo-evidence-intake-v1.json",
+   "item": "Owner photo intake",
+   "missing": "nothing; it cannot serve as a reference"
+  },
+  {
+   "held": "a generic virtual building (direction B); no licensed elevation",
+   "item": "Dealership architecture",
+   "missing": "independent check that it copies no rooftop"
+  },
+  {
+   "held": "your decision 7865331244 (Harte INFINITI's own marketing); black logo file, sha256 9f4b7fb09cbe0a6dc7e94741a665f2dea93283ee7d109315595b095169a1f901, not committed",
+   "item": "INFINITI emblem and wordmark",
+   "missing": "placement step not built; white variant and cropping undecided; no written INFINITI permission"
+  },
+  {
+   "held": "closed as your accepted risk (7859667817); the quoted rules bar non-INFINITI CGI; no legal conclusion",
+   "item": "INFINITI imagery standards",
+   "missing": "counsel or INFINITI confirmation, if you want the risk removed"
+  },
+  {
+   "held": "not reviewed",
+   "item": "Provider terms",
+   "missing": "terms review before any paid output is used"
+  }
+ ],
+ "outputs": [
+  {
+   "background_layout": "MP-G01",
+   "calibration_record_sha256": "bf22f404927de816e983a0b85c343ca4dec72d770fb434b785b1cd63327d0c21",
+   "canvas": [
+    2560,
+    1440
+   ],
+   "class": "private-calibration",
+   "content": "empty showroom, no vehicle",
+   "customer_facing": false,
+   "id": "cal-mp-g01-center",
+   "lighting": "dusk",
+   "placement": "center",
+   "prompt_sha256": "f2ec6f4154509c7449ea88b5b2237b32343897a48a5c2876c1a1b8db5a57f8a7",
+   "prompt_state": "frozen candidate; final approval pending",
+   "record_state": "proposed, not adopted",
+   "send_path": "calibration plan exists; refused today"
+  },
+  {
+   "background_layout": "MP-G02",
+   "calibration_record_sha256": "e59be9863cb21e9513d4f298ef876196d9eb1a536b24e8664e15feca2431308f",
+   "canvas": [
+    2560,
+    1440
+   ],
+   "class": "private-calibration",
+   "content": "empty showroom, no vehicle",
+   "customer_facing": false,
+   "id": "cal-mp-g02-center",
+   "lighting": "daylight",
+   "placement": "center",
+   "prompt_sha256": "4ecefbafd22d3e3334949f476ed5a2cf0d5447d8c9bb5d0daf558934724a4452",
+   "prompt_state": "frozen candidate; final approval pending",
+   "record_state": "proposed, not adopted",
+   "send_path": "unverified: needs a calibration plan and controller support (the controller pins MP-G01 only)"
+  },
+  {
+   "background_layout": "MP-G02",
+   "calibration_record_sha256": "92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-03",
+   "content": "empty showroom, no vehicle",
+   "id": "background-mp-03",
+   "lighting": "daylight",
+   "placement": "center",
+   "prompt_sha256": "474f37ab5adc5b06a3b51b5884a0f6cacaf22257f77cd75b0153646ca3c9e25c",
+   "prompt_state": "candidate: not frozen, not approved",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G02",
+   "calibration_record_sha256": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-04",
+   "content": "empty showroom, no vehicle",
+   "id": "background-mp-04",
+   "lighting": "daylight",
+   "placement": "right",
+   "prompt_sha256": "5102609bc435103e47cf2512a24f6c82270f8da9dfeab562e60688830f0dc37d",
+   "prompt_state": "candidate: not frozen, not approved",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G02",
+   "calibration_record_sha256": "92ce4eb5a46c1fda88bb5c3d622726c2f0eefb8256a23a3a84e0365a25327363",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-03",
+   "content": "pilot QX60 on the approved background; configuration not chosen",
+   "id": "hero-mp-03",
+   "lighting": "daylight",
+   "placement": "center",
+   "prompt_sha256": {
+    "A": "b18ece6b86b0ee8b0d74fbf049c23ec0d4b07d7187b78d882baa7e2f5e225f21",
+    "B": "f172c102932d9dcd2c69319242a8660d4b40a940f760b7d69ba3208626bcbd44"
+   },
+   "prompt_state": "candidate: not frozen, not approved",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G02",
+   "calibration_record_sha256": "d1963439ee94fca38da942f1bf282ce9887c75d826e33782a6c11e9d57b3f001",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-04",
+   "content": "pilot QX60 on the approved background; configuration not chosen",
+   "id": "hero-mp-04",
+   "lighting": "daylight",
+   "placement": "right",
+   "prompt_sha256": {
+    "A": "85de9b577f416226749102296c1be7b4b462a937b72de49c52d3341ac5977b5b",
+    "B": "f88025c6b3105b5c0bbd4de1ffa61ce4f3e18df3d6f3cb2f44a0eb7632a2a1be"
+   },
+   "prompt_state": "candidate: not frozen, not approved",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G01",
+   "calibration_record_sha256": "f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-01",
+   "content": "empty showroom, no vehicle",
+   "id": "background-mp-01",
+   "lighting": "dusk",
+   "placement": "center",
+   "prompt_sha256": "1c43462e534cd78d7844d8faafcccc750dcf4f4a1feb715d63f038b00b66f5f2",
+   "prompt_state": "candidate: not frozen, not approved",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G01",
+   "calibration_record_sha256": "a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-02",
+   "content": "empty showroom, no vehicle",
+   "id": "background-mp-02",
+   "lighting": "dusk",
+   "placement": "right",
+   "prompt_sha256": "a55b54e778a2d64b4d0225daa8af67a7cf43e411aa14358687966694429a186f",
+   "prompt_state": "candidate: not frozen, not approved",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G01",
+   "calibration_record_sha256": "f8a86c99654e373e1a41a303431405b757298626a34f2ec17c1b8e6f8165436b",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-01",
+   "content": "pilot QX60 on the approved background; configuration not chosen",
+   "id": "hero-mp-01",
+   "lighting": "dusk",
+   "placement": "center",
+   "prompt_sha256": {
+    "A": "6edc1efb075df1146b440372309b3565d90f90a4247e9cea59a7a27ebcc157f5",
+    "B": "1e1e433088df7504c326c629913f5977889e0de9bc0a3e7f66fc7833f88ddd36"
+   },
+   "prompt_state": "candidate: not frozen, not approved",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  },
+  {
+   "background_layout": "MP-G01",
+   "calibration_record_sha256": "a9e07045587bfd27ff98f9a150b84e659b2edf8c24b90f5e1d42c30396f650a2",
+   "canvas": [
+    1920,
+    1080
+   ],
+   "class": "native-marketpass",
+   "composition": "MP-02",
+   "content": "pilot QX60 on the approved background; configuration not chosen",
+   "id": "hero-mp-02",
+   "lighting": "dusk",
+   "placement": "right",
+   "prompt_sha256": {
+    "A": "736d72c8ef7ab8e6017336a832661460ec03b2df93b7217025e3f313bc50ed8c",
+    "B": "8591ed538e605cb5b9d0e8552d77bf4d46b7ad0c8b148abae15b9e4576475791"
+   },
+   "prompt_state": "candidate: not frozen, not approved",
+   "record_state": "active virtual record, not certified",
+   "send_path": "unverified: needs an owner-chosen native 1920x1080 method (1080 is not a multiple of 16)"
+  }
+ ],
+ "owner_approvals": {
+  "camera-height": {
+   "record": "owner final photographic handoff 2026-12-17 22:13; owner directive 2026-12-18; owner directive 2027-01-01 (relayed to this task; not a posted issue comment)",
+   "words": "Camera height: 0.65 m."
+  },
+  "ground-surface": {
+   "record": "issue 239 comment 7858510008 (2026-12-19), recorded in building_direction.DECISIONS; owner directive 2027-01-01 (relayed to this task; not a posted issue comment)",
+   "words": "Dry light-gray concrete. Identical daylight and dusk geometry; lighting changes only."
+  },
+  "model-order": {
+   "record": "owner directive 2027-01-01 (relayed to this task; not a posted issue comment)",
+   "words": "Prioritize: INFINITI QX60. INFINITI QX65. INFINITI QX80."
+  },
+  "no-transformation": {
+   "record": "owner directive 2027-01-01 (relayed to this task; not a posted issue comment)",
+   "words": "No cropping, unauthorized resizing, resampling, stretching or substitution."
+  },
+  "private-calibration": {
+   "record": "issue 239 comment 7871693720 condition 4; owner directive 2027-01-01 (relayed to this task; not a posted issue comment)",
+   "words": "Private calibration: 2560 x 1440, never customer-facing."
+  }
+ },
+ "pilot": {
+  "configuration": "owner decision D1",
+  "destination": "marketpass",
+  "model": "QX60",
+  "next_models": [
+   "QX65",
+   "QX80"
+  ],
+  "oem": "INFINITI",
+  "rooftop": "Harte INFINITI"
+ },
+ "placements": [
+  "center",
+  "right"
+ ],
+ "proposed_retirement": {
+  "keeps": "the private calibration canvas of the same size",
+  "profile": "mp-ref02-desktop-hidpi",
+  "state": "proposed retirement as a destination; nothing deleted or changed",
+  "still_listed_in": [
+   "scripts/marketpass-media/native-screen-profiles-r2.pinned.json:49",
+   "scripts/marketpass-media/composition-contract-v1.json:147",
+   "supabase/migrations/20261211105500_marketpass_approved_compositions.sql:100",
+   "supabase/migrations/20261214110000_marketpass_generation_lifecycle.sql:46"
+  ]
+ },
+ "render_counts": {
+  "assumptions": "the recorded MP-G01 cap of three attempts applied to every output, and one paid render per output; a deterministic native render would add no paid renders",
+  "max_attempts_per_output": 3,
+  "max_paid_renders_if_every_output_used_a_paid_provider": 30,
+  "max_paid_renders_today_path": 6,
+  "native_backgrounds_1920x1080": 4,
+  "native_heroes_1920x1080": 4,
+  "outputs": 10,
+  "paid_renders_permitted_now": 0,
+  "private_calibration_2560x1440": 2
+ },
+ "rooftop_authority": "Super Admin controls platform artwork authority; a rooftop chooses only among permitted preferences",
+ "schema": "mp-infiniti-qx60-marketpass-pilot-batch-v2",
+ "source_sha256": {
+  "scripts/marketpass-media/camera-calibration-spec-v1.json": "d1fdd66a2c3d018cc69728b12e6ef74e6dbc34103bc0215eee7bd959c98c92f6",
+  "scripts/marketpass-media/composition-contract-v1.json": "51fe8f4a749b231d13b1ce79adac8fedd349c52a1a148b88cd8aaeaf3651d167",
+  "scripts/marketpass-media/evidence/infiniti-2027/architecture-references-v1.json": "01c1f551e599d3dbc7776bd9f3f4fb3e66acc7b117dc48020dafa5bd91cd3e68",
+  "scripts/marketpass-media/evidence/infiniti-2027/photo-evidence-intake-v1.json": "d50076f856f5030f0b319a91a3b5e5d6810aee883c2c198db03da1427e9b754d",
+  "scripts/marketpass-media/evidence/infiniti-2027/qx60-dimension-intake-draft-v2.json": "aa1cf2e9f52e7eec4009222c4cf0913b8bde2d4f65b3f495b4fcc33adc432d7c",
+  "scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json": "ffc8769d8c5a88bc754bead0828c81d83704add08360bef2ba3466b60af978f6",
+  "scripts/marketpass-media/evidence/infiniti-2027/trim-appearance-candidates-v1.json": "391a640c4eafd19827df8409022208f1c55b9e15890992d0ad25360b271da2d2",
+  "scripts/marketpass-media/infiniti_methodology/official-logo-receipt-v1.json": "74c538c4cb451d5ef4dd7f849ce27f19e5b47a28dbda82553a16b65da6df39fd",
+  "scripts/marketpass-media/infiniti_methodology/production-output-methodology-v1.json": "451f80940ba4e002c0887bc6f4b64a1ff043dc4d2c1d24423cd298a5d4d27ad1",
+  "scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-package-v1.json": "9e9dc7c93244fccf7844c28b2f49453294c73c44cf56f250aa7427cca493412f",
+  "scripts/marketpass-media/marketpass-virtual-scene-contract-v1.json": "1b6be7a9743305713edaaf965726885d2a80d8b877adcf6d791958db64047ec1",
+  "scripts/marketpass-media/native-screen-profiles-r2.pinned.json": "a71ab184efeb48085f079043f1c503e809e59d0a34769742bfdac4f2f601faca",
+  "scripts/marketpass-media/out/infiniti-artwork/building-direction-b-spec-v1.json": "35e93f280ffdb695047b4333259dda7be116a5a18934b08851f0489f85bc2bf4",
+  "scripts/marketpass-media/out/infiniti-artwork/configuration-batch-v1.json": "f04cbfe4a3f9c6ab3467b79f1715437a89f941a2270b4bd346f1d15897ca87c5",
+  "scripts/marketpass-media/out/infiniti-artwork/final-prompt-acceptance-packet-v1.json": "30000044f260877ce4b442ca43e1363fac49767c449381b19ebe9081c5b14068",
+  "scripts/marketpass-media/out/infiniti-artwork/first-image-authorization-checklist-v1.json": "3b4e37cff222d19757347d9331ee693e951e4c44f078894c0f97f1eab56fd0be",
+  "scripts/marketpass-media/out/infiniti-artwork/mp-g01-g02-freeze-candidate-v1.json": "ee8711ee523086b0b220951d3731f0d1307b7a2c2f9ed96000bbbb77bdfce03b",
+  "scripts/marketpass-media/out/infiniti-artwork/mp-g02-hidpi-calibration-records-v1.json": "18184cc3d02b84ba29b1d3aada15824778e5e68b50b7fe27197836d719ede93c",
+  "scripts/marketpass-media/out/infiniti-artwork/qx60-marketpass-candidate-prompts-v1.json": "08a20d99d745708500341b25fec9b45cdaa4e0fbe8a1a3be3e950fefb580cebc",
+  "scripts/marketpass-media/out/infiniti-regeneration-requirement-v1.json": "5f2a3674ef3f5d621f5585c2ccffcaf6989fb29a4ca8d4964c975bbafdd8c947",
+  "scripts/marketpass-media/out/mp-g01-calibration-runbook-v1.json": "d83cca26f72a69556519c28360413d196cc0db132c706c828e036f9418e9abe0",
+  "scripts/marketpass-media/out/virtual-layout-calibration-v1.json": "abdeda01860681ae8963e716e6c71333a528bb1517e8b8c27af3f85b51ea1701",
+  "scripts/marketpass-media/pilot-evidence-state-v1.json": "5c419c195fabc54cc4297eadb8d47e3e430633ffc3a557378430cd292aff8b71",
+  "scripts/marketpass-media/provider-confirmation-v1.json": "6d5ce7bf48b7938364596fc89b4ec97c05ab392d43b50487e1dde72a5e55819e",
+  "scripts/marketpass-media/provider-price-evidence-v1.json": "e24ee9aaa739e24204416c405daf44c17042a06d370185ac2b2d3dc8cc8b67bd"
+ },
+ "spend_gates": [
+  {
+   "lock": "REAL_DISPATCH_ENABLED = false",
+   "opened_by": "reviewed live-switch commit (decision: live switch)",
+   "where": [
+    "services/marketpass-generation-providers/openai-image-provider.mjs:15",
+    "services/marketpass-media-storage/generation-provider-adapter.mjs:17"
+   ]
+  },
+  {
+   "lock": "worker accepts only a mock provider",
+   "opened_by": "reviewed live-switch commit",
+   "where": [
+    "services/marketpass-media-storage/generation-worker.mjs:79"
+   ]
+  },
+  {
+   "lock": "mp_generation_control.mode is disabled or mock",
+   "opened_by": "a further migration (decision: hosted staging)",
+   "where": [
+    "supabase/migrations/20261214100000_marketpass_generation_jobs_disabled.sql:13"
+   ]
+  },
+  {
+   "lock": "REAL_PROVIDER_CONDITIONS, six together",
+   "opened_by": "prompt approval, V7, accounts, authorization, price, live switch",
+   "where": [
+    "scripts/marketpass-media/pilot_batch_controller.py:61"
+   ]
+  },
+  {
+   "lock": "MAX_AUTHORIZATION_DAYS = 7",
+   "opened_by": "first-generation authorization",
+   "where": [
+    "scripts/marketpass-media/pilot_batch_controller.py:62"
+   ]
+  },
+  {
+   "lock": "cleared holds need committed evidence",
+   "opened_by": "the owner-supplied documents",
+   "where": [
+    "scripts/marketpass-media/pilot_generation_manifest.py:94"
+   ]
+  },
+  {
+   "lock": "spend ceiling 6000 cents (recorded for the Inventory pilot)",
+   "opened_by": "spend ceiling for this batch",
+   "where": [
+    "scripts/marketpass-media/mp_g01_calibration_runbook.py:86"
+   ]
+  },
+  {
+   "lock": "provider project hard budget (account setting, not enforced here)",
+   "opened_by": "provider account setup",
+   "where": [
+    "scripts/marketpass-media/PILOT-FIRST-GENERATION-RUNBOOK.md:38"
+   ]
+  }
+ ],
+ "standing": "plan only; it authorizes nothing and no file here is read by a dispatch path",
+ "status": "prepared for owner review; nothing generated, authorized or spent"
+}
