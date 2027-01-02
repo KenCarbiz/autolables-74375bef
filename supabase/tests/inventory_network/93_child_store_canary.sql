@@ -26,6 +26,8 @@ BEGIN
 END $$;
 
 SELECT pg_temp.as_user('00000000-0000-0000-0000-00000000ad01');
+-- An earlier file in the run leaves ingestion paused; the canary needs it running.
+UPDATE inventory_feed_controls SET ingestion_paused = false, emergency_stop = false WHERE id = 1;
 INSERT INTO tenants (id, name) VALUES ('00000000-0000-0000-0000-00000000c9a1', 'Canary Group');
 INSERT INTO dealer_groups (tenant_id, name) VALUES ('00000000-0000-0000-0000-00000000c9a1', 'Canary Group') ON CONFLICT (tenant_id) DO NOTHING;
 CREATE TEMP TABLE cg AS SELECT id AS grp FROM dealer_groups WHERE tenant_id = '00000000-0000-0000-0000-00000000c9a1';
