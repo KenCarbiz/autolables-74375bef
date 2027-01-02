@@ -16,12 +16,12 @@ const withMeta = (market_meta: Record<string, unknown>, extra: Record<string, un
   ({ ...base, ...extra, market_meta }) as unknown as VehicleListing;
 
 describe("exited-listing evidence carries no sale claim and no invented period", () => {
-  const soldStats = { count: 12, price_median: 30000, dom_median: 21, miles_median: 40000, scope: "model_year_state", state: "CT", checked_at: new Date().toISOString() };
+  const soldStats = { count: 12, sample_size: 12, truncated: false, price_median: 30000, dom_median: 21, miles_median: 40000, scope: "model_year_state", state: "CT", checked_at: new Date().toISOString() };
   const d = derivePassport(withMeta({ sold_stats: soldStats }, { price: 28000 }));
 
   it("deriveSoldClaims says listings left the market, with no sold wording and no period", () => {
     const c = deriveSoldClaims(d, 41000, "used");
-    // 28000 <= 30000 * 0.97 = 29100, count 12 >= 10, scope model_year_state: price claim shown.
+    // 28000 <= 30000 * 0.97 = 29100, a whole sample of 12 >= 10, scope model_year_state: price claim shown.
     expect(c.soldPrice?.amount).toBe(2000);
     expect(c.soldPrice?.headline).toBe("Priced $2,000 below the typical last advertised price of similar listings that left the market");
     expect(c.velocity).toBe("12 similar vehicles left the market in CT (listing records, not confirmed sales)");

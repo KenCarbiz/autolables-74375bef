@@ -313,6 +313,8 @@ export interface PassportData {
         soldScope: string | null;
         soldState: string | null;
         soldCheckedAt: string | null;
+        soldSampleSize: number | null;
+        soldTruncated: boolean | null;
         soldDisplayable: boolean;
         cohort: CompCohort | null;
         analyzedCount: number | null;
@@ -648,6 +650,8 @@ export const derivePassport = (listing: VehicleListing): PassportData => {
         soldScope,
         soldState: (ss.state as string) || null,
         soldCheckedAt,
+        soldSampleSize: n(ss.sample_size),
+        soldTruncated: typeof ss.truncated === "boolean" ? ss.truncated : null,
         cohort: readCohort(mm.cohort),
         analyzedCount: readCohort(mm.cohort)?.analyzed_count ?? null,
         soldDisplayable: soldScope != null && soldScope !== "make_state" && soldCount != null && soldCount >= 5
@@ -1325,13 +1329,14 @@ export const deriveSoldClaims = (d: PassportData, mileage: number | null, condit
     const noun = isNewCar ? "same-model vehicles" : "similar vehicles";
     const velocity = `${m.soldCount.toLocaleString()} ${noun} left the market in ${m.soldState} (listing records, not confirmed sales)`;
     const aboveMarket = d.marketAvg != null && d.price != null && d.price > d.marketAvg;
-    const soldPrice = m.soldCount >= 10 && m.soldScope === "model_year_state" && m.soldPriceMedian != null
+    const soldPrice = m.soldSampleSize != null && m.soldSampleSize >= 10 && m.soldTruncated === false
+        && m.soldScope === "model_year_state" && m.soldPriceMedian != null
         && d.price != null && d.price <= m.soldPriceMedian * 0.97
         && (mileage == null || m.soldMilesMedian == null || mileage <= m.soldMilesMedian * 1.25)
         && !aboveMarket
         ? {
             headline: `Priced ${fmt$(m.soldPriceMedian - d.price)} below the typical last advertised price of similar listings that left the market`,
-            sub: `Median last advertised price of ${m.soldCount.toLocaleString()} listings that left the market in ${m.soldState}; advertised prices, not transaction prices`,
+            sub: `Median last advertised price of ${m.soldSampleSize.toLocaleString()} listings that left the market in ${m.soldState}; advertised prices, not transaction prices`,
             amount: m.soldPriceMedian - d.price,
         }
         : null;

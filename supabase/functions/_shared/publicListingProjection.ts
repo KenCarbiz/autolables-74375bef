@@ -159,6 +159,7 @@ const COHORT_PUBLIC_KEYS: readonly string[] = [
 
 const SOLD_STATS_PUBLIC_KEYS: readonly string[] = [
   "count", "price_median", "dom_median", "miles_median", "scope", "state", "checked_at", "source",
+  "sample_size", "truncated",
 ];
 
 const pick = (src: Bag, keys: readonly string[]): Bag => {
