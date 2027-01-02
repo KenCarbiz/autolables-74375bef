@@ -13,9 +13,9 @@ export function createPrivateMediaGateway(config,ports){
   const deny=()=>({status:404,headers:{...headers,"content-length":"0"},body:null});
   const enabled=config?.enabled===true;
   const clock=ports?.now??Date.now;
-  const authKeys=["tenant","store","stay","channel","profile","policyRevision","settingsRevision","sourceKind","configurationSha","masterSourceSha","backgroundSha","scopeRevision","sourceRevision","publicationRevision","mediaRevision","custodySeq","snapshotRevision","snapshotSha","authorityExpiresAt"];
+  const authKeys=["tenant","store","stay","channel","profile","policyRevision","settingsRevision","sourceKind","configurationSha","masterSourceSha","backgroundSha","scopeRevision","sourceRevision","publicationRevision","mediaRevision","custodySeq","snapshotRevision","snapshotSha"];
   const rowScopeKeys=["tenant","store","stay","channel","profile","policyRevision"];
-  const rowKeys=[...rowScopeKeys,"snapshotRevision","snapshotSha","versionId","headRevision","renditionId","objectSha","mime","byteCount","width","height","eligibleUntil","settingsRevision","sourceRevision","publicationRevision","mediaRevision","custodySeq"];
+  const rowKeys=[...rowScopeKeys,"snapshotRevision","snapshotSha","versionId","headRevision","renditionId","objectSha","mime","byteCount","width","height","settingsRevision","sourceRevision","publicationRevision","mediaRevision","custodySeq"];
   function checkAuth(a){
     return a&&["current","entitled","channelAuthorized","placementApproved","appearanceVerified","regionVerified"].every(k=>a[k]===true)
     &&uuid(a.tenant)&&uuid(a.store)&&uuid(a.stay)&&channels.includes(a.channel)&&Object.prototype.hasOwnProperty.call(profiles,a.profile)
@@ -37,6 +37,10 @@ export function createPrivateMediaGateway(config,ports){
   }
   const snapshot=(o,keys)=>Object.freeze(Object.fromEntries(keys.map(k=>[k,o[k]])));
   const equal=(x,y,keys)=>keys.every(k=>x[k]===y[k]);
+  // A deadline is not identity: the database reports "now plus a rolling allowance", so two reads of one unchanged
+  // authorization can name different instants. Both must still be ahead when the bytes are released, which is
+  // stricter than either alone and adds no time. A deadline that moved back means the authority was shortened.
+  const holds=(x,y,k)=>x[k]===undefined&&y[k]===undefined||Date.parse(x[k])>clock()&&Date.parse(y[k])>=Date.parse(x[k]);
   // Per-operation and total response deadlines. A late port result cannot
   // authorize delivery. Every port call receives an added trailing
   // {signal,timeoutMs} argument; the signal aborts when the per-port or total
@@ -72,10 +76,10 @@ export function createPrivateMediaGateway(config,ports){
   async function authorize(request,id,timed){
     const a=await timed(o=>ports.authorizeRequest(request,id,o));
     if(!checkAuth(a))return null;
-    const scope=snapshot(a,authKeys);
+    const scope=snapshot(a,[...authKeys,"authorityExpiresAt"]);
     const r=await timed(o=>ports.lookupCurrent(scope,id,o));
     if(!checkRow(r,scope,id))return null;
-    return {scope,row:snapshot(r,rowKeys)};
+    return {scope,row:snapshot(r,[...rowKeys,"eligibleUntil"])};
   }
   async function readVerified(scope,row,timed){
     // Byte cache must be private, tenant partitioned, and bounded by its adapter.
@@ -106,7 +110,7 @@ export function createPrivateMediaGateway(config,ports){
       // and Range. Never return 304/206 or bypass the check.
       const last=await authorize(request,deliveryVersionId,timed);
       if(!last||!equal(first.scope,last.scope,authKeys)||!equal(first.row,last.row,rowKeys)
-        ||!(Date.parse(last.row.eligibleUntil)>clock()))return deny();
+        ||!holds(first.scope,last.scope,"authorityExpiresAt")||!holds(first.row,last.row,"eligibleUntil"))return deny();
       return {status:200,headers:{...headers,"content-type":last.row.mime,"content-length":String(bytes.length),"accept-ranges":"none"},body:method==="HEAD"?null:bytes};
     }catch{return deny();}
     finally{timed?.close();}
