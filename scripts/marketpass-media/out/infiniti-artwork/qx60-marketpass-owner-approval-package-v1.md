@@ -7,7 +7,8 @@ Status: prepared for owner review; nothing generated, authorized or spent. One 2
 - The dealership background renders at exactly 1920x1080 with your camera (0.65 m, 70 mm, 38 degrees), nothing cropped or resized.
 - Daylight and dusk have identical geometry; only light changes. Right placement is a lens shift of the center one.
 - A plain block of QX60 size stands in for the vehicle. No vehicle design is drawn, and wheels are not shown.
-- Proof: `scripts/marketpass-media/out/infiniti-artwork/o2b-proof-manifest-v1.json` (digests of 8 frames; images are not committed). 4 frames rendered again here gave the same bytes.
+- Proof: `scripts/marketpass-media/out/infiniti-artwork/o2b-proof-manifest-v1.json` (digests of 8 frames and 4 private 2560x1440 calibration frames; images are not committed). 5 frames rendered again here gave the same bytes.
+- Framing: to keep the whole building inside both placements, this prototype sets it 116 m back and 12 m to the left; the building specification records 101.996 m and 2 m. The massing, the camera and the vehicle angle are unchanged. You have not approved the move.
 
 ## Blocked, and by what
 
@@ -20,11 +21,11 @@ Status: prepared for owner review; nothing generated, authorized or spent. One 2
 
 ## Recommended
 
-- Backgrounds: O2b, the 3D render above (about 121 seconds a frame, no provider charge).
+- Backgrounds: O2b, the 3D render above (about 138 seconds a frame, no provider charge).
 - Vehicle: V3, photograph the actual vehicle at Harte; ask INFINITI for V1 in parallel, for configurations that are not on the lot.
 - Paid calibration, if kept: up to $13.50 for two images (planning figure, not a quote). No other price is recorded.
 
-Detail: `scripts/marketpass-media/out/infiniti-artwork/qx60-marketpass-owner-appendix-v1.md` and `scripts/marketpass-media/out/infiniti-artwork/qx60-marketpass-pilot-batch-v1.md`. Batch digest `d5267d96bd6d`.
+Detail: `scripts/marketpass-media/out/infiniti-artwork/qx60-marketpass-owner-appendix-v1.md` and `scripts/marketpass-media/out/infiniti-artwork/qx60-marketpass-pilot-batch-v1.md`. Batch digest `2088636c5e6a`.
 
 ## Decisions
 

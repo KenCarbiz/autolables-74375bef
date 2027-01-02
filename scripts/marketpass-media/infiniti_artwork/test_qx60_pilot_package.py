@@ -107,8 +107,8 @@ class Committed(unittest.TestCase):
 
     def test_the_render_record_is_checked_before_it_is_cited(self):
         o = self.b["o2b"]
-        self.assertEqual((len(o["frames"]), o["repeated_frames"]), (8, 4))
-        self.assertIn("4 frames rendered again here gave the same bytes", self.files[Q.PACKAGE_OUT])
+        self.assertEqual((len(o["frames"]), len(o["calibration_frames"]), o["repeated_frames"]), (8, 4, 5))
+        self.assertIn("5 frames rendered again here gave the same bytes", self.files[Q.PACKAGE_OUT])
 
         def refused(change, message):
             real = Q.load
