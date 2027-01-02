@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderAdmin } from "@/test/adminRender";
 import { functionCalls, resetSupabaseSpy, rpcCalls, spyCalls, spyResponses, writeCalls } from "@/test/mocks/supabaseSpy";
 import InventoryNetworkPage from "./InventoryNetworkPage";
@@ -176,5 +176,34 @@ describe("InventoryNetworkPage", () => {
     expect(screen.getAllByRole("button", { name: "Dismiss" })).toHaveLength(2);
     expect(writeCalls().filter((c) => c.kind === "table")).toEqual([]);
     expect(functionCalls()).toEqual([]);
+  });
+
+  it("asks for group confirmation in the file panel even when every identity matches, and sends it", async () => {
+    const path = "prod/inventory/vauto/inbound/MP15397_inventory.csv";
+    const identity = { dealerId: "MP15397", dealerName: "Harte Nissan", address: "150 Weston St", city: "Hartford", postal: "06120", region: "CT" };
+    const partition = {
+      sourceDealerId: "MP15397", identity, identityVariants: 1, mapping: null, outcome: "unmapped", reasons: [], errors: [], warnings: [], inventoryDiff: null,
+      comparison: { verdict: "match", fields: { name: "match", address: "match", city: "match", postal: "match", region: "match" } },
+      counts: { rows: 2, valid: 2, invalid: 0, duplicateIdentical: 0, duplicateConflicts: 0, priceMissing: 0, priceZero: 0, photoMissing: 0 },
+    };
+    spyResponses.tables.dealer_groups = { data: [group] };
+    spyResponses.rpcs.inv_admin_overview = { data: emptyOverview };
+    spyResponses.tables.inventory_feed_files = { data: [{ id: "f1", path, status: "validated", quarantine_reason: null, remote_size: 1, remote_mtime: "2026-11-06T00:00:00Z", latest_event_at: null, discovered_at: null, last_run_id: "r1", last_content_sha256: "sha-1" }] };
+    spyResponses.tables.inventory_feed_bindings = { data: [{ id: "b1", path, tenant_id: "t1", status: "pending", approved_at: null }] };
+    const dryRun = { id: "r1", path, kind: "dry_run", status: "passed", failure_reason: null, started_at: "2026-11-06T00:01:00Z", finished_at: "2026-11-06T00:01:05Z", affected_store_ids: [], job_id: null, content_sha256: "sha-1", remote_mtime: null,
+      report: { kind: "partition_dry_run", outcome: "passed", rejectReasons: [], headers: { missing: [], extra: [] }, identities: 1, partitions: [partition], inventoryWrites: 0, providerCalls: 0 } };
+    spyResponses.tables.inventory_feed_runs = (ops) => ({ data: ops.some((o) => o.op === "eq" && o.args[1] === "import") ? [] : [dryRun] });
+    spyResponses.functions["files-inventory-admin"] = { data: { ok: true } };
+    renderAdmin(<InventoryNetworkPage />, { route: `/admin/integrations/inventory-network?view=mapping&file=${encodeURIComponent(path)}` });
+    const confirm = await screen.findByLabelText("I confirm this file belongs to this group");
+    const approve = within(confirm.parentElement!.parentElement!).getByRole("button", { name: "Approve binding" });
+    expect(approve).toBeDisabled();
+    expect(functionCalls()).toEqual([]);
+    fireEvent.click(confirm);
+    expect(approve).toBeEnabled();
+    fireEvent.click(approve);
+    await waitFor(() => expect(spyCalls.filter((c) => c.kind === "function")).toEqual([
+      { kind: "function", fn: "files-inventory-admin", args: { body: { action: "approve_binding", path, acknowledge_identity: true } } },
+    ]));
   });
 });
