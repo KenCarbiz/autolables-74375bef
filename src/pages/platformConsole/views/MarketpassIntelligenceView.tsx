@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Globe2, Images, Layers, ShieldCheck, Workflow, Wallet, Monitor, Building2, Search, CloudSun } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,6 +16,12 @@ import { GenerationOperations } from "./marketpass/GenerationOperations";
 import { ArtworkReadiness } from "./marketpass/ArtworkReadiness";
 import { GenerationEvidencePanel } from "./marketpass/GenerationEvidencePanel";
 import { ArtworkSection, DiagnosticsSection, PlatformSection, RooftopsSection } from "./marketpass/CommandCenterSections";
+import { ArtworkControlsSection } from "./marketpass/admin/ArtworkControlsSection";
+import { AccessSection } from "./marketpass/admin/AccessSection";
+import { DeliveryApprovalsSection } from "./marketpass/admin/DeliveryApprovalsSection";
+import { CalibrationSection } from "./marketpass/admin/CalibrationSection";
+import { PhotographsSection } from "./marketpass/admin/PhotographsSection";
+import { HistorySection } from "./marketpass/admin/HistorySection";
 
 const modules = [
   { title: "OEM and vehicle masters", detail: "Exterior appearance evidence, source rights, VIN-specific interior imagery.", icon: Images },
@@ -78,7 +84,9 @@ export function MediaPlanningBody() {
 }
 
 const SECTIONS: Array<{ id: CommandSection; label: string }> = [
- { id: "platform", label: "Platform controls" }, { id: "rooftops", label: "Rooftops" }, { id: "artwork", label: "Artwork governance" },
+ { id: "platform", label: "Platform controls" }, { id: "controls", label: "Artwork controls" }, { id: "access", label: "Dealership access" },
+ { id: "approvals", label: "Delivery approvals" }, { id: "calibration", label: "Calibration" }, { id: "photographs", label: "VIN photographs" }, { id: "history", label: "History and costs" },
+ { id: "rooftops", label: "Rooftops" }, { id: "artwork", label: "Artwork governance" },
  { id: "compositions", label: "Approved compositions" },
  { id: "readiness", label: "Artwork readiness" }, { id: "operations", label: "Generation operations" }, { id: "diagnostics", label: "Diagnostics" }, { id: "planning", label: "Planning library" },
 ];
@@ -92,17 +100,28 @@ function CommandCenterBody() {
  const tabs = cc.status === "ready" ? SECTIONS : SECTIONS.filter((s) => s.id === "planning");
  const active = tabs.some((t) => t.id === section) ? section : "planning";
  const props = cc.data ? { cc, data: cc.data, ask: setRequest, setNotice } : null;
+ const userId = useAuth().user?.id ?? null;
+ const admin = cc.status === "ready" ? cc.transport : null;
+ const storeName = (storeId: string) => cc.data?.rooftops.find((r) => r.storeId === storeId)?.name ?? `Rooftop ${storeId.slice(0, 8)}`;
+ // On a narrow screen the row of tabs scrolls; the chosen one stays in view.
+ useEffect(() => { document.getElementById(`mp-tab-${active}`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }, [active]);
  return <div data-mp-admin className="flex flex-col gap-[22px]">
   {cc.fixture && <p role="note" className="rounded-[6px] border border-[#D7E1ED] bg-white px-4 py-3 text-[13px]"><strong>Design fixture.</strong> Synthetic test rooftops and test digests served by an in-memory stand-in; nothing is persisted.</p>}
   {cc.status !== "ready" && <div role="status" className="rounded-[6px] border border-[#D7E1ED] bg-white px-4 py-3 text-[13px]"><strong>{STATUS_TEXT[cc.status].title}</strong><p className="mt-1 text-[#52677C]">{STATUS_TEXT[cc.status].detail}</p>{(cc.status === "unavailable" || cc.status === "invalid") && <button type="button" onClick={() => void cc.reload()} className="mt-2 h-11 rounded-[6px] border border-[#D7E1ED] px-3 font-bold">Try again</button>}</div>}
-  <div role="tablist" aria-label="Command center sections" className="-mx-1 flex gap-1 overflow-x-auto border-b border-[#D7E1ED] px-1">
+  <div role="tablist" aria-label="Command center sections" className="-mx-1 flex gap-1 overflow-x-auto border-b border-[#D7E1ED] px-1 md:flex-wrap md:overflow-visible">
    {tabs.map((t) => <button key={t.id} type="button" role="tab" id={`mp-tab-${t.id}`} aria-selected={active === t.id} aria-controls={`mp-panel-${t.id}`} onClick={() => setSection(t.id)}
     className={`-mb-px h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-[14px] ${active === t.id ? "border-[#075BE8] font-bold text-[#075BE8]" : "border-transparent text-[#52677C]"}`}>{t.label}</button>)}
   </div>
   <CommandNotice notice={notice} onReload={() => { setNotice(null); void cc.reload(); }} onDismiss={() => setNotice(null)} />
   <div role="tabpanel" id={`mp-panel-${active}`} aria-labelledby={`mp-tab-${active}`} className="flex min-w-0 flex-col gap-[22px]">
    {active === "planning" && <MediaPlanningBody />}
-   {props && active === "platform" && <PlatformSection {...props} />}
+   {props && active === "platform" && <PlatformSection {...props} openArtworkControls={() => setSection("controls")} />}
+   {admin && active === "controls" && <ArtworkControlsSection transport={admin} onSaved={cc.reload} />}
+   {admin && active === "access" && <AccessSection transport={admin} />}
+   {admin && active === "approvals" && <DeliveryApprovalsSection transport={admin} storeName={storeName} />}
+   {admin && active === "calibration" && <CalibrationSection transport={admin} userId={userId} />}
+   {admin && active === "photographs" && <PhotographsSection transport={admin} storeName={storeName} />}
+   {admin && active === "history" && <HistorySection transport={admin} storeName={storeName} />}
    {props && active === "rooftops" && <RooftopsSection {...props} />}
    {props && active === "artwork" && <ArtworkSection {...props} />}
    {props && active === "compositions" && <CompositionsSection {...props} />}

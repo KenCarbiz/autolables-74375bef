@@ -26,19 +26,15 @@ const PLATFORM_SWITCHES = [
   ["delivery", "Customer delivery", "Serving prepared imagery to customer channels."],
 ] as const;
 type PlatformKey = (typeof PLATFORM_SWITCHES)[number][0];
-const NEW_MODES = [["original", "Original photography"], ["factory", "Factory imagery"]] as const;
-const USED_MODES = [["original", "Original photography"], ["actual-enhanced", "Enhanced actual photo"], ["representative", "Representative imagery"], ["intelligent", "Intelligent selection"]] as const;
-const SEASON_MODES = [["year-round", "Year-round scenery"], ["automatic", "Season follows the verified rooftop climate"]] as const;
-
-export function PlatformSection(props: SectionProps) {
+export function PlatformSection(props: SectionProps & { openArtworkControls: () => void }) {
   const { data, ask } = props;
   const exec = useExec(props);
   const { platform: g, policy: y } = data.state;
   const [pending, setPending] = useState<{ key: PlatformKey; value: boolean } | null>(null);
   const server: Record<PlatformKey, boolean> = { enabled: g.enabled, preparation: g.preparation, paid_generation: g.paidGeneration, delivery: g.delivery };
-  const [draft, setDraft] = useState(() => ({ channels: y.channels, conditions: y.conditions, defaults: y.defaults }));
-  useEffect(() => setDraft({ channels: y.channels, conditions: y.conditions, defaults: y.defaults }), [y.revision, y.channels, y.conditions, y.defaults]);
-  const dirty = JSON.stringify({ c: [...draft.channels].sort(), k: draft.conditions, d: draft.defaults }) !== JSON.stringify({ c: [...y.channels].sort(), k: y.conditions, d: y.defaults });
+  const [channels, setChannels] = useState(y.channels);
+  useEffect(() => setChannels(y.channels), [y.revision, y.channels]);
+  const dirty = JSON.stringify([...channels].sort()) !== JSON.stringify([...y.channels].sort());
 
   const lockFor = (key: PlatformKey): string | null => {
     if (server[key]) return null;
@@ -56,14 +52,7 @@ export function PlatformSection(props: SectionProps) {
       run: async (reason) => { await exec(`${label} ${value ? "on" : "off"}`, "platform-controls", { expectedRevision: g.revision, flags: { ...server, [key]: value }, reason }); },
     });
   };
-  const setChannel = (c: string, on: boolean) => setDraft((d) => ({ ...d, channels: on ? [...d.channels, c] : d.channels.filter((x) => x !== c) }));
-  const select = (label: string, value: string, options: readonly (readonly [string, string])[], onChange: (v: string) => void) => (
-    <label className="block text-[13px] font-bold text-[#132A42]">{label}
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="mt-1 block h-11 w-full rounded-[6px] border border-[#D7E1ED] bg-white px-3 text-[14px] font-normal">
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select>
-    </label>
-  );
+  const setChannel = (c: string, on: boolean) => setChannels((d) => (on ? [...d, c] : d.filter((x) => x !== c)));
 
   return (
     <div className="grid gap-[22px] xl:grid-cols-2">
@@ -76,44 +65,30 @@ export function PlatformSection(props: SectionProps) {
         </div>
       </Panel>
       <EmergencyPanel {...props} />
-      <Panel id="mp-platform-policy" className="xl:col-span-2" title="Global channel and condition policy" helper={`Server revision ${y.revision}. A rooftop can never be granted a channel or condition the platform policy does not authorize.`}>
-        <div className="mt-4 grid gap-6 lg:grid-cols-3">
+      <Panel id="mp-platform-policy" className="xl:col-span-2" title="Global channel policy" helper={`Server revision ${y.revision}. A rooftop can never be granted a channel the platform policy does not authorize.`}>
+        <div className="mt-4 grid gap-6 sm:grid-cols-2">
           {(["cinematic", "retail-inventory"] as const).map((fam) => (
             <fieldset key={fam} className="min-w-0">
               <legend className="text-[13px] font-bold text-[#132A42]">{FAMILY_LABEL[fam]} family channels</legend>
               <div className="mt-2 flex flex-col gap-1">
                 {data.state.channels.filter((c) => c.family === fam).map((c) => (
                   <label key={c.channel} className="flex min-h-11 items-center gap-3 text-[14px] text-[#132A42]">
-                    <input type="checkbox" className="h-5 w-5 accent-[#075BE8]" checked={draft.channels.includes(c.channel)} onChange={(e) => setChannel(c.channel, e.target.checked)} />{c.label}
+                    <input type="checkbox" className="h-5 w-5 accent-[#075BE8]" checked={channels.includes(c.channel)} onChange={(e) => setChannel(c.channel, e.target.checked)} />{c.label}
                   </label>
                 ))}
               </div>
             </fieldset>
           ))}
-          <div className="flex min-w-0 flex-col gap-3">
-            <fieldset>
-              <legend className="text-[13px] font-bold text-[#132A42]">Vehicle conditions</legend>
-              <div className="mt-2 flex flex-wrap gap-x-5">
-                {(["new", "used", "cpo"] as const).map((k) => (
-                  <label key={k} className="flex min-h-11 items-center gap-3 text-[14px] text-[#132A42]">
-                    <input type="checkbox" className="h-5 w-5 accent-[#075BE8]" checked={draft.conditions[k]} onChange={(e) => setDraft((d) => ({ ...d, conditions: { ...d.conditions, [k]: e.target.checked } }))} />{k === "cpo" ? "CPO" : k === "new" ? "New" : "Used"}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            {select("Default for new vehicles", draft.defaults.newMode, NEW_MODES, (v) => setDraft((d) => ({ ...d, defaults: { ...d.defaults, newMode: v } })))}
-            {select("Default for used vehicles", draft.defaults.usedMode, USED_MODES, (v) => setDraft((d) => ({ ...d, defaults: { ...d.defaults, usedMode: v } })))}
-            {select("Default for CPO vehicles", draft.defaults.cpoMode, USED_MODES, (v) => setDraft((d) => ({ ...d, defaults: { ...d.defaults, cpoMode: v } })))}
-            {select("Default season", draft.defaults.seasonMode, SEASON_MODES, (v) => setDraft((d) => ({ ...d, defaults: { ...d.defaults, seasonMode: v } })))}
-          </div>
         </div>
+        <p className="mt-3 text-[12px] text-[#52677C]">Vehicle conditions and default imagery modes are set under Artwork controls.</p>
+        <div className="mt-2"><Btn onClick={props.openArtworkControls}>Open artwork controls</Btn></div>
         <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-[#D7E1ED] pt-4">
           <span className="mr-auto text-[12px] text-[#52677C]" role="status">{dirty ? "Unsaved policy changes" : "Matches the server"}</span>
-          <Btn disabled={!dirty} onClick={() => setDraft({ channels: y.channels, conditions: y.conditions, defaults: y.defaults })}>Discard</Btn>
+          <Btn disabled={!dirty} onClick={() => setChannels(y.channels)}>Discard</Btn>
           <Btn tone="primary" disabled={!dirty} onClick={() => ask({
-            title: "Save platform policy", confirmLabel: "Save policy",
+            title: "Save channel policy", confirmLabel: "Save policy",
             body: <>Narrowing the policy does not switch off rooftops already on; they surface as conflicts. Expected policy revision {y.revision}.</>,
-            run: async (reason) => { await exec("Platform policy", "platform-policy", { expectedRevision: y.revision, policy: draft, reason }); },
+            run: async (reason) => { await exec("Platform policy", "platform-policy", { expectedRevision: y.revision, policy: { channels, conditions: y.conditions, defaults: y.defaults }, reason }); },
           })}>Save policy</Btn>
         </div>
       </Panel>

@@ -7,7 +7,7 @@ import { parseArtwork, parseArtworkDetail, parseCompositions, parseDiagnostics, 
 import { hasMatchingCompositionBindingReceipt } from "@/lib/marketpass/compositionBinding";
 
 export const COMMAND_CENTER_VIEW = "marketpass-command-center";
-export type CommandSection = "platform" | "rooftops" | "artwork" | "compositions" | "readiness" | "operations" | "diagnostics" | "planning";
+export type CommandSection = "platform" | "controls" | "access" | "approvals" | "calibration" | "photographs" | "history" | "rooftops" | "artwork" | "compositions" | "readiness" | "operations" | "diagnostics" | "planning";
 export interface CommandCenterFixture { transport: AdminTransport; section?: CommandSection }
 
 export type CommandCenterStatus = "not-connected" | "loading" | "denied" | "unavailable" | "invalid" | "ready";
@@ -20,6 +20,8 @@ export interface CommandCenter {
   /** Runs one command and resolves only on a server-confirmed result, then re-reads every projection. */
   run: (command: string, payload: Record<string, unknown>) => Promise<{ revision: string | null }>;
   readArtwork: (kind: string, id: string) => Promise<ArtworkDetail>;
+  /** The same transport for the administration sections, which read and re-read their own records. */
+  transport: AdminTransport | null;
 }
 
 const BASE = "/api/marketpass/admin/command-center/";
@@ -74,5 +76,5 @@ export function useCommandCenter(): CommandCenter {
     return d;
   }, [transport]);
 
-  return { status, data, fixture: !!fixture, initialSection: fixture?.section ?? "platform", reload, run, readArtwork };
+  return { status, data, fixture: !!fixture, initialSection: fixture?.section ?? "platform", reload, run, readArtwork, transport };
 }

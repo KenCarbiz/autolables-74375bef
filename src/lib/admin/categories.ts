@@ -198,6 +198,7 @@ export const ADMIN_CATEGORIES: readonly AdminCategory[] = [
         title: "MarketPASS",
         rows: [
           { key: "marketpass-image-studio", title: "MarketPASS Image Studio", description: "Vehicle imagery, regional scenery, channels and per-VIN artwork for this rooftop.", tab: "marketpass-image-studio", aliases: ["image studio", "vehicle imagery", "artwork", "vin artwork", "seasonal backgrounds", "factory imagery"] },
+          { key: "marketpass-imagery-settings", title: "MarketPASS Imagery Settings", description: "Dealer group settings, rooftop overrides and new, used and certified pre-owned artwork eligibility.", tab: "marketpass-imagery-settings", aliases: ["imagery settings", "artwork eligibility", "group settings", "rooftop override"] },
         ],
       },
       {
