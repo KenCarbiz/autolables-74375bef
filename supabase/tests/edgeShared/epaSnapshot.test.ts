@@ -327,6 +327,16 @@ describe("plug-in, smog and 5-year figures", () => {
     expect(s).toMatchObject({ combinedMpge: 80, gasCombinedMpg: 35, kwhPer100Miles: 42, chargeTimeHours: 2, electricRangeMiles: 33, totalRangeMiles: null });
     expect(readEpa(s)).toMatchObject({ fiveYear: null, fiveYearWithheld: "dual_fuel_gasoline_only" });
   });
+  it("reads the economy figures as MPGe only for an all-electric record", () => {
+    const unit = (v: Record<string, unknown>) => readEpa(buildEpaSnapshot({ id: "4", year: "2026", comb08: "30", ...v }, ctx)!)!.unit;
+    expect(unit({ atvType: "EV", fuelType: "Electricity", comb08: "114" })).toBe("MPGe");
+    expect(unit({ atvType: "Plug-in Hybrid", fuelType: "Regular Gas and Electricity", fuelType2: "Electricity", comb08: "35", combA08: "80" })).toBe("MPG");
+    expect(unit({ atvType: "Hybrid", fuelType: "Regular" })).toBe("MPG");
+    expect(unit({ atvType: "", fuelType: "Regular" })).toBe("MPG");
+    // A record stored before atvType was kept.
+    expect(readEpa({ ...LEGACY, fuelType: "Electricity" })!.unit).toBe("MPGe");
+    expect(readEpa(LEGACY)!.unit).toBe("MPG");
+  });
   it("a gasoline car carries no plug-in figures, and EPA's -1 score is unavailable", () => {
     const s = buildEpaSnapshot({ id: "3", year: "2026", atvType: "", comb08: "26", combE: "0", feScore: "-1", youSaveSpend: "-1000" }, ctx)!;
     expect(s).toMatchObject({ combinedMpge: null, kwhPer100Miles: null, electricRangeMiles: null, feScore: null });

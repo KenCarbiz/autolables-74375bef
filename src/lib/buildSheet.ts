@@ -5,6 +5,11 @@
 // cleanEquipmentList, maps feed categories to shopper-priority categories
 // (safety first), and totals visible option value. Returns null when a vehicle
 // has no structured decode so callers can fall back to the flat list.
+//
+// Two rules keep the lists honest. An option the decode priced is a factory
+// line item and is kept as written. A package or option the provider marked
+// verified:false was not confirmed on this VIN: it is held in notVerified and
+// is neither listed as installed nor counted in the option value.
 
 import { cleanEquipmentList } from "@/lib/passportV2Data";
 import type { VehicleListing } from "@/hooks/useVehicleListing";
@@ -48,12 +53,13 @@ export const classifyPackage = (name: string): PackageKind => {
 export interface ShopperBuildSheet {
   packages: BuildSheetPackage[];
   options: BuildSheetOption[];
+  notVerified: BuildSheetOption[];     // provider could not confirm these on this VIN
   keyFeatures: [string, string[]][];   // shopper-ordered [category, items]
   standard: [string, string[]][];      // shopper-ordered, full reference list
   standardCount: number;
   keyFeatureCount: number;
   generic: boolean;                    // typical-for-trim fallback — label, never assert
-  estValue: number | null;             // sum of known package + option MSRPs
+  estValue: number | null;             // sum of known installed package + option MSRPs
 }
 
 // Feed category names vary ("adas", "Infotainment", "safety_features", …) — map
@@ -101,14 +107,32 @@ const num = (v: unknown): number | undefined => {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 };
 
+// The sticker reads the flag the same way (factorySticker/normalizeNeovin.ts).
+const isUnverified = (x: Record<string, unknown> | null | undefined): boolean =>
+  x?.verified === false || x?.verified === "false";
+// A name that is only an option code ("L92") carries nothing a shopper can read.
+const CODE_ONLY_RE = /^[A-Z]{1,3}\d{1,4}$/;
+// A destination or delivery row is pricing, not equipment.
+const CHARGE_RE = /\b(destination|delivery|freight|handling)\b.*\b(charges?|fees?)\b/i;
+
 export function readBuildSheet(listing: VehicleListing): ShopperBuildSheet | null {
   const mc = (listing.mc_attributes || {}) as Record<string, unknown>;
   const raw = mc.build_sheet as Record<string, unknown> | null | undefined;
   if (!raw || typeof raw !== "object") return null;
 
-  const packages: BuildSheetPackage[] = (Array.isArray(raw.packages) ? raw.packages : [])
-    .map((p: Record<string, unknown>) => {
-      const name = String(p?.name ?? "").trim();
+  const packageRows = (Array.isArray(raw.packages) ? raw.packages : []) as Record<string, unknown>[];
+  const optionRows = (Array.isArray(raw.options) ? raw.options : []) as Record<string, unknown>[];
+  const nameOf = (x: Record<string, unknown>) => String(x?.name ?? "").trim();
+
+  const notVerified: BuildSheetOption[] = [...packageRows, ...optionRows]
+    .filter(isUnverified)
+    .map((x) => ({ name: nameOf(x), msrp: num(x?.msrp) }))
+    .filter((x) => x.name && !CODE_ONLY_RE.test(x.name));
+
+  const packages: BuildSheetPackage[] = packageRows
+    .filter((p) => !isUnverified(p))
+    .map((p) => {
+      const name = nameOf(p);
       return {
         name,
         msrp: num(p?.msrp),
@@ -124,12 +148,23 @@ export function readBuildSheet(listing: VehicleListing): ShopperBuildSheet | nul
       || (b.msrp ?? 0) - (a.msrp ?? 0)
       || a.name.localeCompare(b.name));
 
-  const options: BuildSheetOption[] = cleanEquipmentList(
-    (Array.isArray(raw.options) ? raw.options : []).map((o: Record<string, unknown>) => String(o?.name ?? "").trim()),
-  ).map((name) => {
-    const src = (Array.isArray(raw.options) ? raw.options : []).find((o: Record<string, unknown>) => String(o?.name ?? "").trim() === name) as Record<string, unknown> | undefined;
-    return { name, msrp: num(src?.msrp) };
-  });
+  // The equipment noise filter is built for feature lists: it drops paint
+  // ("Serenity White Pearl", $500) and respells names, which loses the price.
+  // Unpriced rows still go through it.
+  const installed = optionRows.filter((o) => !isUnverified(o)).map((o) => ({ name: nameOf(o), msrp: num(o?.msrp) }));
+  const seenOption = new Set<string>();
+  const options: BuildSheetOption[] = [];
+  for (const o of installed) {
+    const key = o.name.toLowerCase();
+    if (o.msrp == null || !o.name || CODE_ONLY_RE.test(o.name) || CHARGE_RE.test(o.name) || seenOption.has(key)) continue;
+    seenOption.add(key);
+    options.push(o);
+  }
+  for (const name of cleanEquipmentList(installed.filter((o) => o.msrp == null).map((o) => o.name))) {
+    if (seenOption.has(name.toLowerCase())) continue;
+    seenOption.add(name.toLowerCase());
+    options.push({ name });
+  }
 
   const keyFeatures = toOrderedGroups(raw.key_features);
   const standard = toOrderedGroups(raw.standard);
@@ -142,6 +177,7 @@ export function readBuildSheet(listing: VehicleListing): ShopperBuildSheet | nul
   return {
     packages,
     options,
+    notVerified,
     keyFeatures,
     standard,
     standardCount,

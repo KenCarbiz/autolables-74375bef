@@ -16,6 +16,8 @@ import { lookupOemReference } from "@/data/oemWarrantyReference";
 import { resolveEffectiveWarranty } from "@/lib/warranty/passportWarranty";
 import { resolveWarrantyState, type WarrantyStateView } from "@/lib/warranty/state";
 import { readBuildSheet, PACKAGE_KIND_ORDER } from "@/lib/buildSheet";
+import { listingEconomyUnit } from "@/lib/passport/fuelUnit";
+import { factoryWarrantyRunning } from "@/lib/passport/warrantyClaim";
 import { getEquipmentIcon } from "@/lib/equipmentIcons";
 import { buildEquipmentPanelData, type EquipmentCategory } from "@/lib/equipmentPanel";
 import { buildVehiclePassportDataContract } from "@/lib/vehicleData/dataContract";
@@ -380,7 +382,7 @@ function buildPanel(key: PassportPanelKey, d: PassportData, listing: VehicleList
                 {scarce && <Check>Limited similar inventory {nearWord}</Check>}
                 {sold.sellTime ? <Check>{sold.sellTime}</Check> : sellsFaster && <Check>Similar vehicles average {avgDomCredible} days on market</Check>}
                 {priceDrop != null && <Check>Price already reduced {fmt$(priceDrop)}</Check>}
-                {d.warrantyStr && !d.warrantyExpired && <Check>Factory warranty still active</Check>}
+                {factoryWarrantyRunning(listing, d) && <Check>Factory warranty still active</Check>}
                 {dom != null && dom <= 30 && <Check>Fresh listing — best selection</Check>}
                 {!goodTime && <Check>See it in person — book a test drive</Check>}
               </ul>
@@ -888,7 +890,7 @@ function buildPanel(key: PassportPanelKey, d: PassportData, listing: VehicleList
                     {changePct != null && changePct < 0 && <Check>Fewer comparable vehicles available locally</Check>}
                     {isGreat && <Check>Priced below the estimated market value</Check>}
                     {supply != null && supply < 30 && <Check>Limited local availability for this configuration</Check>}
-                    {d.warrantyStr && !d.warrantyExpired && <Check>Strong resale outlook with warranty remaining</Check>}
+                    {factoryWarrantyRunning(listing, d) && <Check>Strong resale outlook with warranty remaining</Check>}
                   </ul>
                 </div>
               </Section>
@@ -1500,7 +1502,9 @@ function buildPanel(key: PassportPanelKey, d: PassportData, listing: VehicleList
       const hp = mc.horsepower ? `${mc.horsepower} hp` : null;
       const trans = ks.transmission ? String(ks.transmission) : null;
       const drivetrain = ks.drivetrain ? String(ks.drivetrain) : null;
-      const mpg = ks.mpg_city && ks.mpg_hwy ? `${ks.mpg_city}/${ks.mpg_hwy} MPG` : null;
+      const mpgUnit = listingEconomyUnit(listing, d.epa?.unit);
+      const mpg = ks.mpg_city && ks.mpg_hwy ? `${ks.mpg_city}/${ks.mpg_hwy} ${mpgUnit}` : null;
+      const warrantyRunning = factoryWarrantyRunning(listing, d);
       const premium = /luxe|autograph|limited|platinum|premium|touring|signature|reserve|titanium|sensory|denali/i.test(listing.trim || "");
       const awd = /awd|4wd|4x4/i.test(String(drivetrain || ""));
       const seats = Number(mc.seating) || null;
@@ -1514,11 +1518,11 @@ function buildPanel(key: PassportPanelKey, d: PassportData, listing: VehicleList
       if (groups.Comfort?.length) story.push({ t: "Comfort", c: <p>Cabin comfort features include {storyList(groups.Comfort)}.</p> });
       if (groups.Safety?.length) story.push({ t: "Safety", c: <p>Driver assistance and safety equipment include {storyList(groups.Safety)}.</p> });
       if (awd) story.push({ t: "Driving Experience", c: <p>{drivetrain} delivers confident handling and all-weather capability.</p> });
-      const ownBits = [d.warrantyStr && `${d.warrantyStr} of factory warranty remains`, d.recallClear && "no open recalls are reported", d.serviceCount > 0 && `${d.serviceCount} service records are on file`].filter(Boolean) as string[];
+      const ownBits = [warrantyRunning && `${d.warrantyStr} of factory warranty remains`, d.recallClear && "no open recalls are reported", d.serviceCount > 0 && `${d.serviceCount} service records are on file`].filter(Boolean) as string[];
       if (ownBits.length) story.push({ t: "Ownership", c: <p>For peace of mind, {ownBits.join(", ")}.</p> });
       const recs: { t: string; w: string }[] = [];
       if (seats && seats >= 6) { recs.push({ t: "Families", w: `Seats ${seats} across a flexible multi-row layout.` }); recs.push({ t: "Road Trips", w: "Spacious, comfortable cabin for long drives." }); }
-      if (Number(ks.mpg_hwy) >= 28) recs.push({ t: "Daily Commuters", w: `Up to ${ks.mpg_hwy} MPG highway eases the daily drive.` });
+      if (Number(ks.mpg_hwy) >= 28) recs.push({ t: "Daily Commuters", w: `Up to ${ks.mpg_hwy} ${mpgUnit} highway eases the daily drive.` });
       if (premium) { recs.push({ t: "Luxury Buyers", w: `${listing.trim} trim brings premium materials and features.` }); recs.push({ t: "Business Professionals", w: "A refined, professional presence." }); }
       if (awd) recs.push({ t: "Weekend Adventures", w: `${drivetrain} adds all-weather confidence.` });
       // "What this vehicle comes with" — top-6 canonical rows per card, sourced
@@ -1543,11 +1547,11 @@ function buildPanel(key: PassportPanelKey, d: PassportData, listing: VehicleList
         d.cleanTitle && d.accidentCount === 0 ? { icon: CheckCircle2, label: "Clean History", fn: () => openPanel("vehicle-history") } : null,
         isGreat ? { icon: BadgeCheck, label: "Great Price", fn: () => openPanel("market-price") } : null,
       ].filter(Boolean) as { icon: React.ElementType; label: string; fn: () => void }[]).slice(0, 4);
-      const aiTraits = [d.ownerCount === 1 ? "one-owner ownership" : null, d.warrantyStr ? "remaining factory warranty" : null, (d.cleanTitle && d.accidentCount === 0) ? "a clean vehicle history" : null, isGreat ? "below-market pricing" : null, (d.viewCount ?? 0) > 20 ? "strong local demand" : null].filter(Boolean) as string[];
+      const aiTraits = [d.ownerCount === 1 ? "one-owner ownership" : null, warrantyRunning ? "remaining factory warranty" : null, (d.cleanTitle && d.accidentCount === 0) ? "a clean vehicle history" : null, isGreat ? "below-market pricing" : null, (d.viewCount ?? 0) > 20 ? "strong local demand" : null].filter(Boolean) as string[];
       const aiSummary = aiTraits.length >= 2 ? `This ${listing.ymm}${listing.trim ? ` ${listing.trim}` : ""} combines ${aiTraits.slice(0, -1).join(", ")} and ${aiTraits[aiTraits.length - 1]} — one of the strongest ${premium ? "luxury " : ""}values currently available.` : (d.overview ? d.overview.split(". ").slice(0, 2).join(". ") : `The ${listing.ymm} pairs capable performance with a well-equipped cabin.`);
       const snap = ([
         d.ownerCount === 1 ? { icon: Users, v: "1 Owner", s: "Personal use", fn: () => openPanel("vehicle-history") } : null,
-        d.warrantyStr ? { icon: ShieldCheck, v: d.warrantyStr, s: "Warranty left", fn: () => openPanel("factory-warranty") } : null,
+        d.warrantyStr ? { icon: ShieldCheck, v: d.warrantyStr, s: warrantyRunning ? "Warranty left" : "Factory warranty", fn: () => openPanel("factory-warranty") } : null,
         listing.mileage != null ? { icon: Gauge, v: listing.mileage.toLocaleString(), s: "Miles", fn: () => openPanel("key-specs") } : null,
         d.belowMarket && d.belowMarket > 0 ? { icon: BadgeCheck, v: fmt$(d.belowMarket), s: "Est. below market", fn: () => openPanel("market-price") } : null,
         drivetrain ? { icon: Car, v: drivetrain, s: "Drivetrain", fn: () => openPanel("key-specs") } : null,
@@ -1697,7 +1701,8 @@ function buildPanel(key: PassportPanelKey, d: PassportData, listing: VehicleList
       const A = (keys: string[]) => specAttr(mcr, ksr, keys);
       const { groups } = featureGroups(listing);
       const hp = mcr.horsepower != null ? `${mcr.horsepower} hp` : A(["horsepower"]);
-      const mpg = ks.mpg_city && ks.mpg_hwy ? `${ks.mpg_city}/${ks.mpg_hwy} MPG` : A(["mpg", "combined_mpg"]);
+      const mpgUnit = listingEconomyUnit(listing, d.epa?.unit);
+      const mpg = ks.mpg_city && ks.mpg_hwy ? `${ks.mpg_city}/${ks.mpg_hwy} ${mpgUnit}` : A(["mpg", "combined_mpg"]);
       const seating = mcr.seating != null ? `${mcr.seating}-passenger` : A(["seating", "seats"]);
       const engineV = ks.engine ? String(ks.engine) : A(["engine"]);
       const transV = ks.transmission ? String(ks.transmission) : A(["transmission"]);
@@ -1723,8 +1728,8 @@ function buildPanel(key: PassportPanelKey, d: PassportData, listing: VehicleList
         ["Wheel Material", A(["wheel_material"])], ["Brakes", A(["brakes"])],
       ];
       const fuelRows: [string, string | null][] = [
-        ["Fuel Type", fuelV], ["City MPG", ks.mpg_city ? String(ks.mpg_city) : null], ["Highway MPG", ks.mpg_hwy ? String(ks.mpg_hwy) : null],
-        ["Combined MPG", A(["combined_mpg"])], ["Fuel Tank Capacity", A(["fuel_tank", "fuel_capacity", "tank_capacity"])],
+        ["Fuel Type", fuelV], [`City ${mpgUnit}`, ks.mpg_city ? String(ks.mpg_city) : null], [`Highway ${mpgUnit}`, ks.mpg_hwy ? String(ks.mpg_hwy) : null],
+        [`Combined ${mpgUnit}`, A(["combined_mpg"])], ["Fuel Tank Capacity", A(["fuel_tank", "fuel_capacity", "tank_capacity"])],
         ["Towing", A(["towing", "towing_capacity", "max_towing"])], ["Payload", A(["payload", "payload_capacity"])],
       ];
       const mechRows: [string, string | null][] = [
@@ -2033,10 +2038,10 @@ function buildPanel(key: PassportPanelKey, d: PassportData, listing: VehicleList
                     <Section title="Why This Build Stands Out" sub="What sets this vehicle apart.">
                       <div className={`${CARD} p-4`}>
                         <ul className="space-y-2">{whyBuild.map((t) => <Check key={t}>{t}</Check>)}</ul>
-                        <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 flex items-start gap-2">
+                        {!eq.generic && <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 flex items-start gap-2">
                           <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5" />
                           <div><p className="text-[12.5px] font-bold text-[#15803D] leading-tight">All equipment is included</p><p className="text-[11px] text-[#3F6B52] mt-0.5">No missing features or hidden costs — everything shown comes with the vehicle.</p></div>
-                        </div>
+                        </div>}
                       </div>
                     </Section>
                   )}
@@ -3195,7 +3200,7 @@ const featureGroups = (listing: VehicleListing) => {
   if (mc.horsepower) push("Performance", `${mc.horsepower} hp`);
   if (ks.transmission) push("Performance", String(ks.transmission));
   if (ks.drivetrain) push("Performance", String(ks.drivetrain));
-  if (ks.mpg_city && ks.mpg_hwy) push("Performance", `${ks.mpg_city}/${ks.mpg_hwy} MPG`);
+  if (ks.mpg_city && ks.mpg_hwy) push("Performance", `${ks.mpg_city}/${ks.mpg_hwy} ${listingEconomyUnit(listing)}`);
   if (ks.exterior_color) push("Exterior", `${ks.exterior_color} exterior`);
   if (ks.interior_color) push("Interior", `${ks.interior_color} interior`);
   if (mc.seating) push("Interior", `${mc.seating}-passenger seating`);

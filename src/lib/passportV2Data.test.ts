@@ -322,6 +322,19 @@ describe("Price anchor precedence and sample confidence", () => {
   });
 });
 
+describe("factory option value in the rating", () => {
+  const equipEvidence = (options: unknown[]) => {
+    const l = { mc_attributes: { build_sheet: { packages: [{ name: "Premium Package", msrp: 3000 }], options } } } as unknown as VehicleListing;
+    return deriveRating(l, derivePassport(l)).factors.find((f) => f.key === "equipment")?.evidence ?? [];
+  };
+
+  it("leaves out an option the provider could not verify on this VIN", () => {
+    expect(equipEvidence([{ name: "Rear Entertainment", msrp: 1995, verified: false }])).toContain("$3,000 in factory packages");
+    expect(equipEvidence([{ name: "Rear Entertainment", msrp: 1995, verified: true }])).toContain("$4,995 in factory packages");
+    expect(equipEvidence([{ name: "Rear Entertainment", msrp: 1995 }])).toContain("$4,995 in factory packages");
+  });
+});
+
 describe("EPA figures belong to this car", () => {
   const lightning = { vehicleId: 44420, matchedOption: "2022 Ford F-150 Lightning 4WD — Auto (A1)", city: 76, highway: 61, combined: 68, fuelType: "Electricity", rangeMiles: 230 };
   const car = (mc: Record<string, unknown>, epa: unknown, trim = "XLT") =>
@@ -339,6 +352,16 @@ describe("EPA figures belong to this car", () => {
   it("keeps figures that agree with the car", () => {
     const ok = { vehicleId: 44306, matchedOption: "2022 Ford F150 Pickup 4WD — Auto 10-spd, 6 cyl, 2.7 L, Turbo", city: 19, highway: 24, combined: 21, fuelType: "Regular" };
     expect(derivePassport(car({ powertrain_type: "Combustion", engine: "2.7L V6", drivetrain: "4WD" }, ok)).epa?.combined).toBe(21);
+  });
+
+  it("labels an electric car's EPA figures MPGe and a gasoline car's MPG", () => {
+    const ev = derivePassport(car({ powertrain_type: "BEV", fuel_type: "Electric" }, lightning, "Lightning Lariat"));
+    expect(ev.epa?.unit).toBe("MPGe");
+    expect(ev.keySpecs.find(([k]) => k === "Fuel Economy")?.[1]).toBe("76/61 MPGe (EPA)");
+    const ok = { vehicleId: 44306, matchedOption: "2022 Ford F150 Pickup 4WD — Auto 10-spd, 6 cyl, 2.7 L, Turbo", city: 19, highway: 24, combined: 21, fuelType: "Regular" };
+    const gas = derivePassport(car({ powertrain_type: "Combustion", engine: "2.7L V6", drivetrain: "4WD" }, ok));
+    expect(gas.epa?.unit).toBe("MPG");
+    expect(gas.keySpecs.find(([k]) => k === "Fuel Economy")?.[1]).toBe("19/24 MPG (EPA)");
   });
 
   it("hides figures that do not name the EPA vehicle record they came from", () => {

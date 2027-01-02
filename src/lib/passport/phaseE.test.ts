@@ -109,6 +109,16 @@ describe("Fuel Economy — EPA-only governance", () => {
     expect(v.note).toMatch(/unavailable/i);
   });
 
+  it("labels an all-electric record's figures MPGe and everything else MPG", () => {
+    const ev = resolveFuelEconomy({ city: 111, highway: 93, combined: 102, annualFuelCost: null, ghgScore: 10, rangeMiles: 222, fuelType: "Electricity", unit: "MPGe" });
+    expect(ev.unit).toBe("MPGe");
+    expect(ev.note).toMatch(/^Miles-per-gallon equivalent \(MPGe\) shown from EPA estimates\./);
+    const gas = resolveFuelEconomy({ city: 20, highway: 25, combined: 22, annualFuelCost: null, ghgScore: null, rangeMiles: null, fuelType: "Gasoline" });
+    expect(gas.unit).toBe("MPG");
+    expect(gas.note).toMatch(/^Miles-per-gallon shown from EPA estimates\./);
+    expect(resolveFuelEconomy(null).unit).toBe("MPG");
+  });
+
   it("no EPA data → honest unavailable state", () => {
     expect(resolveFuelEconomy(null).available).toBe(false);
     expect(resolveFuelEconomy({ city: null, highway: null, combined: null, annualFuelCost: null, ghgScore: null, rangeMiles: null, fuelType: null }).available).toBe(false);

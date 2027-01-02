@@ -80,6 +80,16 @@ describe("public projection never lets private intelligence through, at any dept
     expect((o.comparables as { price: number }[]).map((c) => c.price)).toEqual([20000, 40000]);
   });
 
+  it("does not ship a package or option the provider could not verify on this VIN", () => {
+    const o = projectPublicListing({ mc_attributes: { build_sheet: {
+      packages: [{ name: "Premium Package", msrp: 2900, contents: ["Moonroof"], verified: true }, { name: "Executive Package", msrp: 4100, contents: [], verified: false }],
+      options: [{ name: "Kick Plates", msrp: 465 }, { name: "Wood Trim", msrp: 0, verified: false }, { name: "Rear Entertainment", msrp: 1995, verified: "false" }, "Tow Hitch"],
+    } } });
+    const sheet = (o.mc_attributes as { build_sheet: { packages: unknown[]; options: unknown[] } }).build_sheet;
+    expect(sheet.packages).toEqual([{ name: "Premium Package", msrp: 2900, contents: ["Moonroof"] }]);
+    expect(sheet.options).toEqual([{ name: "Kick Plates", msrp: 465 }, "Tow Hitch"]);
+  });
+
   it("carries no dealer-only desirability or data-confidence field", () => {
     expect(scrubPrivateKeys({ a: { market_desirability_score: 1, data_confidence_score: 2, desirability: 3, ok: 4 } }))
       .toEqual({ a: { ok: 4 } });

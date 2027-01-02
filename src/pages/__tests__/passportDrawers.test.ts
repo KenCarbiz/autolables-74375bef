@@ -325,3 +325,22 @@ describe("the dispatcher routes trust keys without duplicating the shell", () =>
     expect(panels).not.toMatch(/fixed inset-0/);
   });
 });
+
+describe("drawer copy claims only what the data supports", () => {
+  it("prints the fuel-economy unit the data carries, never a fixed MPG", () => {
+    expect(dispatcher).not.toMatch(/\} MPG\b|"(City|Highway|Combined) MPG"/);
+    expect(dispatcher).toMatch(/listingEconomyUnit\(listing, d\.epa\?\.unit\)/);
+    expect(passport).toMatch(/\{fuel\.combinedMpg\}<span[^>]*> \{fuel\.unit\}<\/span>/);
+  });
+
+  it("says factory coverage is running only through the shared rule", () => {
+    for (const phrase of ["Factory warranty still active", "warranty remaining</Check>", "remaining factory warranty", "of factory warranty remains", "Warranty left"]) {
+      const line = dispatcher.split("\n").find((l) => l.includes(phrase));
+      expect(line, phrase).toMatch(/factoryWarrantyRunning\(listing, d\) &&|warrantyRunning (&&|\?)/);
+    }
+  });
+
+  it("does not say all equipment is included on a typical-for-trim decode", () => {
+    expect(dispatcher).toMatch(/\{!eq\.generic && <div[^>]*>\s*<CheckCircle2[^>]*\/>\s*<div><p[^>]*>All equipment is included/);
+  });
+});

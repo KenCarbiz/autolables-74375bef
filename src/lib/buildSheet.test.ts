@@ -74,6 +74,87 @@ describe("readBuildSheet", () => {
   });
 });
 
+describe("priced factory options", () => {
+  it("keeps a priced paint option and counts it in the option value", () => {
+    const s = readBuildSheet(listingWith({
+      packages: [],
+      options: [
+        { name: "Carpeted Floor Mats", code: "CF", msrp: 210 },
+        { name: "Serenity White Pearl", code: "W6H", msrp: 500 },
+        { name: "Aurora Black Pearl" },
+      ],
+      key_features: {}, standard: {}, generic: false,
+    }))!;
+    expect(s.options).toEqual([{ name: "Carpeted Floor Mats", msrp: 210 }, { name: "Serenity White Pearl", msrp: 500 }]);
+    expect(s.estValue).toBe(710);
+  });
+
+  it("keeps the price of an option whose name the feature filter would respell", () => {
+    const name = '21" Y-Spoke Bi-Color Ferric Grey Wheels';
+    const s = readBuildSheet(listingWith({ packages: [], options: [{ name, msrp: 1300 }], key_features: {}, standard: {}, generic: false }))!;
+    expect(s.options).toEqual([{ name, msrp: 1300 }]);
+    expect(s.estValue).toBe(1300);
+  });
+
+  it("lists a priced option once and never a destination charge", () => {
+    const s = readBuildSheet(listingWith({
+      packages: [],
+      options: [
+        { name: "Tow Hitch Receiver", msrp: 640 },
+        { name: "tow hitch receiver", msrp: 640 },
+        { name: "Destination Charge", msrp: 1395 },
+        { name: "B92", msrp: 250 },
+      ],
+      key_features: {}, standard: {}, generic: false,
+    }))!;
+    expect(s.options).toEqual([{ name: "Tow Hitch Receiver", msrp: 640 }]);
+    expect(s.estValue).toBe(640);
+  });
+});
+
+describe("options the provider did not verify", () => {
+  const s = readBuildSheet(listingWith({
+    packages: [
+      { name: "Premium Package", msrp: 2900, contents: ["Panoramic Moonroof"], verified: true },
+      { name: "Executive Package", msrp: 4100, contents: ["Massaging Seats"], verified: false },
+    ],
+    options: [
+      { name: "Illuminated Kick Plates", msrp: 465, verified: true },
+      { name: "Anthracite-Brown Poplar Wood Trim", code: "4KT", msrp: 0, verified: false },
+      { name: "Rear Entertainment", msrp: 1995, verified: "false" },
+      { name: "Tow Hitch Receiver" },
+    ],
+    key_features: {}, standard: {}, generic: false,
+  }))!;
+
+  it("are not listed as installed", () => {
+    expect(s.packages.map((p) => p.name)).toEqual(["Premium Package"]);
+    expect(s.options.map((o) => o.name)).toEqual(["Illuminated Kick Plates", "Tow Hitch Receiver"]);
+  });
+
+  it("are not counted in the option value", () => {
+    expect(s.estValue).toBe(2900 + 465);
+  });
+
+  it("are held, with their price, for a dealer to confirm", () => {
+    expect(s.notVerified).toEqual([
+      { name: "Executive Package", msrp: 4100 },
+      { name: "Anthracite-Brown Poplar Wood Trim", msrp: undefined },
+      { name: "Rear Entertainment", msrp: 1995 },
+    ]);
+  });
+
+  it("leave no build sheet when nothing else was decoded", () => {
+    expect(readBuildSheet(listingWith({
+      packages: [], options: [{ name: "Rear Entertainment", msrp: 1995, verified: false }], key_features: {}, standard: {},
+    }))).toBeNull();
+  });
+
+  it("treat a missing flag as installed", () => {
+    expect(readBuildSheet(listingWith(SHEET))!.notVerified).toEqual([]);
+  });
+});
+
 describe("truck package organization", () => {
   it("classifies typical American-truck package names", () => {
     expect(classifyPackage("Equipment Group 302A High")).toBe("Equipment Group");

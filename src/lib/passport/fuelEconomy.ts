@@ -26,6 +26,8 @@ export interface FuelEconomyView {
   /** EPA-sourced annual fuel cost, or null when the source didn't provide one. */
   annualFuelCost: number | null;
   annualFuelCostLabel: string | null;  // "EPA estimated annual fuel cost" when present
+  /** Unit of the three economy figures: "MPGe" for an all-electric EPA record. */
+  unit: "MPG" | "MPGe";
   /** fueleconomy.gov 5-year comparison from the same retrieval as annualFuelCost. */
   fiveYear: { difference: number; amount: number; direction: "save" | "spend" | "same" } | null;
   fiveYearSentence: string | null;
@@ -38,7 +40,7 @@ export interface FuelEconomyView {
 
 const UNAVAILABLE: FuelEconomyView = {
   available: false, fuelType: null, cityMpg: null, highwayMpg: null, combinedMpg: null,
-  rangeMiles: null, annualFuelCost: null, annualFuelCostLabel: null,
+  rangeMiles: null, annualFuelCost: null, annualFuelCostLabel: null, unit: "MPG",
   fiveYear: null, fiveYearSentence: null, retrievedAt: null, retrievedLabel: null,
   note: "Fuel-economy information is currently unavailable for this vehicle.", source: null,
 };
@@ -47,6 +49,7 @@ export function resolveFuelEconomy(epa: PassportData["epa"]): FuelEconomyView {
   if (!epa || (epa.combined == null && epa.city == null && epa.highway == null)) return UNAVAILABLE;
 
   const hasCost = epa.annualFuelCost != null && Number.isFinite(epa.annualFuelCost);
+  const unit = epa.unit ?? "MPG";
   const retrieved = formatEpaDate(epa.retrievedAt);
   const fiveYear = epa.fiveYear ?? null;
   const dated = retrieved && (hasCost || fiveYear)
@@ -54,7 +57,7 @@ export function resolveFuelEconomy(epa: PassportData["epa"]): FuelEconomyView {
     : "";
   const note = hasCost
     ? FUEL_MODULE_DISCLAIMER + dated
-    : "Miles-per-gallon shown from EPA estimates. Annual fuel-cost information is unavailable for this vehicle." + dated;
+    : `${unit === "MPGe" ? "Miles-per-gallon equivalent (MPGe)" : "Miles-per-gallon"} shown from EPA estimates. Annual fuel-cost information is unavailable for this vehicle.` + dated;
 
   return {
     available: true,
@@ -69,6 +72,7 @@ export function resolveFuelEconomy(epa: PassportData["epa"]): FuelEconomyView {
     annualFuelCostLabel: hasCost
       ? epa.annualFuelCostFuel ? `EPA estimated annual fuel cost on ${epa.annualFuelCostFuel} only` : "EPA estimated annual fuel cost"
       : null,
+    unit,
     fiveYear,
     fiveYearSentence: fiveYearSentence(fiveYear),
     retrievedAt: retrieved ? epa.retrievedAt ?? null : null,
