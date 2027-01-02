@@ -1023,7 +1023,8 @@ const buildSheetValue = (listing: VehicleListing): number | null => {
     ...(Array.isArray(raw.packages) ? raw.packages : []),
     ...(Array.isArray(raw.options) ? raw.options : []),
   ] as Record<string, unknown>[];
-  const msrps = rows.map((r) => Number(r?.msrp)).filter((n) => Number.isFinite(n) && n > 0);
+  const msrps = rows.filter((r) => r?.verified !== false && r?.verified !== "false")
+    .map((r) => Number(r?.msrp)).filter((n) => Number.isFinite(n) && n > 0);
   return msrps.length ? msrps.reduce((a, b) => a + b, 0) : null;
 };
 

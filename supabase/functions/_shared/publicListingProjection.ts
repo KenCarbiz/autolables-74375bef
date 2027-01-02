@@ -206,12 +206,15 @@ const buildSheetOf = (v: unknown): unknown => {
     for (const [k, items] of Object.entries(x)) if (Array.isArray(items)) out[k] = items.map((i) => String(i ?? ""));
     return out;
   };
+  // verified:false means the provider could not confirm the item on this VIN.
+  // The flag is not shipped, so the item is not shipped either.
+  const confirmed = (x: unknown) => !isBag(x) || (x.verified !== false && x.verified !== "false");
   return {
-    packages: arr(v.packages).filter(isBag).map((p) => ({
+    packages: arr(v.packages).filter(isBag).filter(confirmed).map((p) => ({
       name: p.name ?? null, msrp: p.msrp ?? null,
       contents: arr(p.contents).map((c) => String(c ?? "")),
     })),
-    options: arr(v.options).map((o) => (isBag(o) ? { name: o.name ?? null, msrp: o.msrp ?? null } : String(o ?? ""))),
+    options: arr(v.options).filter(confirmed).map((o) => (isBag(o) ? { name: o.name ?? null, msrp: o.msrp ?? null } : String(o ?? ""))),
     key_features: groups(v.key_features),
     standard: groups(v.standard),
     generic: v.generic === true,

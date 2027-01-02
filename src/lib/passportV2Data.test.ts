@@ -205,6 +205,19 @@ describe("Market verdict basis governance", () => {
   });
 });
 
+describe("factory option value in the rating", () => {
+  const equipEvidence = (options: unknown[]) => {
+    const l = { mc_attributes: { build_sheet: { packages: [{ name: "Premium Package", msrp: 3000 }], options } } } as unknown as VehicleListing;
+    return deriveRating(l, derivePassport(l)).factors.find((f) => f.key === "equipment")?.evidence ?? [];
+  };
+
+  it("leaves out an option the provider could not verify on this VIN", () => {
+    expect(equipEvidence([{ name: "Rear Entertainment", msrp: 1995, verified: false }])).toContain("$3,000 in factory packages");
+    expect(equipEvidence([{ name: "Rear Entertainment", msrp: 1995, verified: true }])).toContain("$4,995 in factory packages");
+    expect(equipEvidence([{ name: "Rear Entertainment", msrp: 1995 }])).toContain("$4,995 in factory packages");
+  });
+});
+
 describe("EPA figures belong to this car", () => {
   const lightning = { vehicleId: 44420, matchedOption: "2022 Ford F-150 Lightning 4WD — Auto (A1)", city: 76, highway: 61, combined: 68, fuelType: "Electricity", rangeMiles: 230 };
   const car = (mc: Record<string, unknown>, epa: unknown, trim = "XLT") =>
