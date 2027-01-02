@@ -694,7 +694,8 @@ export function buildMarketPassPageView(row: unknown, opts: PageViewOptions = {}
     if (marketFresh.state !== "current") return null;
     const span = Math.max(1, d.marketHigh - d.marketLow);
     const t = Math.max(0, Math.min(1, (d.price - d.marketLow) / span));
-    return { t, label: d.belowMarket != null && d.belowMarket > 250 ? "Below Est. Market" : d.belowMarket != null && d.belowMarket < -250 ? "Above Est. Market" : "Near Est. Market" };
+    // belowMarket is null, never negative, above market; that side is aboveMarket.
+    return { t, label: d.belowMarket != null && d.belowMarket > 250 ? "Below Est. Market" : d.aboveMarket != null ? "Above Est. Market" : "Near Est. Market" };
   })();
   const compSample = compSampleView(d.marketMeta);
   const aboveMarket = !d.marketBasisWeak ? d.aboveMarket : null;

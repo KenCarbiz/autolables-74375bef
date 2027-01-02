@@ -638,7 +638,8 @@ export default function VehiclePassportGoverned() {
     const high = d.marketHigh;
     const span = Math.max(1, high - low);
     const t = Math.max(0, Math.min(1, (d.price - low) / span));
-    return { t, label: d.belowMarket != null && d.belowMarket > 250 ? "Below Est. Market" : d.belowMarket != null && d.belowMarket < -250 ? "Above Est. Market" : "Near Est. Market" };
+    // belowMarket is null, never negative, above market; that side is aboveMarket.
+    return { t, label: d.belowMarket != null && d.belowMarket > 250 ? "Below Est. Market" : d.aboveMarket != null ? "Above Est. Market" : "Near Est. Market" };
   })();
 
   // ── Sticky CTA (existing dealer-configurable button set)
@@ -1033,7 +1034,7 @@ export default function VehiclePassportGoverned() {
               <div className={`${CARD} mt-3 p-4`}>
                 <div className="grid grid-cols-3 gap-3">
                   <div><div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>{compSample.analyzed ? "Analyzed" : "Matches"}</div><div className="mt-1 text-[20px] font-extrabold tabular-nums" style={{ color: NAVY }}>{compSample.n ?? "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{compSample.caption}</div></div>
-                  <div><div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>vs market</div><div className="mt-1 text-[20px] font-extrabold tabular-nums" style={{ color: marketPresentationTone === "positive" ? GREEN : NAVY }}>{d.belowMarket && d.belowMarket > 0 ? fmt$(d.belowMarket) : d.aboveMarket != null ? fmt$(d.aboveMarket) : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.belowMarket && d.belowMarket > 0 ? "below est. value" : "vs est. value"}</div></div>
+                  <div><div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>vs market</div><div className="mt-1 text-[20px] font-extrabold tabular-nums" style={{ color: marketPresentationTone === "positive" ? GREEN : NAVY }}>{d.belowMarket && d.belowMarket > 0 ? fmt$(d.belowMarket) : d.aboveMarket != null ? fmt$(d.aboveMarket) : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.belowMarket && d.belowMarket > 0 ? "below est. value" : d.aboveMarket != null ? "above est. value" : "vs est. value"}</div></div>
                   <div><div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: SUB }}>Days listed</div><div className="mt-1 text-[20px] font-extrabold tabular-nums" style={{ color: NAVY }}>{d.dom != null ? d.dom : d.marketMeta.avgDom != null ? d.marketMeta.avgDom : "—"}</div><div className="text-[11px]" style={{ color: SUB }}>{d.dom != null ? "this car, per listing feed" : "avg, comparable listings"}</div></div>
                 </div>
                 <div className="mt-4">
