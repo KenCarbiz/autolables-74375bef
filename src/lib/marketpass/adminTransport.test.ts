@@ -128,3 +128,43 @@ describe("command-center and studio document routes", () => {
     await expect(adminRead(bad.t, "/api/marketpass/admin/command-center/state")).rejects.toMatchObject({ kind: "unavailable" });
   });
 });
+
+describe("administration system routes (ADMIN-SYSTEM-CONTRACT.md)", () => {
+  const reads = ["command-center/artwork-controls", "command-center/delivery-candidates", "command-center/photographs", "command-center/calibration", "command-center/approval-history",
+    "command-center/generation-history", "command-center/scope-assignments", "review/queue", "settings/scope", `settings/stores/${ID}`, `settings/groups/${ID}`];
+  const writes = ["command-center/layouts", "command-center/delivery-approve", "command-center/delivery-revoke", "command-center/calibration-flag", "command-center/camera-evidence",
+    "command-center/camera-evidence-review", "command-center/photograph-intake", "command-center/photograph-revoke", "command-center/scope-assign", "command-center/scope-revoke",
+    "review/digest-verification", "review/photograph-decision", `settings/stores/${ID}`, `settings/groups/${ID}`];
+  const P = "/api/marketpass/admin/";
+  const answer = (status: number, body: unknown) => () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+
+  it("allows exactly those reads and writes", async () => {
+    const { t, fetchImpl } = setup();
+    for (const r of reads) await t(P + r, { method: "GET" });
+    for (const w of writes) await t(P + w, { method: "POST", body: "{}" });
+    expect(fetchImpl).toHaveBeenCalledTimes(reads.length + writes.length);
+  });
+  it.each([
+    ["GET", "command-center/layouts"], ["GET", "command-center/scope-assign"], ["POST", "command-center/calibration"], ["POST", "review/queue"], ["POST", "settings/scope"],
+    ["GET", "review/photograph-decision"], ["POST", "command-center/vehicle-decode"], ["POST", "command-center/configuration-document"], ["GET", "settings/stores/not-a-uuid"], ["POST", `settings/stores/${ID}/x`], ["GET", "settings/scope/extra"],
+  ])("refuses %s %s before any network call", async (method, path) => {
+    const { t, fetchImpl } = setup();
+    await expect(t(P + path, { method, body: method === "POST" ? "{}" : undefined })).rejects.toThrow("path");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+  it.each([["stale", "stale"], ["not-ready", "not-ready"], ["duplicate", "duplicate"], ["something-else", "stale"]] as const)("tells a 409 %s apart", async (error, kind) => {
+    const { t } = setup(TOKEN, answer(409, { error, message: "m" }));
+    await expect(adminCommand(t, P + "command-center/delivery-approve", {})).rejects.toMatchObject({ kind, message: "m" });
+  });
+  it("a refused read carries the server's refusal, not 'unavailable'", async () => {
+    const { t } = setup(TOKEN, answer(403, { error: "forbidden", message: "not authorized" }));
+    await expect(adminRead(t, P + `settings/stores/${ID}`)).rejects.toMatchObject({ kind: "forbidden", message: "not authorized" });
+    const down = setup(TOKEN, answer(502, { error: "unavailable", message: "The server could not complete the request." }));
+    await expect(adminRead(down.t, P + "settings/scope")).rejects.toMatchObject({ kind: "unavailable" });
+  });
+  it("a fetch that never answers is a network failure on reads and writes", async () => {
+    const t = createSameOriginAdminTransport({ origin: ORIGIN, getAccessToken: async () => TOKEN, fetchImpl: (async () => { throw new TypeError("offline"); }) as unknown as typeof fetch });
+    await expect(adminRead(t, P + "settings/scope")).rejects.toMatchObject({ kind: "network" });
+    await expect(adminCommand(t, P + "command-center/scope-revoke", {})).rejects.toMatchObject({ kind: "network" });
+  });
+});

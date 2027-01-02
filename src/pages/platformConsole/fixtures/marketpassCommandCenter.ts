@@ -118,6 +118,9 @@ export function createCommandCenterFixtureTransport(seed: CommandCenterFixtureDa
     const p = path.replace("/api/marketpass/admin/command-center/", "");
     if (init.method !== "POST") {
       if (p === "state") return ok(db.state);
+      if (p === "artwork-controls") return ok({ policy: db.state.policy, controls: { revision: db.state.platform.revision, enabled: db.state.platform.enabled, preparation: db.state.platform.preparation, paidGeneration: db.state.platform.paidGeneration, delivery: db.state.platform.delivery, locks: db.state.platform.locks },
+        layouts: Object.fromEntries(["new", "used", "cpo"].map((c) => [c, { recorded: false, revision: "0", layouts: null }])),
+        modes: { newMode: ["original", "factory"], usedMode: ["original", "actual-enhanced"], cpoMode: ["original", "actual-enhanced"], seasonMode: ["year-round", "automatic"] } });
       if (p === "rooftops") return ok(db.rooftops);
       if (p === "artwork") return ok(db.artwork);
       if (p === "diagnostics") return ok(db.diagnostics);

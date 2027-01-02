@@ -137,6 +137,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
       { id: "templates", label: "Templates", aliases: ["labels"], legacyTab: "labels" },
       { id: "marketpass-branding", label: "MarketPASS Branding", capabilities: ["can_manage_settings"], unpictured: true },
       { id: "marketpass-image-studio", label: "MarketPASS Image Studio", capabilities: ["can_manage_settings"], unpictured: true },
+      { id: "marketpass-imagery-settings", label: "MarketPASS Imagery Settings", capabilities: ["can_manage_settings"], unpictured: true },
       { id: "approval-rules", label: "Approval rules", aliases: ["document-rules"], legacyTab: "document-rules" },
       { id: "print-calibration", label: "Print & Calibration", aliases: ["print-settings"], legacyTab: "print-settings" },
       { id: "service-policy", label: "Service policy", aliases: ["getready"], legacyTab: "getready" },

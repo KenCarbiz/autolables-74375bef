@@ -8,10 +8,13 @@
 export type AdminTransport = (path: string, init: RequestInit) => Promise<Response>;
 
 const U = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const READ_PATH = new RegExp(`^/api/marketpass/admin/(?:(?:artwork-preview|image-studio)/${U}|image-studio/${U}/(?:document|history)|command-center/(?:state|rooftops|artwork|diagnostics|compositions)|command-center/artwork/(?:master|background|rendition)/${U})$`);
-// Writes: the Super Admin commands and the dealer studio save. JSON body only.
+// Exactly the routes of services/marketpass-media-storage/ADMIN-SYSTEM-CONTRACT.md that a screen uses.
+const ADMIN_READS = "artwork-controls|delivery-candidates|photographs|calibration|approval-history|generation-history|scope-assignments";
+const ADMIN_WRITES = "layouts|delivery-approve|delivery-revoke|calibration-flag|camera-evidence|camera-evidence-review|photograph-intake|photograph-revoke|scope-assign|scope-revoke";
+const READ_PATH = new RegExp(`^/api/marketpass/admin/(?:(?:artwork-preview|image-studio)/${U}|image-studio/${U}/(?:document|history)|command-center/(?:state|rooftops|artwork|diagnostics|compositions|${ADMIN_READS})|command-center/artwork/(?:master|background|rendition)/${U}|review/queue|settings/scope|settings/(?:stores|groups)/${U})$`);
+// Writes: the Super Admin commands, the reviewer's decisions, and the dealer studio and settings saves. JSON body only.
 const COMPOSITION_BINDING_PATH = "/api/marketpass/admin/command-center/composition-binding";
-const WRITE_PATH = new RegExp(`^/api/marketpass/admin/(?:image-studio/${U}/document|command-center/(?:platform-controls|platform-policy|emergency-shutdown|rooftop-privilege|rooftop-families|rooftop-controls|artwork-approve|artwork-revoke|artwork-replace|artwork-rollback|composition-enabled|camera-geometry|composition-binding))$`);
+const WRITE_PATH = new RegExp(`^/api/marketpass/admin/(?:image-studio/${U}/document|command-center/(?:platform-controls|platform-policy|emergency-shutdown|rooftop-privilege|rooftop-families|rooftop-controls|artwork-approve|artwork-revoke|artwork-replace|artwork-rollback|composition-enabled|camera-geometry|composition-binding|${ADMIN_WRITES})|review/(?:digest-verification|photograph-decision)|settings/(?:stores|groups)/${U})$`);
 
 export class TransportRefused extends Error {}
 
@@ -77,14 +80,27 @@ export async function readStudioProjection(transport: AdminTransport, storeId: s
   return JSON.parse(text) as unknown;
 }
 
-export type CommandFailure = "stale" | "forbidden" | "invalid" | "unavailable";
+export type CommandFailure = "stale" | "not-ready" | "duplicate" | "forbidden" | "invalid" | "unavailable" | "network";
 
-/** A refused or failed server command. `kind` drives the screen: stale offers a reload, the others show the server message. */
+/** A refused or failed server command or read. `kind` drives the sentence the screen shows. */
 export class AdminCommandError extends Error {
   constructor(readonly kind: CommandFailure, message: string) { super(message); }
 }
 
-const FAILURE_BY_STATUS: Record<number, CommandFailure> = { 409: "stale", 403: "forbidden", 422: "invalid" };
+// 409 carries three different refusals; the body's `error` tells them apart.
+const failureKind = (status: number, error: unknown): CommandFailure => {
+  if (status === 409) return error === "not-ready" || error === "duplicate" ? error : "stale";
+  return status === 403 ? "forbidden" : status === 422 ? "invalid" : "unavailable";
+};
+
+const send = async (transport: AdminTransport, path: string, init: RequestInit): Promise<Response> => {
+  try {
+    return await transport(path, init);
+  } catch (e) {
+    if (e instanceof TransportRefused || init.signal?.aborted) throw e;
+    throw new AdminCommandError("network", "No answer came back from the server.");
+  }
+};
 
 async function readJson(response: Response, signal?: AbortSignal): Promise<unknown> {
   const type = response.headers.get("content-type") ?? "";
@@ -99,23 +115,24 @@ async function readJson(response: Response, signal?: AbortSignal): Promise<unkno
   return JSON.parse(text) as unknown;
 }
 
-/** GET a JSON read. A 404 (every denial) is "forbidden"; anything that is not a JSON 200 is "unavailable". */
+/** GET a JSON read. A 404 (no session or no host) is "forbidden"; a refusal carries the server's kind and message. */
 export async function adminRead(transport: AdminTransport, path: string, signal?: AbortSignal): Promise<unknown> {
-  const response = await transport(path, { method: "GET", signal, headers: { accept: "application/json" } });
+  const response = await send(transport, path, { method: "GET", signal, headers: { accept: "application/json" } });
   if (response.status === 404) { try { await response.body?.cancel(); } catch { /* closed */ } throw new AdminCommandError("forbidden", "Access is checked on the server and was refused."); }
-  if (response.status !== 200) { try { await response.body?.cancel(); } catch { /* closed */ } throw new AdminCommandError("unavailable", "The server did not answer."); }
-  const body = await readJson(response, signal);
-  if (!body || typeof body !== "object" || (body as { ok?: unknown }).ok !== true) throw new AdminCommandError("unavailable", "The server answer did not pass validation.");
-  return (body as { result: unknown }).result;
+  const body = (await readJson(response, signal)) as { ok?: unknown; result?: unknown; error?: unknown; message?: unknown } | null;
+  if (response.status !== 200) throw refusal(response.status, body, "The server refused the read.");
+  if (!body || typeof body !== "object" || body.ok !== true) throw new AdminCommandError("unavailable", "The server answer did not pass validation.");
+  return body.result;
 }
+
+const refusal = (status: number, body: { error?: unknown; message?: unknown } | null, fallback: string) =>
+  new AdminCommandError(failureKind(status, body?.error), body && typeof body.message === "string" && body.message.length <= 400 ? body.message : fallback);
 
 /** POST one command. Resolves only on a server-confirmed result; every refusal throws AdminCommandError with the server's message. */
 export async function adminCommand(transport: AdminTransport, path: string, payload: unknown, signal?: AbortSignal): Promise<unknown> {
-  const response = await transport(path, { method: "POST", signal, headers: { accept: "application/json" }, body: JSON.stringify(payload) });
+  const response = await send(transport, path, { method: "POST", signal, headers: { accept: "application/json" }, body: JSON.stringify(payload) });
   if (response.status === 404) { try { await response.body?.cancel(); } catch { /* closed */ } throw new AdminCommandError("forbidden", "Access is checked on the server and was refused."); }
-  const body = (await readJson(response, signal)) as { ok?: unknown; result?: unknown; message?: unknown } | null;
+  const body = (await readJson(response, signal)) as { ok?: unknown; result?: unknown; error?: unknown; message?: unknown } | null;
   if (response.status === 200 && body && body.ok === true) return body.result;
-  const kind = FAILURE_BY_STATUS[response.status] ?? "unavailable";
-  const message = body && typeof body.message === "string" && body.message.length <= 400 ? body.message : "The server refused the change.";
-  throw new AdminCommandError(kind, message);
+  throw refusal(response.status, body, "The server refused the change.");
 }

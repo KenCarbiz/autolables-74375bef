@@ -10,22 +10,29 @@ export const noticeFromError = (e: unknown): Notice =>
 
 export const confirmed = (what: string, revision: string | null): Notice => ({ tone: "done", text: `${what} confirmed by the server${revision ? ` · revision ${revision}` : ""}.` });
 
-/** Server outcome of the last command. A stale refusal offers a reload; nothing here is shown as success until the server confirmed it. */
+const HEADLINE: Record<string, string> = {
+  disagrees: "The digest is now blocked.",
+  stale: "Someone changed this first. Nothing was saved.",
+  "not-ready": "A record this needs is not there yet. Nothing was saved.",
+  duplicate: "This is already recorded. Nothing new was saved.",
+  forbidden: "The server refused this account or this choice. Nothing was saved.",
+  invalid: "The server did not accept the values. Nothing was saved.",
+  unavailable: "The result was not verified. Check the audit before retrying.",
+  network: "No answer from the server. The result is unknown, so reload before retrying.",
+};
+
+/** Server outcome of the last command. Every refusal offers a reload; nothing here is shown as success until the server confirmed it. */
 export function CommandNotice({ notice, onReload, onDismiss }: { notice: Notice; onReload: () => void; onDismiss: () => void }) {
   if (!notice) return null;
-  const stale = notice.tone === "error" && notice.kind === "stale";
-  const uncertain = notice.tone === "error" && notice.kind === "unavailable";
   return (
     <div role={notice.tone === "error" ? "alert" : "status"} className={cn("flex flex-wrap items-start gap-3 rounded-[8px] border px-4 py-3 text-[13px]",
       notice.tone === "done" ? "border-[#B9DFCB] bg-[#E8F5EF] text-[#11734E]" : "border-[#F2C4C9] bg-[#FFF0F1] text-[#B42332]")}>
       {notice.tone === "done" ? <CheckCircle2 size={20} aria-hidden className="shrink-0" /> : <AlertTriangle size={20} aria-hidden className="shrink-0" />}
-      <div className="min-w-0 flex-1">
-        {stale && <p className="font-bold">Someone changed this first. Nothing was saved.</p>}
-        {uncertain && <p className="font-bold">The result was not verified. Check the audit before retrying.</p>}
-        {notice.tone === "error" && !stale && !uncertain && <p className="font-bold">The server refused the change. Nothing was saved.</p>}
+      <div className="min-w-[180px] flex-1">
+        {notice.tone === "error" && <p className="font-bold">{HEADLINE[notice.kind] ?? "The change did not go through."}</p>}
         <p className="break-words">{notice.text}</p>
       </div>
-      {(stale || uncertain) && <button type="button" onClick={onReload} className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-current px-3 font-bold"><RefreshCw size={20} aria-hidden />Reload current state</button>}
+      {notice.tone === "error" && <button type="button" onClick={onReload} className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-current px-3 font-bold"><RefreshCw size={20} aria-hidden />Reload current state</button>}
       <button type="button" onClick={onDismiss} aria-label="Dismiss" className="inline-flex h-11 w-11 items-center justify-center rounded-[6px]"><X size={20} aria-hidden /></button>
     </div>
   );
@@ -53,7 +60,7 @@ export function Toggle({ label, helper, checked, pending, lock, onChange, readOn
   );
 }
 
-export interface ReasonRequest { onClosed?: () => void; title: string; body: ReactNode; confirmLabel: string; danger?: boolean; typeToConfirm?: string; extra?: ReactNode; run: (reason: string) => Promise<void> }
+export interface ReasonRequest { onClosed?: () => void; title: string; body: ReactNode; confirmLabel: string; danger?: boolean; typeToConfirm?: string; extra?: ReactNode; minReason?: number; run: (reason: string) => Promise<void> }
 
 /** Every command needs a reason (1 to 256 characters, stored in the append-only audit). Dangerous ones need a typed word too. */
 export function ReasonDialog({ request, onClose }: { request: ReasonRequest | null; onClose: () => void }) {
@@ -64,7 +71,8 @@ export function ReasonDialog({ request, onClose }: { request: ReasonRequest | nu
   const titleId = useId();
   useEffect(() => { setReason(""); setTyped(""); setBusy(false); if (request) setTimeout(() => ref.current?.focus(), 0); }, [request]);
   if (!request) return null;
-  const ok = reason.trim().length >= 1 && reason.trim().length <= 256 && (!request.typeToConfirm || typed === request.typeToConfirm);
+  const min = request.minReason ?? 1;
+  const ok = reason.trim().length >= min && reason.trim().length <= 256 && (!request.typeToConfirm || typed === request.typeToConfirm);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#132A42]/40 p-0 sm:items-center sm:p-6" onKeyDown={(e) => { if (e.key === "Escape" && !busy) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} data-mp-admin className="w-full max-w-[520px] rounded-t-[12px] bg-white p-5 shadow-xl sm:rounded-[12px]">
@@ -76,7 +84,7 @@ export function ReasonDialog({ request, onClose }: { request: ReasonRequest | nu
             <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" className="mt-1 block h-11 w-full rounded-[6px] border border-[#D7E1ED] bg-white px-3 text-[14px]" />
           </label>
         )}
-        <label className="mt-4 block text-[13px] font-bold text-[#132A42]">Reason (recorded in the audit)
+        <label className="mt-4 block text-[13px] font-bold text-[#132A42]">{min > 1 ? `Reason, at least ${min} characters (recorded in the audit)` : "Reason (recorded in the audit)"}
           <textarea ref={ref} value={reason} maxLength={256} onChange={(e) => setReason(e.target.value)} rows={3} className="mt-1 block w-full rounded-[6px] border border-[#D7E1ED] bg-white px-3 py-2 text-[14px]" />
         </label>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

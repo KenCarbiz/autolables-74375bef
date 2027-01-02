@@ -186,6 +186,7 @@ const ManagerIntake = lazy(() => import("./pages/ManagerIntake"));
 const DocumentsPrintCenter = lazy(() => import("./pages/DocumentsPrintCenter"));
 const DescriptionIntelligence = lazy(() => import("./pages/DescriptionIntelligence"));
 const SaveCarInventory = lazy(() => import("./pages/SaveCarInventory"));
+const MarketpassReviewPage = lazy(() => import("./pages/MarketpassReviewPage"));
 const DealSigning = lazy(() => import("./pages/DealSigning"));
 const PublicListing = lazy(() => import("./pages/PublicListing"));
 const VehiclePassportV2Detail = lazy(() => import("./pages/VehiclePassportV2Detail"));
@@ -318,6 +319,8 @@ const App = () => (
                       <Route path="/lookup" element={<SigningLookup />} />
                       <Route path="/onboarding" element={<Onboarding />} />
                       <Route path="/scan" element={<ScanPage />} />
+                      {/* Signed-in only; the database decides who is an independent reviewer. */}
+                      <Route path="/marketpass-review" element={<MarketpassReviewPage />} />
                       <Route path="/vehicle/:vin" element={<VehicleVinRedirect />} />
                       {/* The canonical customer URL opts into MarketPASS only for the configured pilot VIN. */}
                       <Route path="/v/:slug" element={<VehiclePassportRoute />} />

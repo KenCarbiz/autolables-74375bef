@@ -39,6 +39,7 @@ export const ADMIN_VIEWS: Readonly<Record<string, LazyExoticComponent<ComponentT
   templates: lazy(() => import("./views/documents/hub/DocumentsHubView")),
   "marketpass-branding": lazy(() => import("./views/documents/MarketpassBrandingView")),
   "marketpass-image-studio": lazy(() => import("./views/documents/MarketpassImageStudioView")),
+  "marketpass-imagery-settings": lazy(() => import("./views/documents/MarketpassImagerySettingsView")),
   "approval-rules": lazy(() => import("./views/documents/ApprovalRulesView")),
   "print-calibration": lazy(() => import("./views/documents/PrintCalibrationView")),
   "service-policy": lazy(() => import("./views/documents/ServicePolicyView")),
