@@ -1,0 +1,272 @@
+{
+ "camera": {
+  "primary": {
+   "azimuth_deg": 38.0,
+   "camera_height_m": 0.65,
+   "distance_m": 16.186689,
+   "focal_mm": 70.0,
+   "pitch_deg": 0.0,
+   "roll_deg": 0.0,
+   "shift_x": 0.016546,
+   "shift_y": 0.058
+  },
+  "right": {
+   "azimuth_deg": 38.0,
+   "camera_height_m": 0.65,
+   "distance_m": 16.186689,
+   "focal_mm": 70.0,
+   "pitch_deg": 0.0,
+   "roll_deg": 0.0,
+   "shift_x": 0.156546,
+   "shift_y": 0.058
+  }
+ },
+ "frames": {
+  "daylight-center-empty": {
+   "apron_mean_rgb": [
+    180,
+    180,
+    185
+   ],
+   "bytes": 1691567,
+   "camera_error_px": 0.00308,
+   "file": "daylight-center-empty.png",
+   "geometry_pass_sha256": "7092e6ca723c89303cf3202b3d533ccb7af4237d7fc3b812aa837269e3a25684",
+   "geometry_sha256": "9a738b2e46dba0d7cfdb6962a6ba5f8dcc4c29f307cd0c5f1e9d9bfc35901362",
+   "lighting": "daylight",
+   "numpy_raster_agreement": 0.999949,
+   "placement": "center",
+   "render_seconds": 116.7,
+   "sha256": "c8bd0beb7a3a7a617065904a3bad258a916b32d2fa81d34c9b1fd44194496a42",
+   "size": [
+    1920,
+    1080
+   ],
+   "vehicle_proxy": false
+  },
+  "daylight-center-proxy": {
+   "apron_mean_rgb": [
+    180,
+    180,
+    185
+   ],
+   "bytes": 1647303,
+   "camera_error_px": 0.00308,
+   "file": "daylight-center-proxy.png",
+   "geometry_pass_sha256": "a13c6c2056d2e82f546e5e46e0c7352cd59144abef9a66aa9e38358f53452f80",
+   "geometry_sha256": "f1df44b63f028802f958e0bb5df279d5dec3d4e8eee9d79e8fc5ba9bf10c412b",
+   "lighting": "daylight",
+   "numpy_raster_agreement": 1.0,
+   "placement": "center",
+   "render_seconds": 92.1,
+   "sha256": "9228cacf8b0c94e5421f57a37b2bc1ffdfde856c8691dca390c974beddb3367d",
+   "size": [
+    1920,
+    1080
+   ],
+   "vehicle_proxy": true
+  },
+  "daylight-right-empty": {
+   "apron_mean_rgb": [
+    179,
+    180,
+    185
+   ],
+   "bytes": 1691952,
+   "camera_error_px": 0.00283,
+   "file": "daylight-right-empty.png",
+   "geometry_pass_sha256": "4639d92d334e7e262ab345aec3f1d135d05a0448cdcd3b63f103506a3633b64b",
+   "geometry_sha256": "5bb87ffea080d66668a5aaf1cb8aa433d76403daa04350a8265e949761539b21",
+   "lighting": "daylight",
+   "numpy_raster_agreement": 0.999935,
+   "placement": "right",
+   "render_seconds": 97.9,
+   "sha256": "5aba5335568f04a8466ff0e045cea2458311dedb648eceabe1213a229d5a14d8",
+   "size": [
+    1920,
+    1080
+   ],
+   "vehicle_proxy": false
+  },
+  "daylight-right-proxy": {
+   "apron_mean_rgb": [
+    179,
+    180,
+    185
+   ],
+   "bytes": 1646237,
+   "camera_error_px": 0.00283,
+   "file": "daylight-right-proxy.png",
+   "geometry_pass_sha256": "b90f3ff8e353ee26e83bafb7f28fa528d0ae51612bfd58fe9f420c023b45201d",
+   "geometry_sha256": "ddc94d3aa49c5ab0e446a71e648199944b8cd95be88cd7a20268139683e2fdce",
+   "lighting": "daylight",
+   "numpy_raster_agreement": 0.999999,
+   "placement": "right",
+   "render_seconds": 112.4,
+   "sha256": "21abdd1cca355325b481ca542b2d2943701ca0f8bae602f614f01c553f904367",
+   "size": [
+    1920,
+    1080
+   ],
+   "vehicle_proxy": true
+  },
+  "dusk-center-empty": {
+   "apron_mean_rgb": [
+    53,
+    67,
+    91
+   ],
+   "bytes": 1713747,
+   "camera_error_px": 0.00308,
+   "file": "dusk-center-empty.png",
+   "geometry_pass_sha256": "7092e6ca723c89303cf3202b3d533ccb7af4237d7fc3b812aa837269e3a25684",
+   "geometry_sha256": "9a738b2e46dba0d7cfdb6962a6ba5f8dcc4c29f307cd0c5f1e9d9bfc35901362",
+   "lighting": "dusk",
+   "numpy_raster_agreement": 0.999949,
+   "placement": "center",
+   "render_seconds": 118.7,
+   "sha256": "0b64a3eee63dc4a18f45558db1444337092bdaa849c57a7184ee92a98dbdea88",
+   "size": [
+    1920,
+    1080
+   ],
+   "vehicle_proxy": false
+  },
+  "dusk-center-proxy": {
+   "apron_mean_rgb": [
+    48,
+    64,
+    88
+   ],
+   "bytes": 1626970,
+   "camera_error_px": 0.00308,
+   "file": "dusk-center-proxy.png",
+   "geometry_pass_sha256": "a13c6c2056d2e82f546e5e46e0c7352cd59144abef9a66aa9e38358f53452f80",
+   "geometry_sha256": "f1df44b63f028802f958e0bb5df279d5dec3d4e8eee9d79e8fc5ba9bf10c412b",
+   "lighting": "dusk",
+   "numpy_raster_agreement": 1.0,
+   "placement": "center",
+   "render_seconds": 156.3,
+   "sha256": "6017b334c91032967f2833f4ca131d6356e04f6cdb438dd7c509630a944f9bdc",
+   "size": [
+    1920,
+    1080
+   ],
+   "vehicle_proxy": true
+  },
+  "dusk-right-empty": {
+   "apron_mean_rgb": [
+    53,
+    67,
+    91
+   ],
+   "bytes": 1708916,
+   "camera_error_px": 0.00283,
+   "file": "dusk-right-empty.png",
+   "geometry_pass_sha256": "4639d92d334e7e262ab345aec3f1d135d05a0448cdcd3b63f103506a3633b64b",
+   "geometry_sha256": "5bb87ffea080d66668a5aaf1cb8aa433d76403daa04350a8265e949761539b21",
+   "lighting": "dusk",
+   "numpy_raster_agreement": 0.999935,
+   "placement": "right",
+   "render_seconds": 118.3,
+   "sha256": "b7aaa8e18974b38f882b7237178bbeca97f0209729a4fb9f07f94e5978f13881",
+   "size": [
+    1920,
+    1080
+   ],
+   "vehicle_proxy": false
+  },
+  "dusk-right-proxy": {
+   "apron_mean_rgb": [
+    48,
+    64,
+    87
+   ],
+   "bytes": 1622159,
+   "camera_error_px": 0.00283,
+   "file": "dusk-right-proxy.png",
+   "geometry_pass_sha256": "b90f3ff8e353ee26e83bafb7f28fa528d0ae51612bfd58fe9f420c023b45201d",
+   "geometry_sha256": "ddc94d3aa49c5ab0e446a71e648199944b8cd95be88cd7a20268139683e2fdce",
+   "lighting": "dusk",
+   "numpy_raster_agreement": 0.999999,
+   "placement": "right",
+   "render_seconds": 153.7,
+   "sha256": "0d169f64a8a441a94a68aa1752e71fec548c9687b6baa7493cb5a50b4447a1f2",
+   "size": [
+    1920,
+    1080
+   ],
+   "vehicle_proxy": true
+  }
+ },
+ "images_committed": false,
+ "manifest_sha256": "4c94d66600b1d103193789ce9aa366de3bdf638ed02360ae8faa3b4c7b1201cf",
+ "modelling_choices": {
+  "fascia_projection_m": 0.15,
+  "glazing_setback_m": 0.12,
+  "interior_depth_m": 16.0,
+  "marker_m": [
+   0.16,
+   0.06,
+   0.02
+  ],
+  "mullion_depth_m": 0.12,
+  "mullion_width_m": 0.07,
+  "roof_overhang_m": 0.3,
+  "roof_thickness_m": 0.18,
+  "shrubs_per_metre": 1.4,
+  "wing_thickness_m": 0.4
+ },
+ "proxy_dimensions_m": {
+  "height_m": 1.77038,
+  "length_m": 5.0292,
+  "track_m": 1.69926,
+  "wheelbase_m": 2.90068,
+  "width_m": 1.9812
+ },
+ "renderer": {
+  "adaptive_sampling": false,
+  "denoiser": "OpenImageDenoise",
+  "device": "CPU",
+  "engine": "Blender Cycles (bpy module)",
+  "logical_cpus": 4,
+  "machine": "x86_64",
+  "samples": 64,
+  "seed": 0,
+  "threads": 4,
+  "version": "5.0.1",
+  "view_transform": "AgX"
+ },
+ "repeat_run": {
+  "daylight-center-proxy": {
+   "geometry_pass_identical": true,
+   "image_identical": true
+  },
+  "daylight-right-empty": {
+   "geometry_pass_identical": true,
+   "image_identical": true
+  },
+  "dusk-center-proxy": {
+   "geometry_pass_identical": true,
+   "image_identical": true
+  },
+  "dusk-right-empty": {
+   "geometry_pass_identical": true,
+   "image_identical": true
+  }
+ },
+ "reproducibility": "repeat_run records a second run on this machine; byte identity across machines is not shown",
+ "resolution": {
+  "border": false,
+  "compositor": false,
+  "percentage": 100,
+  "sequencer": false,
+  "size": [
+   1920,
+   1080
+  ]
+ },
+ "schema": "mp-o2b-proof-manifest-v1",
+ "sensor_width_mm": 36.0,
+ "status": "prototype evidence; not production art, not reviewed, not approved"
+}
