@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Native MarketPASS delivery evidence, reads and runtime role (three proposed migrations and one owner-run file) on a
 # scratch database, then the delivery authority, the signed exchange, the host and its credential fed by them. Needs Node 22, Python 3 and a PostgreSQL server reachable with the
-# libpq environment. Optional argument 16 or 17 asserts the server major version. Creates and drops two databases named alx_nat_<pid>*
+# libpq environment. Optional argument 16 or 17 asserts the server major version. Optional second argument names the path:
+#   production   (the default, and what CI runs) the scratch database is first built to what AutoLabels production holds
+#                today, which is the MarketPASS chain through 20261211105600 without 20261211104000. Then exactly the
+#                fifteen files native delivery needs are applied in release order, then the runtime role. Five other files
+#                stay out: 20261211104000, 20261212213000, 20261215210000, 20261215250000 and 20261217110000.
+#   development  the whole development chain, those five included. Kept for comparison; it is not the release.
+# Creates and drops two databases named alx_nat_<pid>*
 # and the three roles below (roles belong to the whole server, so it refuses to start where one already exists);
 # never reads a hosted connection string.
 set -euo pipefail
@@ -10,6 +16,8 @@ cd "$ROOT"
 unset DATABASE_URL SUPABASE_DB_URL PGSERVICE PGSERVICEFILE
 WANT="${1:-}"
 case "$WANT" in ""|16|17) ;; *) echo "Use 16 or 17" >&2; exit 2;; esac
+ROUTE="${2:-production}"
+case "$ROUTE" in production|development) ;; *) echo "Use production or development" >&2; exit 2;; esac
 DB="alx_nat_$$"
 M=supabase/migrations
 X=supabase/tests/marketpass_artwork_exchange
@@ -20,6 +28,9 @@ SANDBOX=supabase/proposed/20270101120000_marketpass_native_delivery.sandbox
 ROLES=supabase/proposed/20270102110000_marketpass_native_delivery_runtime_role
 OWNER="alx_nat_owner_$$"
 PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql supabase/proposed/20261215225000_marketpass_approval_policy.sql supabase/proposed/20261215230000_marketpass_destination_activation.sql supabase/proposed/20261215240000_marketpass_plate_production_authority.sql supabase/proposed/20261215250000_marketpass_charge_settlement.sql supabase/proposed/20261216260000_marketpass_review_separation.sql supabase/proposed/20261216270000_marketpass_reviewer_provisioning.sql supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql supabase/proposed/20261217110000_marketpass_photo_design_subject_guard.sql"
+LEFT_OUT="20261211104000 20261212213000 20261215210000 20261215250000 20261217110000"
+keep(){ if [ "$ROUTE" = production ]; then grep -vE "(^|/)(${LEFT_OUT// /|})_"; else cat; fi; }
+PROPOSED="$(tr ' ' '\n' <<<"$PROPOSED" | keep)"
 LOG="$(mktemp)"
 psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
 P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
@@ -44,20 +55,28 @@ psql_admin -c "CREATE DATABASE \"$DB\""
 "${P[@]}" -f "$X/00_entitlements_stub.sql" >/dev/null
 # The three vehicle truth tables exactly as their migration creates them, on a stub of auth.users.
 { echo "CREATE TABLE IF NOT EXISTS auth.users(id uuid PRIMARY KEY);"; for t in vehicle_source_records vehicle_facts vehicle_fact_conflicts; do sed -n "/^CREATE TABLE IF NOT EXISTS public.$t (/,/^);/p" "$M/20260727120000_vehicle_truth_layer.sql"; done; } | "${P[@]}" >/dev/null
-CHAIN="$(cd "$M" && ls 20261210*_marketpass_*.sql)
-$(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211100000" && $0 < "20261211110000"')
-20261212213000_marketpass_binding_receipt.sql
-20261214100000_marketpass_generation_jobs_disabled.sql
+BUILT="$( { cd "$M" && ls 20261210*_marketpass_*.sql; ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211100000" && $0 < "20261211110000"'; echo 20261212213000_marketpass_binding_receipt.sql; } | keep)"
+FIRST="20261214100000_marketpass_generation_jobs_disabled.sql
 20261214110000_marketpass_generation_lifecycle.sql
 20261215100000_marketpass_consolidated_authority.sql"
-for f in $CHAIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
-echo "ok  $(echo "$CHAIN" | grep -c .) prerequisite migrations applied in order"
+chain(){ for f in "$@"; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done; }
+chain $(sed "s|^|$M/|" <<<"$BUILT")
+echo "ok  $ROUTE path: $(grep -c . <<<"$BUILT") files applied in order, through $(tail -1 <<<"$BUILT" | cut -c1-14)"
+if [ "$ROUTE" = production ]; then
+ # The shape production was read to have on 2 January 2027: 45 tables and 141 functions whose names start mp_.
+ SHAPE=$("${P[@]}" -At -c "SELECT (SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind IN ('r','p') AND relname LIKE 'mp\\_%' AND relname NOT LIKE 'mp\\_test\\_%')||' tables, '||(SELECT count(*) FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'mp\\_%')||' functions'")
+ [ "$SHAPE" = "45 tables, 141 functions" ] || { echo "ERROR this is not the shape production has: $SHAPE"; exit 1; }
+ echo "ok  the scratch database has production's $SHAPE"
+fi
 for f in "$EVIDENCE" "$READS" "$ROLES"; do
  if "${P[@]}" -f "$f.sql" >/dev/null 2>"$LOG"; then echo "ERROR $f applied without its prerequisites"; exit 1; fi
- grep -qE 'requires (the vehicle truth layer|20270101110000)' "$LOG" || { echo "ERROR wrong refusal"; cat "$LOG"; exit 1; }
+ grep -qE 'requires (the vehicle truth layer|20270101110000|20270101120000)' "$LOG" || { echo "ERROR wrong refusal"; cat "$LOG"; exit 1; }
 done
 echo "ok  all three migrations refuse to apply without their prerequisites"
-for f in $PROPOSED; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
+chain $(sed "s|^|$M/|" <<<"$FIRST") $PROPOSED
+N=$(( $(grep -c . <<<"$FIRST") + $(grep -c . <<<"$PROPOSED") ))
+[ "$ROUTE" = development ] || [ "$N" = 13 ] || { echo "ERROR $N prerequisites, not thirteen"; exit 1; }
+echo "ok  then $N prerequisites of this release, each in order"
 # The same four files and their rollbacks as the hosted owner runs them: CREATEROLE and BYPASSRLS, not a superuser. In a copy.
 psql_admin -c "CREATE ROLE \"$OWNER\" NOLOGIN CREATEROLE CREATEDB BYPASSRLS" -c "CREATE DATABASE \"${DB}_o\" TEMPLATE \"$DB\"" -c "ALTER DATABASE \"${DB}_o\" OWNER TO \"$OWNER\""
 O=(psql -X -q -v ON_ERROR_STOP=1 -d "${DB}_o")
@@ -157,4 +176,4 @@ ALX_DB="$DB" ALX_POSTGRES_DRIVER="${ALX_POSTGRES_DRIVER:-/tmp/alx-driver/node_mo
 if "${P[@]}" -f "$EVIDENCE.rollback.sql" >/dev/null 2>"$LOG"; then echo "ERROR rollback dropped recorded evidence"; exit 1; fi
 grep -q 'rollback refused' "$LOG" || { echo "ERROR rollback failed for the wrong reason"; cat "$LOG"; exit 1; }
 echo "ok  the evidence rollback refuses once records exist"
-echo "marketpass native delivery reads passed on $(psql_admin -At -c 'show server_version')"
+echo "marketpass native delivery passed on the $ROUTE path, $(psql_admin -At -c 'show server_version')"

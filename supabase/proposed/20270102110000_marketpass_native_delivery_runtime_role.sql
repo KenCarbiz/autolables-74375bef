@@ -9,8 +9,7 @@
 -- Nothing is taken from service_role or any other role, so the Customer Room and the v1 exchange are unchanged.
 -- Every function here runs with its owner's rights, so the runtime role needs no table, view or sequence.
 -- What PUBLIC may execute, every role may: supabase/manual/marketpass_native_delivery_credential_readback.sql lists it.
--- Requires 20270101110000, 20270101120000 and the owner-run sandbox file of 20270101120000; applying without them is
--- refused. Replaying is safe and never changes a password or whether the login may sign in.
+-- Requires 20270101120000 and its owner-run sandbox file; applying without them is refused. Replaying is safe and never changes a password or whether the login may sign in.
 DO $$
 DECLARE f text; bad text; n integer;
  api text[]:=ARRAY[
@@ -38,9 +37,9 @@ DECLARE f text; bad text; n integer;
 BEGIN
  -- 1. Prerequisites.
  SELECT string_agg(x,', ') INTO bad FROM unnest(api) x WHERE to_regprocedure('public.'||x) IS NULL;
- IF bad IS NOT NULL THEN RAISE EXCEPTION 'requires 20270101110000, 20270101120000 and their prerequisites; missing: %',bad USING ERRCODE='55000'; END IF;
+ IF bad IS NOT NULL THEN RAISE EXCEPTION 'requires 20270101120000; missing: %',bad USING ERRCODE='55000'; END IF;
  SELECT string_agg(x,', ') INTO bad FROM unnest(evidence) x WHERE to_regclass('public.'||x) IS NULL;
- IF bad IS NOT NULL THEN RAISE EXCEPTION 'requires 20270101110000; missing: %',bad USING ERRCODE='55000'; END IF;
+ IF bad IS NOT NULL THEN RAISE EXCEPTION 'requires 20270101120000; missing: %',bad USING ERRCODE='55000'; END IF;
  SELECT string_agg(p.oid::regprocedure::text,', ') INTO bad FROM pg_proc p WHERE p.oid=ANY(SELECT to_regprocedure('public.'||x)::oid FROM unnest(api) x)
   AND (NOT p.prosecdef OR NOT 'search_path=pg_catalog'=ANY(coalesce(p.proconfig,'{}'))
    OR EXISTS(SELECT 1 FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE a.grantee=0));
