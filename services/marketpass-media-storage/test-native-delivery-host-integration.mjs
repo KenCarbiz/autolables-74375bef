@@ -7,14 +7,18 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { approvedFunctions } from "./native-delivery-test-allowlist.mjs";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { createAdminCommandHandler } from "./admin-command-routes.mjs";
 import { loadHistoricalDigests } from "./historical-digest-gate.mjs";
 import { createNativeDeliveryRequest, verifyNativeDeliveryReply } from "./native-delivery-exchange.mjs";
 import { NATIVE_RPC, createNativeDeliveryServer, createNativeDeliveryDatabase } from "./native-delivery-server.mjs";
 import { ENVIRONMENT, ORIGIN, TEST_KEY, TEST_MEDIA_KEYS, keyBytes } from "./native-delivery-test-fixtures.mjs";
+import { packageNativeDelivery } from "./package-native-delivery-edge.mjs";
 import { syntheticWebp } from "./webp-inspect.mjs";
 
 const DB = process.env.ALX_DB;
@@ -283,6 +287,30 @@ const OWNER = "66000000-0000-4000-8000-000000000001", BOSS = randomUUID();
     ok(!without && await whole(), `${f} is needed: without its grant nothing is delivered, and with it again it is`);
   }
   seen.push(`no delivery: any one of the ${held.length} function grants withdrawn`);
+}
+// 9. The same delivery through the packaged edge files, configured from an environment, below a function's base path.
+{
+  const dir = mkdtempSync(join(tmpdir(), "alx-nd-")), object = "system/historical-originals.json", BASE = "/some-function";
+  try {
+    packageNativeDelivery(dir); objects.set(object, manifest);
+    const packaged = await import(pathToFileURL(join(dir, "native-delivery-app.mjs")).href), w = world("used"), said = [];
+    const env = { MARKETPASS_NATIVE_DELIVERY: "enabled", MARKETPASS_NATIVE_DELIVERY_ENVIRONMENT: ENVIRONMENT, MARKETPASS_NATIVE_DELIVERY_ORIGIN: ORIGIN, MARKETPASS_NATIVE_DELIVERY_BRAND: "INFINITI", MARKETPASS_NATIVE_DELIVERY_BASE_PATH: BASE,
+      MARKETPASS_HISTORICAL_MANIFEST_OBJECT: object, MARKETPASS_ARTWORK_EXCHANGE_KEYS: config.exchangeKeys, MARKETPASS_MEDIA_PROOF_KEYS: config.mediaProofKeys, MP_NATIVE_DELIVERY_DB_PASSWORD: password, MP_NATIVE_DELIVERY_DB_ADDRESS: `${database.host === "::1" ? "127.0.0.1" : database.host}:${database.port}/${DB}`,
+      MP_NATIVE_DELIVERY_DB_TLS: "off", SUPABASE_URL: STORAGE, SUPABASE_SERVICE_ROLE_KEY: serviceKey };
+    const through = async (env) => {
+      const app = packaged.createNativeDeliveryApp({ env, postgres, fetch: transport, pin: historicalPin, report: (m) => said.push(m) });
+      const ask = async (target, stored = null) => { const request = await createNativeDeliveryRequest({ target, ...key, nowMs: Date.now() }), r = await app.fetch(new Request(`${ORIGIN}${BASE}/artwork-exchange/native/v1`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request) }));
+        return r.status === 200 ? verifyNativeDeliveryReply({ request, reply: await r.json(), target, stored, responseKey: keyBytes(TEST_KEY.responseKey), nowMs: Date.now() }) : { status: r.status }; };
+      try {
+        const a = await ask(w.target()); if (!a.ok) return a.status;
+        const d = await ask(w.target({ operation: "deliver", mediaGrantId: w.mediaGrantId, mediaAccessRevision: w.mediaAccessRevision, registryRevision: a.pins.revisions.head, pinsDigest: a.pinsDigest }), a.pins); if (!d.ok) return d.reason;
+        const r = await app.fetch(new Request(`${ORIGIN}${BASE}${d.gateway.path}`, { headers: d.gateway.headers })); return r.status === 200 && Buffer.from(await r.arrayBuffer()).equals(Buffer.from(w.bytes)) ? "delivered" : r.status;
+      } finally { await app.close(); }
+    };
+    ok(await through(env) === "delivered", `the packaged host delivers the pinned bytes: ${said}`);
+    for (const k of ["MARKETPASS_NATIVE_DELIVERY", "MP_NATIVE_DELIVERY_DB_PASSWORD", "MARKETPASS_MEDIA_PROOF_KEYS"]) ok(await through({ ...env, [k]: undefined }) === 404, `and without ${k} it is the same 404`);
+    ok(said.every((l) => !l.includes(password) && !l.includes(serviceKey)), "what it says about itself holds no value");
+  } finally { rmSync(dir, { recursive: true, force: true }); objects.delete(object); }
 }
 ok(unauthorized === 0 && storageReads > 12, "every storage read carried the service key");
 

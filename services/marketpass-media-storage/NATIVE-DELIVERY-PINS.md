@@ -182,9 +182,62 @@ The historical gate must come from `loadHistoricalDigests` with the committed pi
 
 `createNativeDeliveryServer(config, { postgres, fetch })` returns one `fetch(request)` for both paths. It is not registered as a function and does not read the environment. Without `enabled: true` nothing is constructed and every request is a 404. With it, a missing or weak credential, key or storage origin stops the host from being built; the error names what is missing, never its value.
 
-- **Database:** the `postgres` driver over TLS, signed in as `mp_native_delivery_login` (`20270102100000_marketpass_native_delivery.login.sql`, proposed). Each transaction runs as `service_role`, and is read-only except the one that claims a nonce. The platform's owner logins are refused. Only the twelve functions in `NATIVE_RPC` can be called, with named arguments.
+- **Database:** the `postgres` driver over TLS, signed in as `mp_native_delivery_login`. Each transaction assumes `mp_native_delivery_runtime`, never `service_role`, and is read-only except the one that claims a nonce. Logins named like the platform's own are refused.
 - **Storage:** the existing private storage adapter, one port per tenant, chosen by the gateway's own scope.
-- **To go live, each step needs separate approval:** the proposed migrations, the login and its password, the four secrets (database password, storage key, exchange keys, media proof keys), the private historical manifest, a function entry point that passes the configuration, and the existing platform and rooftop controls.
+- It contains no generation, provider or paid call. `publicationAuthorized` and `paidDispatch` are false in every reply.
+
+### The credential
+
+`20270102110000_marketpass_native_delivery_runtime_role.sql` creates two roles and holds no password.
+
+| Role | What it is |
+| --- | --- |
+| `mp_native_delivery_runtime` | Cannot sign in. May execute seventeen functions: the twelve in `NATIVE_RPC` and the five statements in `server-authority-ports.mjs`. No table, view, sequence, membership or ownership |
+| `mp_native_delivery_login` | Created unable to sign in. At most eight connections, five seconds per statement. Member of the runtime role only, and inherits nothing from it |
+
+Release order: the thirteen prerequisites, `20270101110000`, `20270101120000`, then the owner-run `20270101120000_marketpass_native_delivery.sandbox.sql`, then `20270102110000`. The last one refuses to apply while any other role can reach the evidence tables.
+
+**The owner's private step,** only after the migration is applied and only when the host is about to be switched on:
+
+1. On the owner's own machine, generate a new random password of at least 32 letters and digits with a password manager. Use it nowhere else.
+2. In the database's own SQL editor, as the owner, type one statement: `ALTER ROLE mp_native_delivery_login LOGIN PASSWORD`, then a space, then that password between single quotes, then a semicolon. Typing its SCRAM-SHA-256 verifier instead works the same and keeps the password itself out of the editor and the server's log; prefer that where a verifier can be made locally. Do not save the query.
+3. Put the same password in the host's secret store as `MP_NATIVE_DELIVERY_DB_PASSWORD`. Never in chat, GitHub or a Lovable message.
+4. Run `supabase/manual/marketpass_native_delivery_credential_readback.sql`. Rows 1 to 7 must say true. Read rows 8 to 11.
+
+To close the door again: `ALTER ROLE mp_native_delivery_login NOLOGIN PASSWORD NULL;`, then end any session it still has open.
+
+**What no migration of this credential can change.** A right granted to PUBLIC belongs to every role in the database, this one too. On the scratch database that is two functions with owner rights (`has_role` and a stand-in for `vehicle_history_record_milestone`), a few small functions with the caller's own rights, pgcrypto, and temporary tables. None of the native delivery functions is open to PUBLIC. The hosted list can be longer and has not been read; the readback prints it. The login can also change its own password and session defaults, which PostgreSQL allows every role.
+
+### Running the host
+
+`native-delivery-app.mjs` reads the configuration. Two entries use it: `native-delivery-node.mjs`, a Node 22 service, and `native-delivery-edge.ts`, a proposed Supabase Edge Function. Neither is started, registered or deployed by anything in this repository.
+
+| Variable | What it holds | Secret | If missing or malformed |
+| --- | --- | --- | --- |
+| `MARKETPASS_NATIVE_DELIVERY` | The switch. Only the exact word `enabled` turns it on | No | Off: every request is a 404 |
+| `MARKETPASS_NATIVE_DELIVERY_ENVIRONMENT` | The environment name both sides sign, and the one used in the media proof keys | No | Closed |
+| `MARKETPASS_NATIVE_DELIVERY_ORIGIN` | The fixed producer origin AutoFilm signs and calls, `https://` and a host only | No | Closed |
+| `MARKETPASS_NATIVE_DELIVERY_BRAND` | The one make it delivers, for example `INFINITI` | No | Closed |
+| `MARKETPASS_NATIVE_DELIVERY_BASE_PATH` | Optional. The path in front of the two routes, for a host that adds one | No | Empty: no prefix. Malformed: closed |
+| `MARKETPASS_HISTORICAL_MANIFEST_OBJECT` | Object key, in the private bucket, of the list of excluded artwork. Its bytes must hash to the committed pin | No | Closed |
+| `MARKETPASS_ARTWORK_EXCHANGE_KEYS` | JSON array of 1 to 4 `{id, requestKey, responseKey}` shared with AutoFilm | **Yes, owner** | Closed |
+| `MARKETPASS_MEDIA_PROOF_KEYS` | JSON object: environment to `{keyId, secret}` | **Yes, owner** | Closed |
+| `MP_NATIVE_DELIVERY_DB_PASSWORD` | The password of `mp_native_delivery_login` | **Yes, owner** | Closed |
+| `MP_NATIVE_DELIVERY_DB_ADDRESS` | Optional. `host:port/database`, with `#<project ref>` behind a pooler. Never a user or password | No | The address in `SUPABASE_DB_URL` is used |
+| `MP_NATIVE_DELIVERY_DB_TLS` | `off` is accepted for a database on the same machine only | No | TLS required |
+| `SUPABASE_DB_URL` | Supplied by the platform to an edge function. Only its host, port, database and pooler suffix are read; its user and password are dropped | **Yes, platform** | Closed, unless the address above is set |
+| `SUPABASE_URL` | The project origin, for private storage | No | Closed |
+| `SUPABASE_SERVICE_ROLE_KEY` | The storage key | **Yes, platform** | Closed |
+| `PORT`, `HOST`, `MP_NATIVE_DELIVERY_DRIVER` | Node service only: where it listens, and the driver if it is not installed as `postgres` | No | 8787, 127.0.0.1, `postgres` |
+
+**As an edge function.** `node services/marketpass-media-storage/package-native-delivery-edge.mjs <empty directory>` writes the twenty files it needs, flat, as the staging intake function does. It names no function, because none has been approved. Before it could serve AutoFilm these have to be settled:
+
+- **The path.** Supabase serves a function at `/functions/v1/<name>/`. The signed contract fixes the image path as `/private-marketpass-media/v1/<id>` directly under the producer origin, AutoFilm calls exactly that, and it refuses redirects. So the producer origin has to be a host that forwards the two paths to the function, or both sides have to agree a change. The project's own address cannot be the producer origin.
+- **The database address.** The platform's connection string has to reach PostgreSQL with a custom login, over TLS. Not verified on Lovable Cloud.
+- **The storage key.** The only server key the platform gives a function is the service role key. The database credential is narrow, but a process that holds this key can reach far more through the hosted API. A storage-only credential would close that and does not exist today.
+- **The excluded-artwork list** has to be placed in the private bucket.
+
+**As a Node service.** The staging intake notes record that Lovable Cloud accepts no outside database connection and hands out no service key. If that still holds, this entry can only run against a Supabase project the owner controls directly.
 
 ## Layout registry
 
@@ -193,10 +246,11 @@ The eight identifiers are registered in AutoFilm (`MP_LAYOUTS`); AutoLabels itse
 ## Tests
 
 ```
+node services/marketpass-media-storage/test-native-delivery-app.mjs
 node services/marketpass-media-storage/test-native-delivery-authority.mjs
 node services/marketpass-media-storage/test-native-delivery-exchange.mjs
 node services/marketpass-media-storage/test-private-gateway-boundary.mjs
 node services/marketpass-media-storage/build-native-delivery-fixtures.mjs --check
 npm install --prefix /tmp/alx-driver --no-save postgres@3.4.9
-bash scripts/test-marketpass-native-delivery-reads.sh [16|17]   # scratch PostgreSQL, database to image
+bash scripts/test-marketpass-native-delivery-reads.sh [16|17] [production|development]   # scratch PostgreSQL, database to image
 ```
