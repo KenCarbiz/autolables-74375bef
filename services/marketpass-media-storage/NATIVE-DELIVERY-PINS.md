@@ -1,56 +1,135 @@
-# MarketPASS native delivery: expected-pins contract (`mp-native-delivery-pins-v1`)
+# MarketPASS native delivery: `marketpass-native-delivery/1`
 
-Producer authority: `native-delivery-authority.mjs`. Suite: `test-native-delivery-authority.mjs`, which uses synthetic fixtures only.
-There is no route, no credentials, no storage write, no generation, no dispatch and no activation. Every result carries `publicationAuthorized: false`.
+Status: candidate, closed. It is not registered in any function, no key exists, no migration is applied and every result carries `publicationAuthorized: false`. Everything below is proven with synthetic rows only.
 
-## What it answers
-`deriveExpected(evidence, nowMs)` returns one of two results:
-- `{ok: true, expected, pinsDigest}`.
-- `{ok: false, reason, fallback}`.
-
-`expected` has exactly the shape that `validateCrossPlatformArtwork(raw, expected, now)` requires. AutoFilm's consumer (`readContext`, see carbizken/autofilm-starter-4d8f66db#1098) can therefore use it as its independent authority. The consumer then compares the signed reference against it and gets bytes only through the private gateway.
-
-`pinsDigest` is SHA-256 over the canonical JSON of the pins, with keys sorted. Both sides can log and compare it without exposing the pins.
-
-## Evidence
-The trusted server ports assemble the evidence. The response is never an input.
-
-| Input | Source |
+| What | File |
 | --- | --- |
-| VIN decode facts | — |
-| Inventory stay and custody | — |
-| Registry head | `artworkId`, `headRevision`, `supersededBy`, `approved` |
-| Revocation set | A `Set` of digests |
-| Historical gate | `loadHistoricalDigests` |
-| Policy | Super Admin and rooftop |
-| Revision fence | — |
-| Transport proof | From the fixed producer origin |
+| Shape, constants, pins validators (may be vendored) | `native-delivery-contract.mjs` |
+| Registered layouts and composition codes | `marketpass-layout-registry-v1.json` |
+| Producer authority | `native-delivery-authority.mjs` |
+| Signed wire, producer and reference consumer | `native-delivery-exchange.mjs` |
+| HTTP exchange and byte gateway composition | `native-delivery-runtime.mjs` |
+| Wire schema | `schemas/marketpass-native-delivery-1.schema.json` |
+| Pins schema | `schemas/mp-native-delivery-pins-v2.schema.json` |
+| Fixtures (rebuild with `build-native-delivery-fixtures.mjs`, never by hand) | `fixtures/marketpass-native-delivery-1.fixtures.json` |
 
-## Refusal rules
-Each rule has a planted test.
+The v1 exchange (`mp-artwork-exchange-v1`), the shared validator and the Customer Room profiles are unchanged. `mp-native-delivery-pins-v1` is withdrawn: nothing consumed it.
 
-- **Exact native output.**
-  - Only `wide-16x9` at exactly 1920×1080 is accepted.
-  - The 2560×1440 calibration canvas, any `calibration: true` rendition and any other size are all refused. Nothing is resized, cropped or regenerated.
-- **Exact configuration for new vehicles.**
-  - These must match exactly: model year, make, model, trim, paint, roof and wheel.
-  - The exterior appearance SHA and the full configuration SHA must also equal the VIN's.
-  - Any mismatch is refused. There is no brand default.
-- **Used and CPO vehicles.** These take `actual-enhanced` photography of the same VIN only. `representative` is refused for them.
-- **Composition.**
-  - Lighting is `daylight` or `dusk`.
-  - Position is `center` or `right`.
-  - Layout is one of the eight approved layouts. The authority will not construct without exactly eight.
-- **Provenance.**
-  - The artwork must be the current approved registry head and not superseded.
-  - Its object, composition and source must not be revoked.
-  - No digest may be in the historical refusal set, and that set must be loaded.
-- **Permissions.**
-  - Super Admin must enable MarketPASS, and the rooftop may only narrow that.
-  - A Customer Room or Inventory grant never substitutes for MarketPASS.
-- **Honest fallback.** An unmatched or refused vehicle returns `fallback`:
-  - `actual-vin-photo` when VIN photography is authorized.
-  - Otherwise `neutral-scenery`.
+## The exchange
 
-## Coordination
-Composition pins (lighting, position, layout, registry revision) are enforced here. The shared `marketpass-artwork-1.0.0-candidate` response does not carry them. Carrying them on the wire, and tightening `cross-platform-artwork.mjs` `wide-16x9` to exactly 1920×1080 with no representative artwork for used vehicles, are shared-contract changes. They come as a separate coordinated PR, after agreement on #239.
+Two operations, one endpoint: `POST /artwork-exchange/native/v1`, `application/json`, at most 20000 bytes.
+
+1. `authorize`: AutoFilm states the vehicle, grant, layout, lighting and position. AutoLabels returns the pins. AutoFilm's server stores them with its own record of the room.
+2. `deliver`: AutoFilm sends the stored `registryRevision` and `pinsDigest`, plus its media grant. AutoLabels derives everything again, twice. It answers only if the result still equals the stored pins.
+
+The reply carries the pins, the v1-shaped `reference` and a `gateway` instruction. It never carries bytes or an absolute URL. The bytes come from the existing private gateway at the fixed producer origin plus `gateway.path`, with the two `gateway.headers`. That gateway re-checks revocation, lineage, calibration, size and digest on both of its authorization reads.
+
+### Signing
+
+- Envelope: `{keyId, body, signature}` in both directions. `body` is a string; sign and verify that exact string.
+- HMAC-SHA256, hex, over the UTF-8 of `JSON.stringify(["marketpass-native-delivery/1", direction, keyId, body])`. `direction` is `request` (signed with `requestKey`) or `response` (signed with `responseKey`).
+- Keys are the existing `MARKETPASS_ARTWORK_EXCHANGE_KEYS`. The protocol name separates the two exchanges: a signature from one does not verify in the other.
+- Request body: the keys in the order the schema's `requestBody` lists them, no whitespace, a fresh UUID nonce, and at most 15 seconds between `issuedMs` and `expiresMs`.
+- Reply body: `[sha256(request body), nonce, payload string]`.
+- `pinsDigest`: SHA-256 over canonical JSON of the pins (object keys sorted, no whitespace).
+
+## What the consumer verifies, in order
+
+`verifyNativeDeliveryReply` is the executable form, and the fixtures give the exact verdict for each case. Stop at the first failure. Show the fallback you can already authorize yourself.
+
+1. Your own state first. For `deliver`, the stored pins are valid, describe this target and hash to the `pinsDigest` you are sending (`local-target`, `local-pins`).
+2. Envelope shape and the same `keyId` (`envelope`), then the response signature (`signature`).
+3. The reply answers this request: body hash and nonce (`binding`).
+4. Exact payload keys, contract and operation (`contract`); issuer, audience and environment (`audience`); times against your own clock (`expiry`).
+5. `outcome: "refused"`: stop, with `reason` and `fallback`.
+6. The pins are valid and hash to their digest (`pins`). They match your target: scope, channel, profile, grant, mapping, layout, lighting, position, registry revision, origin and environment (`target`). For `deliver` the digest equals the stored one (`pins`).
+7. `reference` passes `validateCrossPlatformArtwork` against the **stored** pins (`reference`).
+8. `gateway` names this version, grant, rooftop and environment as a relative path (`gateway`).
+9. Re-read your own room, listing, entitlement and stored pins. If anything changed, discard the reply.
+10. Fetch the bytes server-side without following redirects. Check length, SHA-256, `image/webp` and 1920×1080 against the stored pins. Draw them at their native size.
+
+### What the consumer must not derive from a reply
+
+- The expected scope, grant, layout, lighting, position or channel. These come from AutoFilm's own room and rooftop records.
+- The expected pins of a `deliver` reply. These are the stored ones, never `payload.pins`.
+- Permission. An `authorize` reply is AutoLabels' authority only. AutoFilm still needs its own current entitlement, mapping and stock check. Copying the target's scope into the context without comparing it with `pins.scope` is the gap the review found in `readContext`.
+- The producer origin, an image URL, or permission for Customer Room or Inventory.
+- A substitute. `fallback` names a kind of image, not an image.
+
+## Refusals
+
+A request that is unsigned, malformed, replayed, expired, for another environment or origin, or whose grant or mapping is not current gets one empty 404. There is no reason to read from it. Everything else is a signed refusal:
+
+| `reason` | Meaning | Consumer action |
+| --- | --- | --- |
+| `custody` | Not in stock, or custody is not verified | Remove the artwork |
+| `permission` | Super Admin, rooftop, preference or layout policy does not allow it | No MarketPASS artwork; use `fallback` if it is not null |
+| `vehicle` | Decode record missing, contradictory or another brand | Fallback |
+| `composition` | Requested layout, lighting or position is not the rooftop's authorized one, or the artwork is not registered for it | Re-read the rooftop setting, then `authorize` |
+| `unmatched` | No approved artwork for this exact vehicle | Fallback |
+| `source-kind` | Factory artwork for a used or CPO vehicle, a photograph for a new one, or representative artwork | Fallback |
+| `configuration-mismatch` | Year, model, trim, paint, roof, wheel, appearance or configuration differs | Fallback |
+| `vin-photo-mismatch` | The photograph is of another VIN | Fallback |
+| `rendition` | Not WebP at exactly 1920×1080 in `wide-16x9` | Fallback |
+| `revisions` | A revision is missing or not canonical | Fallback; report it |
+| `registry` | Not the current head, superseded, or the registry, binding and digests disagree | Fallback |
+| `approval` | Vehicle, background, rendition or storage approval is not current | Fallback |
+| `historical` | A digest or ancestor is in the excluded archive | Fallback; never retry |
+| `revoked` | A digest or ancestor is revoked, or its state is not stated | Delete stored pins; fallback |
+| `calibration` | The render or an ancestor is, or may be, a calibration render | Fallback; never retry |
+| `lineage` | Ancestry is incomplete, unattested, cyclic or does not contain the pinned vehicle and background | Fallback |
+| `reference` | The fenced lookup disagrees with the primary record | Fallback; report it |
+| `evidence-stale` | Evidence is older than 30 seconds, or changed during the exchange | Retry once with a new nonce |
+| `evidence-unavailable` | A read failed or timed out | Fallback; retry later |
+| `pins-stale` | The stored pins are no longer current | `authorize` again |
+| `media-grant` | The media grant is not current for this version | Fallback; renew the grant |
+| `expiry` | Too little authority left to deliver | Retry once with a new nonce |
+
+`fallback` is one of:
+- `actual-vin-photo`: an authorized, unrevoked, non-historical photograph of this VIN exists. AutoFilm uses its own authorized copy.
+- `neutral-scenery`: no such photograph is proven. AutoFilm uses only its own approved scenery.
+- `null`: MarketPASS permission or custody for this vehicle is refused or could not be established, so MarketPASS shows no artwork.
+
+## Fixtures
+
+`testKey` is a repeated byte and is for tests only. Inject `nowMs` from each case; never use the wall clock.
+
+| Case name | Expected result |
+| --- | --- |
+| `valid …` | Accepted |
+| `refused …` | One signed refusal per `reason` |
+| `not found: …` | `reply` is `null`, meaning the 404 |
+| `reject: …` | The consumer must refuse it. `resigned` ones carry a valid signature, so only the named check stops them |
+
+## Where the evidence comes from
+
+The authority takes a target and nothing else. It reads through `rpc`, and the wire never supplies evidence.
+
+| Evidence | Read | State |
+| --- | --- | --- |
+| Entitlement, grant, mapping, custody, stock | `mp_artwork_exchange_authority` | In `supabase/migrations` |
+| Pins and fenced lookup | `mp_artwork_exchange_reference` | In `supabase/migrations` |
+| Super Admin and rooftop controls | `mp_effective_dealer_media_preferences` | In `supabase/migrations` |
+| Selected composition and approved binding | `mp_composition_resolve` | In `supabase/migrations` |
+| Vehicle, background and rendition approvals | `mp_rendition_approvals_current` | In `supabase/migrations` |
+| Ancestry | `mp_generation_lineage_ancestry` | In `supabase/proposed` only |
+| VIN decode, exact configuration, VIN photograph | `mp_native_delivery_vehicle(p_tenant, p_store, p_stay)` | **No SQL yet** |
+| Registry record, calibration flag, approved layouts | `mp_native_delivery_registry(p_tenant, p_version)` | **No SQL yet** |
+| Revocation, calibration and origin per digest | `mp_native_delivery_digest_evidence(p_tenant, p_digests)` | **No SQL yet** |
+| Super Admin's layouts and the rooftop's layout | `mp_native_delivery_layout_policy(p_tenant, p_store, p_condition)` | **No SQL yet** |
+
+Until those four functions exist every exchange ends in `evidence-unavailable`. The row shapes they must return are `world.rows` in `native-delivery-test-fixtures.mjs`. Each row carries `as_of`, the statement time in millisecond ISO form. A missing, repeated or extra digest row is a refusal.
+
+`readTrust` returns the same registry digests and provider receipts the generation worker's lineage gate uses. The historical gate must come from `loadHistoricalDigests` with the committed pin. It excludes artwork and never supplies a candidate.
+
+## Layout registry
+
+The eight identifiers are registered in AutoFilm (`MP_LAYOUTS`); AutoLabels itself renders five. The JSON file is a pinned mirror with the source commit and blob, and its contents must hash to the value in `native-delivery-contract.mjs`. To change it, update the source, the mirror and the hash together. Set `MARKETPASS_AUTOFILM_ROOT` to an AutoFilm checkout to have the suite compare the mirror with its source.
+
+## Tests
+
+```
+node services/marketpass-media-storage/test-native-delivery-authority.mjs
+node services/marketpass-media-storage/test-native-delivery-exchange.mjs
+node services/marketpass-media-storage/build-native-delivery-fixtures.mjs --check
+```

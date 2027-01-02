@@ -1,0 +1,447 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "mp-native-delivery-pins-v2",
+ "title": "MarketPASS native delivery expected pins",
+ "description": "pinsDigest is SHA-256 over the UTF-8 canonical JSON of this object: object keys sorted, no whitespace.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "contract",
+  "issuer",
+  "audience",
+  "environment",
+  "producerOrigin",
+  "gatewayAudience",
+  "scope",
+  "condition",
+  "placement",
+  "grant",
+  "revisions",
+  "identity",
+  "rendition",
+  "composition",
+  "lineage"
+ ],
+ "properties": {
+  "contract": {
+   "const": "mp-native-delivery-pins-v2"
+  },
+  "issuer": {
+   "const": "autolabels-server"
+  },
+  "audience": {
+   "const": "autofilm-server"
+  },
+  "environment": {
+   "$ref": "#/$defs/slug"
+  },
+  "producerOrigin": {
+   "$ref": "#/$defs/origin"
+  },
+  "gatewayAudience": {
+   "const": "autolabels-private-marketpass-media"
+  },
+  "scope": {
+   "$ref": "#/$defs/scope"
+  },
+  "condition": {
+   "enum": [
+    "new",
+    "used",
+    "cpo"
+   ]
+  },
+  "placement": {
+   "$ref": "#/$defs/placement"
+  },
+  "grant": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "grantId",
+    "grantRevision",
+    "mappingRevision"
+   ],
+   "properties": {
+    "grantId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "grantRevision": {
+     "$ref": "#/$defs/slug"
+    },
+    "mappingRevision": {
+     "$ref": "#/$defs/slug"
+    }
+   }
+  },
+  "revisions": {
+   "$ref": "#/$defs/revisions"
+  },
+  "identity": {
+   "$ref": "#/$defs/identity"
+  },
+  "rendition": {
+   "$ref": "#/$defs/rendition"
+  },
+  "composition": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "layout",
+    "lighting",
+    "position",
+    "code",
+    "registryRevision"
+   ],
+   "properties": {
+    "layout": {
+     "$ref": "#/$defs/layout"
+    },
+    "lighting": {
+     "$ref": "#/$defs/lighting"
+    },
+    "position": {
+     "$ref": "#/$defs/position"
+    },
+    "code": {
+     "enum": [
+      "MP-01",
+      "MP-02",
+      "MP-03",
+      "MP-04"
+     ]
+    },
+    "registryRevision": {
+     "$ref": "#/$defs/positiveRevision"
+    }
+   },
+   "description": "code follows lighting and position (see marketpass-layout-registry-v1.json); registryRevision equals revisions.head."
+  },
+  "lineage": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "historicalManifestSha256",
+    "ancestrySha256"
+   ],
+   "properties": {
+    "historicalManifestSha256": {
+     "$ref": "#/$defs/sha256"
+    },
+    "ancestrySha256": {
+     "$ref": "#/$defs/sha256"
+    }
+   }
+  }
+ },
+ "oneOf": [
+  {
+   "properties": {
+    "condition": {
+     "const": "new"
+    },
+    "identity": {
+     "properties": {
+      "sourceKind": {
+       "const": "factory"
+      }
+     }
+    }
+   }
+  },
+  {
+   "properties": {
+    "condition": {
+     "enum": [
+      "used",
+      "cpo"
+     ]
+    },
+    "identity": {
+     "properties": {
+      "sourceKind": {
+       "const": "actual-enhanced"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "$defs": {
+  "uuid": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+  },
+  "sha256": {
+   "type": "string",
+   "pattern": "^[a-f0-9]{64}$"
+  },
+  "slug": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+  },
+  "token": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+  },
+  "revision": {
+   "type": "string",
+   "pattern": "^(0|[1-9][0-9]{0,18})$",
+   "description": "Decimal string, at most 9223372036854775807."
+  },
+  "positiveRevision": {
+   "type": "string",
+   "pattern": "^[1-9][0-9]{0,18}$",
+   "description": "Decimal string, at most 9223372036854775807."
+  },
+  "timestamp": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+   "description": "Must also be a real calendar instant: new Date(v).toISOString() === v."
+  },
+  "origin": {
+   "type": "string",
+   "pattern": "^https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
+   "description": "Origin only: no port, path, user or query."
+  },
+  "layout": {
+   "enum": [
+    "01-overview",
+    "02-advisor",
+    "03-verified",
+    "04-scenic",
+    "05-intelligence",
+    "06-dashboard",
+    "07-dealership",
+    "08-mountain"
+   ]
+  },
+  "lighting": {
+   "enum": [
+    "daylight",
+    "dusk"
+   ]
+  },
+  "position": {
+   "enum": [
+    "center",
+    "right"
+   ]
+  },
+  "scope": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "tenantId",
+    "storeId",
+    "instanceId",
+    "vin"
+   ],
+   "properties": {
+    "tenantId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "storeId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "instanceId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "vin": {
+     "type": "string",
+     "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+    }
+   }
+  },
+  "placement": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "app",
+    "channel",
+    "family"
+   ],
+   "properties": {
+    "app": {
+     "const": "autofilm"
+    },
+    "channel": {
+     "const": "marketpass"
+    },
+    "family": {
+     "const": "signature-v1"
+    }
+   }
+  },
+  "revisions": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "platform",
+    "rooftop",
+    "preferences",
+    "snapshot",
+    "head",
+    "custodySeq",
+    "source",
+    "publication",
+    "media",
+    "policy",
+    "climate",
+    "sign"
+   ],
+   "properties": {
+    "platform": {
+     "$ref": "#/$defs/revision"
+    },
+    "rooftop": {
+     "$ref": "#/$defs/revision"
+    },
+    "preferences": {
+     "$ref": "#/$defs/revision"
+    },
+    "snapshot": {
+     "$ref": "#/$defs/positiveRevision"
+    },
+    "head": {
+     "$ref": "#/$defs/positiveRevision"
+    },
+    "custodySeq": {
+     "$ref": "#/$defs/revision"
+    },
+    "source": {
+     "$ref": "#/$defs/token"
+    },
+    "publication": {
+     "$ref": "#/$defs/token"
+    },
+    "media": {
+     "$ref": "#/$defs/token"
+    },
+    "policy": {
+     "$ref": "#/$defs/token"
+    },
+    "climate": {
+     "$ref": "#/$defs/token"
+    },
+    "sign": {
+     "$ref": "#/$defs/token"
+    }
+   }
+  },
+  "identity": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "artworkId",
+      "compositionSha",
+      "sourceKind",
+      "appearanceSha",
+      "configurationSha",
+      "sourceSha",
+      "backgroundSha"
+     ],
+     "properties": {
+      "artworkId": {
+       "$ref": "#/$defs/uuid"
+      },
+      "compositionSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "sourceKind": {
+       "const": "factory"
+      },
+      "appearanceSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "configurationSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "sourceSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "backgroundSha": {
+       "$ref": "#/$defs/sha256"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "artworkId",
+      "compositionSha",
+      "sourceKind",
+      "appearanceSha",
+      "configurationSha",
+      "sourceSha",
+      "backgroundSha"
+     ],
+     "properties": {
+      "artworkId": {
+       "$ref": "#/$defs/uuid"
+      },
+      "compositionSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "sourceKind": {
+       "const": "actual-enhanced"
+      },
+      "appearanceSha": {
+       "type": "null"
+      },
+      "configurationSha": {
+       "type": "null"
+      },
+      "sourceSha": {
+       "$ref": "#/$defs/sha256"
+      },
+      "backgroundSha": {
+       "$ref": "#/$defs/sha256"
+      }
+     }
+    }
+   ]
+  },
+  "rendition": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "versionId",
+    "objectSha",
+    "mime",
+    "byteCount",
+    "width",
+    "height",
+    "profile"
+   ],
+   "properties": {
+    "versionId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "objectSha": {
+     "$ref": "#/$defs/sha256"
+    },
+    "mime": {
+     "const": "image/webp"
+    },
+    "byteCount": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 16777216
+    },
+    "width": {
+     "const": 1920
+    },
+    "height": {
+     "const": 1080
+    },
+    "profile": {
+     "const": "wide-16x9"
+    }
+   }
+  }
+ }
+}
