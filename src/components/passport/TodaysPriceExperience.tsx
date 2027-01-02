@@ -20,6 +20,7 @@ import { resolvePassportBack, passportForwardPath } from "@/lib/passportReturn";
 import { readBuildSheet } from "@/lib/buildSheet";
 import { listingGallery, listingHero } from "@/lib/photos";
 import { resolveTodaysPrice } from "@/lib/todaysPrice";
+import { recordPassportSmsConsent } from "@/lib/consentCapture";
 import {
   creditImpactCopy, estimateDueAtSigning, contactConsentCopy, smsConsentNoteMarker,
   PAYMENT_CALC_VERSION, type PaymentCalculationSnapshot,
@@ -332,6 +333,7 @@ const TodaysPriceExperience = ({ listing, d }: { listing: VehicleListing; d: Pas
         vehicle_interest: `${listing.ymm || "Vehicle"} (Today's Price)`,
         notes: `[intent=todays_price] Passport V2 — Today's Price · ${extras}${message.trim() ? `: ${message.trim()}` : ""}${paymentSnapshot ? `\n[payment_calculation]${JSON.stringify(paymentSnapshot)}` : ""}${smsConsentNoteMarker(method)}`,
       });
+      if (method === "text") void recordPassportSmsConsent({ slug: listing.slug, surface: "passport_todays_price", phone: phone.trim(), consentText: contactConsentCopy(d.dealerName || "", "text"), interaction: "submit" });
       trackLeadSubmitted({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: src === "qr_scan" ? "window_sticker_qr" : "passport", metadata: { intent: "todays_price", event: "todays_price_form_submitted", mode: copy.mode, monthly: paymentAvailable ? monthly : null, term: paymentAvailable ? term : null, apr: paymentAvailable ? apr : null, down: paymentAvailable ? safeDown : null, calc_version: PAYMENT_CALC_VERSION } });
       emit("payment_request_succeeded", { mode: copy.mode });
       setSent(true);

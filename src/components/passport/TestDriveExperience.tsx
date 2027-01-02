@@ -12,6 +12,7 @@ import { readBuildSheet } from "@/lib/buildSheet";
 import { listingGallery, listingHero } from "@/lib/photos";
 import { AutoLabelsSpecIcon, SpecIconBadge, type AutoLabelsSpecIconKey } from "@/components/icons/AutoLabelsSpecIcons";
 import { smsConsentCopyV2, smsConsentNoteMarker } from "@/lib/payment/disclosure";
+import { recordPassportSmsConsent } from "@/lib/consentCapture";
 import LegalNotice from "@/components/legal/LegalNotice";
 import { PRICE_UNAVAILABLE } from "@/components/marketpass/priceUnavailable";
 
@@ -272,6 +273,7 @@ const TestDriveExperience = ({ listing, d, navigate }: { listing: VehicleListing
         vehicle_interest: `${listing.ymm || "Vehicle"} (Test Drive)`,
         notes: `[intent=test_drive] Passport V2 — Test Drive · ${extras}${message.trim() ? `: ${message.trim()}` : ""}${smsConsentNoteMarker(method)}`,
       });
+      if (method === "text") void recordPassportSmsConsent({ slug: listing.slug, surface: "passport_test_drive", phone: phone.trim(), consentText: smsConsentCopyV2(d.dealerName || "the dealership"), interaction: "checkbox" });
       trackLeadSubmitted({ storeId: listing.store_id, vehicleId: listing.id, vin: listing.vin, source: src === "qr_scan" ? "window_sticker_qr" : "passport", metadata: { intent: "test_drive", event: "test_drive_form_submitted", requested_date: date || null, requested_window: window_ || null, contact_method: method, idempotency_key: idempotencyKey, routing_target_type: (routing?.routingTargetType as string) ?? null } });
       track(listing, "test_drive_form_success");
       setSent(true);
