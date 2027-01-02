@@ -134,6 +134,21 @@ describe("deduplication", () => {
     expect(dedupeByVin(comps).kept[0].rooftopId).toBe("rooftop-real");
   });
 
+  it("resolves an exact tie on the listing itself, never on arrival order", () => {
+    const a = { ...row("DUPVIN00000000003", OBSERVED, "rooftop-x"), listingId: "L-1", price: 40000 };
+    const b = { ...row("DUPVIN00000000003", OBSERVED, "rooftop-x"), listingId: "L-2", price: 41000 };
+    const pick = (rows: ComparableCandidate[]) => dedupeByVin(rows.map((c) => canonicalizeComparable(c, {}))).kept[0].listingId;
+    expect(pick([a, b])).toBe("L-1");
+    expect(pick([b, a])).toBe("L-1");
+  });
+
+  it("returns the survivors in VIN order whatever order they arrived in", () => {
+    const rows = ["DUPVIN0000000000C", "DUPVIN0000000000A", "DUPVIN0000000000B"].map((vin) => row(vin, OBSERVED, "r"));
+    const order = (xs: ComparableCandidate[]) => dedupeByVin(xs.map((c) => canonicalizeComparable(c, {}))).kept.map((c) => c.vin);
+    expect(order(rows)).toEqual(["DUPVIN0000000000A", "DUPVIN0000000000B", "DUPVIN0000000000C"]);
+    expect(order([...rows].reverse())).toEqual(order(rows));
+  });
+
   it("a duplicated VIN cannot vote twice in the market", () => {
     const dupes = healthyComps([40000, 40000, 40500, 41000, 41500, 42000]);
     dupes[1] = { ...dupes[1], vin: dupes[0].vin as string };
