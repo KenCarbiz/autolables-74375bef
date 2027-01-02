@@ -227,10 +227,13 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
       { tier: "year", opts: { useYear: true, useTrim: false, useMiles: false } },
       { tier: "model", opts: { useYear: false, useTrim: false, useMiles: false }, onlyWhenEmpty: true },
     ];
+    // A tier is judged on the listings that survive screening, read at one
+    // clock time, so a tier of stale or duplicate listings cannot stop the walk.
+    const screenedAt = Date.now();
     const ladder = await runCompLadder(
       tiers.filter((t) => !(t.tier === "year_band" && !milesBandParam)),
       (t) => run(t.opts),
-      (attempt) => buildStoredSample(attempt.rows).market.length,
+      (attempt) => buildStoredSample(screenCohortRows(attempt.rows, screenedAt).rows).market.length,
     );
     const tier = ladder.chosen?.tier.tier ?? tiers[0].tier;
     const tierOpts = ladder.chosen?.tier.opts ?? tiers[0].opts;
@@ -239,7 +242,7 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
     // Evidence screening, once, before any statistic reads the rows: duplicate
     // VINs, listings no longer crawled, stale listings, branded titles and
     // non-dealer sellers leave here, by rules that never look at a price.
-    const screen = screenCohortRows(r.rows, Date.now());
+    const screen = screenCohortRows(r.rows, screenedAt);
     r.rows = screen.rows;
     const debug = { num_found: r.numFound, listings_returned: r.rawCount, http: r.http, radius: zip ? 100 : null };
 

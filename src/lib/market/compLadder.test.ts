@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { runCompLadder, COMP_MIN_EXTERNAL } from "../../../supabase/functions/vehicle-enrich/compLadder.ts";
+import { buildStoredSample } from "../../../supabase/functions/vehicle-enrich/compAcquisition.ts";
+import { screenCohortRows } from "../../../supabase/functions/_shared/compScreening.ts";
 import { HIGH_MIN_EFFECTIVE_PRIMARY } from "./confidence.ts";
 
 interface Tier { tier: string; onlyWhenEmpty?: boolean }
@@ -85,9 +87,10 @@ describe("vehicle-enrich walks this ladder", () => {
   const start = src.indexOf("async function fetchComps(");
   const body = src.slice(start, src.indexOf("\n}\n", start));
 
-  it("counts usable listings with the same rule that stores them", () => {
+  it("counts the listings that survive screening, with the same rule that stores them", () => {
     expect(body).toContain("await runCompLadder(");
-    expect(body).toContain("(attempt) => buildStoredSample(attempt.rows).market.length");
+    expect(body).toContain("(attempt) => buildStoredSample(screenCohortRows(attempt.rows, screenedAt).rows).market.length");
+    expect(body).toContain("const screen = screenCohortRows(r.rows, screenedAt);");
     expect(body).not.toMatch(/attempt\.rows\.length > 0\) break/);
   });
 
@@ -101,5 +104,26 @@ describe("vehicle-enrich walks this ladder", () => {
   it("records which tiers were asked and why the walk stopped", () => {
     expect(body).toContain("ladder: ladder.attempts.map((a) => ({ tier: a.tier.tier, usable: a.usable }))");
     expect(body).toContain("stopped_by: ladder.stoppedBy");
+  });
+});
+
+describe("the ladder judges a tier on screened listings", () => {
+  const NOW = Date.parse("2026-12-15T12:00:00.000Z");
+  const seen = (daysAgo: number) => Math.round((NOW - daysAgo * 86_400_000) / 1000);
+  const listing = (vin: string, daysAgo: number) => ({ vin, price: 25000, dom: 30, last_seen_at: seen(daysAgo), seller_type: "dealer" });
+  const usable = (rows: unknown[]) => buildStoredSample(screenCohortRows(rows as Parameters<typeof screenCohortRows>[0], NOW).rows).market.length;
+
+  it("widens past five listings when three of them are no longer seen for sale", async () => {
+    const tight = [listing("A1", 1), listing("A2", 1), listing("A3", 40), listing("A4", 40), listing("A5", 40)];
+    const wide = ["B1", "B2", "B3", "B4", "B5", "B6"].map((vin) => listing(vin, 1));
+    expect(tight).toHaveLength(COMP_MIN_EXTERNAL);
+    const outcome = await runCompLadder<Tier, { rows: unknown[] }>(
+      TIERS.slice(0, 2),
+      async (t) => ({ rows: t.tier === "trim_year_band" ? tight : wide }),
+      (attempt) => usable(attempt.rows),
+    );
+    expect(outcome.attempts.map((a) => [a.tier.tier, a.usable])).toEqual([["trim_year_band", 2], ["year_band", 6]]);
+    expect(outcome.chosen?.tier.tier).toBe("year_band");
+    expect(outcome.stoppedBy).toBe("minimum_met");
   });
 });
