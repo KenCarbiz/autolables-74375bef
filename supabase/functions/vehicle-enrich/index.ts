@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { parseYmm, canQueryMakeModel } from "../_shared/ymm.ts";
 import { properMedian, trimCohortOutliers, splitCohortRows, describeCohort } from "../_shared/compCohort.ts";
 import { buildStoredSample } from "./compAcquisition.ts";
+import { runCompLadder } from "./compLadder.ts";
 import {
   HttpGet,
   HttpOutcome,
@@ -210,27 +211,28 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
     };
 
     // Tightest first - trim + year + mileage band - then relax the cohort
-    // (drop trim, then mileage, then year) only when the tighter pass yields no
-    // usable rows. No tier uses our price. The winning tier is persisted with
+    // (drop trim, then mileage) while the tighter pass holds too few usable
+    // external listings to value against; the all-years tier is asked only
+    // when every same-year tier came back empty. See ./compLadder.ts.
+    // No tier uses our price. The winning tier is persisted with
     // the cohort description so the client explains what was compared instead
     // of presenting a relaxed set as exact. Tier names are the stored vocabulary
     // (CHECK-constrained downstream); "trim_year_band" now means trim + year +
     // mileage band, and "band" is no longer produced.
-    const tiers: { tier: string; opts: { useYear: boolean; useTrim: boolean; useMiles: boolean } }[] = [
+    const tiers: { tier: string; opts: { useYear: boolean; useTrim: boolean; useMiles: boolean }; onlyWhenEmpty?: boolean }[] = [
       ...(trim ? [{ tier: "trim_year_band", opts: { useYear: true, useTrim: true, useMiles: true } }] : []),
       { tier: "year_band", opts: { useYear: true, useTrim: false, useMiles: true } },
       { tier: "year", opts: { useYear: true, useTrim: false, useMiles: false } },
-      { tier: "model", opts: { useYear: false, useTrim: false, useMiles: false } },
+      { tier: "model", opts: { useYear: false, useTrim: false, useMiles: false }, onlyWhenEmpty: true },
     ];
-    let tier = tiers[0].tier;
-    let tierOpts = tiers[0].opts;
-    let r: Awaited<ReturnType<typeof run>> = null;
-    for (const t of tiers) {
-      if (t.tier === "year_band" && !milesBandParam && tiers.some((x) => x.tier === "year")) continue;
-      const attempt = await run(t.opts);
-      if (attempt) { r = attempt; tier = t.tier; tierOpts = t.opts; }
-      if (attempt && attempt.rows.length > 0) break;
-    }
+    const ladder = await runCompLadder(
+      tiers.filter((t) => !(t.tier === "year_band" && !milesBandParam)),
+      (t) => run(t.opts),
+      (attempt) => buildStoredSample(attempt.rows).market.length,
+    );
+    const tier = ladder.chosen?.tier.tier ?? tiers[0].tier;
+    const tierOpts = ladder.chosen?.tier.opts ?? tiers[0].opts;
+    const r = ladder.chosen?.result ?? null;
     if (!r) return null;
     const debug = { num_found: r.numFound, listings_returned: r.rawCount, http: r.http, radius: zip ? 100 : null };
 
@@ -375,10 +377,18 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
     // Trim scarcity: how many of THIS trim exist in the same geometry. When
     // the winning tier already trim-matched, similar_count IS the trim count;
     // otherwise one rows=1 count call answers it.
+    // When the winner keeps the year and the same mileage rule, the trim tier
+    // already asked exactly that geometry on the way down, so its match count
+    // is the answer and no further call is made.
+    const trimTierMatches = tierOpts.useYear && (tierOpts.useMiles || !milesBandParam)
+      ? ladder.attempts.find((a) => a.tier.tier === "trim_year_band")?.result.numFound ?? null
+      : null;
     let trimCount: number | null = null;
     try {
       if (tier === "trim_year_band") {
         trimCount = count;
+      } else if (trimTierMatches != null) {
+        trimCount = trimTierMatches;
       } else if (trim) {
         const tp = cohortParams({ useYear: tierOpts.useYear, useTrim: true, useMiles: tierOpts.useMiles });
         tp.set("rows", "1");
@@ -419,7 +429,11 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
       price_stats: { mean, median },
       miles_mean: milesMean,
       dom_median: domMedian,
-      comp_sample: stored.diagnostics,
+      comp_sample: {
+        ...stored.diagnostics,
+        ladder: ladder.attempts.map((a) => ({ tier: a.tier.tier, usable: a.usable })),
+        stopped_by: ladder.stoppedBy,
+      },
       ...(cutTotal > 0 ? { comp_price_cut_count: cutCount, comp_price_cut_total: cutTotal } : {}),
       ...(trimCount != null ? { trim_count: trimCount } : {}),
       checked_at: new Date().toISOString(),
