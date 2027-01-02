@@ -2,7 +2,7 @@
 // derive(target) reads every fact itself through the trusted ports and returns the
 // expected pins. It accepts no evidence from the caller and never reads a response.
 // No route, credentials, storage write, generation, dispatch or activation.
-import { readFileSync } from "node:fs";
+import COMMITTED_PIN from "../../scripts/marketpass-media/artwork-repository-pin.json" with { type: "json" };
 import { createArtworkExchangePorts } from "./artwork-exchange-runtime.mjs";
 import { validateCrossPlatformArtwork } from "./cross-platform-artwork.mjs";
 import { buildLineageGate, lineageReachesHistorical } from "./historical-digest-gate.mjs";
@@ -19,7 +19,6 @@ export const PENDING_READS = Object.freeze([]);
 
 const MATCH_KEYS = ["model_year", "make", "model", "trim", "paint_code", "roof_code", "wheel_code"];
 const MAX_AGE_MS = 30000, MAX_SKEW_MS = 5000, MAX_DIGESTS = 512;
-const COMMITTED_PIN = JSON.parse(readFileSync(new URL("../../scripts/marketpass-media/artwork-repository-pin.json", import.meta.url), "utf8"));
 
 class Refusal extends Error { constructor(reason) { super(reason); this.reason = reason; } }
 const need = (ok, reason) => { if (ok !== true) throw new Refusal(reason); };

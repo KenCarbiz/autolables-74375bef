@@ -6,6 +6,8 @@
 -- jit is off as in mp_private_rendition_lookup_service: compiling the vehicle read took 0.8 s on the scratch database,
 -- running it takes 4 ms, and the authority waits 2 s.
 -- Requires 20270101110000; applying without it is refused.
+-- The hosted read role is not named here, because Lovable's migration tool refuses a file that names it. Its rights on
+-- these objects are removed by the owner-run file 20270101120000_marketpass_native_delivery.sandbox.sql.
 DO $$ BEGIN
  IF to_regprocedure('public.mp_artwork_digest_standing(text)') IS NULL OR to_regclass('public.mp_artwork_delivery_approvals') IS NULL THEN
   RAISE EXCEPTION 'requires 20270101110000' USING ERRCODE='55000';
@@ -177,7 +179,7 @@ DECLARE f text; r text;
 BEGIN
  FOREACH f IN ARRAY internal||server LOOP
   EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC',f);
-  FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role','sandbox_exec'] LOOP
+  FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
    IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname=r) THEN EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM %I',f,r); END IF;
   END LOOP;
  END LOOP;

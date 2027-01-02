@@ -7,7 +7,9 @@ import { NATIVE_EXCHANGE_PATH, createNativeDeliveryService } from "./native-deli
 import { createPrivateStorageReadPort } from "./private-storage-adapter.mjs";
 import { createTransactionalSqlExecutor, parseMediaProofKeys } from "./server-authority-ports.mjs";
 
-const ROLE = "service_role";
+// The narrow role of 20270102110000_marketpass_native_delivery_runtime_role.sql: it may execute the seventeen functions
+// this host calls and nothing else. Never service_role.
+const ROLE = "mp_native_delivery_runtime";
 const text = (v, max = 1024) => typeof v === "string" && v.length > 0 && v.length <= max && !/[\x00-\x20\x7f]/.test(v);
 const SCOPE = { p_tenant: "uuid", p_store: "uuid" };
 const EXCHANGE = { ...SCOPE, p_instance: "uuid", p_vin: "text", p_app: "text", p_channel: "text", p_profile: "text", p_grant: "uuid" };
@@ -29,16 +31,16 @@ export const NATIVE_RPC = Object.freeze({
 });
 if (!EXISTING_READS.every((name) => NATIVE_RPC[name])) throw new Error("native-delivery-server: a read has no signature");
 
-// The database port. It signs in with its own login and every transaction then runs as service_role, so a login that
-// was not given that role can do nothing. Each connection is its own driver client: after a cancelled statement the
+// The database port. It signs in with its own login and every transaction then runs as the narrow role above, so a
+// login that was not given that role can do nothing. Each connection is its own driver client: after a cancelled statement the
 // client is closed, because a late cancel must not reach the next caller. Errors carry no detail.
-export function createServiceRoleDatabase(config, postgres, { max = 4 } = {}) {
+export function createNativeDeliveryDatabase(config, postgres, { max = 4 } = {}) {
   const { host, port = 5432, database, user, password, ssl } = config ?? {};
   if (typeof postgres !== "function") throw new Error("native-delivery-server: database driver required");
   if (!text(password) || password.length < 32) throw new Error("native-delivery-server: database credential required");
   if (![host, database, user].every((v) => text(v, 255)) || !Number.isInteger(port)) throw new Error("native-delivery-server: database address required");
   // The platform's owner logins are refused: this host needs one role, not the whole database.
-  if (/^(postgres|supabase_admin|service_role|authenticator)(\.|$)/.test(user)) throw new Error("native-delivery-server: a dedicated database login is required");
+  if (/^(postgres|service_role|authenticator|authenticated|anon|dashboard_user|pgbouncer|sandbox_exec|supabase_\w+)(\.|$)/.test(user)) throw new Error("native-delivery-server: a dedicated database login is required");
   const local = ["127.0.0.1", "localhost", "::1"].includes(host);
   if (ssl === false && !local) throw new Error("native-delivery-server: TLS is required");
   const idle = [], waiting = [];
@@ -103,7 +105,7 @@ export function createNativeDeliveryServer(config, { postgres, fetch: transport,
   if (config?.enabled !== true) return closedHost;
   if (!parseArtworkExchangeKeys(config.exchangeKeys)) throw new Error("native-delivery-server: exchange keys required");
   if (!parseMediaProofKeys(config.mediaProofKeys)?.has(config.environment)) throw new Error("native-delivery-server: media proof key required for this environment");
-  const readPrivate = createPrivateStorage(config.storage, transport), database = createServiceRoleDatabase(config.database, postgres);
+  const readPrivate = createPrivateStorage(config.storage, transport), database = createNativeDeliveryDatabase(config.database, postgres);
   const { database: _, storage: __, ...rest } = config;
   const sha256 = async (b) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", b)), (v) => v.toString(16).padStart(2, "0")).join("");
   const service = createNativeDeliveryService(rest, { rpc: database.rpc, execute: database.execute, readPrivate, sha256, now });

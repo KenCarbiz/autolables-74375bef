@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Native MarketPASS delivery evidence and reads (two proposed migrations) on a scratch database, then the delivery
-# authority and the signed exchange fed by them. Needs Node 22, Python 3 and a PostgreSQL server reachable with the
-# libpq environment. Optional argument 16 or 17 asserts the server major version. Creates and drops one database named alx_nat_<pid>;
+# Native MarketPASS delivery evidence, reads and runtime role (three proposed migrations and one owner-run file) on a
+# scratch database, then the delivery authority, the signed exchange, the host and its credential fed by them. Needs Node 22, Python 3 and a PostgreSQL server reachable with the
+# libpq environment. Optional argument 16 or 17 asserts the server major version. Creates and drops two databases named alx_nat_<pid>*
+# and the three roles below (roles belong to the whole server, so it refuses to start where one already exists);
 # never reads a hosted connection string.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,12 +16,26 @@ X=supabase/tests/marketpass_artwork_exchange
 T=supabase/tests/marketpass_native_delivery
 EVIDENCE=supabase/proposed/20270101110000_marketpass_native_delivery_evidence
 READS=supabase/proposed/20270101120000_marketpass_native_delivery_reads
+SANDBOX=supabase/proposed/20270101120000_marketpass_native_delivery.sandbox
+ROLES=supabase/proposed/20270102110000_marketpass_native_delivery_runtime_role
+OWNER="alx_nat_owner_$$"
 PROPOSED="supabase/proposed/20261215180000_marketpass_artwork_library.sql supabase/proposed/20261215185000_marketpass_provider_reconciliation.sql supabase/proposed/20261215200000_marketpass_camera_design_authority.sql supabase/proposed/20261215210000_marketpass_admin_generation_projection.sql supabase/proposed/20261215220000_marketpass_photographic_design_authority.sql supabase/proposed/20261215225000_marketpass_approval_policy.sql supabase/proposed/20261215230000_marketpass_destination_activation.sql supabase/proposed/20261215240000_marketpass_plate_production_authority.sql supabase/proposed/20261215250000_marketpass_charge_settlement.sql supabase/proposed/20261216260000_marketpass_review_separation.sql supabase/proposed/20261216270000_marketpass_reviewer_provisioning.sql supabase/proposed/20261217100000_marketpass_generation_policy_hardening.sql supabase/proposed/20261217110000_marketpass_photo_design_subject_guard.sql"
 LOG="$(mktemp)"
 psql_admin(){ psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
 P=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
-cleanup(){ psql_admin -c "DROP DATABASE IF EXISTS \"$DB\" WITH (FORCE)" >/dev/null 2>&1 || true; rm -f "$LOG"; }
+[ "$(psql_admin -At -c "SELECT count(*) FROM pg_roles WHERE rolname LIKE 'mp\_native\_delivery\_%'")" = 0 ] || { echo "ERROR this server already has a native delivery role; use a scratch server" >&2; exit 1; }
+cleanup(){
+ for d in "$DB" "${DB}_o"; do psql_admin -c "DROP DATABASE IF EXISTS \"$d\" WITH (FORCE)" >/dev/null 2>&1 || true; done
+ for r in mp_native_delivery_login mp_native_delivery_runtime "$OWNER"; do psql_admin -c "DROP ROLE IF EXISTS \"$r\"" >/dev/null 2>&1 || echo "WARNING role $r was left behind" >&2; done
+ rm -f "$LOG"
+}
 trap cleanup EXIT
+# Lovable's migration tool refuses a file that names its read role or Vault, opens its own transaction or drops a table.
+for f in "$EVIDENCE" "$READS" "$ROLES"; do
+ if sed 's/--.*//' "$f.sql" | grep -niE '(^|[^a-z_])(begin|commit|rollback)[[:space:]]*;|drop[[:space:]]+table|vault' || grep -ni 'sandbox_exec' "$f.sql"; then echo "ERROR Lovable's migration tool would refuse $f.sql"; exit 1; fi
+ if grep -niE 'password[[:space:]]+(%L|'"'"')' "$f.sql"; then echo "ERROR $f.sql sets a password"; exit 1; fi
+done
+echo "ok  the three migrations hold nothing Lovable's tool refuses, and no password"
 MAJOR=$(psql_admin -At -c "show server_version_num" | cut -c1-2)
 [ -z "$WANT" ] || [ "$WANT" = "$MAJOR" ] || { echo "ERROR server major version is $MAJOR, wanted $WANT" >&2; exit 1; }
 psql_admin -c "CREATE DATABASE \"$DB\""
@@ -37,12 +52,30 @@ $(cd "$M" && ls 20261211*_marketpass_*.sql | awk '$0 >= "20261211100000" && $0 <
 20261215100000_marketpass_consolidated_authority.sql"
 for f in $CHAIN; do "${P[@]}" -f "$M/$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
 echo "ok  $(echo "$CHAIN" | grep -c .) prerequisite migrations applied in order"
-for f in "$EVIDENCE" "$READS"; do
+for f in "$EVIDENCE" "$READS" "$ROLES"; do
  if "${P[@]}" -f "$f.sql" >/dev/null 2>"$LOG"; then echo "ERROR $f applied without its prerequisites"; exit 1; fi
  grep -qE 'requires (the vehicle truth layer|20270101110000)' "$LOG" || { echo "ERROR wrong refusal"; cat "$LOG"; exit 1; }
 done
-echo "ok  both migrations refuse to apply without their prerequisites"
+echo "ok  all three migrations refuse to apply without their prerequisites"
 for f in $PROPOSED; do "${P[@]}" -f "$f" >/dev/null 2>"$LOG" || { echo "ERROR applying $f"; cat "$LOG"; exit 1; }; done
+# The same four files and their rollbacks as the hosted owner runs them: CREATEROLE and BYPASSRLS, not a superuser. In a copy.
+psql_admin -c "CREATE ROLE \"$OWNER\" NOLOGIN CREATEROLE CREATEDB BYPASSRLS" -c "CREATE DATABASE \"${DB}_o\" TEMPLATE \"$DB\"" -c "ALTER DATABASE \"${DB}_o\" OWNER TO \"$OWNER\""
+O=(psql -X -q -v ON_ERROR_STOP=1 -d "${DB}_o")
+"${O[@]}" >/dev/null <<SQL
+DO \$\$ DECLARE o record; BEGIN
+ FOR o IN SELECT CASE WHEN c.relkind='S' THEN 'SEQUENCE ' ELSE 'TABLE ' END||c.oid::regclass AS name FROM pg_class c WHERE c.relkind IN ('r','v','S') AND c.relnamespace IN ('public'::regnamespace,'auth'::regnamespace)
+   AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_class'::regclass AND d.objid=c.oid AND d.deptype IN ('a','i')) LOOP EXECUTE 'ALTER '||o.name||' OWNER TO "$OWNER"'; END LOOP;
+ FOR o IN SELECT p.oid::regprocedure AS name FROM pg_proc p WHERE p.pronamespace IN ('public'::regnamespace,'auth'::regnamespace) AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e') LOOP EXECUTE format('ALTER FUNCTION %s OWNER TO "$OWNER"',o.name); END LOOP;
+END \$\$;
+GRANT USAGE,CREATE ON SCHEMA auth TO "$OWNER";
+SQL
+as_owner(){ for f in "$@"; do { echo "SET SESSION AUTHORIZATION \"$OWNER\";"; cat "$f"; } | "${O[@]}" >/dev/null 2>"$LOG" || { echo "ERROR as the hosted owner: $f"; cat "$LOG"; exit 1; }; done; }
+as_owner "$EVIDENCE.sql" "$READS.sql" "$SANDBOX.sql" "$ROLES.sql" "$ROLES.sql"
+[ "$("${O[@]}" -At -c "SELECT count(*) FROM pg_proc p CROSS JOIN LATERAL aclexplode(p.proacl) a WHERE a.grantee='mp_native_delivery_runtime'::regrole")" = 17 ] || { echo "ERROR the hosted owner's role is not complete"; exit 1; }
+as_owner "$ROLES.rollback.sql" "$READS.rollback.sql" "$EVIDENCE.rollback.sql"
+psql_admin -c "DROP DATABASE \"${DB}_o\" WITH (FORCE)"
+[ "$(psql_admin -At -c "SELECT count(*) FROM pg_roles WHERE rolname LIKE 'mp\_native\_delivery\_%'")" = 0 ] || { echo "ERROR the rollback left a role"; exit 1; }
+echo "ok  applied, replayed and rolled back by an owner who is not a superuser"
 # Every public mp_ object, so a change to anything that already existed is seen too.
 FP="SELECT md5(string_agg(x,'|' ORDER BY x)) FROM (
  SELECT 'f:'||p.oid::regprocedure::text||md5(pg_get_functiondef(p.oid))||coalesce(p.proacl::text,'') AS x FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname LIKE 'mp\\_%'
@@ -66,6 +99,28 @@ for round in 1 2; do for f in "$READS" "$EVIDENCE"; do "${P[@]}" -f "$f.rollback
 apply
 [ "$("${P[@]}" -At -c "$FP")" = "$BEFORE" ] || { echo "ERROR re-applying gave another schema"; exit 1; }
 echo "ok  rolled back in order (twice) to the exact prior schema, and re-applied to the same fingerprint"
+# Hosted default privileges give Lovable's read role SELECT and INSERT on every new table.
+HELD="SELECT count(*) FROM pg_class c CROSS JOIN LATERAL aclexplode(c.relacl) a WHERE a.grantee='sandbox_exec'::regrole AND c.relnamespace='public'::regnamespace AND c.relname IN ('mp_artwork_configuration_documents','mp_vehicle_decode_records','mp_vehicle_photograph_subjects','mp_vehicle_photographs','mp_vehicle_photograph_decisions','mp_marketpass_layout_policy','mp_artwork_delivery_approvals','mp_artwork_digest_provenance','mp_artwork_digest_verifications')"
+[ "$("${P[@]}" -At -c "$HELD")" = 18 ] || { echo "ERROR expected the default privileges on the nine evidence tables"; exit 1; }
+if "${P[@]}" -f "$ROLES.sql" >/dev/null 2>"$LOG"; then echo "ERROR the role applied while another role can write evidence"; exit 1; fi
+grep -q 'run the owner-run sandbox file' "$LOG" || { echo "ERROR wrong refusal"; cat "$LOG"; exit 1; }
+for round in 1 2; do "${P[@]}" -f "$SANDBOX.sql" >/dev/null; done
+[ "$("${P[@]}" -At -c "$HELD")" = 0 ] || { echo "ERROR the sandbox file left a right"; exit 1; }
+echo "ok  the role is refused until the owner-run file has taken the evidence tables from the read role"
+# The role takes nothing from anyone: with its own entries removed, every existing object is as it was.
+SHUT=$("${P[@]}" -At -c "$FP"); WITHOUT="${FP//coalesce(p.proacl::text,\'\')/regexp_replace(coalesce(p.proacl::text,\'\'),\',mp_native_delivery_runtime=X/[a-z_]+\',\'\')}"
+[ "$WITHOUT" != "$FP" ] || { echo "ERROR the comparison was not built"; exit 1; }
+for round in 1 2 3; do "${P[@]}" -f "$ROLES.sql" >/dev/null 2>"$LOG" || { echo "ERROR applying $ROLES.sql"; cat "$LOG"; exit 1; }; done
+[ "$("${P[@]}" -At -c "$FP")" != "$SHUT" ] && [ "$("${P[@]}" -At -c "$WITHOUT")" = "$SHUT" ] || { echo "ERROR the role changed something else"; exit 1; }
+for round in 1 2; do "${P[@]}" -f "$ROLES.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the role"; cat "$LOG"; exit 1; }; done
+[ "$("${P[@]}" -At -c "$FP")" = "$SHUT" ] || { echo "ERROR the role's rollback did not restore the schema"; exit 1; }
+# A login that already belongs to service_role, or a runtime role that can do more, is refused and never repaired.
+for bad in "CREATE ROLE mp_native_delivery_login NOINHERIT CONNECTION LIMIT 8;GRANT service_role TO mp_native_delivery_login" "CREATE ROLE mp_native_delivery_runtime NOINHERIT BYPASSRLS" "CREATE ROLE mp_native_delivery_runtime NOINHERIT LOGIN" "CREATE ROLE mp_native_delivery_runtime NOINHERIT;GRANT SELECT ON public.mp_inventory_stays TO mp_native_delivery_runtime" "CREATE ROLE mp_native_delivery_login NOINHERIT CONNECTION LIMIT -1" "GRANT EXECUTE ON FUNCTION public.mp_native_delivery_trust(text[]) TO PUBLIC" "ALTER FUNCTION public.mp_native_delivery_trust(text[]) SECURITY INVOKER"; do
+ if { echo "BEGIN;$bad;"; cat "$ROLES.sql"; echo "ROLLBACK;"; } | "${P[@]}" >/dev/null 2>"$LOG"; then echo "ERROR the role migration accepted: $bad"; exit 1; fi
+ grep -qE 'attribute it must not have|unexpected membership|more than the seventeen|open to PUBLIC' "$LOG" || { echo "ERROR wrong refusal for: $bad"; cat "$LOG"; exit 1; }
+done
+"${P[@]}" -f "$ROLES.sql" >/dev/null 2>"$LOG" || { echo "ERROR re-applying $ROLES.sql"; cat "$LOG"; exit 1; }
+echo "ok  the role applied three times, changed no other privilege, rolled back twice to the exact prior schema, and refused seven wrong starting points"
 LAYOUTS=$(node -p "JSON.parse(require('fs').readFileSync('services/marketpass-media-storage/marketpass-layout-registry-v1.json')).layouts.map(l=>l.id).join()")
 for t in mp_marketpass_layout_policy mp_artwork_delivery_approvals; do
  [ "$("${P[@]}" -At -c "SELECT string_agg(m[1],',' ORDER BY m[1]) FROM pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid),'''([0-9]{2}-[a-z]+)''','g') m WHERE c.conrelid='public.$t'::regclass")" = "$LAYOUTS" ] || { echo "ERROR the $t layouts are not the registry"; exit 1; }
@@ -95,7 +150,9 @@ for t in 10_reads 20_records 25_generation_job 30_privileges 40_admin_readiness;
 done
 ALX_DB="$DB" node services/marketpass-media-storage/test-native-delivery-integration.mjs
 # The driver the host is given in production. CI: npm install --prefix /tmp/alx-driver postgres@3.4.9. Absent is a failure, not a skip.
+ALX_DB="$DB" ALX_POSTGRES_DRIVER="${ALX_POSTGRES_DRIVER:-/tmp/alx-driver/node_modules/postgres/src/index.js}" node services/marketpass-media-storage/test-native-delivery-credential-integration.mjs
 ALX_DB="$DB" ALX_POSTGRES_DRIVER="${ALX_POSTGRES_DRIVER:-/tmp/alx-driver/node_modules/postgres/src/index.js}" node services/marketpass-media-storage/test-native-delivery-host-integration.mjs
+"${P[@]}" -f "$ROLES.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the role"; cat "$LOG"; exit 1; }
 "${P[@]}" -f "$READS.rollback.sql" >/dev/null 2>"$LOG" || { echo "ERROR rolling back the reads"; cat "$LOG"; exit 1; }
 if "${P[@]}" -f "$EVIDENCE.rollback.sql" >/dev/null 2>"$LOG"; then echo "ERROR rollback dropped recorded evidence"; exit 1; fi
 grep -q 'rollback refused' "$LOG" || { echo "ERROR rollback failed for the wrong reason"; cat "$LOG"; exit 1; }

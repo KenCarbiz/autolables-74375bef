@@ -8,11 +8,12 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { approvedFunctions } from "./native-delivery-test-allowlist.mjs";
 import { createServer } from "node:http";
 import { createAdminCommandHandler } from "./admin-command-routes.mjs";
 import { loadHistoricalDigests } from "./historical-digest-gate.mjs";
 import { createNativeDeliveryRequest, verifyNativeDeliveryReply } from "./native-delivery-exchange.mjs";
-import { NATIVE_RPC, createNativeDeliveryServer, createServiceRoleDatabase } from "./native-delivery-server.mjs";
+import { NATIVE_RPC, createNativeDeliveryServer, createNativeDeliveryDatabase } from "./native-delivery-server.mjs";
 import { ENVIRONMENT, ORIGIN, TEST_KEY, TEST_MEDIA_KEYS, keyBytes } from "./native-delivery-test-fixtures.mjs";
 import { syntheticWebp } from "./webp-inspect.mjs";
 
@@ -25,10 +26,11 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 let pass = 0;
 const ok = (c, m) => { assert.ok(c, m); pass++; };
 
-// The proposed login, exactly as its file creates it, with a password that exists only in this run.
+// The proposed login, exactly as its migration creates it. Until the owner's private step it cannot sign in. That step is
+// done here with a password that exists only in this run, and undone at the end.
 const password = randomBytes(24).toString("hex"), serviceKey = `TEST-ONLY-${randomBytes(24).toString("hex")}`;
-psql("DROP ROLE IF EXISTS mp_native_delivery_login");
-psql(readFileSync(new URL("../../supabase/proposed/20270102100000_marketpass_native_delivery.login.sql", import.meta.url), "utf8").replace("<NEW-PASSWORD-SET-BY-OWNER>", password));
+ok(psql("SELECT rolcanlogin FROM pg_roles WHERE rolname='mp_native_delivery_login'") === "f", "as the migration leaves it, the login cannot sign in");
+psql(`ALTER ROLE mp_native_delivery_login LOGIN PASSWORD '${password}'`);
 // pg_virtualenv listens on PGHOST:PGPORT; CI's service container does the same.
 const database = { host: (process.env.PGHOST || "").startsWith("/") || !process.env.PGHOST ? "127.0.0.1" : process.env.PGHOST, port: Number(process.env.PGPORT || 5432), database: DB, user: "mp_native_delivery_login", password, ssl: false };
 
@@ -74,7 +76,7 @@ for (const off of [undefined, {}, { ...config, enabled: "true" }, { ...config, e
 const refused = (over, why) => { try { createNativeDeliveryServer({ ...config, ...over }, { postgres: never, fetch: never }); } catch (e) { return e.message.includes(why) && !e.message.includes(password) && !e.message.includes(serviceKey); } return false; };
 ok(refused({ database: { ...database, password: undefined } }, "credential"), "no database credential, no host");
 ok(refused({ database: { ...database, password: "short" } }, "credential"), "a short database credential is refused");
-for (const user of ["postgres", "postgres.abcdefghijklmnopqrst", "supabase_admin", "authenticator", "service_role"]) ok(refused({ database: { ...database, user } }, "dedicated"), `the platform login ${user} is refused`);
+for (const user of ["postgres", "postgres.abcdefghijklmnopqrst", "supabase_admin", "authenticator", "authenticated", "anon", "service_role", "service_role.abcdefghijklmnopqrst", "supabase_storage_admin", "sandbox_exec"]) ok(refused({ database: { ...database, user } }, "dedicated"), `the platform login ${user} is refused`);
 ok(refused({ database: { ...database, host: "db.example.supabase.co" } }, "TLS"), "a remote database without TLS is refused");
 ok(refused({ storage: { origin: STORAGE } }, "storage credential"), "no storage credential, no host");
 ok(refused({ storage: { origin: "https://storage.example", serviceKey } }, "storage origin"), "another storage origin is refused");
@@ -83,19 +85,19 @@ ok(refused({ exchangeKeys: "[]" }, "exchange keys") && refused({ mediaProofKeys:
 // 2. The database port.
 const signatures = JSON.parse(psql(`SELECT jsonb_object_agg(p.proname,jsonb_build_object('args',(SELECT jsonb_object_agg(p.proargnames[i],format_type(p.proargtypes[i-1],NULL)) FROM generate_series(1,p.pronargs) i),'rows',p.proretset,'volatile',p.provolatile='v')) FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname IN (${Object.keys(NATIVE_RPC).map(lit)})`));
 for (const [name, f] of Object.entries(NATIVE_RPC)) { const s = signatures[name]; assert.deepEqual(f.args, s.args, name); ok(s.rows === !f.scalar && s.volatile === (f.writes === true), `${name}: named arguments, shape and volatility are the SQL's`); }
-const db = createServiceRoleDatabase(database, postgres, { max: 2 }), opts = (signal = AbortSignal.timeout(5000)) => ({ signal, statementTimeoutMs: 5000 });
+const db = createNativeDeliveryDatabase(database, postgres, { max: 2 }), opts = (signal = AbortSignal.timeout(5000)) => ({ signal, statementTimeoutMs: 5000 });
 const fails = async (f) => { try { await f(); return false; } catch (e) { return !String(e.stack).includes(password); } };
-ok((await db.execute("SELECT session_user::text AS s,current_user::text AS c", [], opts()))[0].c === "service_role", "every transaction runs as service_role");
+ok((await db.execute("SELECT session_user::text AS s,current_user::text AS c", [], opts()))[0].c === "mp_native_delivery_runtime", "every transaction runs as the narrow role");
 const bare = postgres({ ...database, username: database.user, max: 1, prepare: false });
 ok(await fails(() => bare.unsafe("SELECT * FROM public.mp_native_delivery_trust(ARRAY['x'])")), "the login itself, outside that role, can execute nothing"); await bare.end();
 ok(await fails(() => db.execute("UPDATE public.mp_snapshot_controls SET serving_paused=true", [], opts())), "a read transaction cannot write");
-ok(await fails(() => db.execute("SELECT * FROM public.mp_artwork_digest_provenance", [], opts())), "service_role cannot read the evidence tables");
+ok(await fails(() => db.execute("SELECT * FROM public.mp_artwork_digest_provenance", [], opts())), "the narrow role cannot read the evidence tables");
 ok(await fails(() => db.rpc("mp_admin_flag_calibration_digest", {}, opts())) && await fails(() => db.rpc("mp_native_delivery_trust", { p_digest: [] }, opts())) && await fails(() => db.rpc("mp_native_delivery_trust", {}, opts())), "an unlisted function or a wrong argument name is refused");
 const stop = new AbortController(), t0 = Date.now(); setTimeout(() => stop.abort(), 100);
 ok(await fails(() => db.execute("SELECT pg_sleep(4)", [], opts(stop.signal))) && Date.now() - t0 < 2000, "an abort cancels the running statement");
 ok((await Promise.all(Array.from({ length: 6 }, (_, i) => db.execute("SELECT $1::text AS v", [String(i)], opts())))).every((r, i) => r[0].v === String(i)), "and the pool still answers six callers on two connections");
 await db.close(); ok(await fails(() => db.execute("SELECT 1", [], opts())), "a closed port answers nothing");
-const wrong = createServiceRoleDatabase({ ...database, password: randomBytes(24).toString("hex") }, postgres); // pg_hba decides; asserted only where the server asks for a password
+const wrong = createNativeDeliveryDatabase({ ...database, password: randomBytes(24).toString("hex") }, postgres); // pg_hba decides; asserted only where the server asks for a password
 const passwordChecked = await fails(() => wrong.execute("SELECT 1", [], opts())); await wrong.close();
 
 // 3. The host over HTTP.
@@ -144,7 +146,7 @@ const REFUSED = [
   ["revoked", "the vehicle master is excluded", "used", (w) => `INSERT INTO public.mp_generation_excluded_digests(sha256,reason,evidence_ref) VALUES('${w.master}','derivative','synthetic')`, "actual-vin-photo"],
   ["calibration", "the vehicle master is a calibration render", "cpo", (w) => su(`SELECT public.mp_admin_flag_calibration_digest('${w.master}','synthetic')`), "actual-vin-photo"],
   ["lineage", "the background is missing from the ancestry", "new", (w) => quiet("mp_generation_lineage_edges", `DELETE FROM public.mp_generation_lineage_edges WHERE child_sha='${w.object}' AND parent_sha='${w.background}'`), "neutral-scenery"],
-  ["evidence-unavailable", "the database withholds one read", "new", () => "REVOKE EXECUTE ON FUNCTION public.mp_native_delivery_trust(text[]) FROM service_role", "neutral-scenery", {}, "GRANT EXECUTE ON FUNCTION public.mp_native_delivery_trust(text[]) TO service_role"],
+  ["evidence-unavailable", "the database withholds one read", "new", () => "REVOKE EXECUTE ON FUNCTION public.mp_native_delivery_trust(text[]) FROM mp_native_delivery_runtime", "neutral-scenery", {}, "GRANT EXECUTE ON FUNCTION public.mp_native_delivery_trust(text[]) TO mp_native_delivery_runtime"],
 ];
 const seen = [];
 for (const [reason, name, where, change, fallback, over, undo] of REFUSED) {
@@ -265,10 +267,27 @@ const OWNER = "66000000-0000-4000-8000-000000000001", BOSS = randomUUID();
   const off = (await exchange(w.target())).verdict; ok(off?.reason === "permission" && off.fallback === null, `and it is off: ${off?.reason}/${off?.fallback}`);
   seen.push("403: a dealership owner approving, revoking, suspending or disabling", "403: a dealership owner saving another tenant's rooftop", "permission: the rooftop turned MarketPASS off -> no artwork");
 }
+// 8. The allow-list is minimal: with any one of the seventeen grants withdrawn, the exchange or the image fails; with it
+// restored, the same vehicle is delivered again.
+{
+  const allowed = approvedFunctions((f) => readFileSync(new URL(f, import.meta.url), "utf8"), NATIVE_RPC);
+  const held = psql("SELECT p.oid::regprocedure FROM pg_proc p CROSS JOIN LATERAL aclexplode(p.proacl) a WHERE a.grantee='mp_native_delivery_runtime'::regrole ORDER BY 1").split("\n");
+  ok(held.length === 17 && held.every((f) => allowed.includes(f.replace(/\(.*/, ""))) && allowed.length === 17, "the role holds exactly the functions named in the host's code");
+  const w = world();
+  const whole = async () => { try { const a = (await exchange(w.target())).verdict; if (!a?.ok) return false; const d = (await deliver(w, a)).verdict; return d?.ok === true && (await media(d.gateway)).status === 200; } catch { return false; } };
+  ok(await whole(), "with all seventeen grants the image is delivered");
+  for (const f of held) {
+    psql(`REVOKE EXECUTE ON FUNCTION public.${f} FROM mp_native_delivery_runtime`);
+    const without = await whole();
+    psql(`GRANT EXECUTE ON FUNCTION public.${f} TO mp_native_delivery_runtime`);
+    ok(!without && await whole(), `${f} is needed: without its grant nothing is delivered, and with it again it is`);
+  }
+  seen.push(`no delivery: any one of the ${held.length} function grants withdrawn`);
+}
 ok(unauthorized === 0 && storageReads > 12, "every storage read carried the service key");
 
 front.close(); storage.close(); await host.close();
-psql("DROP ROLE mp_native_delivery_login");
+psql("ALTER ROLE mp_native_delivery_login NOLOGIN PASSWORD NULL");
 ok(printed.length === 0, `nothing was logged: ${printed.slice(0, 2).join(" | ").slice(0, 200)}`);
 console.log = say;
 console.log(`    delivered: ${matrix.join(", ")}`);

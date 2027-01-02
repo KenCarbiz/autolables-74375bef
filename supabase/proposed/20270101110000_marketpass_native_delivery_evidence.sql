@@ -11,6 +11,8 @@
 -- AutoLabels keeps no rooftop layout preference: AutoFilm owns it and signs it into the request.
 -- Requires the vehicle truth layer (20260727120000) and the proposed 20261215180000, 20261215185000, 20261215225000,
 -- 20261215240000, 20261216270000 and 20261217100000; applying without them is refused.
+-- The hosted read role is not named here, because Lovable's migration tool refuses a file that names it. Its rights on
+-- these objects are removed by the owner-run file 20270101120000_marketpass_native_delivery.sandbox.sql.
 DO $$ BEGIN
  IF to_regclass('public.vehicle_source_records') IS NULL OR to_regclass('public.vehicle_facts') IS NULL OR to_regclass('public.vehicle_fact_conflicts') IS NULL
   OR to_regclass('public.mp_library_assets') IS NULL OR to_regclass('public.mp_generation_provider_requests') IS NULL OR to_regclass('public.mp_generation_evidence_reviews') IS NULL
@@ -453,7 +455,7 @@ DECLARE f text; r text; t text;
 BEGIN
  FOREACH t IN ARRAY tables LOOP EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t); EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC',t); END LOOP;
  FOREACH f IN ARRAY internal||people LOOP EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC',f); END LOOP;
- FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role','sandbox_exec'] LOOP
+ FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
   CONTINUE WHEN NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=r);
   FOREACH t IN ARRAY tables LOOP EXECUTE format('REVOKE ALL ON public.%I FROM %I',t,r); END LOOP;
   FOREACH f IN ARRAY internal||people LOOP EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM %I',f,r); END LOOP;

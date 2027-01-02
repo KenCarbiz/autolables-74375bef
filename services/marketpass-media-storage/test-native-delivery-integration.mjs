@@ -1,5 +1,5 @@
 // Database-backed: the real delivery authority, the signed exchange and the private byte gateway over rows PostgreSQL
-// returns to the service_role, through one psql session. Each plant runs inside a transaction that is rolled back.
+// returns to the host's own narrow role (mp_native_delivery_runtime), through one psql session. Each plant runs inside a transaction that is rolled back.
 // Needs ALX_DB, a scratch database prepared by scripts/test-marketpass-native-delivery-reads.sh.
 // Emulated: the Supabase client and the SQL driver (psql), private storage (a map), and the historical manifest (one
 // synthetic record; the real one is in a private repository). Keys are test keys.
@@ -26,7 +26,7 @@ const run = (sql) => (queue = queue.catch(() => {}).then(() => new Promise((reso
   psql.stdin.write(`${sql};\n\\echo ${mark}\n\\warn ${mark}\n`);
 })));
 const lit = (v) => (v === null ? "NULL" : Array.isArray(v) ? `ARRAY[${v.map(lit).join(",")}]::text[]` : `'${String(v).replace(/'/g, "''")}'`);
-const asServer = async (sql) => JSON.parse(await run(`SET ROLE service_role;SELECT coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb)::text FROM (${sql}) t;RESET ROLE`));
+const asServer = async (sql) => JSON.parse(await run(`SET ROLE mp_native_delivery_runtime;SELECT coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb)::text FROM (${sql}) t;RESET ROLE`));
 const execute = (sql, params) => asServer(sql.replace(/\$(\d+)/g, (_, k) => lit(params[k - 1])));
 const SCALAR = new Set(["mp_effective_dealer_media_preferences", "mp_composition_resolve", "mp_rendition_approvals_current", "mp_claim_artwork_exchange_nonce"]);
 const called = new Set();
