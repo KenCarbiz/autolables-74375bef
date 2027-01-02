@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { VAUTO_HEADERS } from "../../../functions/_shared/filescom/dryRun";
 import { decidePartition, diffAgainstStore, shrinkGuard, parseCondition, parseFeedDate, parsePhotoList, partitionFeed, type MappingRef } from "../../../functions/_shared/filescom/partition";
-import { processImportJob, partitionDryRun, reconcile, type Db, type Query } from "../../../functions/_shared/filescom/pipeline";
+import { batchMayHaveChangedInventory, processImportJob, partitionDryRun, reconcile, type Db, type Query } from "../../../functions/_shared/filescom/pipeline";
 import { approvalDecision, assertConnectorWrite, FILESCOM_ORIGIN } from "../../../functions/_shared/filescom/policy";
 import { admitProviderCall } from "../../../functions/_shared/providerBudget";
 
@@ -255,6 +255,83 @@ describe("import pipeline", () => {
     const rpcNames = f.rpc.mock.calls.map((c) => String(c[0]));
     expect(rpcNames.filter((n) => /^provider_|store_enrichment|marketcheck/.test(n))).toEqual([]);
     globalFetch.mockRestore();
+  });
+
+  it("keeps a file valid and importable later when its only store is paused, without retrying it on every tick", async () => {
+    const versions: Array<Record<string, unknown>> = [];
+    const t: Tables = { ...seed(), inventory_feed_versions: versions };
+    t.dealer_stores[0].feed_import_paused = true;
+    const files = fakeFiles(csvOf([row("MP15397"), row("MP15397")]));
+    const enqueue = vi.fn(() => ({ enqueued: true }));
+    const apply = vi.fn(() => ({ applied: true, added: 2 }));
+    const f = fakeDb(t, {
+      // Keyed the way the pipeline keys it, so reconcile finds the same row.
+      inventory_feed_claim_version: (a) => {
+        if (versions.length === 0) versions.push({ id: "v1", provider: "filescom", path: a.p_path, version_key: a.p_version_key });
+        return { claimed: true, version_id: "v1" };
+      },
+      inventory_apply_store_snapshot: apply,
+      inventory_feed_finish_job: (a) => `${a.p_status}:${a.p_retryable}`,
+      inventory_feed_enqueue: enqueue,
+    });
+    const deps = { db: f.db, key: "k", fetchFn: files.fetchFn };
+
+    const out = await processImportJob(deps, job);
+    expect(out.status).toBe("skipped:false");
+    expect(out.error).toBe("store_feed_not_enabled");
+    expect(batchMayHaveChangedInventory([{ status: "skipped", error: out.error }])).toBe(false);
+    expect((out.result as { partitions: Array<{ status: string; reason: string | null }> }).partitions).toEqual([expect.objectContaining({ status: "rejected", reason: "store_feed_not_enabled" })]);
+    expect(apply).not.toHaveBeenCalled();
+    expect(f.tables.inventory_feed_versions?.[0]).toMatchObject({ status: "failed" });
+    expect(f.tables.inventory_feed_files?.[0]).toMatchObject({ status: "validated" });
+    expect((f.tables.inventory_feed_runs ?? []).at(-1)).toMatchObject({ status: "skipped" });
+
+    const downloads = () => files.calls.filter((u) => u.includes("/file_contents/")).length;
+    const before = downloads();
+    expect(await reconcile(deps)).toEqual({ checked: 1, enqueued: 0, coalesced: 0, held: 1 });
+    expect(await reconcile(deps)).toEqual({ checked: 1, enqueued: 0, coalesced: 0, held: 1 });
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(downloads()).toBe(before);
+
+    t.dealer_stores[0].feed_import_paused = false;
+    const again = await processImportJob(deps, job);
+    expect(again.status).toBe("succeeded:false");
+    expect(again.error).toBeUndefined();
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(f.tables.inventory_feed_versions?.[0]).toMatchObject({ status: "applied" });
+    expect(await reconcile(deps)).toEqual({ checked: 1, enqueued: 0, coalesced: 0, held: 0 });
+  });
+
+  it("still rejects a file when a partition is refused for another reason than its store being paused", async () => {
+    const t = seed();
+    t.dealer_stores[0].feed_import_paused = true;
+    const files = fakeFiles(csvOf([row("MP15397"), row("MP99999")]));
+    const f = fakeDb(t, { inventory_feed_claim_version: () => ({ claimed: true, version_id: "v1" }), inventory_feed_finish_job: (a) => `${a.p_status}:${a.p_retryable}` });
+    f.tables.inventory_feed_versions = [{ id: "v1" }];
+    const out = await processImportJob({ db: f.db, key: "k", fetchFn: files.fetchFn }, job);
+    expect(out.status).toBe("failed:false");
+    expect(f.tables.inventory_feed_versions?.[0]).toMatchObject({ status: "rejected" });
+    expect((f.tables.inventory_feed_runs ?? []).at(-1)).toMatchObject({ status: "rejected" });
+  });
+
+  it("starts the sticker sweep for every outcome that started it before, and not for a file its store held", () => {
+    for (const j of [{ status: "succeeded" }, { status: "partial" }, { status: "queued" }, { status: "skipped", error: "binding_not_approved" }, { status: "skipped", error: "version_applied" }]) {
+      expect(batchMayHaveChangedInventory([j])).toBe(true);
+    }
+    expect(batchMayHaveChangedInventory([])).toBe(false);
+    expect(batchMayHaveChangedInventory([{ status: "failed", error: "store_feed_not_enabled" }])).toBe(false);
+    expect(batchMayHaveChangedInventory([{ status: "skipped", error: "store_feed_not_enabled" }])).toBe(false);
+    expect(batchMayHaveChangedInventory([{ status: "skipped", error: "store_feed_not_enabled" }, { status: "succeeded" }])).toBe(true);
+  });
+
+  it("reconciliation still retries a version whose run failed", async () => {
+    const files = fakeFiles(csvOf([row("MP15397")]));
+    const enqueue = vi.fn(() => ({ enqueued: true }));
+    const f = fakeDb(seed(), { inventory_feed_enqueue: enqueue });
+    const meta = JSON.parse(await (await files.fetchFn(`${FILESCOM_ORIGIN}/api/rest/v1/folders/`)).text())[0];
+    f.tables.inventory_feed_versions = [{ provider: "filescom", path: PATH, version_key: `${meta.size}|${meta.mtime}|sha256:${meta.sha256}`, status: "failed", run_id: "r9" }];
+    f.tables.inventory_feed_runs = [{ id: "r9", status: "failed" }];
+    expect(await reconcile({ db: f.db, key: "k", fetchFn: files.fetchFn })).toEqual({ checked: 1, enqueued: 1, coalesced: 0, held: 0 });
   });
 
   it("does not process a file version that was already claimed or applied", async () => {

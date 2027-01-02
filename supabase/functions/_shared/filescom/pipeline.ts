@@ -206,6 +206,7 @@ export async function partitionDryRun(deps: Deps, path: string, uid: string | nu
 
 type Job = { id: string; path: string; lock_token: string; attempts: number; max_attempts: number };
 export type JobOutcome = { status: string; error?: string; result?: unknown };
+const STORE_CLOSED = "store_feed_not_enabled";
 
 async function finishJob(db: Db, job: Job, status: "succeeded" | "partial" | "skipped" | "failed", opts: { error?: string; retryable?: boolean; result?: unknown; runId?: string | null; versionKey?: string | null }) {
   const r = await db.rpc("inventory_feed_finish_job", {
@@ -307,6 +308,7 @@ export async function processImportJob(deps: Deps, job: Job): Promise<JobOutcome
   const partitions: PartitionReport[] = [];
   const affected: string[] = [];
   let applied = 0;
+  let storeClosed = 0;
   let transientFailure = false;
   for (const p of parts.partitions) {
     const m = maps.get(p.sourceDealerId) ?? null;
@@ -320,8 +322,9 @@ export async function processImportJob(deps: Deps, job: Job): Promise<JobOutcome
       continue;
     }
     if (!m.store || m.store.status !== "active" || !m.store.inventory_feed_enabled || m.store.feed_import_paused) {
-      rep.snapshotId = await recordUnstaged(db, p, m, runId, job.id, job.path, loaded, "rejected", "store_feed_not_enabled", rep);
-      rep.status = "rejected"; rep.reason = "store_feed_not_enabled";
+      rep.snapshotId = await recordUnstaged(db, p, m, runId, job.id, job.path, loaded, "rejected", STORE_CLOSED, rep);
+      rep.status = "rejected"; rep.reason = STORE_CLOSED;
+      storeClosed++;
       partitions.push(rep);
       continue;
     }
@@ -348,15 +351,26 @@ export async function processImportJob(deps: Deps, job: Job): Promise<JobOutcome
 
   const total = partitions.length;
   const missingPartitions = await missingPartitionsFor(db, job.path, parts.partitions.map((p) => p.sourceDealerId));
-  const runStatus = applied === total && missingPartitions.length === 0 ? "applied" : applied > 0 ? "partial" : transientFailure ? "failed" : "rejected";
+  // A file held only because its store is paused or has its feed off is a
+  // valid file. Its run is skipped and its version stays claimable, so Import
+  // now works once the store is resumed; reconcile() leaves the version alone.
+  const heldByStore = applied === 0 && !transientFailure && total > 0 && storeClosed === total;
+  const runStatus = applied === total && missingPartitions.length === 0 ? "applied" : applied > 0 ? "partial" : transientFailure ? "failed" : heldByStore ? "skipped" : "rejected";
   const report = { kind: "import", outcome: runStatus, headers: parts.headers, rowsWithoutDealer: parts.rowsWithoutDealer, identities: total, partitions, missingPartitions, inventoryWrites: applied, providerCalls: 0 };
   await finishRun(db, runId, file?.id ?? null, runStatus, { ...version, failure_reason: runStatus === "applied" ? null : [...partitions.filter((x) => x.status !== "applied").map((x) => `${x.sourceDealerId}:${x.reason}`), ...missingPartitions.map((d) => `${d}:partition_missing`)].join(",").slice(0, 300), report, affected_store_ids: affected });
-  await setVersion(db, c.version_id, runStatus === "applied" ? "applied" : runStatus === "partial" ? "partial" : runStatus === "failed" ? "failed" : "rejected", { run_id: runId, content_sha256: loaded.sha });
+  await setVersion(db, c.version_id, runStatus === "applied" ? "applied" : runStatus === "partial" ? "partial" : runStatus === "failed" || runStatus === "skipped" ? "failed" : "rejected", { run_id: runId, content_sha256: loaded.sha });
   const result = { runId, partitions: partitions.map((x) => ({ sourceDealerId: x.sourceDealerId, storeId: x.mapping?.storeId ?? null, snapshotId: x.snapshotId ?? null, status: x.status, reason: x.reason ?? null, apply: x.apply ?? null })) };
-  const jobStatus = runStatus === "applied" ? "succeeded" : runStatus === "partial" ? "partial" : "failed";
+  const jobStatus = runStatus === "applied" ? "succeeded" : runStatus === "partial" ? "partial" : runStatus === "skipped" ? "skipped" : "failed";
   const st = await finishJob(db, job, jobStatus, { error: jobStatus === "succeeded" ? undefined : report.partitions.find((x) => x.status !== "applied")?.reason ?? runStatus, retryable: runStatus === "failed", result, runId, versionKey: vkey });
-  return { status: st, result };
+  return heldByStore ? { status: st, error: STORE_CLOSED, result } : { status: st, result };
 }
+
+/**
+ * Whether a drained batch can have changed inventory, which is what starts
+ * the factory-sticker sweep. A file held by a closed store changed none.
+ */
+export const batchMayHaveChangedInventory = (jobs: ReadonlyArray<{ status: string; error?: string }>): boolean =>
+  jobs.some((j) => j.status !== "failed" && j.error !== STORE_CLOSED);
 
 // A dealer whose stock this file delivered before but which is absent now.
 // Its store receives no snapshot, so nothing changes; the run says why.
@@ -369,14 +383,14 @@ async function missingPartitionsFor(db: Db, path: string, present: string[]): Pr
 
 // Reconciliation: compare the folder listing against the newest processed
 // version of each approved file and enqueue any file whose version is new.
-export async function reconcile(deps: Deps): Promise<{ checked: number; enqueued: number; coalesced: number }> {
+export async function reconcile(deps: Deps): Promise<{ checked: number; enqueued: number; coalesced: number; held: number }> {
   const { db } = deps;
   const list = await fcJson(deps, API_FOLDER_LIST_PATH);
   if (!Array.isArray(list)) throw new PipelineError("filescom_unexpected_response", true);
   const b = await db.from("inventory_feed_bindings").select("path,status").eq("provider", "filescom").eq("status", "approved");
   if (b.error) throw new PipelineError("read_failed", true);
   const approved = new Set(((b.data ?? []) as Array<{ path: string }>).map((x) => x.path));
-  let checked = 0, enqueued = 0, coalesced = 0;
+  let checked = 0, enqueued = 0, coalesced = 0, held = 0;
   for (const item of list) {
     const o = item as { path?: unknown; type?: unknown };
     if (o.type !== "file") continue;
@@ -385,13 +399,24 @@ export async function reconcile(deps: Deps): Promise<{ checked: number; enqueued
     checked++;
     const m = remoteMeta(item);
     if (m.size === null || m.mtime === null) continue;
-    const v = await db.from("inventory_feed_versions").select("id,status").eq("provider", "filescom").eq("path", p.path).eq("version_key", versionKey(m)).maybeSingle();
+    const v = await db.from("inventory_feed_versions").select("id,status,run_id").eq("provider", "filescom").eq("path", p.path).eq("version_key", versionKey(m)).maybeSingle();
     if (v.error) throw new PipelineError("read_failed", true);
-    if (v.data && (v.data as { status: string }).status !== "failed") continue;
+    const ver = v.data as { status: string; run_id?: string | null } | null;
+    if (ver && ver.status !== "failed") continue;
+    // A version its store held is retried by Import now or replaced by the
+    // next delivery. Retrying it here would download the file on every tick
+    // for as long as the store stays paused.
+    if (ver?.run_id && await runSkipped(db, ver.run_id)) { held++; continue; }
     const r = await db.rpc("inventory_feed_enqueue", { p_path: p.path, p_trigger: "reconcile", p_requested_by: null, p_event_id: null });
     if (r.error) throw new PipelineError("enqueue_failed", true);
     const res = (r.data ?? {}) as { enqueued?: boolean; reason?: string };
     if (res.enqueued) enqueued++; else if (res.reason === "coalesced") coalesced++;
   }
-  return { checked, enqueued, coalesced };
+  return { checked, enqueued, coalesced, held };
+}
+
+async function runSkipped(db: Db, runId: string): Promise<boolean> {
+  const r = await db.from("inventory_feed_runs").select("status").eq("id", runId).maybeSingle();
+  if (r.error) throw new PipelineError("read_failed", true);
+  return (r.data as { status?: string } | null)?.status === "skipped";
 }

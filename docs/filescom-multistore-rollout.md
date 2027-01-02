@@ -42,11 +42,29 @@ an explicit platform-admin action.
 5. **Dry run all six feeds** with `Dry run` in the console.
 6. **Map and approve** each DealerId to its store; approve each file binding.
 7. **Resume ingestion** in the console and run `Import now` per approved feed.
-8. **Schedule the worker** once imports look right, with the owner's approval:
-   `select schedule_files_inventory_worker('*/15 * * * *');` (migration 0087
-   installs it with a database-generated scheduler secret, so no Vault entry
-   or service key is needed). Then turn on Reconciliation in the console.
+8. **Schedule the worker** once imports look right, with the owner's approval,
+   in this order:
+   1. Deploy `files-inventory-worker` from a build that accepts the
+      `x-scheduler-secret` header. An older build answers a tick with 401.
+   2. `select files_inventory_worker_prerequisites();` must show `pg_net`,
+      `pg_cron` and `scheduler_config` true.
+   3. One manual tick: `select files_inventory_worker_tick();`, then read
+      `net._http_response` for the returned id and expect HTTP 200. This is a
+      real worker run: with ingestion resumed it imports any queued file.
+   4. `select schedule_files_inventory_worker('*/15 * * * *');` (migration 0087
+      installs it with a database-generated scheduler secret, so no Vault entry
+      or service key is needed). The job's command is only
+      `SELECT public.files_inventory_worker_tick()`. It replaces any earlier
+      `files-inventory-worker` job, including one whose command carried a
+      bearer token or a cron secret.
+
+   Then turn on Reconciliation in the console.
    To stop: `select unschedule_files_inventory_worker();`
+   Proposed, not applied:
+   `supabase/proposed/20270102000000_files_inventory_worker_tick_controls.sql`
+   makes the tick send no request while ingestion is paused or emergency-stopped
+   (today the worker is still called and answers "skipped"). With it applied, a
+   tick made while paused returns no id.
 9. Sharing, the customer browser and MarketCheck enrichment stay off until
    configured per store.
 

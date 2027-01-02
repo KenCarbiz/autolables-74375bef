@@ -251,6 +251,14 @@ describe("admin handler source guards", () => {
     expect(src).not.toMatch(/download_uri|redirect: "(manual|follow)"/);
     expect(src).not.toMatch(/from\("vehicle_listings"\)\.(insert|update|upsert|delete)/);
   });
+  it("a binding change updates the quarantine reason of a file that already has a run result, without touching its status", () => {
+    const body = src.slice(src.indexOf("async function syncFileStatus"), src.indexOf("async function overview"));
+    const updates = body.split("\n").filter((l) => l.includes('write(db, "inventory_feed_files").update('));
+    expect(updates).toHaveLength(2);
+    expect(updates[0]).toMatch(/update\(\{ status: s\.status, quarantine_reason: s\.reason, updated_at: now \}\).*\.in\("status", \["pending", "quarantined"\]\)/);
+    expect(updates[1]).toMatch(/update\(\{ quarantine_reason: s\.reason, updated_at: now \}\).*\.not\("status", "in", "\(pending,quarantined\)"\)/);
+    expect(updates.every((l) => /^\s*must\(await write\(/.test(l) && l.includes('.eq("provider", "filescom").eq("path", path)'))).toBe(true);
+  });
 });
 
 describe("mixed dealer identity", () => {
