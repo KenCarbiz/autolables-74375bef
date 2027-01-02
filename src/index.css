@@ -550,6 +550,21 @@
   .no-print {
     display: none !important;
   }
+  /* The dealer shell is a one-screen frame that scrolls inside itself. On
+     paper that cut a document off after the first screenful, so let the
+     frame grow with its content. Its menu and bars are .no-print. */
+  .app-shell-frame,
+  .app-shell-column,
+  .app-shell-column > main {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: none !important;
+  }
+  .app-shell-column > main {
+    padding-bottom: 0 !important;
+  }
   /* Print backgrounds + brand colors (blue header, badges) instead of
      dropping them to white. */
   * {

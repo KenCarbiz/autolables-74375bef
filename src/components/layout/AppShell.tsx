@@ -611,7 +611,7 @@ const AppShell = ({ children }: AppShellProps) => {
     <VinScanContext.Provider value={vinScanApi}>
       {/* al-admin scopes the admin palette. Public routes and the locked
           customer passport render outside this shell and keep :root. */}
-      <div data-product-surface="dealer" className="al-admin min-h-screen bg-background flex w-full overflow-hidden">
+      <div data-product-surface="dealer" className="al-admin min-h-screen bg-background flex w-full overflow-hidden app-shell-frame">
         <a
           href="#app-scroll"
           onClick={(event) => { event.preventDefault(); mainRef.current?.focus(); }}
@@ -620,7 +620,7 @@ const AppShell = ({ children }: AppShellProps) => {
           Skip to content
         </a>
 
-        {drawer.open && <div className="fixed inset-0 z-[45] bg-black/50 lg:hidden" onClick={drawer.closeDrawer} aria-hidden="true" />}
+        {drawer.open && <div className="no-print fixed inset-0 z-[45] bg-black/50 lg:hidden" onClick={drawer.closeDrawer} aria-hidden="true" />}
 
         {/* One rail at every width: sticky beside the content from lg, an
             off-canvas modal drawer below it. Closed, the drawer is invisible,
@@ -634,11 +634,12 @@ const AppShell = ({ children }: AppShellProps) => {
           onClose={drawer.closeDrawer}
           modal={drawer.modal}
           closeButtonRef={drawer.closeRef}
-          className={drawer.railClassName}
+          className={`${drawer.railClassName} no-print`}
         />
 
-        <div ref={drawer.backgroundRef} className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+        <div ref={drawer.backgroundRef} className="app-shell-column flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
           <AppHeader
+            className="no-print"
             groupName={rooftopGroup}
             storeLocation={rooftopLocation}
             storeName={rooftopStore}
@@ -660,7 +661,7 @@ const AppShell = ({ children }: AppShellProps) => {
             <SectionLinksContext.Provider value={sectionLinks}>{children}</SectionLinksContext.Provider>
           </main>
 
-          <nav aria-label="Quick actions" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white/95 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 shadow-[0_-10px_30px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">
+          <nav aria-label="Quick actions" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white/95 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 shadow-[0_-10px_30px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">
             <div className="mx-auto grid max-w-[520px] grid-cols-5 items-end gap-1">
               {bottomNavItems.map((item) => {
                 const Icon = item.icon;
@@ -694,7 +695,7 @@ const AppShell = ({ children }: AppShellProps) => {
         </div>
 
         {showMobileQr && (
-          <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4" onClick={() => setShowMobileQr(false)}>
+          <div className="no-print fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4" onClick={() => setShowMobileQr(false)}>
             <div className="bg-card rounded-2xl p-6 max-w-sm w-full text-center" onClick={(event) => event.stopPropagation()}>
               <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
                 <ScanLine className="h-6 w-6 text-primary" />

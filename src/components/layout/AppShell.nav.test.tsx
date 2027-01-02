@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 import { render, screen, within, fireEvent, waitFor, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // AppShell is deeply wired to app contexts; each direct dependency is mocked
 // down to a stub the test controls, so the test exercises only the frame's
@@ -707,5 +709,29 @@ describe("bottom navigation", () => {
     expect(within(bar).getByRole("link", { name: "Inventory" })).not.toHaveAttribute("aria-current");
     // Scan is an action, not a destination.
     expect(within(bar).getByRole("button", { name: "Scan" })).toBeInTheDocument();
+  });
+});
+
+describe("AppShell on paper", () => {
+  it("keeps the menu, the top bar and the quick actions off a printed page", () => {
+    const { container } = renderShell("/addendum");
+    expect(container.querySelector("aside")).toHaveClass("no-print");
+    expect(container.querySelector("header")).toHaveClass("no-print");
+    expect(screen.getByRole("navigation", { name: "Quick actions" })).toHaveClass("no-print");
+  });
+
+  // The frame is one screen tall and scrolls inside itself. Unless the print
+  // stylesheet releases it, a document longer than the screen loses its end.
+  it("names the one-screen frame so the print stylesheet can release it", () => {
+    const { container } = renderShell("/addendum");
+    const column = container.querySelector(".app-shell-frame .app-shell-column");
+    expect(column).not.toBeNull();
+    expect(Array.from(column!.children).map((el) => el.tagName)).toContain("MAIN");
+
+    const css = readFileSync(join(__dirname, "../../index.css"), "utf8");
+    const rule = /\.app-shell-frame,\s*\.app-shell-column,\s*\.app-shell-column > main\s*\{([^}]*)\}/.exec(css.slice(css.indexOf("@media print")));
+    expect(rule).not.toBeNull();
+    expect(rule![1]).toContain("height: auto !important");
+    expect(rule![1]).toContain("overflow: visible !important");
   });
 });
