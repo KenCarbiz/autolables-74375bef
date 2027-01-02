@@ -8,6 +8,8 @@ import {
 } from "../../../supabase/functions/_shared/compScreening.ts";
 import { describeCohort, properMedian, trimCohortOutliers } from "../../../supabase/functions/_shared/compCohort.ts";
 import { internalCertificationFromRow, type StoredCertification } from "@/lib/market/certificationTruth";
+import { projectMarketMeta } from "../../../supabase/functions/_shared/publicListingProjection.ts";
+import { cohortExplanation, type CompCohort } from "@/lib/passportV2Data";
 
 const NOW = Date.parse("2026-12-15T12:00:00.000Z");
 const DAY = 86_400_000;
@@ -286,6 +288,51 @@ describe("the cohort record says what the screen removed", () => {
     const e = out.excluded;
     expect(out.returned_count - e.subject_vin - e.dealer_own_listings - e.duplicate_vin - e.not_recently_seen
       - e.branded_title - e.non_dealer_seller - e.stale_listing - e.unpriced - e.outliers).toBe(out.analyzed_count);
+  });
+});
+
+describe("the shopper's account of the comparison names the screen", () => {
+  const stored = recordScreening(
+    describeCohort({
+      totalMatches: 140, returned: 50, analysed: 37, sortBasis: "distance", radius: 100,
+      year: "2023", trim: "Sensory", milesBand: { percent: 25, range: "9000-15000" },
+      subject: 1, own: 3, unpriced: 1, outliers: 1, outlierRule: "1.5x IQR of the cohort's own prices",
+    }),
+    { rows: [], staleDomCutoffDays: 96, excluded: { duplicate_vin: 1, not_recently_seen: 2, branded_title: 1, non_dealer_seller: 1, stale_listing: 3 } },
+  );
+
+  it("ships the counts and the rules to the public payload, and nothing unnamed", () => {
+    const meta = projectMarketMeta({ cohort: { ...stored, excluded: { ...stored.excluded, leak: "PRIV" }, like_certification_basis: "PRIV" }, like_certification_basis: "PRIV" });
+    const cohort = (meta as { cohort: Record<string, unknown> }).cohort;
+    expect(cohort.excluded).toEqual(stored.excluded);
+    expect(cohort.stale_dom_cutoff_days).toBe(96);
+    expect(cohort.not_seen_max_days).toBe(NOT_SEEN_MAX_DAYS);
+    expect(JSON.stringify(meta)).not.toContain("PRIV");
+  });
+
+  it("lists each screened group in plain words, with the rule's own numbers", () => {
+    const shipped = (projectMarketMeta({ cohort: stored }) as { cohort: CompCohort }).cohort;
+    expect(cohortExplanation(shipped)[2]).toBe(
+      "Excluded: this vehicle, 3 of this dealer's own listings, 1 repeat listing of a vehicle already counted, "
+      + "2 not seen for sale in the last 14 days, 1 with a branded title, 1 not offered by a dealer, "
+      + "3 listed for more than 96 days, 1 without a price, 1 statistical outliers",
+    );
+  });
+
+  it("assumes no number the record does not carry", () => {
+    const { stale_dom_cutoff_days: _c, not_seen_max_days: _n, ...bare } = stored;
+    const line = cohortExplanation(bare as CompCohort)[2];
+    expect(line).toContain("2 no longer seen for sale");
+    expect(line).toContain("3 listed far longer than the rest");
+    expect(line).not.toMatch(/\b(14|90|96) days/);
+  });
+
+  it("says nothing new for a record written before the screen existed", () => {
+    const before = describeCohort({
+      totalMatches: 20, returned: 20, analysed: 18, sortBasis: "distance", radius: 100, year: "2023", trim: null,
+      milesBand: null, subject: 1, own: 0, unpriced: 0, outliers: 1, outlierRule: "x",
+    });
+    expect(cohortExplanation(before as CompCohort)[2]).toBe("Excluded: this vehicle, 1 statistical outliers");
   });
 });
 

@@ -155,6 +155,12 @@ const MARKET_META_PUBLIC_KEYS: readonly string[] = [
 const COHORT_PUBLIC_KEYS: readonly string[] = [
   "selection", "total_matches", "returned_count", "analyzed_count", "sampled", "sort_basis",
   "radius_miles", "year", "trim", "miles_band", "excluded", "outlier_rule", "median_method",
+  "stale_dom_cutoff_days", "not_seen_max_days",
+];
+
+const COHORT_EXCLUDED_PUBLIC_KEYS: readonly string[] = [
+  "subject_vin", "dealer_own_listings", "unpriced", "trim_or_drivetrain_mismatch", "outliers",
+  "duplicate_vin", "not_recently_seen", "branded_title", "non_dealer_seller", "stale_listing",
 ];
 
 const SOLD_STATS_PUBLIC_KEYS: readonly string[] = [
@@ -232,7 +238,7 @@ export function projectMarketMeta(v: unknown): Bag | null {
   if (isBag(v.price_stats)) out.price_stats = pick(v.price_stats, ["mean", "median"]);
   if (isBag(v.cohort)) {
     const c = pick(v.cohort, COHORT_PUBLIC_KEYS);
-    if (isBag(c.excluded)) c.excluded = pick(c.excluded, ["subject_vin", "dealer_own_listings", "unpriced", "trim_or_drivetrain_mismatch", "outliers"]);
+    if (isBag(c.excluded)) c.excluded = pick(c.excluded, COHORT_EXCLUDED_PUBLIC_KEYS);
     if (isBag(c.miles_band)) c.miles_band = pick(c.miles_band, ["percent", "range"]);
     out.cohort = c;
   }

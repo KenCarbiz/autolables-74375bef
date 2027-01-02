@@ -472,9 +472,14 @@ export interface CompCohort {
   year: string | null;
   trim: string | null;
   miles_band: { percent: number | null; range: string } | null;
-  excluded: { subject_vin: number; dealer_own_listings: number; unpriced: number; trim_or_drivetrain_mismatch?: number; outliers: number };
+  excluded: {
+    subject_vin: number; dealer_own_listings: number; unpriced: number; trim_or_drivetrain_mismatch?: number; outliers: number;
+    duplicate_vin?: number; not_recently_seen?: number; branded_title?: number; non_dealer_seller?: number; stale_listing?: number;
+  };
   outlier_rule: string;
   median_method: string;
+  stale_dom_cutoff_days?: number;
+  not_seen_max_days?: number;
 }
 
 const readCohort = (v: unknown): CompCohort | null => {
@@ -504,6 +509,14 @@ export const cohortExplanation = (c: CompCohort): string[] => {
   const ex: string[] = [];
   if (c.excluded.subject_vin > 0) ex.push("this vehicle");
   if (c.excluded.dealer_own_listings > 0) ex.push(`${c.excluded.dealer_own_listings} of this dealer's own listings`);
+  // Evidence screening (compScreening.ts). The rule's own number is quoted
+  // only when the record carries it; none is assumed.
+  const dup = c.excluded.duplicate_vin ?? 0;
+  if (dup > 0) ex.push(`${dup} repeat ${dup === 1 ? "listing" : "listings"} of a vehicle already counted`);
+  if ((c.excluded.not_recently_seen ?? 0) > 0) ex.push(`${c.excluded.not_recently_seen} ${c.not_seen_max_days != null ? `not seen for sale in the last ${c.not_seen_max_days} days` : "no longer seen for sale"}`);
+  if ((c.excluded.branded_title ?? 0) > 0) ex.push(`${c.excluded.branded_title} with a branded title`);
+  if ((c.excluded.non_dealer_seller ?? 0) > 0) ex.push(`${c.excluded.non_dealer_seller} not offered by a dealer`);
+  if ((c.excluded.stale_listing ?? 0) > 0) ex.push(`${c.excluded.stale_listing} ${c.stale_dom_cutoff_days != null ? `listed for more than ${c.stale_dom_cutoff_days} days` : "listed far longer than the rest"}`);
   if (c.excluded.unpriced > 0) ex.push(`${c.excluded.unpriced} without a price`);
   if ((c.excluded.trim_or_drivetrain_mismatch ?? 0) > 0) ex.push(`${c.excluded.trim_or_drivetrain_mismatch} with a different trim or drivetrain`);
   if (c.excluded.outliers > 0) ex.push(`${c.excluded.outliers} statistical outliers`);
