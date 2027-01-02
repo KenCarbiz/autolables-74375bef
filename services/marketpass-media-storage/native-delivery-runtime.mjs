@@ -13,7 +13,8 @@ import { createMediaProofIssuer, createServerAuthorityPorts, mediaProofVerifierC
 export const NATIVE_EXCHANGE_PATH = "/artwork-exchange/native/v1";
 
 // The existing private gateway, unchanged, behind ports that admit only the native
-// desktop rendition and re-certify its digests on each of the gateway's two reads.
+// desktop rendition and, on each of the gateway's two reads, re-certify its digests
+// together with the registry's current composition digest and delivery approval.
 export function createNativeDeliveryGateway(config, ports, authority) {
   const { profile, width, height, mime } = NATIVE_DESKTOP;
   return createMarketpassHttpHandler(config, {
@@ -26,7 +27,7 @@ export function createNativeDeliveryGateway(config, ports, authority) {
       const rows = await ports.queryPrimary(sql, params, o);
       const r = Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
       if (!r || r.width !== width || r.height !== height || r.mime_type !== mime || !["factory", "actual-enhanced"].includes(params[8])) return [];
-      return await authority.certified({ tenantId: params[0], objectSha: r.object_sha, sourceSha: params[10], backgroundSha: params[11] }) ? rows : [];
+      return await authority.certified({ tenantId: params[0], storeId: params[1], versionId: params[7], objectSha: r.object_sha, sourceSha: params[10], backgroundSha: params[11] }) ? rows : [];
     },
     // The row's recorded size is a claim; the encoded image header has to agree with it.
     async readPrivate(tenant, key, options, o) {

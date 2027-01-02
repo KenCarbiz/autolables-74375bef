@@ -256,16 +256,16 @@
    "removed_lines": 2
   },
   {
-   "added_lines": 3,
+   "added_lines": 4,
    "base_commit": "65a0fe14",
-   "diff": "diff --git a/scripts/test-marketpass-media-contracts.sh b/scripts/test-marketpass-media-contracts.sh\nindex 52eab072..c6638fce 100755\n--- a/scripts/test-marketpass-media-contracts.sh\n+++ b/scripts/test-marketpass-media-contracts.sh\n@@ -47,6 +47,9 @@ tests=(\n  test-showroom-branding.mjs\n  test-staging-intake-project-identity.mjs\n  test-vin-artwork-command.mjs\n+ test-historical-lineage.mjs\n+ test-native-delivery-authority.mjs\n+ test-native-delivery-exchange.mjs\n )\n # Fail closed if a new isolated test is added without registration here.\n shopt -s nullglob\n",
-   "diff_sha256": "42bbd31db5aaf7c2db7bedc038c6a8c2f09f6c4e21880f2e0bd70107e2d73d14",
+   "diff": "diff --git a/scripts/test-marketpass-media-contracts.sh b/scripts/test-marketpass-media-contracts.sh\nindex 52eab072..325f4b25 100755\n--- a/scripts/test-marketpass-media-contracts.sh\n+++ b/scripts/test-marketpass-media-contracts.sh\n@@ -47,6 +47,10 @@ tests=(\n  test-showroom-branding.mjs\n  test-staging-intake-project-identity.mjs\n  test-vin-artwork-command.mjs\n+ test-historical-lineage.mjs\n+ test-native-delivery-authority.mjs\n+ test-native-delivery-exchange.mjs\n+ test-private-gateway-boundary.mjs\n )\n # Fail closed if a new isolated test is added without registration here.\n shopt -s nullglob\n",
+   "diff_sha256": "6def16231a2983d35915334f62896bc3b5ac1ae434e35ba68c7feb51fb538511",
    "file": "scripts/test-marketpass-media-contracts.sh",
-   "head_file_sha256": "70b6b6d95ec42e57f5872f666e1400b21a6431037e294630e4680dc7aaaadcd8",
+   "head_file_sha256": "d23c42d997e89c593bb2fdeae5c4ed5d3649c38fefdb9353256dadd7c430d1fd",
    "removed_lines": 0
   }
  ],
- "contract_sha256": "570aa325f74604671c2b5acff79163ce08233c058855b2bacb5c2d6b657bf2cb",
+ "contract_sha256": "abbefe464423136480f382cc09b61b547c1fc1b9dac2140e80467b2b3b1dca78",
  "customer_room_camera_profiles": {
   "adoption_check": "generation_readiness_report.sql_has_cr_profiles",
   "camera_dependency": {

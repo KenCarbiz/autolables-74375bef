@@ -42,6 +42,14 @@ for (const world of [{}, { lighting: "dusk", position: "right", layout: "07-deal
 // What the byte gateway refuses after a valid envelope was issued.
 const BYTES = [
   ["background revoked after the envelope", (w) => { w.rows.digests.get(w.digests.background).revoked = true; }],
+  ["composition digest revoked after the envelope", (w) => { w.rows.digests.get(w.digests.composition).revoked = true; }],
+  ["composition digest flagged a calibration render after the envelope", (w) => { w.rows.digests.get(w.digests.composition).calibration = true; }],
+  ["delivery approval revoked after the envelope", (w) => { w.rows.registry.approved_layouts = null; }],
+  ["delivery approval left with no layout after the envelope", (w) => { w.rows.registry.approved_layouts = []; }],
+  ["registry records another composition digest after the envelope", (w) => { const other = w.digests.composition.replace(/^./, (c) => (c === "0" ? "1" : "0")); w.rows.registry.composition_sha = other; }],
+  ["head superseded after the envelope", (w) => { w.rows.registry.superseded_by = id(12); }],
+  ["rendition approval lapsed after the envelope", (w) => { w.rows.registry.object_status = "not-approved"; }],
+  ["registry record gone after the envelope", (w) => { w.rows.registry = null; }],
   ["ancestor turns out to be a calibration render", (w) => { w.rows.digests.get(w.digests.master).calibration = true; }],
   ["recorded size is the calibration canvas", (w) => { w.rows.reference.expected_width = 2560; w.rows.reference.expected_height = 1440; }],
   ["media grant revoked", (w) => { w.rows.mediaGrant.current = false; }],
@@ -53,18 +61,25 @@ for (const [name, mutate] of BYTES) { const r = await ready(), { verdict } = awa
 async function encodedWrong(runtime) {
   const r = await ready({}, runtime), { verdict } = await r.deliver();
   r.w.bytes = syntheticWebp(2560, 1440, "calibration"); const sha = Buffer.from(await crypto.subtle.digest("SHA-256", r.w.bytes)).toString("hex");
-  Object.assign(r.w.rows.reference, { expected_object_sha: sha, expected_byte_count: r.w.bytes.length });
+  Object.assign(r.w.rows.reference, { expected_object_sha: sha, expected_byte_count: r.w.bytes.length }); r.w.rows.registry.object_sha = sha;
   r.w.rows.digests.set(sha, { ...r.w.rows.digests.get(r.w.digests.object), sha256: sha }); r.w.rows.edges.push({ child_sha: sha, parent_sha: r.w.digests.object });
   return (await r.media(verdict.gateway)).status;
 }
 ok(await encodedWrong(realRuntime) === 404, "gateway: encoded 2560x1440 recorded as 1920x1080 -> 404");
 // Revoked between the gateway's two authorization reads.
-async function revokedBetween(runtime) {
-  const r = await ready({}, runtime), { verdict } = await r.deliver(), readPrivate = r.w.ports.readPrivate;
-  const service = runtime.createNativeDeliveryService(r.w.config, { ...r.w.ports, readPrivate: async (...a) => { r.w.rows.digests.get(r.w.digests.background).revoked = true; return readPrivate(...a); } });
-  return (await service.media(new Request(ORIGIN + verdict.gateway.path, { headers: verdict.gateway.headers }))).status;
+const BETWEEN = {
+  background: (w) => { w.rows.digests.get(w.digests.background).revoked = true; },
+  "composition digest": (w) => { w.rows.digests.get(w.digests.composition).revoked = true; },
+  "delivery approval": (w) => { w.rows.registry.approved_layouts = null; },
+};
+async function revokedBetween(runtime, what = "background") {
+  const r = await ready({}, runtime), { verdict } = await r.deliver(), readPrivate = r.w.ports.readPrivate; let reads = 0;
+  const service = runtime.createNativeDeliveryService(r.w.config, { ...r.w.ports, readPrivate: async (...a) => { reads++; BETWEEN[what](r.w); return readPrivate(...a); } });
+  const status = (await service.media(new Request(ORIGIN + verdict.gateway.path, { headers: verdict.gateway.headers }))).status;
+  if (reads !== 1) throw Error("the first read did not pass");
+  return status;
 }
-ok(await revokedBetween(realRuntime) === 404, "gateway: revoked while the bytes were read -> 404");
+for (const what of Object.keys(BETWEEN)) ok(await revokedBetween(realRuntime, what) === 404, `gateway: ${what} revoked while the bytes were read -> 404`);
 
 // Requests the producer answers with the uniform 404, all correctly signed.
 const resignRequest = async (q, edit) => { const c = JSON.parse(q.body); edit(c); const body = JSON.stringify(c); return { keyId: q.keyId, body, signature: await real.signNative(requestKey, "request", q.keyId, body) }; };
@@ -171,8 +186,15 @@ const GUARDS = [
   ["producer second derivation", [[X, '!again.ok || again.pinsDigest === d.pinsDigest ? again : { ok: false, reason: "evidence-stale", fallback: d.fallback }', "d"]], async (m) => (await moved(m.runtime)).reason === "evidence-stale"],
   ["producer held pins", [[A, 'if (t.operation === "deliver") need(t.registryRevision === d.pins.composition.registryRevision && t.pinsDigest === digest, "pins-stale");', ""]], async (m) => { const r = await ready({}, m.runtime); for (const k of ["raw_media", "expected_media"]) r.w.rows.reference[k] = "media-2"; return (await r.deliver()).verdict.reason === "pins-stale"; }],
   ["gateway native size", [[R, " || r.width !== width || r.height !== height", ""]], gateway("recorded size is the calibration canvas")],
-  ["gateway digest certification", [[R, "return await authority.certified({ tenantId: params[0], objectSha: r.object_sha, sourceSha: params[10], backgroundSha: params[11] }) ? rows : [];", "return rows;"]], gateway("background revoked after the envelope")],
-  ["gateway certification on the second read", [[R, "return await authority.certified({ tenantId: params[0], objectSha: r.object_sha, sourceSha: params[10], backgroundSha: params[11] }) ? rows : [];", "return rows;"]], async (m) => await revokedBetween(m.runtime) === 404],
+  ["gateway digest certification", [[R, "return await authority.certified({ tenantId: params[0], storeId: params[1], versionId: params[7], objectSha: r.object_sha, sourceSha: params[10], backgroundSha: params[11] }) ? rows : [];", "return rows;"]], gateway("background revoked after the envelope")],
+  ["gateway certification on the second read", [[R, "return await authority.certified({ tenantId: params[0], storeId: params[1], versionId: params[7], objectSha: r.object_sha, sourceSha: params[10], backgroundSha: params[11] }) ? rows : [];", "return rows;"]], async (m) => await revokedBetween(m.runtime) === 404],
+  ["gateway composition digest", [[A, "compositionSha: cur.composition_sha });", "compositionSha: null });"]], gateway("composition digest revoked after the envelope")],
+  ["gateway composition digest on the second read", [[A, "compositionSha: cur.composition_sha });", "compositionSha: null });"]], async (m) => await revokedBetween(m.runtime, "composition digest") === 404],
+  ["gateway delivery approval", [[A, ' && Array.isArray(cur.approved_layouts) && cur.approved_layouts.length > 0 && cur.approved_layouts.every((x) => REGISTERED_LAYOUTS.includes(x)), "composition");\n    need(cur.object_status', ', "composition");\n    need(cur.object_status']], gateway("delivery approval revoked after the envelope")],
+  ["gateway delivery approval on the second read", [[A, ' && Array.isArray(cur.approved_layouts) && cur.approved_layouts.length > 0 && cur.approved_layouts.every((x) => REGISTERED_LAYOUTS.includes(x)), "composition");\n    need(cur.object_status', ', "composition");\n    need(cur.object_status']], async (m) => await revokedBetween(m.runtime, "delivery approval") === 404],
+  ["gateway superseded head", [[A, '    need(cur.superseded_by === null, "registry");\n    need(cur.calibration === false, "calibration");\n    need(sha(cur.composition_sha)', '    need(cur.calibration === false, "calibration");\n    need(sha(cur.composition_sha)']], gateway("head superseded after the envelope")],
+  ["gateway rendition approval", [[A, '    need(cur.object_status === "approved" && cur.background_status === "approved" && cur.storage_verified === true, "approval");\n    return certify(', '    return certify(']], gateway("rendition approval lapsed after the envelope")],
+  ["gateway registry composition is the registry's own", [[A, "compositionSha: cur.composition_sha });", "compositionSha: null });"]], gateway("registry records another composition digest after the envelope")],
   ["gateway source kind", [[R, ' || !["factory", "actual-enhanced"].includes(params[8])', ""]], gateway("representative source")],
   ["gateway encoded size", [[R, "head.ok && head.width === width && head.height === height ? found : null", "found"]], async (m) => await encodedWrong(m.runtime) === 404],
 ];

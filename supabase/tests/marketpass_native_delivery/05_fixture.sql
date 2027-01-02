@@ -45,10 +45,11 @@ SELECT public.mp_admin_record_configuration_document(nd_test.document('AUTOGRAPH
 SELECT nd_test.act('66000000-0000-4000-8000-000000000002');
 SELECT public.mp_review_generation_evidence('catalog',nd_test.sha('catalog')),public.mp_review_generation_evidence('configuration',nd_test.cfg()),public.mp_review_generation_evidence('configuration',nd_test.cfg('other'));
 SELECT nd_test.act(NULL);
--- The approved daylight background, written as the database owner; slot registration has its own suite.
+CREATE FUNCTION nd_test.background(p_code text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT nd_test.sha(CASE WHEN p_code IN ('MP-01','MP-02') THEN 'background-dusk' ELSE 'background' END) $$;
+-- The approved daylight and dusk backgrounds for both vehicle positions, written as the database owner; slot registration has its own suite.
 INSERT INTO public.mp_generation_slots(manifest_revision,destination,background_version,composition_code,device_profile,width,height,composition_sha,background_sha,status,registered_by,approved_by,evidence_ref)
- SELECT '2026-12-11-r2','marketpass','daylight',m.composition_code,m.device_profile,1920,1080,m.composition_sha,nd_test.sha('background'),'approved',gen_random_uuid(),gen_random_uuid(),'synthetic background'
- FROM public.mp_generation_composition_matrix m WHERE m.composition_code='MP-03' AND m.device_profile='mp-ref02-desktop';
+ SELECT '2026-12-11-r2','marketpass',m.background_version,m.composition_code,m.device_profile,1920,1080,m.composition_sha,nd_test.background(m.composition_code),'approved',gen_random_uuid(),gen_random_uuid(),'synthetic background'
+ FROM public.mp_generation_composition_matrix m WHERE m.composition_code IN ('MP-01','MP-02','MP-03','MP-04') AND m.device_profile='mp-ref02-desktop';
 -- The reviewer looks at a recorded digest and states what it is.
 CREATE FUNCTION nd_test.verify(p_sha text) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE g public.mp_artwork_digest_provenance%ROWTYPE; was text:=current_setting('request.jwt.claims',true); r text;
@@ -60,17 +61,17 @@ BEGIN
  PERFORM set_config('request.jwt.claims',coalesce(was,''),false);
  RETURN r;
 END $$;
-SELECT nd_test.verify(nd_test.sha('background')),nd_test.verify(nd_test.sha('sticker')),nd_test.verify(nd_test.cfg());
+SELECT nd_test.verify(nd_test.sha('background')),nd_test.verify(nd_test.sha('background-dusk')),nd_test.verify(nd_test.sha('sticker')),nd_test.verify(nd_test.cfg());
 
--- A rooftop with one vehicle whose 1920x1080 artwork is approved, bound to MP-03 (daylight, centered), assigned,
+-- A rooftop with one vehicle whose 1920x1080 artwork is approved, bound to p_code (MP-01 dusk centered, MP-02 dusk right, MP-03 daylight centered, MP-04 daylight right), assigned,
 -- published, granted and fully recorded. Used and CPO carry this stay's own photograph.
-CREATE FUNCTION nd_test.world(p_condition text DEFAULT 'new',p_object text DEFAULT NULL,p_bytes bigint DEFAULT 54,p_beside uuid DEFAULT NULL)
+CREATE FUNCTION nd_test.world(p_condition text DEFAULT 'new',p_object text DEFAULT NULL,p_bytes bigint DEFAULT 54,p_beside uuid DEFAULT NULL,p_code text DEFAULT 'MP-03')
 RETURNS TABLE(tenant uuid,store uuid,stay uuid,instance uuid,version uuid,rendition uuid,grant_id uuid,approval uuid,photograph uuid,object_sha text,master_sha text,source_sha text,background_sha text,composition_sha text)
 LANGUAGE plpgsql AS $$
 DECLARE t uuid:=coalesce(p_beside,gen_random_uuid()); uq text:=gen_random_uuid()::text; ap uuid; ph uuid; rv2 text; st uuid:=gen_random_uuid(); grp uuid:=gen_random_uuid(); inv uuid:=gen_random_uuid(); vi uuid:=gen_random_uuid();
  sy uuid; actor uuid:=gen_random_uuid(); admin text:='66000000-0000-4000-8000-000000000001'; mo uuid; bo uuid; ro uuid; master uuid; bg uuid; rend uuid; ver uuid; g uuid;
  v text:=CASE WHEN p_beside IS NULL THEN 'TESTCAR12V4567890' ELSE 'TESTCAR12V4567891' END; fp text:=public.mp_composition_camera_fingerprint('mp-locked-straight'); k text; h text; rv bigint; pr bigint; x text; settings text;
- ms text:=nd_test.sha('master'||uq); bs text:=nd_test.sha('background'); os text:=coalesce(p_object,nd_test.sha('object'||uq)); src text; ident text:=nd_test.sha('composition'||uq);
+ ms text:=nd_test.sha('master'||uq); bs text:=nd_test.background(p_code); li text:=CASE WHEN p_code IN ('MP-01','MP-02') THEN 'dusk' ELSE 'daylight' END; os text:=coalesce(p_object,nd_test.sha('object'||uq)); src text; ident text:=nd_test.sha('composition'||uq);
 BEGIN
  k:=CASE WHEN p_condition='new' THEN 'factory' ELSE 'actual-enhanced' END;
  src:=CASE WHEN p_condition='new' THEN nd_test.sha('sticker') ELSE nd_test.sha('photo'||uq) END;
@@ -93,7 +94,7 @@ BEGIN
  INSERT INTO public.mp_media_rooftop_control(tenant_id,store_id,revision,enabled,preparation,marketpass,used_enhancement,cpo) VALUES(t,st,7,true,true,true,true,true);
  INSERT INTO public.mp_dealer_media_preferences(tenant_id,store_id,revision,platform_revision,rooftop_revision,new_mode,used_mode,cpo_mode,channels)
   VALUES(t,st,3,11,7,'factory','actual-enhanced','actual-enhanced',ARRAY['marketpass']);
- INSERT INTO public.mp_dealer_studio_settings(tenant_id,store_id,preference_revision,channels,cinematic,marketpass_facade,marketpass_composition) VALUES(t,st,3,ARRAY['marketpass'],true,'angled','MP-03');
+ INSERT INTO public.mp_dealer_studio_settings(tenant_id,store_id,preference_revision,channels,cinematic,marketpass_facade,marketpass_composition) VALUES(t,st,3,ARRAY['marketpass'],true,'angled',p_code);
  IF k<>'factory' THEN
   PERFORM nd_test.act(admin);
   ph:=public.mp_admin_intake_vehicle_photograph(sy,src,'image/jpeg',5000,4032,3024,'synthetic dealer upload','synthetic rights');
@@ -110,9 +111,9 @@ BEGIN
  SELECT o.id INTO ro FROM public.mp_media_objects o WHERE o.tenant_id=t AND o.sha256=os;
  INSERT INTO public.mp_vehicle_masters(tenant_id,stay_id,store_id,vin,source_kind,source_sha,exact_configuration_sha,camera_revision,lighting,design_revision,processor_revision,identity_sha,object_id,object_sha,rights_evidence_ref)
   VALUES(t,CASE WHEN k<>'factory' THEN sy END,CASE WHEN k<>'factory' THEN st END,CASE WHEN k<>'factory' THEN v END,k,src,CASE WHEN k='factory' THEN nd_test.cfg() END,
-   fp,'daylight','design','proc',nd_test.sha('master-identity'||uq),mo,ms,'synthetic') RETURNING id INTO master;
+   fp,li,'design','proc',nd_test.sha('master-identity'||uq),mo,ms,'synthetic') RETURNING id INTO master;
  INSERT INTO public.mp_background_masters(tenant_id,oem,family,geometry_id,collection_revision,season,lighting,profile,object_id,object_sha,facility_evidence_ref,rights_evidence_ref)
-  VALUES(t,'INFINITI','signature-v1','geo','col'||uq,'master','daylight','wide-16x9',bo,bs,'synthetic','synthetic') RETURNING id INTO bg;
+  VALUES(t,'INFINITI','signature-v1','geo','col'||uq,'master',li,'wide-16x9',bo,bs,'synthetic','synthetic') RETURNING id INTO bg;
  INSERT INTO public.mp_media_renditions(tenant_id,store_id,stay_id,vin,master_id,master_sha,background_id,background_sha,object_id,object_sha,family,channel,profile,source_revision,publication_revision,media_revision,sign_revision,compositor_revision,identity_sha)
   VALUES(t,st,sy,v,master,ms,bg,bs,ro,os,'signature-v1','marketpass','wide-16x9','s1','p1','m1','sign','comp',ident) RETURNING id INTO rend;
  INSERT INTO public.mp_media_review_decisions(tenant_id,master_id,background_id,rendition_id,object_sha,decision_revision,decision,reviewer_id,evidence_ref,policy_revision,rights_valid_until)
@@ -120,9 +121,9 @@ BEGIN
    (t,NULL,bg,NULL,bs,1,'approved',actor,'synthetic','policy',clock_timestamp()+interval '1 hour'),
    (t,NULL,NULL,rend,os,1,'approved',actor,'synthetic','policy',clock_timestamp()+interval '1 hour');
  PERFORM nd_test.act(admin);
- PERFORM public.mp_admin_bind_composition(t,rend,'MP-03','mp-ref02-desktop','synthetic',(SELECT jsonb_build_object('sha256',os,'approvalRevision','1','policyRevision','policy',
+ PERFORM public.mp_admin_bind_composition(t,rend,p_code,'mp-ref02-desktop','synthetic',(SELECT jsonb_build_object('sha256',os,'approvalRevision','1','policyRevision','policy',
    'compositionRevision',c.revision::text,'cameraRevision',q.revision::text,'cameraFingerprint',fp)
-  FROM public.mp_approved_compositions c JOIN public.mp_composition_camera_profiles q ON q.id=c.camera_profile WHERE c.code='MP-03'));
+  FROM public.mp_approved_compositions c JOIN public.mp_composition_camera_profiles q ON q.id=c.camera_profile WHERE c.code=p_code));
  SELECT q.revision INTO rv FROM public.mp_snapshot_state q WHERE q.stay_id=sy;
  SELECT c.settings_revision INTO settings FROM public.mp_media_control_context_candidate(t,st,sy,'marketpass') c;
  ver:=public.mp_stage_media_assignment(t,st,sy,'marketpass','wide-16x9',0,rv,'assign',rend,NULL,actor,'synthetic','policy',settings,'s1','p1','m1');

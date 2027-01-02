@@ -71,11 +71,7 @@ const exchange = async (target, stored) => {
   const request = await createNativeDeliveryRequest({ target, keyId: TEST_KEY.id, requestKey, nowMs: Date.now(), nonce: randomUUID() }), reply = await send(service, request);
   return { request, reply, verdict: reply && await verifyNativeDeliveryReply({ request, reply, target, stored, responseKey, nowMs: Date.now() }) };
 };
-// The existing authority cap (mp_authority_cap) moves every 20 seconds, and the gateway answers 404 when its two reads
-// see different caps. The suite stays clear of that moment so a 404 here always means the plant.
-const steady = async () => { const left = 20000 - ((Date.now() + 10000) % 20000); if (left < 3000) await new Promise((r) => setTimeout(r, left + 50)); };
-const fetchBytes = async (gateway) => { await steady(); return serve(gateway); };
-const serve = (gateway) => service.media(new Request(ORIGIN + gateway.path, { headers: gateway.headers }));
+const fetchBytes = (gateway) => service.media(new Request(ORIGIN + gateway.path, { headers: gateway.headers }));
 async function delivered(w) {
   const a = (await exchange(w.target())).verdict;
   ok(a?.ok && a.kind !== "delivery", `authorize envelope verifies (${a?.reason})`);
@@ -143,7 +139,7 @@ const AFTER = [
   ["vehicle master flagged as calibration", flag(fresh.master)],
   ["background slot withdrawn", "UPDATE public.mp_generation_slots SET status='withdrawn'"],
 ];
-const reopen = async () => { await steady(); return (await exchange(open.new.target, open.new.stored)).verdict; };
+const reopen = async () => (await exchange(open.new.target, open.new.stored)).verdict;
 for (const [name, sql] of AFTER) {
   const { gateway } = await reopen();
   ok((await fetchBytes(gateway)).status === 200, `before ${name} the bytes are served`);
