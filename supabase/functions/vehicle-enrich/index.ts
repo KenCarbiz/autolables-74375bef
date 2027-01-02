@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { parseYmm, canQueryMakeModel } from "../_shared/ymm.ts";
 import { properMedian, trimCohortOutliers, splitCohortRows, describeCohort } from "../_shared/compCohort.ts";
+import { matchCertification, recordScreening, screenCohortRows, subjectCertifiedFromState } from "../_shared/compScreening.ts";
 import {
   HttpGet,
   HttpOutcome,
@@ -136,7 +137,7 @@ async function mcFetch(url: string, timeoutMs: number): Promise<Response | null>
 // Like-for-like rules for the VALUE verdict, resolved from the dealer's comp
 // settings (same keys the Comparable Vehicles panel honors). bandPercent null
 // means the dealer disabled the mileage band.
-interface LikeRules { bandPercent: number | null; sameTrim: boolean; sameDrivetrain: boolean }
+interface LikeRules { bandPercent: number | null; sameTrim: boolean; sameDrivetrain: boolean; subjectCertified: boolean | null }
 
 async function fetchComps(ymm: string | null, condition: string, zip: string | null, listingPrice: number | null, subjectVin: string, subjectTrim: string | null, dealerName: string | null, subjectMileage: number | null, subjectDrivetrain: string | null, likeRules: LikeRules) {
   try {
@@ -231,6 +232,11 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
       if (attempt && attempt.rows.length > 0) break;
     }
     if (!r) return null;
+    // Evidence screening, once, before any statistic reads the rows: duplicate
+    // VINs, listings no longer crawled, stale listings, branded titles and
+    // non-dealer sellers leave here, by rules that never look at a price.
+    const screen = screenCohortRows(r.rows, Date.now());
+    r.rows = screen.rows;
     const debug = { num_found: r.numFound, listings_returned: r.rawCount, http: r.http, radius: zip ? 100 : null };
 
     // Outlier trimming uses the cohort's OWN quartiles (1.5 x IQR), never our
@@ -337,7 +343,8 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
       if (likeRules.sameDrivetrain && subjectDrivetrain && ld && normDt(ld) !== normDt(subjectDrivetrain)) return false;
       return inBand(num(l.miles));
     };
-    const likeRows = analysed.filter(isLike);
+    const likeCertification = matchCertification(analysed.filter(isLike), likeRules.subjectCertified);
+    const likeRows = likeCertification.rows;
     const likePrices = likeRows.map((l) => num(l.price)).filter((n): n is number => n != null && n > 0).sort((a, z) => a - z);
     const likeMedian = properMedian(likePrices);
     const likeCount = likePrices.length;
@@ -413,11 +420,12 @@ async function fetchComps(ymm: string | null, condition: string, zip: string | n
       cheaper_count: cheaper,
       rank_basis: cheaperCount != null ? "market" : "sample",
       rank_miles_banded: tierOpts.useMiles && milesBandParam != null,
-      cohort,
+      cohort: recordScreening(cohort, screen),
       relaxation_tier: tier,
       trim_matched: tier === "trim_year_band",
       like_count: likeCount,
       like_median: likeMedian,
+      like_certification_basis: likeCertification.basis,
       miles_band_percent: likeRules.bandPercent,
       avg_dom: avgDom,
       market_days_supply: null as number | null,  // filled by fetchMds when the plan supports it
@@ -836,6 +844,11 @@ serve(async (req) => {
       : null,
     sameTrim: cset.requireSameTrimWhenAvailable !== false,
     sameDrivetrain: cset.requireSameDrivetrainWhenAvailable !== false,
+    // The listing's own certification record first (a dealer's badge outranks
+    // the feed-derived condition), then the condition; unknown matches nothing.
+    subjectCertified: subjectCertifiedFromState(internalCertificationFromRow({
+      certification: (row.certification ?? null) as StoredCertification | null, condition: row.condition,
+    }).state),
   };
 
   const ymm = (row.ymm as string | null) || null;

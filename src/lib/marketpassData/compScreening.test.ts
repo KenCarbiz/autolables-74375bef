@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   CERTIFICATION_PEER_MIN, NOT_SEEN_MAX_DAYS, STALE_DOM_FLOOR_DAYS,
@@ -284,5 +286,41 @@ describe("the cohort record says what the screen removed", () => {
     const e = out.excluded;
     expect(out.returned_count - e.subject_vin - e.dealer_own_listings - e.duplicate_vin - e.not_recently_seen
       - e.branded_title - e.non_dealer_seller - e.stale_listing - e.unpriced - e.outliers).toBe(out.analyzed_count);
+  });
+});
+
+describe("both comparable writers run the screen", () => {
+  const read = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");
+  const code = (p: string) => read(p).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+  for (const fn of ["vehicle-enrich", "marketcheck-comps"]) {
+    it(`${fn}: screens the market rows before outliers are trimmed and records it`, () => {
+      const src = code(`supabase/functions/${fn}/index.ts`);
+      expect(src).toContain('from "../_shared/compScreening.ts"');
+      const screenAt = src.indexOf("screenCohortRows(");
+      const trimAt = src.indexOf("trimCohortOutliers(");
+      expect(screenAt).toBeGreaterThan(-1);
+      expect(screenAt).toBeLessThan(trimAt);
+      expect(src).toMatch(/recordScreening\(cohort, screen\)/);
+    });
+
+    it(`${fn}: hands the screen no price`, () => {
+      const call = code(`supabase/functions/${fn}/index.ts`).match(/screenCohortRows\(([^)]*)\)/);
+      expect(call).not.toBeNull();
+      expect(call![1]).not.toMatch(/price/i);
+    });
+  }
+
+  it("vehicle-enrich matches certification on the like-for-like set only", () => {
+    const src = code("supabase/functions/vehicle-enrich/index.ts");
+    expect(src).toMatch(/matchCertification\(analysed\.filter\(isLike\), likeRules\.subjectCertified\)/);
+    expect(src).toMatch(/subjectCertified: subjectCertifiedFromState\(internalCertificationFromRow\(\{\s*certification: \(row\.certification \?\? null\) as StoredCertification \| null, condition: row\.condition,\s*\}\)\.state\)/);
+    // The search geometry is unchanged: no certification parameter is sent.
+    expect(src).not.toMatch(/set\("is_certified"/);
+  });
+
+  it("the screening module reads no subject price", () => {
+    const src = code("supabase/functions/_shared/compScreening.ts");
+    expect(src).not.toMatch(/listingPrice|ourPrice|subjectPrice|askingPrice/);
   });
 });
