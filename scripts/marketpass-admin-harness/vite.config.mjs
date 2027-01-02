@@ -8,6 +8,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 
 export default defineConfig({
+  // The console prints the build mode; these are test screens, never to be read as production.
+  mode: "test-harness",
   root: here,
   envDir: here,
   css: { postcss: root },
