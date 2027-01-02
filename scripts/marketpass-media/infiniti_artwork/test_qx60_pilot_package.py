@@ -105,6 +105,45 @@ class Committed(unittest.TestCase):
         for path, text in self.files.items():
             self.assertEqual([v[-6:] for v in vins if v in text], [], path.name)
 
+    def test_the_render_record_is_checked_before_it_is_cited(self):
+        o = self.b["o2b"]
+        self.assertEqual((len(o["frames"]), o["repeated_frames"]), (8, 4))
+        self.assertIn("4 frames rendered again here gave the same bytes", self.files[Q.PACKAGE_OUT])
+
+        def refused(change, message):
+            real = Q.load
+
+            def fake(p):
+                v = copy.deepcopy(real(p))
+                if p == Q.SRC["o2b_manifest"]:
+                    change(v)
+                    v["manifest_sha256"] = digest({k: x for k, x in v.items() if k != "manifest_sha256"})
+                return v
+            with mock.patch.object(Q, "load", fake), self.assertRaisesRegex(ValueError, message):
+                Q.build()
+        refused(lambda m: m["frames"]["dusk-right-empty"].update(size=[1920, 1088]), "not usable")
+        refused(lambda m: m["repeat_run"]["dusk-right-empty"].update(image_identical=False), "no repeat run")
+        refused(lambda m: m.pop("repeat_run"), "no repeat run")
+        with mock.patch.object(Q.O2B, "transform_problems", return_value=["line 1: calls resize"]), self.assertRaisesRegex(ValueError, "calls resize"):
+            Q.build()
+
+    def test_vehicle_methods_name_what_can_start_without_spend(self):
+        methods = {v["id"]: v for v in self.b["vehicle_methods"]}
+        self.assertEqual(sorted(methods), ["V1", "V2", "V3", "V4"])
+        self.assertTrue(methods[self.b["vehicle_recommendation"]["method"]]["no_spend_start"].startswith("yes"))
+        self.assertEqual([k for k, v in methods.items() if v["no_spend_start"].startswith("yes")], ["V3"])
+        for v in methods.values():
+            self.assertTrue(all(v[k] for k in ("inputs", "who_authorizes", "guarantees", "cannot", "cost_class", "verify")), v["id"])
+
+    def test_a_refused_web_source_is_never_read_as_evidence(self):
+        self.assertEqual(len(self.b["web_sources"]), 4)
+        for w in self.b["web_sources"]:
+            self.assertIsNone(w["bytes_sha256"])
+            self.assertTrue(w["result"].startswith("refused"), w["url"])
+        for e in self.b["evidence"]:
+            if e["candidate_not_evidence"] != "none":
+                self.assertEqual(e["held"], "not held", e["fact"])
+
     def test_no_table_cell_dumps_a_raw_structure(self):
         for path in (Q.MD_OUT, Q.APPENDIX_OUT):
             rows = [line for line in self.files[path].splitlines() if line.startswith("|")]

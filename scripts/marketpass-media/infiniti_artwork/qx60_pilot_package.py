@@ -14,6 +14,7 @@ import sys
 from common import EVIDENCE, MEDIA, OUT, REPO, digest, dump, load, rel, sha_file, write
 
 import native_render_proof as NRP  # noqa: E402
+import o2b_scene as O2B  # noqa: E402
 import owner_approvals as OA  # noqa: E402
 import qx60_candidate_prompts as QP  # noqa: E402
 
@@ -54,6 +55,8 @@ SRC = {
     "scene_contract": MEDIA / "marketpass-virtual-scene-contract-v1.json",
     "provider_confirmation": MEDIA / "provider-confirmation-v1.json",
     "regeneration": MEDIA / "out" / "infiniti-regeneration-requirement-v1.json",
+    "o2b_manifest": OUT / "o2b-proof-manifest-v1.json",
+    "web_log": OUT / "qx60-web-fetch-log-v1.json",
     "dimension_draft": EVIDENCE / "qx60-dimension-intake-draft-v2.json",
     "trim_candidates": EVIDENCE / "trim-appearance-candidates-v1.json",
 }
@@ -252,25 +255,74 @@ def native_method():
              "state": "needs one paid call to settle; prompts exceed its length limit; no camera control found"},
             {"id": "O2a", "what": "the repository's flat renderer", "bytes": "a PNG encoded from a 1920x1080 canvas drawn once",
              "state": "size and geometry proven below; flat colours only, not a usable picture"},
-            {"id": "O2b", "what": "physically based 3D render (for example Blender Cycles) at the locked camera",
-             "bytes": "a lossless image written by the renderer at 1920x1080", "state": "not proven: no renderer or 3D asset is in this environment or repository"},
+            {"id": "O2b", "what": "physically based 3D render (Blender Cycles) at the locked camera",
+             "bytes": "an 8-bit PNG written by the renderer at 1920x1080", "state": "prototype built and measured (below); not reviewed as a picture"},
             {"id": "crop or downscale", "what": "generate larger, then transform", "bytes": "transformed pixels", "state": "excluded by your no-transformation rule"},
         ],
         "proof": {"script": "scripts/marketpass-media/infiniti_artwork/native_render_proof.py", "checks": proof["checks"], "passed": proof["passed"],
                   "horizon_y_px": proof["horizon_y_px"], "right_shift_px": proof["right_shift_px"], "not_shown": proof["not_shown"]},
         "recommended": "O2b",
-        "recommendation": "Recommended: O2b for backgrounds, because it reaches 1920x1080 by construction. The choice is yours.",
-        "smallest_no_spend_proof": {
-            "inputs": ["the building specification (geometry, materials, daylight lighting)", "the active MP-G02 center camera solution",
-                       "a renderer and materials with recorded licences"],
-            "steps": ["model direction B from the specification, dry light-grey concrete apron", "render one empty daylight center frame at 1920x1080",
-                      "record the file's sha256, size, renderer version and scene digest"],
-            "acceptance": ["file is exactly 1920x1080 and no image was resized, cropped or scaled", "horizon row and facade corners within the "
-                           "pinned tolerances of the active record", "passes the photographic acceptance checklist for an empty background"],
-            "review": "an independent reviewer who is neither the author nor the owner; then the owner accepts or rejects the picture",
-        },
-        "vehicle_note": "no option is proven for the vehicle: a rendered vehicle needs an authorized 3D model of the exact configuration, and none is held",
+        "recommendation": "Recommended: O2b for the backgrounds. The choice is yours.",
+        "left_to_settle": ["an independent reviewer passes the daylight and dusk background against the photographic checklist",
+                           "you accept or reject the look (materials and planting are prototype quality)"],
     }
+
+
+def o2b_evidence(src):
+    m = src["o2b_manifest"]
+    problems = O2B.manifest_problems(m)
+    if problems:
+        raise ValueError("the recorded render run is not usable: " + "; ".join(problems))
+    problems = O2B.transform_problems((MEDIA / "infiniti_artwork" / "o2b_render.py").read_text())
+    repeat = m.get("repeat_run", {})
+    if not repeat or not all(v["image_identical"] and v["geometry_pass_identical"] for v in repeat.values()):
+        problems.append("no repeat run with identical bytes is recorded")
+    if problems:
+        raise ValueError("the render cannot be cited: " + "; ".join(problems))
+    frames = m["frames"]
+    r = m["renderer"]
+    return {
+        "repeated_frames": len(repeat),
+        "renderer": f"{r['engine']} {r['version']}, CPU, {r['samples']} samples, seed {r['seed']}, {r['threads']} threads, {r['denoiser']}",
+        "manifest": rel(SRC["o2b_manifest"]), "manifest_sha256": m["manifest_sha256"], "images_committed": False,
+        "mean_render_seconds": round(sum(f["render_seconds"] for f in frames.values()) / len(frames)),
+        "worst_camera_error_px": max(f["camera_error_px"] for f in frames.values()),
+        "lowest_object_agreement": min(f["numpy_raster_agreement"] for f in frames.values()),
+        "apron_mean_rgb": {k: frames[f"{k}-center-empty"]["apron_mean_rgb"] for k in ("daylight", "dusk")},
+        "frames": [{"name": n, "sha256": f["sha256"], "geometry_pass_sha256": f["geometry_pass_sha256"], "seconds": f["render_seconds"]}
+                   for n, f in sorted(frames.items())],
+        "not_proven": ["the picture has had no independent or owner review", "a vehicle: the block is a placeholder with no design",
+                       "straight wheels: the block has none", "the same bytes on another machine or library version",
+                       "that the materials match any real surface", "lamp strengths and exposure, which are prototype choices"],
+    }
+
+
+VEHICLE_METHODS = [
+    {"id": "V1", "name": "Manufacturer-authorized 3D data, rendered in the O2b scene",
+     "inputs": "INFINITI 3D or configurator data for the exact model year, trim, wheel and paint", "who_authorizes": "INFINITI, in writing",
+     "guarantees": "exact shape and options if the data matches this build; paint only as good as the supplied material definition",
+     "cannot": "be started or priced without INFINITI's answer", "cost_class": "licence, not recorded", "no_spend_start": "only the written request",
+     "verify": "option by option against the window label and order guide codes; independent review"},
+    {"id": "V2", "name": "Licensed third-party 3D model, rendered in the O2b scene", "inputs": "a bought model of the exact year and trim",
+     "who_authorizes": "the model's vendor for the file and INFINITI for the design and marks",
+     "guarantees": "nothing about exact trim, wheel or paint until checked", "cannot": "promise an exact configuration; a model licence is not a brand licence",
+     "cost_class": "purchase, not recorded", "no_spend_start": "no", "verify": "as V1, and reject on any difference"},
+    {"id": "V3", "name": "Photograph the actual vehicle at Harte and place it in the rendered scene",
+     "inputs": "the vehicle; a camera at 0.65 m height, 70 mm equivalent, 38 degrees, straight wheels, at the scene's distance",
+     "who_authorizes": "the dealership, for its own vehicle and photographs",
+     "guarantees": "trim, paint, wheels and options are the vehicle's own", "cannot": "show any other configuration; matching dusk needs a second "
+     "shoot or a lighting treatment that is not yet designed", "cost_class": "staff time and a camera; no software or licence purchase identified",
+     "no_spend_start": "yes, if the dealership has a suitable camera", "verify": "label and VIN check of the photographed vehicle; outline compared "
+     "with the block pass at the locked camera; independent review"},
+    {"id": "V4", "name": "Paid generative model guided by an authorized reference", "inputs": "a rights-cleared reference image and a provider",
+     "who_authorizes": "the reference's rights holder, the provider's terms, and your spend approval",
+     "guarantees": "none: exact trim, wheel and paint can only be checked afterwards", "cannot": "return exactly 1920x1080 from the pinned model",
+     "cost_class": "per attempt, not recorded for this size", "no_spend_start": "no", "verify": "as V1, with rejection expected"},
+]
+VEHICLE_RECOMMENDATION = {
+    "method": "V3", "also": "ask INFINITI for V1 in parallel, for configurations that are not on the lot",
+    "open_rule": "a camera records more pixels than 1920x1080; bringing the original to size is a resampling that your no-transformation rule "
+                 "forbids unless you allow it (a camera's own 1920x1080 mode is the other route, at lower quality)"}
 
 
 def dimension_facts(src):
@@ -310,12 +362,19 @@ def evidence_facts(src):
         for field, need in supply.items():
             v = cfg[field]
             held = v["status"] != "unverified"
+            candidate = "none"
+            if field == "wheel_design":
+                claim = cfg["wheel_candidate"]
+                trim = next(t for t in src["trim_candidates"]["trims"] if (t["model"], t["trim"]) == ("QX60", rec["printed"]["trim"]))
+                candidate = f"{claim['value']} (public web source, unreviewed: {trim['wheel']['source']})"
+            if field in ("roof", "paint_name") and serial == "346379":
+                candidate = "Radiant White/Black Roof (provider decode in the hosted snapshot of 2026-12-15; not an OEM document)"
             value = ", ".join(v["value"]) if isinstance(v["value"], list) else v["value"]
             rows.append({"configuration": key, "fact": field.replace("_", " "), "held": value if held else "not held",
-                         "file": rel(SRC["stickers"]) if held else "none", "digest": rec["document_sha256"] if held else "none",
+                         "candidate_not_evidence": candidate, "file": rel(SRC["stickers"]) if held else "none", "digest": rec["document_sha256"] if held else "none",
                          "date": date if held else "none", "review": "independent review required" if held else "not held", "supply": need})
         rows.append({"configuration": key, "fact": "authorized exterior reference image", "held": "not held", "file": "none", "digest": "none",
-                     "date": "none", "review": "not held", "supply": "a front three-quarter image of this exact configuration with written usage rights"})
+                     "date": "none", "review": "not held", "candidate_not_evidence": "none", "supply": "a front three-quarter image of this exact configuration with written usage rights"})
     return rows
 
 
@@ -405,15 +464,16 @@ def resolutions(src):
 
 
 GAPS = [
-    "No method produces native 1920x1080 yet; resampling a 2560x1440 original stays held.",
-    "Vehicle prompts cannot be frozen: unfilled placeholders and unreviewed transcriptions.",
-    "MP-G02 daylight calibration has a frozen prompt and canvas but no plan or controller path.",
-    "No physical calibration measurement is recorded; all calibration records are virtual geometry.",
-    "No independent reviewer or generator account exists.",
+    "Vehicle picture: no approved method yet. Blocked by your choice of method (D5) and, for a photograph, the size rule (D6).",
+    "Vehicle facts: blocked by the 2027 QX60 order guide, an authorized exterior image and an independent check of the window label.",
+    "Background picture: rendered, not reviewed. Blocked by the lack of an independent reviewer account (D10).",
+    "Paid calibration: blocked by prompt approval, record adoption, V7, accounts, a confirmed price and the live switch.",
+    "Gate V5: blocked by a front overhang source and a tyre radius.",
+    "Official INFINITI pages and the provider's price page could not be read from this environment.",
 ]
 
 SUPPLY = [
-    "The 2027 QX60 order guide.",
+    "The 2027 QX60 order guide, and the model specification and exterior pages saved as files.",
     "An authorized front three-quarter image of the chosen vehicle, with written usage rights.",
     "The original window label (or original copy) for an independent reviewer.",
     "Confirmation from the DMS or lot that the vehicle is at Harte and is new.",
@@ -424,22 +484,22 @@ SUPPLY = [
 DECISIONS = [
     ("D1", "Pilot vehicle", "A (serial 332112, LUXE, Radiant White) or B (serial 346379, Autograph, two-tone)"),
     ("D2", "Adopt the dry-concrete calibration records (appendix statement A1)", "yes or no"),
-    ("D3", "Final approval of the frozen calibration prompt pair (statement A2), after D2", "yes or no"),
-    ("D4", "Which calibration image first", "dusk (sendable today) or daylight (needs a controller change)"),
-    ("D5", "Build the no-spend O2b render prototype", "yes or no"),
-    ("D6", "Retire the 2560x1440 destination profile mp-ref02-desktop-hidpi", "yes or no"),
-    ("D7", "Spend ceiling for the two calibration images (recorded ceiling $13.50)", "$13.50 or another amount"),
+    ("D3", "Use O2b for the 1920x1080 backgrounds", "yes or no"),
+    ("D4", "Keep the two paid calibration images as well", "keep (then D11 applies) or drop"),
+    ("D5", "Vehicle method", "V3 photograph, V1 INFINITI data, or both"),
+    ("D6", "For a photograph, allow one resampling of the camera original to 1920x1080", "allow, camera's own 1920x1080 mode, or neither"),
+    ("D7", "Retire the 2560x1440 destination profile mp-ref02-desktop-hidpi", "yes or no"),
     ("D8", "Keep the sign zones blank for the pilot", "yes or no"),
-    ("D9", "Independent reviewer (not you)", "a name"),
-    ("D10", "Generator account holder (not you, not the reviewer)", "a name"),
+    ("D9", "Account holder for generation (not you, not the reviewer)", "a name"),
+    ("D10", "Independent reviewer (not you)", "a name"),
+    ("D11", "Only if calibration is kept: approve its prompt pair (statement A2) after D2", "yes or no"),
+    ("D12", "Only if calibration is kept: which image first", "dusk (sendable today) or daylight (needs a controller change)"),
+    ("D13", "Only if calibration is kept: spend ceiling (recorded $13.50)", "$13.50 or another amount"),
 ]
 LATER = [
-    ("L1", "Authorize the calibration scene, V7 (statement A3)", "yes or no"),
-    ("L2", "Hosted migration, as its own operation", "yes or no"),
-    ("L3", "Live-switch commit", "yes or no"),
-    ("L4", "First-generation authorization of the exact plan, seven days or less", "yes or no"),
-    ("L5", "Each generated calibration image, after review and cost reconciliation", "approve or reject"),
-    ("L6", "Any deployment or MarketPASS activation", "yes or no"),
+    ("L1", "Accept the background picture after independent review", "yes or no"),
+    ("L2", "Calibration scene V7, hosted migration, live switch and generation authorization, each separately", "yes or no"),
+    ("L3", "Any deployment or MarketPASS activation", "yes or no"),
 ]
 
 
@@ -466,7 +526,8 @@ def build():
         "backgrounds": ["daylight", "dusk"], "placements": ["center", "right"],
         "outputs": items, "render_counts": counts(items, attempts),
         "order_of_operations": [{"step": n, "name": name, "outputs": o, "gates": g} for n, name, o, g in ORDER],
-        "costs": itemized(src, items), "spend_gates": gates(), "native_method": native_method(),
+        "costs": itemized(src, items), "spend_gates": gates(), "native_method": native_method(), "o2b": o2b_evidence(src),
+        "vehicle_methods": VEHICLE_METHODS, "vehicle_recommendation": VEHICLE_RECOMMENDATION, "web_sources": src["web_log"]["attempts"],
         "evidence": evidence_facts(src), "dimensions": dimension_facts(src), "other_evidence": other_evidence(src),
         "conflict_resolutions": resolutions(src), "owner_approvals": OA.APPROVALS, "destinations": destinations(src),
         "proposed_retirement": retirement(), "gaps": GAPS,
@@ -519,13 +580,16 @@ def markdown(b):
             "## Spend gates and caps", ""]
     out += _table(("Lock", "Where", "Opened by"), [(g["lock"], " ".join(f"`{w}`" for w in g["where"]), g["opened_by"]) for g in b["spend_gates"]])
     out += ["", "## Vehicle configuration evidence", ""]
-    out += _table(("Vehicle", "Fact", "Held", "Digest", "Date", "Review", "Document to supply"),
-                  [(e["configuration"], e["fact"], e["held"], e["digest"][:12], e["date"], e["review"], e["supply"]) for e in b["evidence"]])
+    out += _table(("Vehicle", "Fact", "Held", "Candidate, not evidence", "Digest", "Date", "Review", "Document to supply"),
+                  [(e["configuration"], e["fact"], e["held"], e["candidate_not_evidence"], e["digest"][:12], e["date"], e["review"], e["supply"])
+                   for e in b["evidence"]])
     out += ["", f"Held facts are recorded in `{rel(SRC['stickers'])}`.", "", "## Gate V5 dimensions (2027 QX60)", ""]
     out += _table(("Dimension", "Held", "Digest", "Date", "Review", "Document to supply"),
                   [(e["fact"], e["held"], e["digest"][:12], e["date"], e["review"], e["supply"]) for e in b["dimensions"]])
     out += ["", f"Recorded in `{rel(SRC['dimensions_package'])}`.", "", "## Other evidence and rights", ""]
     out += _table(("Item", "Held", "Missing"), [(e["item"], e["held"], e["missing"]) for e in b["other_evidence"]])
+    out += ["", "## Public web sources tried", ""]
+    out += _table(("Address", "Time (UTC)", "Result"), [(w["url"], w["retrieved_utc"], w["result"]) for w in b["web_sources"]])
     out += ["", f"Manifest digest `{b['manifest_sha256']}`.", ""]
     return "\n".join(out)
 
@@ -551,6 +615,10 @@ def appendix(b, src):
         ("Transformation", "none", at("scripts/marketpass-media/calibration_canvas_authority.py", 'TRANSFORMATION = "none"')),
     ]
     out = ["# QX60 MarketPASS pilot: appendix", "", "Generated by `infiniti_artwork/qx60_pilot_package.py`; do not edit. Nothing here authorizes anything.", "",
+           "## What only you can supply", ""] + [f"- {x}" for x in SUPPLY] + ["",
+           "## Settled from your earlier approvals", "", "- Camera 0.65 m, 70 mm, 38 degrees, straight wheels.",
+           "- Daylight and dusk ground: dry light-grey concrete; the old dusk records still need your adoption (D2).",
+           "- Model order: QX60, QX65, QX80. 2560x1440 is calibration only.", f"- {b['fallback_rule'][0].upper() + b['fallback_rule'][1:]}.", "",
            "## Photographic specification", ""] + _table(("Item", "Value", "Recorded in"), specification)
     sizes = {p["id"]: f"{p['width']}x{p['height']}" for p in src["native_profiles"]["profiles"]}
     out += ["", "Destination sizes kept (candidates; the pilot renders 1920x1080 only):", ""] + _table(("Profile", "Size"), [(d, sizes[d]) for d in b["destinations"]])
@@ -565,12 +633,23 @@ def appendix(b, src):
     out += ["## Native 1920x1080 method", ""] + _table(("Option", "What", "What it would deliver", "State"),
                                                        [(o["id"], o["what"], o["bytes"], o["state"]) for o in n["options"]])
     p = n["proof"]
-    out += ["", f"Proof run (`{p['script']}`), flat colours, building only: " + "; ".join(f"{k.replace('_', ' ')}: {'passed' if v else 'FAILED'}" for k, v in p["checks"].items()) + ".",
-            f"Horizon row {p['horizon_y_px']}, right placement moved {p['right_shift_px']} px. It does not show: {'; '.join(p['not_shown'])}.", "",
-            f"Recommendation: {n['recommendation']} {n['vehicle_note'][0].upper() + n['vehicle_note'][1:]}.", "", "Smallest no-spend proof:", ""]
-    pr = n["smallest_no_spend_proof"]
-    out += ["- Inputs: " + "; ".join(pr["inputs"]) + ".", "- Steps: " + "; ".join(pr["steps"]) + ".",
-            "- Acceptance: " + "; ".join(pr["acceptance"]) + ".", f"- Review: {pr['review']}.", "",
+    o = b["o2b"]
+    out += ["", f"O2a flat proof (`{p['script']}`): " + "; ".join(f"{k.replace('_', ' ')}: {'passed' if v else 'FAILED'}" for k, v in p["checks"].items()) + ".", "",
+            "### O2b prototype", "", f"{o['renderer']}. Run `infiniti_artwork/o2b_render.py` by hand; CI does not render. Record: `{o['manifest']}`. "
+            "The images are not committed.", "",
+            f"Camera check against the repository pinhole: at most {o['worst_camera_error_px']} px. Objects matching the repository's own rasterizer: "
+            f"at least {o['lowest_object_agreement'] * 100:.3f} percent of pixels. Mean apron colour (RGB): daylight {tuple(o['apron_mean_rgb']['daylight'])}, "
+            f"dusk {tuple(o['apron_mean_rgb']['dusk'])}.", ""]
+    out += _table(("Frame", "Image sha256", "Geometry pass sha256", "Seconds"),
+                  [(f["name"], f["sha256"][:16], f["geometry_pass_sha256"][:16], f["seconds"]) for f in o["frames"]])
+    out += ["", "Not proven: " + "; ".join(o["not_proven"]) + ".", "",
+            f"{n['recommendation']} Left to settle: {'; '.join(n['left_to_settle'])}.", "",
+            "## Photorealistic vehicle: options", ""]
+    out += _table(("Option", "Needs", "Who authorizes", "Can guarantee", "Cannot", "Cost class", "No-spend start", "Checked by"),
+                  [(f"{v['id']} {v['name']}", v["inputs"], v["who_authorizes"], v["guarantees"], v["cannot"], v["cost_class"], v["no_spend_start"],
+                    v["verify"]) for v in b["vehicle_methods"]])
+    rec = b["vehicle_recommendation"]
+    out += ["", f"Recommended: {rec['method']}; {rec['also']}. Open rule: {rec['open_rule']}. No option uses another vehicle's artwork or an old generated image.", "",
             "## Statements to post on #239, each as its own comment", "",
             "Copied from the current final prompt acceptance packet. If a digest changes, regenerate first.", "",
             "A1 (record adoption):", "", "> " + say["record_adoption"], "", "A2 (prompts):", "", "> " + say["final_prompt_approval"], "",
@@ -598,27 +677,22 @@ def appendix(b, src):
 
 
 def package(b):
-    """The owner's page: short, and ending with only the decisions."""
-    costs, n = b["costs"], b["native_method"]
-    out = ["# QX60 MarketPASS pilot: your decisions", "", f"Status: {b['status']}. Reading or answering this page spends and sends nothing.", "",
-           "## What it is", "",
-           "One 2027 QX60 at Harte INFINITI, MarketPASS only: two private calibration images (2560x1440), then daylight and dusk, center and right "
-           "(1920x1080).", "",
-           "## Where it stands", ""] + [f"- {g}" for g in b["gaps"]]
-    out += ["", "## Settled from your earlier approvals", "",
-            "- Camera height 0.65 m. The stale 1.10 m statements are corrected.",
-            "- Daylight and dusk ground: dry light-grey concrete. The old dusk records still need your adoption (D2).",
-            "- Model order: QX60, QX65, QX80.",
-            "- 2560x1440 is calibration only. No destination of that size is proposed.",
-            f"- {b['fallback_rule'][0].upper() + b['fallback_rule'][1:]}.", "",
-            "## Cost", "",
-            f"Calibration: up to {_money(costs['recorded_ceiling_subtotal_cents'])} at the recorded ceiling "
-            f"({_money(costs['recorded_estimate_subtotal_cents'])} estimated). The other {costs['unpriced_items']} images have no recorded price. "
-            "These are planning figures, not a quote. Only the dusk image has a plan ($6.75); the daylight one is assumed to cost the same.", "",
-            "## Native size", "", f"{n['recommendation']} {n['vehicle_note'][0].upper() + n['vehicle_note'][1:]}.", "",
-            "## What only you can supply", ""] + [f"- {s}" for s in SUPPLY]
-    out += ["", f"Detail: `{rel(APPENDIX_OUT)}` (prompts, conflicts, statements) and `{rel(MD_OUT)}` (costs, gates, evidence). "
-            f"Batch digest `{b['manifest_sha256'][:12]}`.", "",
+    """The owner's page: one page, ending with only the decisions."""
+    o, rec = b["o2b"], b["vehicle_recommendation"]
+    money = _money(b["costs"]["recorded_ceiling_subtotal_cents"])
+    out = ["# QX60 MarketPASS pilot: your decisions", "",
+           f"Status: {b['status']}. One 2027 QX60 at Harte INFINITI, daylight and dusk, center and right, 1920x1080.", "",
+           "## Proven now", "",
+           "- The dealership background renders at exactly 1920x1080 with your camera (0.65 m, 70 mm, 38 degrees), nothing cropped or resized.",
+           "- Daylight and dusk have identical geometry; only light changes. Right placement is a lens shift of the center one.",
+           "- A plain block of QX60 size stands in for the vehicle. No vehicle design is drawn, and wheels are not shown.",
+           f"- Proof: `{o['manifest']}` (digests of 8 frames; images are not committed). {o['repeated_frames']} frames rendered again here gave the same bytes.", "",
+           "## Blocked, and by what", ""] + [f"- {g}" for g in b["gaps"]]
+    out += ["", "## Recommended", "",
+            f"- Backgrounds: O2b, the 3D render above (about {o['mean_render_seconds']} seconds a frame, no provider charge).",
+            f"- Vehicle: {rec['method']}, photograph the actual vehicle at Harte; {rec['also']}.",
+            f"- Paid calibration, if kept: up to {money} for two images (planning figure, not a quote). No other price is recorded.", "",
+            f"Detail: `{rel(APPENDIX_OUT)}` and `{rel(MD_OUT)}`. Batch digest `{b['manifest_sha256'][:12]}`.", "",
             "## Decisions", "", "Now:", ""]
     out += [f"- [ ] **{i}** {q}: {a}." for i, q, a in DECISIONS]
     out += ["", "Later, each when reached:", ""] + [f"- [ ] **{i}** {q}: {a}." for i, q, a in LATER]

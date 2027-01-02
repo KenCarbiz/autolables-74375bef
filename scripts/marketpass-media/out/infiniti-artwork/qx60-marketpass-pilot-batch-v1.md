@@ -65,30 +65,30 @@ Price sources: `scripts/marketpass-media/provider-confirmation-v1.json:322`, `sc
 
 ## Vehicle configuration evidence
 
-| Vehicle | Fact | Held | Digest | Date | Review | Document to supply |
-|---|---|---|---|---|---|---|
-| A | model year | 2027 | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
-| A | model code | 84217 | 2b49ec40a0b5 | 2026-12-15 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
-| A | trim | LUXE | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
-| A | drivetrain | AWD | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
-| A | paint code | QBE | 2b49ec40a0b5 | 2026-12-15 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
-| A | paint name | RADIANT WHITE | 2b49ec40a0b5 | 2026-12-15 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
-| A | roof | not held | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or a photograph of the vehicle |
-| A | wheel code | not held | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or the wheel code label |
-| A | wheel design | not held | none | none | not held | an authorized image of the wheel on this configuration |
-| A | appearance options | splash-guards | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
-| A | authorized exterior reference image | not held | none | none | not held | a front three-quarter image of this exact configuration with written usage rights |
-| B | model year | 2027 | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
-| B | model code | 84617 | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
-| B | trim | AUTOGRAPH | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
-| B | drivetrain | AWD | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
-| B | paint code | XKJ | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
-| B | paint name | not held | none | none | not held | the 2027 QX60 order guide, pinned by sha256 |
-| B | roof | not held | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or a photograph of the vehicle |
-| B | wheel code | not held | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or the wheel code label |
-| B | wheel design | not held | none | none | not held | an authorized image of the wheel on this configuration |
-| B | appearance options | roof-crossbars-black, splash-guards | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
-| B | authorized exterior reference image | not held | none | none | not held | a front three-quarter image of this exact configuration with written usage rights |
+| Vehicle | Fact | Held | Candidate, not evidence | Digest | Date | Review | Document to supply |
+|---|---|---|---|---|---|---|---|
+| A | model year | 2027 | none | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
+| A | model code | 84217 | none | 2b49ec40a0b5 | 2026-12-15 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
+| A | trim | LUXE | none | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
+| A | drivetrain | AWD | none | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
+| A | paint code | QBE | none | 2b49ec40a0b5 | 2026-12-15 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
+| A | paint name | RADIANT WHITE | none | 2b49ec40a0b5 | 2026-12-15 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
+| A | roof | not held | none | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or a photograph of the vehicle |
+| A | wheel code | not held | none | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or the wheel code label |
+| A | wheel design | not held | 20 in machined dark silver (public web source, unreviewed: https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html) | none | none | not held | an authorized image of the wheel on this configuration |
+| A | appearance options | splash-guards | none | 2b49ec40a0b5 | 2026-12-15 | independent review required | an original Monroney label or the original copy for independent review |
+| A | authorized exterior reference image | not held | none | none | none | not held | a front three-quarter image of this exact configuration with written usage rights |
+| B | model year | 2027 | none | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
+| B | model code | 84617 | none | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
+| B | trim | AUTOGRAPH | none | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
+| B | drivetrain | AWD | none | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
+| B | paint code | XKJ | none | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | the 2027 QX60 order guide, pinned by sha256 |
+| B | paint name | not held | Radiant White/Black Roof (provider decode in the hosted snapshot of 2026-12-15; not an OEM document) | none | none | not held | the 2027 QX60 order guide, pinned by sha256 |
+| B | roof | not held | Radiant White/Black Roof (provider decode in the hosted snapshot of 2026-12-15; not an OEM document) | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or a photograph of the vehicle |
+| B | wheel code | not held | none | none | none | not held | the 2027 QX60 order guide, pinned by sha256, or the wheel code label |
+| B | wheel design | not held | 20 in machined tinted clear (public web source, unreviewed: https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html) | none | none | not held | an authorized image of the wheel on this configuration |
+| B | appearance options | roof-crossbars-black, splash-guards | none | 1bbcf39785c9 | issue 176 transcription 2026-12-13; re-read 2026-12-19 | independent review required | an original Monroney label or the original copy for independent review |
+| B | authorized exterior reference image | not held | none | none | none | not held | a front three-quarter image of this exact configuration with written usage rights |
 
 Held facts are recorded in `scripts/marketpass-media/evidence/infiniti-2027/sticker-evidence-v1.json`.
 
@@ -116,4 +116,13 @@ Recorded in `scripts/marketpass-media/infiniti_methodology/qx60-346379-evidence-
 | INFINITI imagery standards | closed as your accepted risk (7859667817); the quoted rules bar non-INFINITI CGI; no legal conclusion | counsel or INFINITI confirmation, if you want the risk removed |
 | Provider terms | not reviewed | terms review before any paid output is used |
 
-Manifest digest `412c3563e130d5c8668a8f4403eb673ade837d522ec7c6bf9c9271fe41872d43`.
+## Public web sources tried
+
+| Address | Time (UTC) | Result |
+|---|---|---|
+| https://www.infinitiusa.com/vehicles/crossovers/qx60/models-specs.html | 2027-01-02T00:37:26Z | refused: the network proxy answered CONNECT 403; no request reached the site |
+| https://www.infinitiusa.com/vehicles/crossovers/qx60/features/exterior.html | 2027-01-02T00:37:27Z | refused: the network proxy answered CONNECT 403; no request reached the site |
+| https://usa.infinitinews.com/en-US/releases/2027-infiniti-qx60-press-kit | 2027-01-02T00:37:27Z | refused: the network proxy answered CONNECT 403; no request reached the site |
+| https://developers.openai.com/api/docs/pricing | 2027-01-02T00:37:27Z | refused: the network proxy answered CONNECT 403; no request reached the site |
+
+Manifest digest `d5267d96bd6dc57ac0163aff1f3ad9e25ebd9b3577dd4912153d83692cb78b94`.
