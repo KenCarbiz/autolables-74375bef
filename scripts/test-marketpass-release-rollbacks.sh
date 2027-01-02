@@ -151,6 +151,11 @@ echo "ok  all seventeen re-applied, every stage equal to its first fingerprint"
 # The suite's own SQL assertions against the production-path database, in a copy that is dropped before the role is.
 [ -d "$T" ] || die "$T is absent"
 clone "$DB" "${DB}_a"
+# The assertions include the sister-rooftop isolation, which is its own independent migration (the reads script proves
+# it applies and rolls back in either order relative to native delivery). It is applied to this copy only.
+SCOPE=supabase/proposed/20270102120000_marketpass_store_scope
+run "${DB}_a" "$SCOPE.sql" "applying the store scope migration"
+run "${DB}_a" "$SCOPE.sandbox.sql" "the store scope owner-run sandbox file"
 run "${DB}_a" "$T/05_fixture.sql" "05_fixture.sql"
 TOTAL=0
 for t in 10_reads 20_records 25_generation_job 30_privileges 40_admin_readiness; do
@@ -161,6 +166,14 @@ for t in 10_reads 20_records 25_generation_job 30_privileges 40_admin_readiness;
  TOTAL=$((TOTAL+C)); echo "ok  $t.sql: $C assertions"
 done
 echo "ok  $TOTAL native delivery SQL assertions on the production-path database"
+# The reads rollback refuses while the runtime role still holds its grants in this database, and changes nothing.
+fp "${DB}_a" "$TMP/A0"
+refuses "${DB}_a" "$(rollback_of 15)" "roll back 20270102110000 first" "reads rollback under the runtime role"
+same "${DB}_a" "$TMP/A0" "refused reads rollback"
+echo "ok  the reads rollback refused while the runtime role held its grants, changing nothing"
+# Roles belong to the whole server and the first database still uses them, so in this copy the role migration is
+# undone by dropping what the two roles hold here, which is what its rollback does before it drops the roles.
+q "${DB}_a" -c "DROP OWNED BY mp_native_delivery_runtime; DROP OWNED BY mp_native_delivery_login" >/dev/null
 run "${DB}_a" "$(rollback_of 15)" "reads rollback after the assertions"
 fp "${DB}_a" "$TMP/A"
 refuses "${DB}_a" "$(rollback_of 14)" "rollback refused" "evidence rollback with suite records"
